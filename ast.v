@@ -7,6 +7,7 @@ pub enum ExprKind {
 	member
 	index
 	call
+	new_expr
 	object
 	array
 	assignment

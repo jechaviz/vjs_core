@@ -250,3 +250,17 @@ fn test_runtime_array_is_array() {
 	assert result.ok
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_new_binds_this_and_returns_object() {
+	result := run('function Point(x) { this.x = x; } var p = new Point(7); p.x;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
+fn test_runtime_constructor_return_object_overrides_this() {
+	result := run('function Box() { this.x = 1; return {x: 3}; } var b = new Box(); b.x;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3'
+}

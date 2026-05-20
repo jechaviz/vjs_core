@@ -99,6 +99,12 @@ fn (mut p Parser) parse_multiplicative() !Expr {
 }
 
 fn (mut p Parser) parse_unary() !Expr {
+	if p.match_name('new') {
+		return Expr{
+			kind: .new_expr
+			args: [p.parse_unary()!]
+		}
+	}
 	if p.match_name('typeof') || p.match_name('void') || p.match_name('delete') {
 		op := p.previous().lit
 		return Expr{

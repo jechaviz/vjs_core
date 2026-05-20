@@ -74,13 +74,33 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	}
 	value := runtime.eval_expr(target)!
 	if value.kind == .func {
-		return runtime.call_user_function(value, expr.args[1..])!
+		return runtime.call_user_function(value, expr.args[1..], undefined_value(), false)!
 	}
 	return error('unsupported call')
 }
 
-fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr) !Value {
+fn (mut runtime Runtime) new_object(expr Expr) !Value {
+	if expr.args.len == 0 {
+		return error('new target missing')
+	}
+	target := expr.args[0]
+	if target.kind == .call {
+		func := runtime.eval_expr(target.args[0])!
+		if func.kind != .func {
+			return error('new target is not a function')
+		}
+		return runtime.call_user_function(func, target.args[1..], object_value({}), true)
+	}
+	func := runtime.eval_expr(target)!
+	if func.kind != .func {
+		return error('new target is not a function')
+	}
+	return runtime.call_user_function(func, []Expr{}, object_value({}), true)
+}
+
+fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_value Value, is_constructor bool) !Value {
 	mut values := map[string]Value{}
+	values['this'] = this_value
 	for index, param in func.params {
 		values[param] = if index < arg_exprs.len {
 			runtime.eval_expr(arg_exprs[index])!
@@ -107,7 +127,19 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr) !Value
 		values: values
 	}
 	runtime.eval_block(func.body)!
-	result := if runtime.returning { runtime.return_value } else { undefined_value() }
+	scope_index := runtime.scopes.len - 1
+	constructed := runtime.scopes[scope_index].values['this'] or { this_value }
+	result := if is_constructor {
+		if runtime.returning && runtime.return_value.kind == .object {
+			runtime.return_value
+		} else {
+			constructed
+		}
+	} else if runtime.returning {
+		runtime.return_value
+	} else {
+		undefined_value()
+	}
 	runtime.scopes.delete(runtime.scopes.len - 1)
 	runtime.call_depth--
 	if runtime.throwing {

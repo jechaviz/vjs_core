@@ -76,7 +76,6 @@ fn contains_fallback_syntax(lower string) bool {
 		' import ',
 		' export ',
 		' class ',
-		' new ',
 		' promise',
 		' eval(',
 		' function*',

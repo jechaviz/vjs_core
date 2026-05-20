@@ -164,6 +164,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		.call {
 			runtime.call(expr)!
 		}
+		.new_expr {
+			runtime.new_object(expr)!
+		}
 		.object {
 			runtime.object(expr)!
 		}
