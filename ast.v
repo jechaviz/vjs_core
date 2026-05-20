@@ -25,6 +25,7 @@ pub enum StmtKind {
 	expr
 	assign
 	var_decl
+	destructuring_decl
 	if_stmt
 	while_stmt
 	for_stmt

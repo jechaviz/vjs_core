@@ -355,6 +355,10 @@ fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
+	if target.kind == .object || target.kind == .array {
+		runtime.bind_pattern(target, value, false)!
+		return value
+	}
 	if target.kind == .member && target.args.len > 0 {
 		base := runtime.eval_expr(target.args[0])!
 		if target.args[0].kind == .identifier && target.args[0].value == 'document'

@@ -140,6 +140,24 @@ fn update_stmt(target Expr, op string) Stmt {
 }
 
 fn (mut p Parser) parse_var_decl_after_keyword() !Stmt {
+	if p.match_kind(.lbrace) {
+		target := p.parse_object()!
+		p.consume(.assign, '=')!
+		return Stmt{
+			kind:   .destructuring_decl
+			target: target
+			value:  p.parse_expr()!
+		}
+	}
+	if p.match_kind(.lbracket) {
+		target := p.parse_array()!
+		p.consume(.assign, '=')!
+		return Stmt{
+			kind:   .destructuring_decl
+			target: target
+			value:  p.parse_expr()!
+		}
+	}
 	name := p.consume(.name, 'variable name')!.lit
 	p.consume(.assign, '=')!
 	return Stmt{

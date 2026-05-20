@@ -99,6 +99,11 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			runtime.declare(stmt.name, value)
 			value
 		}
+		.destructuring_decl {
+			value := runtime.eval_expr(stmt.value)!
+			runtime.bind_pattern(stmt.target, value, true)!
+			value
+		}
 		.assign {
 			runtime.assign(stmt.target, runtime.eval_expr(stmt.value)!)!
 		}
