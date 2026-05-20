@@ -117,9 +117,29 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			runtime.assign_name(receiver, result)
 			return result
 		}
+		'toSorted' {
+			mut comparator := undefined_value()
+			if args.len > 0 {
+				comparator = runtime.eval_expr(args[0])!
+				if comparator.kind != .undefined && comparator.kind != .func {
+					return error('array toSorted comparator must be a function')
+				}
+			}
+			mut items := base.items.clone()
+			runtime.sort_array_items(mut items, comparator)!
+			return array_value(items)
+		}
 		'join' {
 			sep := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { ',' }
 			return string_value(base.items.map(it.display()).join(sep))
+		}
+		'at' {
+			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			real_index := relative_index(index, base.items.len)
+			if real_index < 0 || real_index >= base.items.len {
+				return undefined_value()
+			}
+			return base.items[real_index]
 		}
 		'slice' {
 			start := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
@@ -145,6 +165,24 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 					number_value(index),
 					array_arg,
 				], undefined_value(), false)!
+			}
+			return array_value(mapped)
+		}
+		'flatMap' {
+			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
+			mut mapped := []Value{}
+			for index, item in base.items {
+				value := runtime.call_user_function_values(callback, [
+					item,
+					number_value(index),
+					array_arg,
+				], undefined_value(), false)!
+				if value.kind == .array {
+					mapped << value.items
+				} else {
+					mapped << value
+				}
 			}
 			return array_value(mapped)
 		}
@@ -235,6 +273,42 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			}
 			return number_value(-1)
 		}
+		'findLast' {
+			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
+			for offset := base.items.len - 1; offset >= 0; offset-- {
+				if runtime.call_user_function_values(callback, [
+					base.items[offset],
+					number_value(offset),
+					array_arg,
+				], undefined_value(), false)!.truthy()
+				{
+					return base.items[offset]
+				}
+				if offset == 0 {
+					break
+				}
+			}
+			return undefined_value()
+		}
+		'findLastIndex' {
+			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
+			for offset := base.items.len - 1; offset >= 0; offset-- {
+				if runtime.call_user_function_values(callback, [
+					base.items[offset],
+					number_value(offset),
+					array_arg,
+				], undefined_value(), false)!.truthy()
+				{
+					return number_value(offset)
+				}
+				if offset == 0 {
+					break
+				}
+			}
+			return number_value(-1)
+		}
 		'flat' {
 			mut flattened := []Value{}
 			for item in base.items {
@@ -269,6 +343,28 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 				index++
 			}
 			return acc
+		}
+		'toReversed' {
+			mut items := base.items.clone()
+			for left := 0; left < items.len / 2; left++ {
+				right := items.len - 1 - left
+				tmp := items[left]
+				items[left] = items[right]
+				items[right] = tmp
+			}
+			return array_value(items)
+		}
+		'with' {
+			if args.len < 2 {
+				return error('array with requires index and value')
+			}
+			index := relative_index(int(runtime.eval_expr(args[0])!.number), base.items.len)
+			if index < 0 || index >= base.items.len {
+				return error('array with index out of range')
+			}
+			mut items := base.items.clone()
+			items[index] = runtime.eval_expr(args[1])!
+			return array_value(items)
 		}
 		'includes' {
 			needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
@@ -338,4 +434,11 @@ fn (mut runtime Runtime) array_sort_should_swap(left Value, right Value, compara
 		return result.number > 0
 	}
 	return left.display() > right.display()
+}
+
+fn relative_index(index int, length int) int {
+	if index < 0 {
+		return length + index
+	}
+	return index
 }
