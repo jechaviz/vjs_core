@@ -359,36 +359,6 @@ fn (mut runtime Runtime) array_callback(args []Expr) !Value {
 	return callback
 }
 
-fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr) !Value {
-	match name {
-		'charAt' {
-			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
-			if index < 0 || index >= base.text.len {
-				return string_value('')
-			}
-			return string_value(base.text[index].ascii_str())
-		}
-		'indexOf' {
-			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
-			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
-			return number_value(string_index_of(base.text, needle, start))
-		}
-		'slice' {
-			start := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
-			end := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { base.text.len }
-			from := clamp_index(start, base.text.len)
-			to := clamp_index(end, base.text.len)
-			if to < from {
-				return string_value('')
-			}
-			return string_value(base.text[from..to])
-		}
-		else {
-			return error('unsupported String.prototype.${name}')
-		}
-	}
-}
-
 fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
 	first := if values.len > 0 { values[0].number } else { 0.0 }
@@ -428,15 +398,6 @@ fn array_index_exists(base Value, key string) bool {
 fn string_index_exists(base Value, key string) bool {
 	index := key.int()
 	return index.str() == key && index >= 0 && index < base.text.len
-}
-
-fn string_index_of(text string, needle string, start int) f64 {
-	from := clamp_index(start, text.len)
-	if needle == '' {
-		return from
-	}
-	index := text[from..].index(needle) or { return -1.0 }
-	return f64(from + index)
 }
 
 fn clamp_index(value int, length int) int {

@@ -232,3 +232,10 @@ fn test_runtime_array_from_and_of() {
 	assert result.ok
 	assert result.value.display() == 'a-b:1-2:1|x|true'
 }
+
+fn test_runtime_string_modern_helpers() {
+	result := run('"  VeloScript  ".trim().toLowerCase() + ":" + "veloscript".includes("script") + ":" + "veloscript".startsWith("velo") + ":" + "veloscript".endsWith("script") + ":" + "a,b,c".split(",").join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'veloscript:true:true:true:a-b-c'
+}
