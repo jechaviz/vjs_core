@@ -99,11 +99,19 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_value Value, is_constructor bool) !Value {
+	mut arg_values := []Value{cap: arg_exprs.len}
+	for arg in arg_exprs {
+		arg_values << runtime.eval_expr(arg)!
+	}
+	return runtime.call_user_function_values(func, arg_values, this_value, is_constructor)
+}
+
+fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Value, this_value Value, is_constructor bool) !Value {
 	mut values := map[string]Value{}
 	values['this'] = this_value
 	for index, param in func.params {
-		values[param] = if index < arg_exprs.len {
-			runtime.eval_expr(arg_exprs[index])!
+		values[param] = if index < arg_values.len {
+			arg_values[index]
 		} else {
 			undefined_value()
 		}

@@ -203,7 +203,10 @@ fn (runtime Runtime) scoped_function_value(params []string, body []Stmt) Value {
 
 fn (runtime Runtime) capture_closure() map[string]Value {
 	mut values := map[string]Value{}
-	for scope in runtime.scopes {
+	for index, scope in runtime.scopes {
+		if index == 0 {
+			continue
+		}
 		for name, value in scope.values {
 			values[name] = value
 		}

@@ -169,10 +169,100 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			}
 			return array_value(base.items[from..to])
 		}
+		'map' {
+			callback := runtime.array_callback(args)!
+			mut mapped := []Value{cap: base.items.len}
+			for index, item in base.items {
+				mapped << runtime.call_user_function_values(callback, [
+					item,
+					number_value(index),
+					array_value(base.items),
+				], undefined_value(), false)!
+			}
+			return array_value(mapped)
+		}
+		'filter' {
+			callback := runtime.array_callback(args)!
+			mut filtered := []Value{}
+			for index, item in base.items {
+				keep := runtime.call_user_function_values(callback, [
+					item,
+					number_value(index),
+					array_value(base.items),
+				], undefined_value(), false)!
+				if keep.truthy() {
+					filtered << item
+				}
+			}
+			return array_value(filtered)
+		}
+		'forEach' {
+			callback := runtime.array_callback(args)!
+			for index, item in base.items {
+				runtime.call_user_function_values(callback, [
+					item,
+					number_value(index),
+					array_value(base.items),
+				], undefined_value(), false)!
+			}
+			return undefined_value()
+		}
+		'reduce' {
+			callback := runtime.array_callback(args)!
+			if base.items.len == 0 && args.len < 2 {
+				return error('reduce of empty array with no initial value')
+			}
+			mut index := 0
+			mut acc := if args.len > 1 {
+				runtime.eval_expr(args[1])!
+			} else {
+				index = 1
+				base.items[0]
+			}
+			for index < base.items.len {
+				acc = runtime.call_user_function_values(callback, [
+					acc,
+					base.items[index],
+					number_value(index),
+					array_value(base.items),
+				], undefined_value(), false)!
+				index++
+			}
+			return acc
+		}
+		'includes' {
+			needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			for item in base.items {
+				if strict_equal(item, needle) {
+					return bool_value(true)
+				}
+			}
+			return bool_value(false)
+		}
+		'indexOf' {
+			needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			for index, item in base.items {
+				if strict_equal(item, needle) {
+					return number_value(index)
+				}
+			}
+			return number_value(-1)
+		}
 		else {
 			return error('unsupported Array.prototype.${target.value}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) array_callback(args []Expr) !Value {
+	if args.len == 0 {
+		return error('array callback required')
+	}
+	callback := runtime.eval_expr(args[0])!
+	if callback.kind != .func {
+		return error('array callback must be a function')
+	}
+	return callback
 }
 
 fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr) !Value {

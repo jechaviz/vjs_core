@@ -348,3 +348,17 @@ fn test_runtime_closure_state_persists_between_calls() {
 	assert result.ok
 	assert result.value.display() == '1:2'
 }
+
+fn test_runtime_array_higher_order_methods() {
+	result := run('var a = [1, 2, 3, 4]; var mapped = a.map(x => x * 2).join("-"); var filtered = a.filter(x => x > 2).join("-"); var total = a.reduce((sum, x) => sum + x, 0); mapped + ":" + filtered + ":" + total + ":" + a.includes(3) + ":" + a.indexOf(4);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2-4-6-8:3-4:10:true:3'
+}
+
+fn test_runtime_array_for_each_callback_can_mutate_outer_state() {
+	result := run('var total = 0; [1, 2, 3].forEach(x => { total += x; }); total;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '6'
+}
