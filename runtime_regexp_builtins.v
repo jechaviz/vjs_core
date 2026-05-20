@@ -1,0 +1,80 @@
+module veloscript_core
+
+import regex.pcre
+
+fn encode_regexp_literal(pattern string, flags string) string {
+	return '${pattern.len}:${pattern}${flags}'
+}
+
+fn regexp_literal_parts(payload string) !(string, string) {
+	sep := payload.index(':') or { return error('invalid regexp payload') }
+	pattern_len := payload[..sep].int()
+	start := sep + 1
+	end := start + pattern_len
+	if pattern_len < 0 || end > payload.len {
+		return error('invalid regexp payload length')
+	}
+	return payload[start..end], payload[end..]
+}
+
+fn regexp_literal_value(payload string) !Value {
+	pattern, flags := regexp_literal_parts(payload)!
+	validate_regexp_flags(flags)!
+	return regexp_value(pattern, flags)
+}
+
+fn regexp_compiled_pattern(pattern string, flags string) !string {
+	if flags == '' {
+		return pattern
+	}
+	validate_regexp_flags(flags)!
+	return '(?${flags})${pattern}'
+}
+
+fn validate_regexp_flags(flags string) ! {
+	for flag in flags {
+		if flag !in [`i`, `m`, `s`] {
+			return error('unsupported RegExp flag ${flag.ascii_str()}')
+		}
+	}
+}
+
+fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr) !Value {
+	match name {
+		'test' {
+			if args.len == 0 {
+				return bool_value(false)
+			}
+			text := runtime.eval_expr(args[0])!.display()
+			re := compile_regexp(base)!
+			if _ := re.find(text) {
+				return bool_value(true)
+			}
+			return bool_value(false)
+		}
+		'exec' {
+			if args.len == 0 {
+				return null_value()
+			}
+			text := runtime.eval_expr(args[0])!.display()
+			re := compile_regexp(base)!
+			matched := re.find(text) or { return null_value() }
+			mut items := [string_value(matched.text)]
+			for group in matched.groups {
+				items << string_value(group)
+			}
+			return array_value(items)
+		}
+		'toString' {
+			return string_value(base.display())
+		}
+		else {
+			return error('unsupported RegExp.prototype.${name}')
+		}
+	}
+}
+
+fn compile_regexp(base Value) !pcre.Regex {
+	compiled := regexp_compiled_pattern(base.text, base.flags)!
+	return pcre.compile(compiled) or { return error('RegExp compile ${err.msg()}') }
+}

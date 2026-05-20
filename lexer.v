@@ -27,6 +27,12 @@ pub fn lex(source string) ![]Token {
 			i += 2
 			continue
 		}
+		if ch == `/` && can_start_regexp(out) {
+			pattern, flags, next := read_regexp_literal(source, i)!
+			out << token(.regexp, encode_regexp_literal(pattern, flags), i)
+			i = next
+			continue
+		}
 		if is_name_start(ch) {
 			start := i
 			i++
@@ -242,6 +248,55 @@ fn read_template(source string, start int) !(string, int) {
 		i++
 	}
 	return error('unterminated template at ${start}')
+}
+
+fn read_regexp_literal(source string, start int) !(string, string, int) {
+	mut i := start + 1
+	mut bytes := []u8{}
+	mut in_class := false
+	for i < source.len {
+		ch := source[i]
+		if ch == `\n` || ch == `\r` {
+			return error('unterminated regexp literal at ${start}')
+		}
+		if ch == `\\` && i + 1 < source.len {
+			bytes << ch
+			i++
+			bytes << source[i]
+			i++
+			continue
+		}
+		if ch == `[` {
+			in_class = true
+		} else if ch == `]` {
+			in_class = false
+		} else if ch == `/` && !in_class {
+			i++
+			flag_start := i
+			for i < source.len && is_name_part(source[i]) {
+				i++
+			}
+			return bytes.bytestr(), source[flag_start..i], i
+		}
+		bytes << ch
+		i++
+	}
+	return error('unterminated regexp literal at ${start}')
+}
+
+fn can_start_regexp(tokens []Token) bool {
+	if tokens.len == 0 {
+		return true
+	}
+	previous := tokens[tokens.len - 1]
+	if previous.kind == .name {
+		return previous.lit in ['return', 'throw', 'case', 'delete', 'typeof', 'void', 'in',
+			'instanceof', 'else', 'do', 'yield', 'await']
+	}
+	return previous.kind in [.lparen, .lbrace, .lbracket, .comma, .colon, .question, .semicolon,
+		.assign, .plus_assign, .minus_assign, .star_assign, .slash_assign, .bang, .plus, .minus,
+		.star, .slash, .percent, .lt, .lte, .gt, .gte, .eq, .strict_eq, .neq, .strict_neq, .and_and,
+		.or_or, .arrow, .question_question]
 }
 
 fn is_name_start(ch u8) bool {

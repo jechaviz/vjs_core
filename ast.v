@@ -4,6 +4,7 @@ pub enum ExprKind {
 	empty
 	literal
 	template
+	regexp
 	identifier
 	member
 	optional_member

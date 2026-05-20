@@ -1,0 +1,35 @@
+module veloscript_core
+
+fn test_runtime_regexp_test_and_flags() {
+	result := run('/velo/.test("veloscript") + ":" + /z/.test("veloscript") + ":" + /velo/i.test("VELO");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:false:true'
+}
+
+fn test_runtime_regexp_exec_returns_match_and_groups() {
+	result := run('var match = /v(elo)(script)?/.exec("veloscript"); match[0] + ":" + match[1] + ":" + match[2];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'veloscript:elo:script'
+}
+
+fn test_runtime_regexp_exec_returns_null_on_miss() {
+	result := run('/x/.exec("abc") === null;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_regexp_literal_positions_and_division() {
+	result := run('function ok() { return /x/.test("x"); } var value = 8 / 2; value + (ok() ? 1 : 0);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_regexp_source_flags_and_multiline_dotall() {
+	result := run('/a.b/s.test("a\\nb") + ":" + /^b/m.test("a\\nb") + ":" + /velo/i.source + ":" + /velo/i.flags;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:velo:i'
+}

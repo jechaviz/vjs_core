@@ -17,6 +17,15 @@ fn test_lexer_reads_optional_chaining_tokens() {
 	assert tokens[6].kind == .lparen
 }
 
+fn test_lexer_reads_regexp_literals_without_breaking_division() {
+	tokens := lex('var x = 8 / 2; /a\\/b/i.test("a/b");') or { panic(err.msg()) }
+	assert tokens[4].kind == .slash
+	assert tokens[7].kind == .regexp
+	pattern, flags := regexp_literal_parts(tokens[7].lit) or { panic(err.msg()) }
+	assert pattern == r'a\/b'
+	assert flags == 'i'
+}
+
 fn test_lexer_blocks_unknown_characters() {
 	lex('a @ b') or {
 		assert err.msg().contains('unsupported character')

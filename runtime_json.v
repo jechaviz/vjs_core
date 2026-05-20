@@ -183,7 +183,7 @@ fn stringify_json_value(value Value) Value {
 
 fn json_encode(value Value, in_array bool) string {
 	return match value.kind {
-		.undefined, .func, .dom_node, .class_list {
+		.undefined, .func, .regexp, .dom_node, .class_list {
 			if in_array {
 				'null'
 			} else {

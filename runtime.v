@@ -174,6 +174,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		.template {
 			runtime.template(expr)!
 		}
+		.regexp {
+			regexp_literal_value(expr.value)!
+		}
 		.identifier {
 			runtime.lookup(expr.value)!
 		}

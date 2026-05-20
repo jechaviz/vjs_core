@@ -32,6 +32,13 @@ fn (mut runtime Runtime) read_member(base Value, name string) Value {
 				undefined_value()
 			}
 		}
+		.regexp {
+			match name {
+				'source' { string_value(base.text) }
+				'flags' { string_value(base.flags) }
+				else { undefined_value() }
+			}
+		}
 		.dom_node {
 			match name {
 				'textContent' {
@@ -326,6 +333,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	}
 	if base.kind == .str {
 		return runtime.call_string_member(target.value, base, args)!
+	}
+	if base.kind == .regexp {
+		return runtime.call_regexp_member(target.value, base, args)!
 	}
 	if base.kind == .dom_node && target.value == 'addEventListener' {
 		if !runtime.policy.allow_events {

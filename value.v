@@ -6,6 +6,7 @@ pub enum ValueKind {
 	boolean
 	number
 	str
+	regexp
 	object
 	array
 	func
@@ -28,6 +29,7 @@ pub:
 	body     []Stmt
 	methods  map[string]Value
 	selector string
+	flags    string
 }
 
 pub fn undefined_value() Value {
@@ -61,6 +63,14 @@ pub fn string_value(value string) Value {
 	return Value{
 		kind: .str
 		text: value
+	}
+}
+
+pub fn regexp_value(pattern string, flags string) Value {
+	return Value{
+		kind:  .regexp
+		text:  pattern
+		flags: flags
 	}
 }
 
@@ -173,6 +183,9 @@ pub fn (value Value) display() string {
 		}
 		.str {
 			value.text
+		}
+		.regexp {
+			'/${value.text}/${value.flags}'
 		}
 		.object {
 			'[object Object]'

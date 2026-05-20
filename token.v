@@ -6,6 +6,7 @@ pub enum TokenKind {
 	number
 	str
 	template
+	regexp
 	lparen
 	rparen
 	lbrace

@@ -9,6 +9,11 @@ fn (mut p Parser) parse_primary() !Expr {
 			kind:  .template
 			value: p.previous().lit
 		}
+	} else if p.match_kind(.regexp) {
+		expr = Expr{
+			kind:  .regexp
+			value: p.previous().lit
+		}
 	} else if p.match_kind(.number) {
 		expr = literal(p.previous().lit)
 	} else if p.match_kind(.lbrace) {
