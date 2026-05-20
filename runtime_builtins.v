@@ -35,6 +35,15 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 		'defineProperty' {
 			return runtime.object_define_property(args)
 		}
+		'create' {
+			return runtime.object_create(args)
+		}
+		'getPrototypeOf' {
+			return runtime.object_get_prototype_of(args)
+		}
+		'setPrototypeOf' {
+			return runtime.object_set_prototype_of(args)
+		}
 		else {
 			return error('unsupported Object.${name}')
 		}
@@ -62,7 +71,7 @@ fn (mut runtime Runtime) object_assign(args []Expr) !Value {
 			fields[key] = object_property_value(source, key)
 		}
 	}
-	target = object_value_with_hidden(fields, target.hidden, target.text)
+	target = object_value_preserve_prototype(fields, target.hidden, target)
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, target)
 	}

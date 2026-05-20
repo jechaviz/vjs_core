@@ -16,7 +16,7 @@ fn (mut runtime Runtime) optional_member(expr Expr) !Value {
 fn (mut runtime Runtime) read_member(base Value, name string) Value {
 	return match base.kind {
 		.object {
-			base.fields[name] or { base.hidden[name] or { undefined_value() } }
+			object_property_lookup(base, name)
 		}
 		.array {
 			if name == 'length' {
@@ -92,8 +92,7 @@ fn (runtime Runtime) read_index(base Value, key Value) Value {
 			}
 		}
 		.object {
-			key_name := key.display()
-			base.fields[key_name] or { base.hidden[key_name] or { undefined_value() } }
+			object_property_lookup(base, key.display())
 		}
 		else {
 			undefined_value()
@@ -284,7 +283,15 @@ fn attach_methods(value Value, methods map[string]Value, name string) Value {
 	for method_name, method in methods {
 		fields[method_name] = method
 	}
-	return object_value_with_hidden(fields, value.hidden, name)
+	return Value{
+		kind:         .object
+		text:         name
+		fields:       fields
+		hidden:       value.hidden.clone()
+		has_proto:    value.has_proto
+		proto_fields: value.proto_fields.clone()
+		proto_hidden: value.proto_hidden.clone()
+	}
 }
 
 fn (mut runtime Runtime) apply_default_params(func Value, provided int) ! {
@@ -451,8 +458,8 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 		if target.args[0].kind == .identifier && base.kind == .object {
 			mut fields := base.fields.clone()
 			fields[target.value] = value
-			runtime.assign_name(target.args[0].value, object_value_with_hidden(fields, base.hidden,
-				base.text))
+			runtime.assign_name(target.args[0].value, object_value_preserve_prototype(fields,
+				base.hidden, base))
 			return value
 		}
 		if base.kind == .dom_node && target.value == 'textContent' {
@@ -493,7 +500,7 @@ fn (mut runtime Runtime) assign_index(name string, key_expr Expr, value Value) !
 		.object {
 			mut fields := base.fields.clone()
 			fields[key.display()] = value
-			runtime.assign_name(name, object_value_with_hidden(fields, base.hidden, base.text))
+			runtime.assign_name(name, object_value_preserve_prototype(fields, base.hidden, base))
 			return value
 		}
 		else {

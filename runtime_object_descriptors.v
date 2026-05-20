@@ -64,7 +64,7 @@ fn (mut runtime Runtime) object_define_property(args []Expr) !Value {
 		hidden[key] = value
 		fields.delete(key)
 	}
-	result := object_value_with_hidden(fields, hidden, target.text)
+	result := object_value_preserve_prototype(fields, hidden, target)
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, result)
 	}

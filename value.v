@@ -21,21 +21,24 @@ pub enum ValueKind {
 
 pub struct Value {
 pub:
-	kind     ValueKind
-	text     string
-	number   f64
-	boolean  bool
-	fields   map[string]Value
-	hidden   map[string]Value
-	items    []Value
-	closure  map[string]Value
-	params   []string
-	defaults []Expr
-	rest     string
-	body     []Stmt
-	methods  map[string]Value
-	selector string
-	flags    string
+	kind         ValueKind
+	text         string
+	number       f64
+	boolean      bool
+	fields       map[string]Value
+	hidden       map[string]Value
+	has_proto    bool
+	proto_fields map[string]Value
+	proto_hidden map[string]Value
+	items        []Value
+	closure      map[string]Value
+	params       []string
+	defaults     []Expr
+	rest         string
+	body         []Stmt
+	methods      map[string]Value
+	selector     string
+	flags        string
 }
 
 pub fn undefined_value() Value {
@@ -102,6 +105,18 @@ pub fn object_value_with_hidden(fields map[string]Value, hidden map[string]Value
 		text:   text
 		fields: fields.clone()
 		hidden: hidden.clone()
+	}
+}
+
+pub fn object_value_with_prototype(fields map[string]Value, hidden map[string]Value, prototype Value, text string) Value {
+	return Value{
+		kind:         .object
+		text:         text
+		fields:       fields.clone()
+		hidden:       hidden.clone()
+		has_proto:    prototype.kind == .object
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
 	}
 }
 

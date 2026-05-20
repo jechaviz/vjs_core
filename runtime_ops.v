@@ -96,7 +96,7 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 			if right.kind != .object && right.kind != .array {
 				return error('right side of in is not an object')
 			}
-			bool_value(has_own_property(right, left.display()))
+			bool_value(has_property(right, left.display()))
 		}
 		'instanceof' {
 			bool_value((left.kind == .object && right.kind == .func && left.text != ''
