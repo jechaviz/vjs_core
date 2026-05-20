@@ -50,6 +50,12 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 			}
 			return runtime.eval_expr(expr.args[1])!
 		}
+		'??' {
+			if left.kind != .undefined && left.kind != .null {
+				return left
+			}
+			return runtime.eval_expr(expr.args[1])!
+		}
 		else {}
 	}
 

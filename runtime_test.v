@@ -418,3 +418,10 @@ fn test_runtime_instanceof_for_named_constructors_and_classes() {
 	assert result.ok
 	assert result.value.display() == 'true:true:false'
 }
+
+fn test_runtime_nullish_coalescing() {
+	result := run('(null ?? "fallback") + ":" + (undefined ?? "u") + ":" + (0 ?? 5) + ":" + ("" ?? "x");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'fallback:u:0:'
+}

@@ -81,7 +81,7 @@ fn (mut p Parser) parse_assignment() !Expr {
 }
 
 fn (mut p Parser) parse_conditional() !Expr {
-	condition := p.parse_logical_or()!
+	condition := p.parse_nullish()!
 	if p.match_kind(.question) {
 		then_expr := p.parse_expr()!
 		p.consume(.colon, ':')!
@@ -92,6 +92,16 @@ fn (mut p Parser) parse_conditional() !Expr {
 		}
 	}
 	return condition
+}
+
+fn (mut p Parser) parse_nullish() !Expr {
+	mut expr := p.parse_logical_or()!
+	for p.check(.question_question) {
+		op := p.advance().lit
+		right := p.parse_logical_or()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
 }
 
 fn (mut p Parser) parse_logical_or() !Expr {
