@@ -9,6 +9,14 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			}
 			return string_value(base.text[index].ascii_str())
 		}
+		'at' {
+			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			real_index := relative_index(index, base.text.len)
+			if real_index < 0 || real_index >= base.text.len {
+				return undefined_value()
+			}
+			return string_value(base.text[real_index].ascii_str())
+		}
 		'indexOf' {
 			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
 			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
@@ -43,6 +51,32 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			sep := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
 			return array_value(base.text.split(sep).map(string_value(it)))
 		}
+		'repeat' {
+			count := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			if count < 0 {
+				return error('repeat count must be non-negative')
+			}
+			return string_value(repeat_string(base.text, count))
+		}
+		'padStart' {
+			target_len := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			filler := if args.len > 1 { runtime.eval_expr(args[1])!.display() } else { ' ' }
+			return string_value(pad_string(base.text, target_len, filler, true))
+		}
+		'padEnd' {
+			target_len := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			filler := if args.len > 1 { runtime.eval_expr(args[1])!.display() } else { ' ' }
+			return string_value(pad_string(base.text, target_len, filler, false))
+		}
+		'replaceAll' {
+			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			replacement := if args.len > 1 {
+				runtime.eval_expr(args[1])!.display()
+			} else {
+				'undefined'
+			}
+			return string_value(replace_all_string(base.text, needle, replacement))
+		}
 		'trim' {
 			return string_value(base.text.trim_space())
 		}
@@ -75,4 +109,52 @@ fn string_starts_with(text string, needle string, start int) bool {
 fn string_ends_with(text string, needle string, end int) bool {
 	to := clamp_index(end, text.len)
 	return to - needle.len >= 0 && text[to - needle.len..to] == needle
+}
+
+fn repeat_string(text string, count int) string {
+	mut out := ''
+	for _ in 0 .. count {
+		out += text
+	}
+	return out
+}
+
+fn pad_string(text string, target_len int, filler string, left bool) string {
+	if target_len <= text.len || filler == '' {
+		return text
+	}
+	padding := repeated_prefix(filler, target_len - text.len)
+	if left {
+		return padding + text
+	}
+	return text + padding
+}
+
+fn repeated_prefix(filler string, length int) string {
+	mut out := ''
+	for out.len < length {
+		out += filler
+	}
+	if out.len > length {
+		return out[..length]
+	}
+	return out
+}
+
+fn replace_all_string(text string, needle string, replacement string) string {
+	if needle == '' {
+		return text
+	}
+	mut out := ''
+	mut offset := 0
+	for offset < text.len {
+		index := text[offset..].index(needle) or {
+			out += text[offset..]
+			return out
+		}
+		absolute := offset + index
+		out += text[offset..absolute] + replacement
+		offset = absolute + needle.len
+	}
+	return out
 }
