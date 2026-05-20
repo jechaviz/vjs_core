@@ -9,6 +9,8 @@ pub enum ValueKind {
 	regexp
 	object
 	array
+	set
+	map
 	func
 	dom_node
 	class_list
@@ -90,6 +92,20 @@ pub fn array_value(items []Value) Value {
 	return Value{
 		kind:  .array
 		items: items.clone()
+	}
+}
+
+pub fn set_value(items []Value) Value {
+	return Value{
+		kind:  .set
+		items: items.clone()
+	}
+}
+
+pub fn map_value(entries []Value) Value {
+	return Value{
+		kind:  .map
+		items: entries.clone()
 	}
 }
 
@@ -192,6 +208,12 @@ pub fn (value Value) display() string {
 		}
 		.array {
 			value.items.map(it.display()).join(',')
+		}
+		.set {
+			'[object Set]'
+		}
+		.map {
+			'[object Map]'
 		}
 		.func {
 			'[function]'

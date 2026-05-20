@@ -25,6 +25,13 @@ fn (mut runtime Runtime) read_member(base Value, name string) Value {
 				undefined_value()
 			}
 		}
+		.set, .map {
+			if name == 'size' {
+				number_value(base.items.len)
+			} else {
+				undefined_value()
+			}
+		}
 		.str {
 			if name == 'length' {
 				number_value(base.text.len)
@@ -138,11 +145,18 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	}
 	target := expr.args[0]
 	if target.kind == .call {
+		if target.args.len > 0 && target.args[0].kind == .identifier
+			&& is_collection_constructor(target.args[0].value) {
+			return runtime.new_collection(target.args[0].value, target.args[1..])!
+		}
 		func := runtime.eval_expr(target.args[0])!
 		if func.kind != .func {
 			return error('new target is not a function')
 		}
 		return runtime.call_user_function(func, target.args[1..], object_value({}), true)
+	}
+	if target.kind == .identifier && is_collection_constructor(target.value) {
+		return runtime.new_collection(target.value, []Expr{})!
 	}
 	func := runtime.eval_expr(target)!
 	if func.kind != .func {
@@ -330,6 +344,12 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	}
 	if base.kind == .array {
 		return runtime.call_array_member(target, base, args)!
+	}
+	if base.kind == .set {
+		return runtime.call_set_member(target, base, args)!
+	}
+	if base.kind == .map {
+		return runtime.call_map_member(target, base, args)!
 	}
 	if base.kind == .str {
 		return runtime.call_string_member(target.value, base, args)!

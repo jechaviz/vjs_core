@@ -190,6 +190,9 @@ fn json_encode(value Value, in_array bool) string {
 				'undefined'
 			}
 		}
+		.set, .map {
+			'{}'
+		}
 		.null {
 			'null'
 		}

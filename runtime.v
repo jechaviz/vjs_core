@@ -47,6 +47,8 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 					'Number':     object_value({})
 					'String':     object_value({})
 					'Boolean':    object_value({})
+					'Set':        function_value_with_name(function_value([], []), 'Set')
+					'Map':        function_value_with_name(function_value([], []), 'Map')
 					'undefined':  undefined_value()
 					'null':       null_value()
 					'true':       bool_value(true)

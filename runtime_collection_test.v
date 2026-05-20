@@ -1,0 +1,36 @@
+module veloscript_core
+
+fn test_runtime_set_add_has_size_and_delete() {
+	result := run('var s = new Set(); s.add(1); s.add(1); s.add(2); var removed = s.delete(1); removed + ":" + s.has(1) + ":" + s.has(2) + ":" + s.size;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:false:true:1'
+}
+
+fn test_runtime_set_constructor_and_iteration() {
+	result := run('var s = new Set([1, 1, 2]); Array.from(s).join("-") + ":" + s.size;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2:2'
+}
+
+fn test_runtime_map_set_get_has_size_and_delete() {
+	result := run('var m = new Map(); m.set("a", 1); m.set("a", 2); m.set("b", 3); var gone = m.delete("b"); m.get("a") + ":" + m.has("b") + ":" + gone + ":" + m.size;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:false:true:1'
+}
+
+fn test_runtime_map_constructor_pairs_and_object_entries() {
+	result := run('var pairs = new Map([["a", 1], ["a", 2]]); var entries = new Map(Object.entries({b: 3, c: 4})); pairs.get("a") + ":" + entries.get("b") + ":" + entries.size;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:3:2'
+}
+
+fn test_runtime_map_iteration_returns_pairs() {
+	result := run('var m = new Map([["a", 1], ["b", 2]]); Array.from(m).map(pair => pair[0] + pair[1]).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a1-b2'
+}

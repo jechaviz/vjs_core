@@ -121,6 +121,9 @@ fn object_key_names(base Value) ![]string {
 			}
 			return keys
 		}
+		.set, .map {
+			return []
+		}
 		else {
 			return error('Object target is not object coercible')
 		}
@@ -163,6 +166,9 @@ fn iteration_values(base Value, mode string) ![]Value {
 fn iterable_items(base Value) ![]Value {
 	match base.kind {
 		.array {
+			return base.items.clone()
+		}
+		.set, .map {
 			return base.items.clone()
 		}
 		.str {
