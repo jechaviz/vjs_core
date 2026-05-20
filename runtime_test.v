@@ -376,3 +376,10 @@ fn test_runtime_spread_syntax_for_arrays_objects_and_calls() {
 	assert result.ok
 	assert result.value.display() == '0-1-2-3:6:3:a-b'
 }
+
+fn test_runtime_rest_parameters_collect_remaining_args() {
+	result := run('function sum(...nums) { return nums.reduce((acc, value) => acc + value, 0); } var join = (first, ...rest) => first + ":" + rest.join("-"); sum(1, 2, 3) + ":" + join("a", "b", "c");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6:a:b-c'
+}

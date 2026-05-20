@@ -20,7 +20,8 @@ fn (mut p Parser) parse_primary() !Expr {
 		expr = Expr{
 			kind:   .literal
 			value:  '__function__'
-			params: params
+			params: params.names
+			rest:   params.rest
 			body:   p.parse_block()!
 		}
 	} else if p.match_kind(.name) {
@@ -70,20 +71,36 @@ fn (mut p Parser) parse_postfix(base Expr) !Expr {
 	return expr
 }
 
-fn (mut p Parser) parse_params() ![]string {
+fn (mut p Parser) parse_params() !ParamList {
 	p.consume(.lparen, '(')!
+	return p.parse_params_after_open()
+}
+
+fn (mut p Parser) parse_params_after_open() !ParamList {
 	mut params := []string{}
+	mut rest := ''
 	if p.match_kind(.rparen) {
-		return params
+		return ParamList{}
 	}
 	for {
+		if p.match_kind(.ellipsis) {
+			rest = p.consume(.name, 'rest parameter')!.lit
+			p.consume(.rparen, ')')!
+			break
+		}
 		params << p.consume(.name, 'parameter name')!.lit
 		if p.match_kind(.rparen) {
 			break
 		}
 		p.consume(.comma, ',')!
+		if p.match_kind(.rparen) {
+			break
+		}
 	}
-	return params
+	return ParamList{
+		names: params
+		rest:  rest
+	}
 }
 
 fn (mut p Parser) parse_args() ![]Expr {

@@ -7,7 +7,8 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		return Stmt{
 			kind:   .func_decl
 			name:   name
-			params: params
+			params: params.names
+			rest:   params.rest
 			body:   p.parse_block()!
 		}
 	}

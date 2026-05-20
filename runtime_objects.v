@@ -113,6 +113,13 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 			undefined_value()
 		}
 	}
+	if func.rest != '' {
+		values[func.rest] = if arg_values.len > func.params.len {
+			array_value(arg_values[func.params.len..])
+		} else {
+			array_value([])
+		}
+	}
 	saved_returning := runtime.returning
 	saved_return_value := runtime.return_value
 	saved_breaking := runtime.breaking

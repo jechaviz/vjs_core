@@ -47,6 +47,7 @@ pub:
 	keys   []string
 	body   []Stmt
 	params []string
+	rest   string
 }
 
 pub struct SwitchCase {
@@ -68,12 +69,18 @@ pub:
 	init      []Stmt
 	post      []Stmt
 	params    []string
+	rest      string
 	cases     []SwitchCase
 }
 
 pub struct Program {
 pub:
 	stmts []Stmt
+}
+
+struct ParamList {
+	names []string
+	rest  string
 }
 
 pub fn literal(value string) Expr {

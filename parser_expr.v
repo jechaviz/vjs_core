@@ -8,7 +8,7 @@ fn (mut p Parser) parse_arrow() !Expr {
 	if p.check(.name) && p.check_next_kind(.arrow) {
 		params := [p.advance().lit]
 		p.consume(.arrow, '=>')!
-		return p.parse_arrow_body(params)
+		return p.parse_arrow_body(params, '')
 	}
 	if p.is_parenthesized_arrow() {
 		return p.parse_parenthesized_arrow()
@@ -18,21 +18,12 @@ fn (mut p Parser) parse_arrow() !Expr {
 
 fn (mut p Parser) parse_parenthesized_arrow() !Expr {
 	p.consume(.lparen, '(')!
-	mut params := []string{}
-	if !p.match_kind(.rparen) {
-		for {
-			params << p.consume(.name, 'arrow parameter')!.lit
-			if p.match_kind(.rparen) {
-				break
-			}
-			p.consume(.comma, ',')!
-		}
-	}
+	params := p.parse_params_after_open()!
 	p.consume(.arrow, '=>')!
-	return p.parse_arrow_body(params)
+	return p.parse_arrow_body(params.names, params.rest)
 }
 
-fn (mut p Parser) parse_arrow_body(params []string) !Expr {
+fn (mut p Parser) parse_arrow_body(params []string, rest string) !Expr {
 	body := if p.match_kind(.lbrace) {
 		p.parse_block_after_open()!
 	} else {
@@ -45,6 +36,7 @@ fn (mut p Parser) parse_arrow_body(params []string) !Expr {
 		kind:   .literal
 		value:  '__function__'
 		params: params
+		rest:   rest
 		body:   body
 	}
 }
@@ -62,10 +54,20 @@ fn (p Parser) is_parenthesized_arrow() bool {
 		return index < p.tokens.len && p.tokens[index].kind == .arrow
 	}
 	for {
-		if index >= p.tokens.len || p.tokens[index].kind != .name {
-			return false
+		if index < p.tokens.len && p.tokens[index].kind == .ellipsis {
+			index++
+			if index >= p.tokens.len || p.tokens[index].kind != .name {
+				return false
+			}
+			index++
+			return index < p.tokens.len && p.tokens[index].kind == .rparen
+				&& index + 1 < p.tokens.len && p.tokens[index + 1].kind == .arrow
+		} else {
+			if index >= p.tokens.len || p.tokens[index].kind != .name {
+				return false
+			}
+			index++
 		}
-		index++
 		if index >= p.tokens.len {
 			return false
 		}
