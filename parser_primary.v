@@ -92,11 +92,14 @@ fn (mut p Parser) parse_args() ![]Expr {
 		return args
 	}
 	for {
-		args << p.parse_expr()!
+		args << p.parse_spread_or_expr()!
 		if p.match_kind(.rparen) {
 			break
 		}
 		p.consume(.comma, ',')!
+		if p.match_kind(.rparen) {
+			break
+		}
 	}
 	return args
 }
@@ -110,18 +113,26 @@ fn (mut p Parser) parse_object() !Expr {
 		}
 	}
 	for {
-		key := if p.match_kind(.str) {
-			p.previous().lit
+		if p.match_kind(.ellipsis) {
+			keys << '__spread__'
+			values << p.parse_expr()!
 		} else {
-			p.consume(.name, 'object key')!.lit
+			key := if p.match_kind(.str) {
+				p.previous().lit
+			} else {
+				p.consume(.name, 'object key')!.lit
+			}
+			p.consume(.colon, ':')!
+			keys << key
+			values << p.parse_expr()!
 		}
-		p.consume(.colon, ':')!
-		keys << key
-		values << p.parse_expr()!
 		if p.match_kind(.rbrace) {
 			break
 		}
 		p.consume(.comma, ',')!
+		if p.match_kind(.rbrace) {
+			break
+		}
 	}
 	return Expr{
 		kind: .object
@@ -138,14 +149,27 @@ fn (mut p Parser) parse_array() !Expr {
 		}
 	}
 	for {
-		values << p.parse_expr()!
+		values << p.parse_spread_or_expr()!
 		if p.match_kind(.rbracket) {
 			break
 		}
 		p.consume(.comma, ',')!
+		if p.match_kind(.rbracket) {
+			break
+		}
 	}
 	return Expr{
 		kind: .array
 		args: values
 	}
+}
+
+fn (mut p Parser) parse_spread_or_expr() !Expr {
+	if p.match_kind(.ellipsis) {
+		return Expr{
+			kind: .spread
+			args: [p.parse_expr()!]
+		}
+	}
+	return p.parse_expr()
 }

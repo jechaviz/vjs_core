@@ -109,9 +109,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 				return error('array push requires assignable receiver')
 			}
 			mut items := base.items.clone()
-			for arg in args {
-				items << runtime.eval_expr(arg)!
-			}
+			items << runtime.eval_argument_values(args)!
 			runtime.assign_name(target.args[0].value, array_value(items))
 			return number_value(items.len)
 		}
@@ -143,10 +141,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			if target.args[0].kind != .identifier {
 				return error('array unshift requires assignable receiver')
 			}
-			mut items := []Value{cap: base.items.len + args.len}
-			for arg in args {
-				items << runtime.eval_expr(arg)!
-			}
+			mut items := runtime.eval_argument_values(args)!
 			items << base.items
 			runtime.assign_name(target.args[0].value, array_value(items))
 			return number_value(items.len)
@@ -296,8 +291,9 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 }
 
 fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
-	first := if args.len > 0 { runtime.eval_expr(args[0])!.number } else { 0.0 }
-	second := if args.len > 1 { runtime.eval_expr(args[1])!.number } else { first }
+	values := runtime.eval_argument_values(args)!
+	first := if values.len > 0 { values[0].number } else { 0.0 }
+	second := if values.len > 1 { values[1].number } else { first }
 	return match name {
 		'abs' { number_value(abs_number(first)) }
 		'max' { number_value(max_number(first, second)) }

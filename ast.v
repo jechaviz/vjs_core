@@ -9,6 +9,7 @@ pub enum ExprKind {
 	index
 	call
 	new_expr
+	spread
 	object
 	array
 	assignment

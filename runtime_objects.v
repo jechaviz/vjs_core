@@ -99,10 +99,7 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_value Value, is_constructor bool) !Value {
-	mut arg_values := []Value{cap: arg_exprs.len}
-	for arg in arg_exprs {
-		arg_values << runtime.eval_expr(arg)!
-	}
+	arg_values := runtime.eval_argument_values(arg_exprs)!
 	return runtime.call_user_function_values(func, arg_values, this_value, is_constructor)
 }
 
@@ -304,7 +301,12 @@ fn (mut runtime Runtime) assign_index(name string, key_expr Expr, value Value) !
 fn (mut runtime Runtime) object(expr Expr) !Value {
 	mut fields := map[string]Value{}
 	for index, key in expr.keys {
-		fields[key] = runtime.eval_expr(expr.args[index])!
+		value := runtime.eval_expr(expr.args[index])!
+		if key == '__spread__' {
+			runtime.merge_object_spread(mut fields, value)!
+			continue
+		}
+		fields[key] = value
 	}
 	return object_value(fields)
 }
@@ -312,7 +314,41 @@ fn (mut runtime Runtime) object(expr Expr) !Value {
 fn (mut runtime Runtime) array(expr Expr) !Value {
 	mut items := []Value{cap: expr.args.len}
 	for item in expr.args {
-		items << runtime.eval_expr(item)!
+		if item.kind == .spread {
+			items << iterable_items(runtime.eval_expr(item.args[0])!)!
+		} else {
+			items << runtime.eval_expr(item)!
+		}
 	}
 	return array_value(items)
+}
+
+fn (mut runtime Runtime) eval_argument_values(args []Expr) ![]Value {
+	mut values := []Value{cap: args.len}
+	for arg in args {
+		if arg.kind == .spread {
+			values << iterable_items(runtime.eval_expr(arg.args[0])!)!
+		} else {
+			values << runtime.eval_expr(arg)!
+		}
+	}
+	return values
+}
+
+fn (mut runtime Runtime) merge_object_spread(mut fields map[string]Value, value Value) ! {
+	match value.kind {
+		.object {
+			for key, item in value.fields {
+				fields[key] = item
+			}
+		}
+		.array {
+			for index, item in value.items {
+				fields[index.str()] = item
+			}
+		}
+		else {
+			return error('object spread target is not object coercible')
+		}
+	}
 }

@@ -13,6 +13,7 @@ pub enum TokenKind {
 	lbracket
 	rbracket
 	dot
+	ellipsis
 	comma
 	colon
 	question

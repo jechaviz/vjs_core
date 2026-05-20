@@ -369,3 +369,10 @@ fn test_runtime_template_literals_expand_expressions() {
 	assert result.ok
 	assert result.value.display() == 'Hello Velo:3:2-4-6'
 }
+
+fn test_runtime_spread_syntax_for_arrays_objects_and_calls() {
+	result := run('function sum(a, b, c) { return a + b + c; } var a = [0, ...[1, 2], 3,]; var o = {a: 1}; var p = {...o, b: 2,}; a.join("-") + ":" + sum(...[1, 2, 3]) + ":" + (p.a + p.b) + ":" + [..."ab"].join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0-1-2-3:6:3:a-b'
+}

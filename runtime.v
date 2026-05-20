@@ -175,6 +175,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		.new_expr {
 			runtime.new_object(expr)!
 		}
+		.spread {
+			error('spread cannot be evaluated outside a spread context')
+		}
 		.object {
 			runtime.object(expr)!
 		}

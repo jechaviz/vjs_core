@@ -61,6 +61,11 @@ pub fn lex(source string) ![]Token {
 			i += 3
 			continue
 		}
+		if i + 2 < source.len && source[i..i + 3] == '...' {
+			out << token(.ellipsis, '...', i)
+			i += 3
+			continue
+		}
 		if i + 1 < source.len {
 			two := source[i..i + 2]
 			match two {
