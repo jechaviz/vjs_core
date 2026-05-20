@@ -16,7 +16,9 @@ mut:
 	returning    bool
 	breaking     bool
 	continuing   bool
+	throwing     bool
 	return_value Value
+	throw_value  Value
 	call_depth   int
 	loop_depth   int
 }
@@ -29,6 +31,7 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 		policy:       policy
 		dom:          dom
 		return_value: undefined_value()
+		throw_value:  undefined_value()
 		scopes:       [
 			Scope{
 				values: {
@@ -76,6 +79,9 @@ fn (mut runtime Runtime) eval_program(program Program) !Value {
 		if runtime.continuing {
 			return error('continue outside loop')
 		}
+		if runtime.throwing {
+			return error('uncaught ${runtime.throw_value.display()}')
+		}
 	}
 	return last
 }
@@ -113,6 +119,12 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		}
 		.continue_stmt {
 			runtime.eval_continue()!
+		}
+		.throw_stmt {
+			runtime.eval_throw(stmt)!
+		}
+		.try_stmt {
+			runtime.eval_try(stmt)!
 		}
 		.func_decl {
 			value := function_value(stmt.params, stmt.body)

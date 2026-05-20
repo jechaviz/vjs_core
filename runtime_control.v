@@ -6,7 +6,7 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 	for child in body {
 		runtime.tick()!
 		last = runtime.eval_stmt(child)!
-		if runtime.returning || runtime.breaking || runtime.continuing {
+		if runtime.returning || runtime.breaking || runtime.continuing || runtime.throwing {
 			break
 		}
 	}
@@ -36,7 +36,7 @@ fn (mut runtime Runtime) eval_while(stmt Stmt) !Value {
 	runtime.loop_depth++
 	for runtime.eval_expr(stmt.value)!.truthy() {
 		last = runtime.eval_block(stmt.body)!
-		if runtime.returning {
+		if runtime.returning || runtime.throwing {
 			break
 		}
 		if runtime.breaking {
@@ -60,7 +60,7 @@ fn (mut runtime Runtime) eval_for(stmt Stmt) !Value {
 	runtime.loop_depth++
 	for stmt.value.kind == .empty || runtime.eval_expr(stmt.value)!.truthy() {
 		last = runtime.eval_block(stmt.body)!
-		if runtime.returning {
+		if runtime.returning || runtime.throwing {
 			break
 		}
 		if runtime.breaking {
@@ -84,7 +84,7 @@ fn (mut runtime Runtime) eval_do_while(stmt Stmt) !Value {
 	runtime.loop_depth++
 	for {
 		last = runtime.eval_block(stmt.body)!
-		if runtime.returning {
+		if runtime.returning || runtime.throwing {
 			break
 		}
 		if runtime.breaking {
@@ -114,6 +114,33 @@ fn (mut runtime Runtime) eval_return(stmt Stmt) !Value {
 	runtime.returning = true
 	runtime.return_value = value
 	return value
+}
+
+fn (mut runtime Runtime) eval_throw(stmt Stmt) !Value {
+	value := runtime.eval_expr(stmt.value)!
+	runtime.throwing = true
+	runtime.throw_value = value
+	return value
+}
+
+fn (mut runtime Runtime) eval_try(stmt Stmt) !Value {
+	mut last := runtime.eval_block(stmt.body)!
+	if runtime.throwing && stmt.else_body.len > 0 {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		runtime.scopes << Scope{
+			values: {
+				stmt.name: thrown
+			}
+		}
+		last = runtime.eval_block(stmt.else_body)!
+		runtime.scopes.delete(runtime.scopes.len - 1)
+	}
+	if stmt.post.len > 0 {
+		last = runtime.eval_block(stmt.post)!
+	}
+	return last
 }
 
 fn (mut runtime Runtime) eval_break() !Value {

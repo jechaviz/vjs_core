@@ -24,6 +24,15 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			kind: .continue_stmt
 		}
 	}
+	if p.match_name('throw') {
+		return Stmt{
+			kind:  .throw_stmt
+			value: p.parse_expr()!
+		}
+	}
+	if p.match_name('try') {
+		return p.parse_try_stmt()
+	}
 	if p.match_name('if') {
 		return p.parse_if_stmt()
 	}
@@ -164,6 +173,32 @@ fn (mut p Parser) parse_for_part() ![]Stmt {
 		return [p.parse_var_decl_after_keyword()!]
 	}
 	return [p.parse_expr_stmt()!]
+}
+
+fn (mut p Parser) parse_try_stmt() !Stmt {
+	body := p.parse_block()!
+	mut catch_name := ''
+	mut catch_body := []Stmt{}
+	mut finally_body := []Stmt{}
+	if p.match_name('catch') {
+		p.consume(.lparen, '(')!
+		catch_name = p.consume(.name, 'catch binding')!.lit
+		p.consume(.rparen, ')')!
+		catch_body = p.parse_block()!
+	}
+	if p.match_name('finally') {
+		finally_body = p.parse_block()!
+	}
+	if catch_body.len == 0 && finally_body.len == 0 {
+		return error('expected catch or finally after try at ${p.peek().pos}')
+	}
+	return Stmt{
+		kind:      .try_stmt
+		name:      catch_name
+		body:      body
+		else_body: catch_body
+		post:      finally_body
+	}
 }
 
 fn (mut p Parser) parse_block() ![]Stmt {

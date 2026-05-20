@@ -211,3 +211,22 @@ fn test_runtime_assignment_expression_returns_value() {
 	assert result.ok
 	assert result.value.display() == '8'
 }
+
+fn test_runtime_catches_thrown_value() {
+	result := run('try { throw "boom"; } catch (err) { err; }', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'boom'
+}
+
+fn test_runtime_finally_runs_after_try() {
+	result := run('var x = 0; try { x = 1; } finally { x = 2; } x;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2'
+}
+
+fn test_runtime_catches_function_throw() {
+	result := run('function f() { throw 4; } try { f(); } catch (e) { e + 1; }', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}

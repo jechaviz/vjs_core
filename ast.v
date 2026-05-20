@@ -26,6 +26,8 @@ pub enum StmtKind {
 	return_stmt
 	break_stmt
 	continue_stmt
+	throw_stmt
+	try_stmt
 	func_decl
 	block
 }
