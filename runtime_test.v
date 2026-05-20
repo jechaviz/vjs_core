@@ -383,3 +383,10 @@ fn test_runtime_rest_parameters_collect_remaining_args() {
 	assert result.ok
 	assert result.value.display() == '6:a:b-c'
 }
+
+fn test_runtime_default_parameters_evaluate_in_call_scope() {
+	result := run('function greet(name = "Velo") { return `Hi \${name}`; } var mul = (x = 2, y = x + 1) => x * y; greet() + ":" + greet("JS") + ":" + mul() + ":" + mul(4);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Hi Velo:Hi JS:6:20'
+}

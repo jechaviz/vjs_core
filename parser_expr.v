@@ -8,7 +8,7 @@ fn (mut p Parser) parse_arrow() !Expr {
 	if p.check(.name) && p.check_next_kind(.arrow) {
 		params := [p.advance().lit]
 		p.consume(.arrow, '=>')!
-		return p.parse_arrow_body(params, '')
+		return p.parse_arrow_body(params, [Expr{}], '')
 	}
 	if p.is_parenthesized_arrow() {
 		return p.parse_parenthesized_arrow()
@@ -20,10 +20,10 @@ fn (mut p Parser) parse_parenthesized_arrow() !Expr {
 	p.consume(.lparen, '(')!
 	params := p.parse_params_after_open()!
 	p.consume(.arrow, '=>')!
-	return p.parse_arrow_body(params.names, params.rest)
+	return p.parse_arrow_body(params.names, params.defaults, params.rest)
 }
 
-fn (mut p Parser) parse_arrow_body(params []string, rest string) !Expr {
+fn (mut p Parser) parse_arrow_body(params []string, defaults []Expr, rest string) !Expr {
 	body := if p.match_kind(.lbrace) {
 		p.parse_block_after_open()!
 	} else {
@@ -33,11 +33,12 @@ fn (mut p Parser) parse_arrow_body(params []string, rest string) !Expr {
 		}]
 	}
 	return Expr{
-		kind:   .literal
-		value:  '__function__'
-		params: params
-		rest:   rest
-		body:   body
+		kind:     .literal
+		value:    '__function__'
+		params:   params
+		defaults: defaults
+		rest:     rest
+		body:     body
 	}
 }
 
@@ -45,40 +46,16 @@ fn (p Parser) is_parenthesized_arrow() bool {
 	if !p.check(.lparen) {
 		return false
 	}
-	mut index := p.index + 1
-	if index >= p.tokens.len {
-		return false
-	}
-	if p.tokens[index].kind == .rparen {
-		index++
-		return index < p.tokens.len && p.tokens[index].kind == .arrow
-	}
-	for {
-		if index < p.tokens.len && p.tokens[index].kind == .ellipsis {
-			index++
-			if index >= p.tokens.len || p.tokens[index].kind != .name {
-				return false
+	mut depth := 0
+	for index := p.index; index < p.tokens.len; index++ {
+		if p.tokens[index].kind == .lparen {
+			depth++
+		} else if p.tokens[index].kind == .rparen {
+			depth--
+			if depth == 0 {
+				return index + 1 < p.tokens.len && p.tokens[index + 1].kind == .arrow
 			}
-			index++
-			return index < p.tokens.len && p.tokens[index].kind == .rparen
-				&& index + 1 < p.tokens.len && p.tokens[index + 1].kind == .arrow
-		} else {
-			if index >= p.tokens.len || p.tokens[index].kind != .name {
-				return false
-			}
-			index++
 		}
-		if index >= p.tokens.len {
-			return false
-		}
-		if p.tokens[index].kind == .rparen {
-			index++
-			return index < p.tokens.len && p.tokens[index].kind == .arrow
-		}
-		if p.tokens[index].kind != .comma {
-			return false
-		}
-		index++
 	}
 	return false
 }

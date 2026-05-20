@@ -152,7 +152,7 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		}
 		.literal {
 			if expr.value == '__function__' {
-				runtime.scoped_function_value(expr.params, expr.rest, expr.body)
+				runtime.scoped_function_value(expr.params, expr.defaults, expr.rest, expr.body)
 			} else {
 				literal_value(expr.value)
 			}
@@ -203,8 +203,8 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 	}
 }
 
-fn (runtime Runtime) scoped_function_value(params []string, rest string, body []Stmt) Value {
-	return function_value_with_closure(params, rest, body, runtime.capture_closure())
+fn (runtime Runtime) scoped_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return function_value_with_closure(params, defaults, rest, body, runtime.capture_closure())
 }
 
 fn (runtime Runtime) capture_closure() map[string]Value {

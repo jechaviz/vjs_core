@@ -18,11 +18,12 @@ fn (mut p Parser) parse_primary() !Expr {
 	} else if p.match_name('function') {
 		params := p.parse_params()!
 		expr = Expr{
-			kind:   .literal
-			value:  '__function__'
-			params: params.names
-			rest:   params.rest
-			body:   p.parse_block()!
+			kind:     .literal
+			value:    '__function__'
+			params:   params.names
+			defaults: params.defaults
+			rest:     params.rest
+			body:     p.parse_block()!
 		}
 	} else if p.match_kind(.name) {
 		expr = identifier(p.previous().lit)
@@ -78,6 +79,7 @@ fn (mut p Parser) parse_params() !ParamList {
 
 fn (mut p Parser) parse_params_after_open() !ParamList {
 	mut params := []string{}
+	mut defaults := []Expr{}
 	mut rest := ''
 	if p.match_kind(.rparen) {
 		return ParamList{}
@@ -89,6 +91,7 @@ fn (mut p Parser) parse_params_after_open() !ParamList {
 			break
 		}
 		params << p.consume(.name, 'parameter name')!.lit
+		defaults << if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
 		if p.match_kind(.rparen) {
 			break
 		}
@@ -98,8 +101,9 @@ fn (mut p Parser) parse_params_after_open() !ParamList {
 		}
 	}
 	return ParamList{
-		names: params
-		rest:  rest
+		names:    params
+		defaults: defaults
+		rest:     rest
 	}
 }
 

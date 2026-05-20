@@ -144,6 +144,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.scopes << Scope{
 		values: values
 	}
+	runtime.apply_default_params(func, arg_values.len)!
 	runtime.eval_block(func.body)!
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { this_value }
@@ -178,6 +179,19 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.throw_value = saved_throw_value
 	runtime.loop_depth = saved_loop_depth
 	return result
+}
+
+fn (mut runtime Runtime) apply_default_params(func Value, provided int) ! {
+	scope_index := runtime.scopes.len - 1
+	for index, param in func.params {
+		if index >= func.defaults.len || func.defaults[index].kind == .empty {
+			continue
+		}
+		current := runtime.scopes[scope_index].values[param] or { undefined_value() }
+		if index >= provided || current.kind == .undefined {
+			runtime.scopes[scope_index].values[param] = runtime.eval_expr(func.defaults[index])!
+		}
+	}
 }
 
 fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {

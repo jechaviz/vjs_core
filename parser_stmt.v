@@ -5,11 +5,12 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		name := p.consume(.name, 'function name')!.lit
 		params := p.parse_params()!
 		return Stmt{
-			kind:   .func_decl
-			name:   name
-			params: params.names
-			rest:   params.rest
-			body:   p.parse_block()!
+			kind:     .func_decl
+			name:     name
+			params:   params.names
+			defaults: params.defaults
+			rest:     params.rest
+			body:     p.parse_block()!
 		}
 	}
 	if p.match_name('return') {

@@ -23,6 +23,7 @@ pub:
 	items    []Value
 	closure  map[string]Value
 	params   []string
+	defaults []Expr
 	rest     string
 	body     []Stmt
 	selector string
@@ -77,16 +78,17 @@ pub fn array_value(items []Value) Value {
 }
 
 pub fn function_value(params []string, body []Stmt) Value {
-	return function_value_with_closure(params, '', body, {})
+	return function_value_with_closure(params, [], '', body, {})
 }
 
-pub fn function_value_with_closure(params []string, rest string, body []Stmt, closure map[string]Value) Value {
+pub fn function_value_with_closure(params []string, defaults []Expr, rest string, body []Stmt, closure map[string]Value) Value {
 	return Value{
-		kind:    .func
-		params:  params.clone()
-		rest:    rest
-		body:    body.clone()
-		closure: closure.clone()
+		kind:     .func
+		params:   params.clone()
+		defaults: defaults.clone()
+		rest:     rest
+		body:     body.clone()
+		closure:  closure.clone()
 	}
 }
 

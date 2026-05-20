@@ -39,15 +39,16 @@ pub enum StmtKind {
 
 pub struct Expr {
 pub:
-	kind   ExprKind
-	value  string
-	left   int = -1
-	right  int = -1
-	args   []Expr
-	keys   []string
-	body   []Stmt
-	params []string
-	rest   string
+	kind     ExprKind
+	value    string
+	left     int = -1
+	right    int = -1
+	args     []Expr
+	keys     []string
+	body     []Stmt
+	params   []string
+	defaults []Expr
+	rest     string
 }
 
 pub struct SwitchCase {
@@ -69,6 +70,7 @@ pub:
 	init      []Stmt
 	post      []Stmt
 	params    []string
+	defaults  []Expr
 	rest      string
 	cases     []SwitchCase
 }
@@ -79,8 +81,9 @@ pub:
 }
 
 struct ParamList {
-	names []string
-	rest  string
+	names    []string
+	defaults []Expr
+	rest     string
 }
 
 pub fn literal(value string) Expr {
