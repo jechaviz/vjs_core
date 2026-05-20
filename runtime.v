@@ -40,6 +40,8 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 					})
 					'window':     object_value({})
 					'globalThis': object_value({})
+					'Array':      object_value({})
+					'Math':       object_value({})
 					'undefined':  undefined_value()
 					'null':       null_value()
 					'true':       bool_value(true)

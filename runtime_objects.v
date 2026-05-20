@@ -13,6 +13,13 @@ fn (mut runtime Runtime) member(expr Expr) !Value {
 				undefined_value()
 			}
 		}
+		.str {
+			if expr.value == 'length' {
+				number_value(base.text.len)
+			} else {
+				undefined_value()
+			}
+		}
 		.dom_node {
 			match expr.value {
 				'textContent' {
@@ -124,6 +131,12 @@ fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
 	if target.args.len == 0 {
 		return error('member call target missing')
 	}
+	if target.args[0].kind == .identifier && target.args[0].value == 'Math' {
+		return runtime.call_math(target.value, args)!
+	}
+	if target.args[0].kind == .identifier && target.args[0].value == 'Array' {
+		return runtime.call_array_static(target.value, args)!
+	}
 	base := runtime.eval_expr(target.args[0])!
 	if base.kind == .object && target.args[0].kind == .identifier
 		&& target.args[0].value == 'document' {
@@ -146,6 +159,12 @@ fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
 
 		return null_value()
 	}
+	if base.kind == .array {
+		return runtime.call_array_member(target, base, args)!
+	}
+	if base.kind == .str {
+		return runtime.call_string_member(target.value, base, args)!
+	}
 	if base.kind == .dom_node && target.value == 'addEventListener' {
 		if !runtime.policy.allow_events {
 			return error('events blocked by policy')
@@ -155,6 +174,103 @@ fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
 		return null_value()
 	}
 	return error('unsupported member call ${target.value}')
+}
+
+fn (mut runtime Runtime) call_array_static(name string, args []Expr) !Value {
+	match name {
+		'isArray' {
+			if args.len == 0 {
+				return bool_value(false)
+			}
+			return bool_value(runtime.eval_expr(args[0])!.kind == .array)
+		}
+		else {
+			return error('unsupported Array.${name}')
+		}
+	}
+}
+
+fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
+	first := if args.len > 0 { runtime.eval_expr(args[0])!.number } else { 0.0 }
+	second := if args.len > 1 { runtime.eval_expr(args[1])!.number } else { first }
+	return match name {
+		'abs' { number_value(abs_number(first)) }
+		'max' { number_value(max_number(first, second)) }
+		'min' { number_value(min_number(first, second)) }
+		'floor' { number_value(int(first)) }
+		else { error('unsupported Math.${name}') }
+	}
+}
+
+fn abs_number(value f64) f64 {
+	if value < 0 {
+		return -value
+	}
+	return value
+}
+
+fn max_number(left f64, right f64) f64 {
+	if left > right {
+		return left
+	}
+	return right
+}
+
+fn min_number(left f64, right f64) f64 {
+	if left < right {
+		return left
+	}
+	return right
+}
+
+fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {
+	match target.value {
+		'push' {
+			if target.args[0].kind != .identifier {
+				return error('array push requires assignable receiver')
+			}
+			mut items := base.items.clone()
+			for arg in args {
+				items << runtime.eval_expr(arg)!
+			}
+			runtime.assign_name(target.args[0].value, array_value(items))
+			return number_value(items.len)
+		}
+		'pop' {
+			if target.args[0].kind != .identifier {
+				return error('array pop requires assignable receiver')
+			}
+			mut items := base.items.clone()
+			value := if items.len == 0 { undefined_value() } else { items[items.len - 1] }
+			if items.len > 0 {
+				items.delete(items.len - 1)
+			}
+			runtime.assign_name(target.args[0].value, array_value(items))
+			return value
+		}
+		'join' {
+			sep := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { ',' }
+			return string_value(base.items.map(it.display()).join(sep))
+		}
+		else {
+			return error('unsupported Array.prototype.${target.value}')
+		}
+	}
+}
+
+fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr) !Value {
+	match name {
+		'charAt' {
+			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			if index < 0 || index >= base.text.len {
+				return string_value('')
+			}
+			return string_value(base.text[index].ascii_str())
+		}
+		else {
+			return error('unsupported String.prototype.${name}')
+		}
+	}
 }
 
 fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {

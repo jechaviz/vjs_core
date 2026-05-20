@@ -230,3 +230,23 @@ fn test_runtime_catches_function_throw() {
 	assert result.ok
 	assert result.value.display() == '5'
 }
+
+fn test_runtime_array_push_pop_join() {
+	result := run('var a = [1]; a.push(2); var x = a.pop(); a.join("-") + ":" + x;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:2'
+}
+
+fn test_runtime_string_and_math_builtins() {
+	result := run('"abc".charAt(1) + ":" + "abc".length + ":" + Math.max(2, 5);', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == 'b:3:5'
+}
+
+fn test_runtime_array_is_array() {
+	result := run('Array.isArray([1]) && !Array.isArray({});', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
