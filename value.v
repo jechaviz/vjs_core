@@ -65,8 +65,13 @@ pub fn string_value(value string) Value {
 }
 
 pub fn object_value(fields map[string]Value) Value {
+	return object_value_with_text(fields, '')
+}
+
+pub fn object_value_with_text(fields map[string]Value, text string) Value {
 	return Value{
 		kind:   .object
+		text:   text
 		fields: fields.clone()
 	}
 }
@@ -103,6 +108,19 @@ pub fn function_value_with_methods(base Value, methods map[string]Value) Value {
 		body:     base.body.clone()
 		closure:  base.closure
 		methods:  methods.clone()
+	}
+}
+
+pub fn function_value_with_name(base Value, name string) Value {
+	return Value{
+		kind:     base.kind
+		text:     name
+		params:   base.params.clone()
+		defaults: base.defaults.clone()
+		rest:     base.rest
+		body:     base.body.clone()
+		closure:  base.closure
+		methods:  base.methods.clone()
 	}
 }
 

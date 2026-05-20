@@ -92,6 +92,10 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 			}
 			bool_value(has_own_property(right, left.display()))
 		}
+		'instanceof' {
+			bool_value(left.kind == .object && right.kind == .func && left.text != ''
+				&& left.text == right.text)
+		}
 		'==' {
 			bool_value(loose_equal(left, right))
 		}

@@ -152,7 +152,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		if runtime.returning && runtime.return_value.kind == .object {
 			runtime.return_value
 		} else {
-			attach_methods(constructed, func.methods)
+			attach_methods(constructed, func.methods, func.text)
 		}
 	} else if runtime.returning {
 		runtime.return_value
@@ -181,15 +181,15 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	return result
 }
 
-fn attach_methods(value Value, methods map[string]Value) Value {
-	if methods.len == 0 || value.kind != .object {
+fn attach_methods(value Value, methods map[string]Value, name string) Value {
+	if value.kind != .object {
 		return value
 	}
 	mut fields := value.fields.clone()
-	for name, method in methods {
-		fields[name] = method
+	for method_name, method in methods {
+		fields[method_name] = method
 	}
-	return object_value(fields)
+	return object_value_with_text(fields, name)
 }
 
 fn (mut runtime Runtime) apply_default_params(func Value, provided int) ! {

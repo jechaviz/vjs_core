@@ -411,3 +411,10 @@ fn test_runtime_basic_class_extends_inherits_constructor_and_methods() {
 	assert result.ok
 	assert result.value.display() == '7:7:ok'
 }
+
+fn test_runtime_instanceof_for_named_constructors_and_classes() {
+	result := run('function Box() {} class Point {} var b = new Box(); var p = new Point(); (b instanceof Box) + ":" + (p instanceof Point) + ":" + ({} instanceof Point);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:false'
+}

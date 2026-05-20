@@ -139,7 +139,8 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			undefined_value()
 		}
 		.class_decl {
-			runtime.declare(stmt.name, runtime.scoped_class_value(stmt)!)
+			runtime.declare(stmt.name, function_value_with_name(runtime.scoped_class_value(stmt)!,
+				stmt.name))
 			undefined_value()
 		}
 		.block {
