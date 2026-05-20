@@ -137,24 +137,26 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'map' {
 			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
 			mut mapped := []Value{cap: base.items.len}
 			for index, item in base.items {
 				mapped << runtime.call_user_function_values(callback, [
 					item,
 					number_value(index),
-					array_value(base.items),
+					array_arg,
 				], undefined_value(), false)!
 			}
 			return array_value(mapped)
 		}
 		'filter' {
 			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
 			mut filtered := []Value{}
 			for index, item in base.items {
 				keep := runtime.call_user_function_values(callback, [
 					item,
 					number_value(index),
-					array_value(base.items),
+					array_arg,
 				], undefined_value(), false)!
 				if keep.truthy() {
 					filtered << item
@@ -164,22 +166,24 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'forEach' {
 			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
 			for index, item in base.items {
 				runtime.call_user_function_values(callback, [
 					item,
 					number_value(index),
-					array_value(base.items),
+					array_arg,
 				], undefined_value(), false)!
 			}
 			return undefined_value()
 		}
 		'some' {
 			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
 			for index, item in base.items {
 				if runtime.call_user_function_values(callback, [
 					item,
 					number_value(index),
-					array_value(base.items),
+					array_arg,
 				], undefined_value(), false)!.truthy()
 				{
 					return bool_value(true)
@@ -189,11 +193,12 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'every' {
 			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
 			for index, item in base.items {
 				if !runtime.call_user_function_values(callback, [
 					item,
 					number_value(index),
-					array_value(base.items),
+					array_arg,
 				], undefined_value(), false)!.truthy() {
 					return bool_value(false)
 				}
@@ -202,11 +207,12 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'find' {
 			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
 			for index, item in base.items {
 				if runtime.call_user_function_values(callback, [
 					item,
 					number_value(index),
-					array_value(base.items),
+					array_arg,
 				], undefined_value(), false)!.truthy()
 				{
 					return item
@@ -216,11 +222,12 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'findIndex' {
 			callback := runtime.array_callback(args)!
+			array_arg := array_value(base.items)
 			for index, item in base.items {
 				if runtime.call_user_function_values(callback, [
 					item,
 					number_value(index),
-					array_value(base.items),
+					array_arg,
 				], undefined_value(), false)!.truthy()
 				{
 					return number_value(index)
@@ -244,6 +251,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			if base.items.len == 0 && args.len < 2 {
 				return error('reduce of empty array with no initial value')
 			}
+			array_arg := array_value(base.items)
 			mut index := 0
 			mut acc := if args.len > 1 {
 				runtime.eval_expr(args[1])!
@@ -256,7 +264,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 					acc,
 					base.items[index],
 					number_value(index),
-					array_value(base.items),
+					array_arg,
 				], undefined_value(), false)!
 				index++
 			}
