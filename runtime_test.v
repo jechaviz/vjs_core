@@ -264,3 +264,24 @@ fn test_runtime_constructor_return_object_overrides_this() {
 	assert result.ok
 	assert result.value.display() == '3'
 }
+
+fn test_runtime_object_keys_and_has_own_property() {
+	result := run('var o = {b: 2, a: 1}; Object.keys(o).join(",") + ":" + o.hasOwnProperty("a") + ":" + o.hasOwnProperty("z");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a,b:true:false'
+}
+
+fn test_runtime_array_shift_unshift_and_slice() {
+	result := run('var a = [2, 3]; var len = a.unshift(1); var first = a.shift(); a.slice(0).join("-") + ":" + first + ":" + len;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2-3:1:3'
+}
+
+fn test_runtime_string_index_of_and_slice() {
+	result := run('"veloscript".indexOf("script") + ":" + "veloscript".slice(4, 10);', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '4:script'
+}

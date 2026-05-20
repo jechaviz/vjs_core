@@ -1,0 +1,262 @@
+module veloscript_core
+
+fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
+	match name {
+		'keys' {
+			if args.len == 0 {
+				return error('Object.keys requires an argument')
+			}
+			return object_keys(runtime.eval_expr(args[0])!)!
+		}
+		else {
+			return error('unsupported Object.${name}')
+		}
+	}
+}
+
+fn (mut runtime Runtime) call_object_member(name string, base Value, args []Expr) !Value {
+	match name {
+		'hasOwnProperty' {
+			if args.len == 0 {
+				return bool_value(false)
+			}
+			key := runtime.eval_expr(args[0])!.display()
+			return bool_value(has_own_property(base, key))
+		}
+		'toString' {
+			return string_value(base.display())
+		}
+		else {
+			return error('unsupported Object.prototype.${name}')
+		}
+	}
+}
+
+fn object_keys(base Value) !Value {
+	mut items := []Value{}
+	match base.kind {
+		.object {
+			mut keys := base.fields.keys()
+			keys.sort()
+			for key in keys {
+				items << string_value(key)
+			}
+		}
+		.array {
+			for index in 0 .. base.items.len {
+				items << string_value(index.str())
+			}
+		}
+		.str {
+			for index in 0 .. base.text.len {
+				items << string_value(index.str())
+			}
+		}
+		else {
+			return error('Object.keys target is not object coercible')
+		}
+	}
+
+	return array_value(items)
+}
+
+fn (mut runtime Runtime) call_array_static(name string, args []Expr) !Value {
+	match name {
+		'isArray' {
+			if args.len == 0 {
+				return bool_value(false)
+			}
+			return bool_value(runtime.eval_expr(args[0])!.kind == .array)
+		}
+		else {
+			return error('unsupported Array.${name}')
+		}
+	}
+}
+
+fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {
+	match target.value {
+		'push' {
+			if target.args[0].kind != .identifier {
+				return error('array push requires assignable receiver')
+			}
+			mut items := base.items.clone()
+			for arg in args {
+				items << runtime.eval_expr(arg)!
+			}
+			runtime.assign_name(target.args[0].value, array_value(items))
+			return number_value(items.len)
+		}
+		'pop' {
+			if target.args[0].kind != .identifier {
+				return error('array pop requires assignable receiver')
+			}
+			mut items := base.items.clone()
+			value := if items.len == 0 { undefined_value() } else { items[items.len - 1] }
+			if items.len > 0 {
+				items.delete(items.len - 1)
+			}
+			runtime.assign_name(target.args[0].value, array_value(items))
+			return value
+		}
+		'shift' {
+			if target.args[0].kind != .identifier {
+				return error('array shift requires assignable receiver')
+			}
+			mut items := base.items.clone()
+			value := if items.len == 0 { undefined_value() } else { items[0] }
+			if items.len > 0 {
+				items.delete(0)
+			}
+			runtime.assign_name(target.args[0].value, array_value(items))
+			return value
+		}
+		'unshift' {
+			if target.args[0].kind != .identifier {
+				return error('array unshift requires assignable receiver')
+			}
+			mut items := []Value{cap: base.items.len + args.len}
+			for arg in args {
+				items << runtime.eval_expr(arg)!
+			}
+			items << base.items
+			runtime.assign_name(target.args[0].value, array_value(items))
+			return number_value(items.len)
+		}
+		'join' {
+			sep := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { ',' }
+			return string_value(base.items.map(it.display()).join(sep))
+		}
+		'slice' {
+			start := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			end := if args.len > 1 {
+				int(runtime.eval_expr(args[1])!.number)
+			} else {
+				base.items.len
+			}
+			from := clamp_index(start, base.items.len)
+			to := clamp_index(end, base.items.len)
+			if to < from {
+				return array_value([])
+			}
+			return array_value(base.items[from..to])
+		}
+		else {
+			return error('unsupported Array.prototype.${target.value}')
+		}
+	}
+}
+
+fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr) !Value {
+	match name {
+		'charAt' {
+			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			if index < 0 || index >= base.text.len {
+				return string_value('')
+			}
+			return string_value(base.text[index].ascii_str())
+		}
+		'indexOf' {
+			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
+			return number_value(string_index_of(base.text, needle, start))
+		}
+		'slice' {
+			start := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			end := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { base.text.len }
+			from := clamp_index(start, base.text.len)
+			to := clamp_index(end, base.text.len)
+			if to < from {
+				return string_value('')
+			}
+			return string_value(base.text[from..to])
+		}
+		else {
+			return error('unsupported String.prototype.${name}')
+		}
+	}
+}
+
+fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
+	first := if args.len > 0 { runtime.eval_expr(args[0])!.number } else { 0.0 }
+	second := if args.len > 1 { runtime.eval_expr(args[1])!.number } else { first }
+	return match name {
+		'abs' { number_value(abs_number(first)) }
+		'max' { number_value(max_number(first, second)) }
+		'min' { number_value(min_number(first, second)) }
+		'floor' { number_value(int(first)) }
+		else { error('unsupported Math.${name}') }
+	}
+}
+
+fn has_own_property(base Value, key string) bool {
+	match base.kind {
+		.object {
+			_ := base.fields[key] or { return false }
+			return true
+		}
+		.array {
+			return key == 'length' || array_index_exists(base, key)
+		}
+		.str {
+			return key == 'length' || string_index_exists(base, key)
+		}
+		else {
+			return false
+		}
+	}
+}
+
+fn array_index_exists(base Value, key string) bool {
+	index := key.int()
+	return index.str() == key && index >= 0 && index < base.items.len
+}
+
+fn string_index_exists(base Value, key string) bool {
+	index := key.int()
+	return index.str() == key && index >= 0 && index < base.text.len
+}
+
+fn string_index_of(text string, needle string, start int) f64 {
+	from := clamp_index(start, text.len)
+	if needle == '' {
+		return from
+	}
+	index := text[from..].index(needle) or { return -1.0 }
+	return f64(from + index)
+}
+
+fn clamp_index(value int, length int) int {
+	if value < 0 {
+		adjusted := length + value
+		if adjusted < 0 {
+			return 0
+		}
+		return adjusted
+	}
+	if value > length {
+		return length
+	}
+	return value
+}
+
+fn abs_number(value f64) f64 {
+	if value < 0 {
+		return -value
+	}
+	return value
+}
+
+fn max_number(left f64, right f64) f64 {
+	if left > right {
+		return left
+	}
+	return right
+}
+
+fn min_number(left f64, right f64) f64 {
+	if left < right {
+		return left
+	}
+	return right
+}
