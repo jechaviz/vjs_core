@@ -1,0 +1,220 @@
+module veloscript_core
+
+fn test_runtime_template_literals_expand_expressions() {
+	result := run('var name = "Velo"; var nums = [1, 2, 3]; `Hello \${name}:\${1 + 2}:\${nums.map(x => x * 2).join("-")}`;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Hello Velo:3:2-4-6'
+}
+
+fn test_runtime_spread_syntax_for_arrays_objects_and_calls() {
+	result := run('function sum(a, b, c) { return a + b + c; } var a = [0, ...[1, 2], 3,]; var o = {a: 1}; var p = {...o, b: 2,}; a.join("-") + ":" + sum(...[1, 2, 3]) + ":" + (p.a + p.b) + ":" + [..."ab"].join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0-1-2-3:6:3:a-b'
+}
+
+fn test_runtime_rest_parameters_collect_remaining_args() {
+	result := run('function sum(...nums) { return nums.reduce((acc, value) => acc + value, 0); } var join = (first, ...rest) => first + ":" + rest.join("-"); sum(1, 2, 3) + ":" + join("a", "b", "c");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6:a:b-c'
+}
+
+fn test_runtime_default_parameters_evaluate_in_call_scope() {
+	result := run('function greet(name = "Velo") { return `Hi \${name}`; } var mul = (x = 2, y = x + 1) => x * y; greet() + ":" + greet("JS") + ":" + mul() + ":" + mul(4);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Hi Velo:Hi JS:6:20'
+}
+
+fn test_runtime_object_shorthand_methods_and_function_properties() {
+	result := run('var a = 2; var o = {a, add(x) { return this.a + x; }, f: x => x * 2}; o.a + ":" + o.add(3) + ":" + o.f(4);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:5:8'
+}
+
+fn test_runtime_basic_class_constructor_and_methods() {
+	result := run('class Point { constructor(x = 1, y = 2) { this.x = x; this.y = y; } sum(...extra) { return this.x + this.y + extra.length; } } var p = new Point(3, 4); var q = new Point(); p.sum("a") + ":" + q.sum();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '8:3'
+}
+
+fn test_runtime_basic_class_extends_inherits_constructor_and_methods() {
+	result := run('class Point { constructor(x, y) { this.x = x; this.y = y; } sum() { return this.x + this.y; } } class NamedPoint extends Point { label() { return this.sum() + ":ok"; } } var p = new NamedPoint(3, 4); p.sum() + ":" + p.label();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7:7:ok'
+}
+
+fn test_runtime_instanceof_for_named_constructors_and_classes() {
+	result := run('function Box() {} class Point {} var b = new Box(); var p = new Point(); (b instanceof Box) + ":" + (p instanceof Point) + ":" + ({} instanceof Point);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:false'
+}
+
+fn test_runtime_nullish_coalescing() {
+	result := run('(null ?? "fallback") + ":" + (undefined ?? "u") + ":" + (0 ?? 5) + ":" + ("" ?? "x");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'fallback:u:0:'
+}
+
+fn test_runtime_optional_chaining_reads_members_and_indexes() {
+	result := run('var missing = null; var o = {x: 2}; var a = [7]; (missing?.x ?? "fallback") + ":" + o?.x + ":" + missing?.[boom()] + ":" + a?.[0];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'fallback:2:undefined:7'
+}
+
+fn test_runtime_optional_chaining_calls_functions_and_methods() {
+	result := run('var maybe = null; var o = {v: 3, get() { return this.v; }}; var f = x => x + 1; (maybe?.(1) ?? "none") + ":" + f?.(4) + ":" + o.get?.();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'none:5:3'
+}
+
+fn test_runtime_optional_chaining_skips_dom_call_when_missing() {
+	source := 'var missing = document.querySelector(".missing"); missing?.classList.add("on"); missing?.textContent ?? "fallback";'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.ops.len == 0
+	assert result.value.display() == 'fallback'
+}
+
+fn test_runtime_object_destructuring_declarations() {
+	result := run('var o = {a: 1, b: 2, c: 3}; let {a: x, b, ...rest} = o; x + ":" + b + ":" + Object.keys(rest).join(",");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:2:c'
+}
+
+fn test_runtime_array_destructuring_declarations() {
+	result := run('let [first, second, ...tail] = [1, 2, 3, 4]; first + ":" + second + ":" + tail.join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:2:3-4'
+}
+
+fn test_runtime_destructuring_assignment() {
+	result := run('var a = 0; var b = 0; [a, b] = [3, 4]; var x = 0; ({a: x} = {a: 5}); a + ":" + b + ":" + x;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:4:5'
+}
+
+fn test_runtime_destructuring_missing_values_are_undefined() {
+	result := run('let {missing} = {}; let [first, second] = [1]; missing + ":" + second;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined:undefined'
+}
+
+fn test_runtime_destructuring_null_object_fails_clearly() {
+	result := run('let {a} = null;', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('object destructuring target')
+}
+
+fn test_runtime_for_of_supports_destructuring_binding_patterns() {
+	result := run('var out = ""; for (let {name} of [{name: "a"}, {name: "b"}]) { out += name; } for (let [left, right] of [[1, 2], [3, 4]]) { out += ":" + (left + right); } out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ab:3:7'
+}
+
+fn test_runtime_for_of_supports_destructuring_assignment_patterns() {
+	result := run('var first = 0; var second = 0; var out = ""; for ([first, second] of [[2, 3], [4, 5]]) { out += first + second; } out + ":" + first + ":" + second;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '59:4:5'
+}
+
+fn test_runtime_function_parameter_destructuring() {
+	result := run('function label({name, score}, [first, second]) { return name + ":" + score + ":" + (first + second); } label({name: "Ada", score: 7}, [2, 3]);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Ada:7:5'
+}
+
+fn test_runtime_arrow_parameter_destructuring_with_defaults() {
+	result := run('var pick = ({name} = {name: "fallback"}) => name; pick({name: "Velo"}) + ":" + pick();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Velo:fallback'
+}
+
+fn test_runtime_class_method_parameter_destructuring() {
+	result := run('class Formatter { label({name}, [score]) { return name + ":" + score; } } var f = new Formatter(); f.label({name: "JS"}, [9]);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'JS:9'
+}
+
+fn test_runtime_object_method_parameter_destructuring() {
+	result := run('var o = {label({name}, [score]) { return name + ":" + score; }}; o.label({name: "Obj"}, [8]);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Obj:8'
+}
+
+fn test_runtime_json_parse_reads_objects_arrays_and_primitives() {
+	result := run('var data = JSON.parse("{\\"name\\":\\"Velo\\",\\"nums\\":[1,2],\\"flag\\":true,\\"none\\":null}"); data.name + ":" + data.nums[1] + ":" + data.flag + ":" + (data.none === null);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Velo:2:true:true'
+}
+
+fn test_runtime_json_stringify_serializes_nested_values() {
+	result := run('JSON.stringify({b: [2, true, null], a: "x"});', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '{"a":"x","b":[2,true,null]}'
+}
+
+fn test_runtime_json_stringify_turns_array_undefined_to_null() {
+	result := run('JSON.stringify([1, undefined, null]);', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '[1,null,null]'
+}
+
+fn test_runtime_json_stringify_omits_undefined_object_fields() {
+	result := run('JSON.stringify({a: undefined, b: 1});', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '{"b":1}'
+}
+
+fn test_runtime_json_stringify_root_undefined_returns_undefined() {
+	result := run('JSON.stringify(undefined);', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined'
+}
+
+fn test_runtime_json_parse_invalid_input_fails_clearly() {
+	result := run('JSON.parse("{bad}");', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('JSON')
+}
+
+fn test_runtime_global_primitive_conversions() {
+	result := run('Number("42") + ":" + String(true) + ":" + Boolean(0) + ":" + Boolean("x");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '42:true:false:true'
+}
+
+fn test_runtime_global_number_parsers_and_checks() {
+	result := run('parseInt("42px") + ":" + parseFloat("3.5x") + ":" + isNaN(Number("x")) + ":" + isFinite(5);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '42:3.5:true:true'
+}
+
+fn test_runtime_number_and_string_static_helpers() {
+	result := run('Number.isNaN(Number("x")) + ":" + Number.isFinite(3) + ":" + String.fromCharCode(86, 83);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:VS'
+}
