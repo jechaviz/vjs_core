@@ -77,6 +77,7 @@ pub:
 	kind      StmtKind
 	name      string
 	mode      string
+	declare   bool
 	target    Expr
 	value     Expr
 	body      []Stmt

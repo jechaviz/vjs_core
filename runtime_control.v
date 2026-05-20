@@ -86,7 +86,11 @@ fn (mut runtime Runtime) eval_for_each(stmt Stmt) !Value {
 	mut last := undefined_value()
 	runtime.loop_depth++
 	for value in values {
-		runtime.assign_name(stmt.name, value)
+		if stmt.target.kind == .empty {
+			runtime.assign_name(stmt.name, value)
+		} else {
+			runtime.bind_pattern(stmt.target, value, stmt.declare)!
+		}
 		last = runtime.eval_block(stmt.body)!
 		if runtime.returning || runtime.throwing {
 			break

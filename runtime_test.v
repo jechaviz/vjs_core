@@ -481,3 +481,17 @@ fn test_runtime_destructuring_null_object_fails_clearly() {
 	assert !result.ok
 	assert result.error.contains('object destructuring target')
 }
+
+fn test_runtime_for_of_supports_destructuring_binding_patterns() {
+	result := run('var out = ""; for (let {name} of [{name: "a"}, {name: "b"}]) { out += name; } for (let [left, right] of [[1, 2], [3, 4]]) { out += ":" + (left + right); } out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ab:3:7'
+}
+
+fn test_runtime_for_of_supports_destructuring_assignment_patterns() {
+	result := run('var first = 0; var second = 0; var out = ""; for ([first, second] of [[2, 3], [4, 5]]) { out += first + second; } out + ":" + first + ":" + second;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '59:4:5'
+}

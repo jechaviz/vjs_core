@@ -182,16 +182,45 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 	mut init := []Stmt{}
 	if p.check_name('const') || p.check_name('let') || p.check_name('var') {
 		p.advance()
-		name := p.consume(.name, 'iteration binding')!.lit
+		if p.check(.lbrace) || p.check(.lbracket) {
+			target := p.parse_binding_pattern()!
+			if p.check_name('in') || p.check_name('of') {
+				return p.parse_for_each_after_pattern(target, true)
+			}
+			p.consume(.assign, '=')!
+			init = [
+				Stmt{
+					kind:    .destructuring_decl
+					target:  target
+					value:   p.parse_expr()!
+					declare: true
+				},
+			]
+		} else {
+			name := p.consume(.name, 'iteration binding')!.lit
+			if p.check_name('in') || p.check_name('of') {
+				return p.parse_for_each_after_binding(name)
+			}
+			p.consume(.assign, '=')!
+			init = [
+				Stmt{
+					kind:  .var_decl
+					name:  name
+					value: p.parse_expr()!
+				},
+			]
+		}
+	} else if p.check(.lbrace) || p.check(.lbracket) {
+		target := p.parse_binding_pattern()!
 		if p.check_name('in') || p.check_name('of') {
-			return p.parse_for_each_after_binding(name)
+			return p.parse_for_each_after_pattern(target, false)
 		}
 		p.consume(.assign, '=')!
 		init = [
 			Stmt{
-				kind:  .var_decl
-				name:  name
-				value: p.parse_expr()!
+				kind:   .assign
+				target: target
+				value:  p.parse_expr()!
 			},
 		]
 	} else if p.check(.name) && (p.check_next_name('in') || p.check_next_name('of')) {
@@ -225,6 +254,30 @@ fn (mut p Parser) parse_for_each_after_binding(name string) !Stmt {
 		value: value
 		body:  p.parse_block()!
 	}
+}
+
+fn (mut p Parser) parse_for_each_after_pattern(target Expr, declare bool) !Stmt {
+	mode := p.advance().lit
+	value := p.parse_expr()!
+	p.consume(.rparen, ')')!
+	return Stmt{
+		kind:    .for_each_stmt
+		mode:    mode
+		value:   value
+		body:    p.parse_block()!
+		target:  target
+		declare: declare
+	}
+}
+
+fn (mut p Parser) parse_binding_pattern() !Expr {
+	if p.match_kind(.lbrace) {
+		return p.parse_object()
+	}
+	if p.match_kind(.lbracket) {
+		return p.parse_array()
+	}
+	return error('expected binding pattern at ${p.peek().pos}')
 }
 
 fn (mut p Parser) parse_for_part() ![]Stmt {
