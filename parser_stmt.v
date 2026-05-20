@@ -1,0 +1,185 @@
+module veloscript_core
+
+fn (mut p Parser) parse_stmt() !Stmt {
+	if p.match_name('function') {
+		name := p.consume(.name, 'function name')!.lit
+		params := p.parse_params()!
+		return Stmt{
+			kind:   .func_decl
+			name:   name
+			params: params
+			body:   p.parse_block()!
+		}
+	}
+	if p.match_name('return') {
+		return p.parse_return_stmt()
+	}
+	if p.match_name('break') {
+		return Stmt{
+			kind: .break_stmt
+		}
+	}
+	if p.match_name('continue') {
+		return Stmt{
+			kind: .continue_stmt
+		}
+	}
+	if p.match_name('if') {
+		return p.parse_if_stmt()
+	}
+	if p.match_name('while') {
+		return p.parse_while_stmt()
+	}
+	if p.match_name('do') {
+		return p.parse_do_while_stmt()
+	}
+	if p.match_name('for') {
+		return p.parse_for_stmt()
+	}
+	if p.match_kind(.lbrace) {
+		return Stmt{
+			kind: .block
+			body: p.parse_block_after_open()!
+		}
+	}
+	if p.match_name('const') || p.match_name('let') || p.match_name('var') {
+		return p.parse_var_decl_after_keyword()
+	}
+	return p.parse_expr_stmt()
+}
+
+fn (mut p Parser) parse_return_stmt() !Stmt {
+	if p.check(.semicolon) || p.check(.rbrace) {
+		return Stmt{
+			kind: .return_stmt
+		}
+	}
+	return Stmt{
+		kind:  .return_stmt
+		value: p.parse_expr()!
+	}
+}
+
+fn (mut p Parser) parse_if_stmt() !Stmt {
+	p.consume(.lparen, '(')!
+	condition := p.parse_expr()!
+	p.consume(.rparen, ')')!
+	body := p.parse_block()!
+	else_body := if p.match_name('else') { p.parse_else_body()! } else { []Stmt{} }
+	return Stmt{
+		kind:      .if_stmt
+		value:     condition
+		body:      body
+		else_body: else_body
+	}
+}
+
+fn (mut p Parser) parse_while_stmt() !Stmt {
+	p.consume(.lparen, '(')!
+	condition := p.parse_expr()!
+	p.consume(.rparen, ')')!
+	return Stmt{
+		kind:  .while_stmt
+		value: condition
+		body:  p.parse_block()!
+	}
+}
+
+fn (mut p Parser) parse_do_while_stmt() !Stmt {
+	body := p.parse_block()!
+	if !p.match_name('while') {
+		return error('expected while after do block at ${p.peek().pos}')
+	}
+	p.consume(.lparen, '(')!
+	condition := p.parse_expr()!
+	p.consume(.rparen, ')')!
+	return Stmt{
+		kind:  .do_while_stmt
+		value: condition
+		body:  body
+	}
+}
+
+fn (mut p Parser) parse_expr_stmt() !Stmt {
+	expr := p.parse_expr()!
+	if p.match_kind(.plus_plus) {
+		return update_stmt(expr, '+')
+	}
+	if p.match_kind(.minus_minus) {
+		return update_stmt(expr, '-')
+	}
+	return Stmt{
+		kind:  .expr
+		value: expr
+	}
+}
+
+fn update_stmt(target Expr, op string) Stmt {
+	return Stmt{
+		kind:   .assign
+		target: target
+		value:  binary_expr(op, target, literal('1'))
+	}
+}
+
+fn (mut p Parser) parse_var_decl_after_keyword() !Stmt {
+	name := p.consume(.name, 'variable name')!.lit
+	p.consume(.assign, '=')!
+	return Stmt{
+		kind:  .var_decl
+		name:  name
+		value: p.parse_expr()!
+	}
+}
+
+fn (mut p Parser) parse_else_body() ![]Stmt {
+	if p.match_name('if') {
+		return [p.parse_if_stmt()!]
+	}
+	if p.match_kind(.lbrace) {
+		return p.parse_block_after_open()
+	}
+	return [p.parse_stmt()!]
+}
+
+fn (mut p Parser) parse_for_stmt() !Stmt {
+	p.consume(.lparen, '(')!
+	init := if p.check(.semicolon) { []Stmt{} } else { p.parse_for_part()! }
+	p.consume(.semicolon, ';')!
+	condition := if p.check(.semicolon) { Expr{} } else { p.parse_expr()! }
+	p.consume(.semicolon, ';')!
+	post := if p.check(.rparen) { []Stmt{} } else { p.parse_for_part()! }
+	p.consume(.rparen, ')')!
+	return Stmt{
+		kind:  .for_stmt
+		value: condition
+		init:  init
+		post:  post
+		body:  p.parse_block()!
+	}
+}
+
+fn (mut p Parser) parse_for_part() ![]Stmt {
+	if p.match_name('const') || p.match_name('let') || p.match_name('var') {
+		return [p.parse_var_decl_after_keyword()!]
+	}
+	return [p.parse_expr_stmt()!]
+}
+
+fn (mut p Parser) parse_block() ![]Stmt {
+	p.consume(.lbrace, '{')!
+	return p.parse_block_after_open()
+}
+
+fn (mut p Parser) parse_block_after_open() ![]Stmt {
+	mut body := []Stmt{}
+	for !p.check(.rbrace) && !p.check(.eof) {
+		if p.match_kind(.semicolon) {
+			continue
+		}
+		body << p.parse_stmt()!
+		p.match_kind(.semicolon)
+	}
+	p.consume(.rbrace, '}')!
+	return body
+}

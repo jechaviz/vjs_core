@@ -1,0 +1,146 @@
+module veloscript_core
+
+fn (mut p Parser) parse_primary() !Expr {
+	mut expr := Expr{}
+	if p.match_kind(.str) {
+		expr = literal('__str__:${p.previous().lit}')
+	} else if p.match_kind(.number) {
+		expr = literal(p.previous().lit)
+	} else if p.match_kind(.lbrace) {
+		expr = p.parse_object()!
+	} else if p.match_kind(.lbracket) {
+		expr = p.parse_array()!
+	} else if p.match_name('function') {
+		params := p.parse_params()!
+		expr = Expr{
+			kind:   .literal
+			value:  '__function__'
+			params: params
+			body:   p.parse_block()!
+		}
+	} else if p.match_kind(.name) {
+		expr = identifier(p.previous().lit)
+	} else if p.match_kind(.lparen) {
+		expr = p.parse_expr()!
+		p.consume(.rparen, ')')!
+	} else {
+		return error('expected expression at ${p.peek().pos}')
+	}
+	return p.parse_postfix(expr)!
+}
+
+fn (mut p Parser) parse_postfix(base Expr) !Expr {
+	mut expr := base
+	for {
+		if p.match_kind(.dot) {
+			name := p.consume(.name, 'member name')!.lit
+			expr = Expr{
+				kind:  .member
+				value: name
+				args:  [expr]
+			}
+			continue
+		}
+		if p.match_kind(.lbracket) {
+			key := p.parse_expr()!
+			p.consume(.rbracket, ']')!
+			expr = Expr{
+				kind: .index
+				args: [expr, key]
+			}
+			continue
+		}
+		if p.match_kind(.lparen) {
+			args := p.parse_args()!
+			mut call_args := [expr]
+			call_args << args
+			expr = Expr{
+				kind: .call
+				args: call_args
+			}
+			continue
+		}
+		break
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_params() ![]string {
+	p.consume(.lparen, '(')!
+	mut params := []string{}
+	if p.match_kind(.rparen) {
+		return params
+	}
+	for {
+		params << p.consume(.name, 'parameter name')!.lit
+		if p.match_kind(.rparen) {
+			break
+		}
+		p.consume(.comma, ',')!
+	}
+	return params
+}
+
+fn (mut p Parser) parse_args() ![]Expr {
+	mut args := []Expr{}
+	if p.match_kind(.rparen) {
+		return args
+	}
+	for {
+		args << p.parse_expr()!
+		if p.match_kind(.rparen) {
+			break
+		}
+		p.consume(.comma, ',')!
+	}
+	return args
+}
+
+fn (mut p Parser) parse_object() !Expr {
+	mut keys := []string{}
+	mut values := []Expr{}
+	if p.match_kind(.rbrace) {
+		return Expr{
+			kind: .object
+		}
+	}
+	for {
+		key := if p.match_kind(.str) {
+			p.previous().lit
+		} else {
+			p.consume(.name, 'object key')!.lit
+		}
+		p.consume(.colon, ':')!
+		keys << key
+		values << p.parse_expr()!
+		if p.match_kind(.rbrace) {
+			break
+		}
+		p.consume(.comma, ',')!
+	}
+	return Expr{
+		kind: .object
+		keys: keys
+		args: values
+	}
+}
+
+fn (mut p Parser) parse_array() !Expr {
+	mut values := []Expr{}
+	if p.match_kind(.rbracket) {
+		return Expr{
+			kind: .array
+		}
+	}
+	for {
+		values << p.parse_expr()!
+		if p.match_kind(.rbracket) {
+			break
+		}
+		p.consume(.comma, ',')!
+	}
+	return Expr{
+		kind: .array
+		args: values
+	}
+}
