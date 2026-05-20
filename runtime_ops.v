@@ -3,12 +3,35 @@ module veloscript_core
 import math
 
 fn (mut runtime Runtime) unary(expr Expr) !Value {
+	if expr.value == 'typeof' {
+		value := runtime.eval_expr(expr.args[0]) or { return string_value('undefined') }
+		return string_value(typeof_value(value))
+	}
+	if expr.value == 'void' {
+		runtime.eval_expr(expr.args[0])!
+		return undefined_value()
+	}
+	if expr.value == 'delete' {
+		return bool_value(true)
+	}
 	value := runtime.eval_expr(expr.args[0])!
 	return match expr.value {
 		'!' { bool_value(!value.truthy()) }
 		'-' { number_value(-value.number) }
 		'+' { number_value(value.number) }
 		else { error('unsupported unary operator ${expr.value}') }
+	}
+}
+
+fn typeof_value(value Value) string {
+	return match value.kind {
+		.undefined { 'undefined' }
+		.null { 'object' }
+		.boolean { 'boolean' }
+		.number { 'number' }
+		.str { 'string' }
+		.func { 'function' }
+		else { 'object' }
 	}
 }
 

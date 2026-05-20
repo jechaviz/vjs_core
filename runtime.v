@@ -62,6 +62,7 @@ pub fn run(source string, dom DomSnapshot, policy RuntimePolicy) RunResult {
 }
 
 fn (mut runtime Runtime) eval_program(program Program) !Value {
+	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()
 	for stmt in program.stmts {
 		runtime.tick()!
@@ -116,7 +117,7 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		.func_decl {
 			value := function_value(stmt.params, stmt.body)
 			runtime.declare(stmt.name, value)
-			value
+			undefined_value()
 		}
 		.block {
 			runtime.eval_block(stmt.body)!
@@ -155,11 +156,21 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		.array {
 			runtime.array(expr)!
 		}
+		.assignment {
+			runtime.assign(expr.args[0], runtime.eval_expr(expr.args[1])!)!
+		}
 		.unary {
 			runtime.unary(expr)!
 		}
 		.binary {
 			runtime.binary(expr)!
+		}
+		.conditional {
+			if runtime.eval_expr(expr.args[0])!.truthy() {
+				runtime.eval_expr(expr.args[1])!
+			} else {
+				runtime.eval_expr(expr.args[2])!
+			}
 		}
 	}
 }

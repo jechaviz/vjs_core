@@ -143,6 +143,7 @@ pub fn lex(source string) ![]Token {
 			`.` { out << token(.dot, '.', i) }
 			`,` { out << token(.comma, ',', i) }
 			`:` { out << token(.colon, ':', i) }
+			`?` { out << token(.question, '?', i) }
 			`;` { out << token(.semicolon, ';', i) }
 			`=` { out << token(.assign, '=', i) }
 			`!` { out << token(.bang, '!', i) }

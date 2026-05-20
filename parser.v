@@ -119,23 +119,6 @@ fn (mut p Parser) parse_expr_stmt() !Stmt {
 	if p.match_kind(.minus_minus) {
 		return update_stmt(expr, '-')
 	}
-	if p.check(.plus_assign) || p.check(.minus_assign) || p.check(.star_assign)
-		|| p.check(.slash_assign) {
-		op := p.advance().lit[..1]
-		value := p.parse_expr()!
-		return Stmt{
-			kind:   .assign
-			target: expr
-			value:  binary_expr(op, expr, value)
-		}
-	}
-	if p.match_kind(.assign) {
-		return Stmt{
-			kind:   .assign
-			target: expr
-			value:  p.parse_expr()!
-		}
-	}
 	return Stmt{
 		kind:  .expr
 		value: expr
@@ -225,7 +208,41 @@ fn (mut p Parser) parse_block_after_open() ![]Stmt {
 }
 
 fn (mut p Parser) parse_expr() !Expr {
-	return p.parse_logical_or()
+	return p.parse_assignment()
+}
+
+fn (mut p Parser) parse_assignment() !Expr {
+	target := p.parse_conditional()!
+	if p.match_kind(.assign) {
+		return Expr{
+			kind: .assignment
+			args: [target, p.parse_assignment()!]
+		}
+	}
+	if p.check(.plus_assign) || p.check(.minus_assign) || p.check(.star_assign)
+		|| p.check(.slash_assign) {
+		op := p.advance().lit[..1]
+		value := p.parse_assignment()!
+		return Expr{
+			kind: .assignment
+			args: [target, binary_expr(op, target, value)]
+		}
+	}
+	return target
+}
+
+fn (mut p Parser) parse_conditional() !Expr {
+	condition := p.parse_logical_or()!
+	if p.match_kind(.question) {
+		then_expr := p.parse_expr()!
+		p.consume(.colon, ':')!
+		else_expr := p.parse_expr()!
+		return Expr{
+			kind: .conditional
+			args: [condition, then_expr, else_expr]
+		}
+	}
+	return condition
 }
 
 fn (mut p Parser) parse_logical_or() !Expr {
@@ -289,6 +306,14 @@ fn (mut p Parser) parse_multiplicative() !Expr {
 }
 
 fn (mut p Parser) parse_unary() !Expr {
+	if p.match_name('typeof') || p.match_name('void') || p.match_name('delete') {
+		op := p.previous().lit
+		return Expr{
+			kind:  .unary
+			value: op
+			args:  [p.parse_unary()!]
+		}
+	}
 	if p.check(.bang) || p.check(.minus) || p.check(.plus) {
 		op := p.advance().lit
 		return Expr{

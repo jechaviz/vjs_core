@@ -14,6 +14,7 @@ pub enum TokenKind {
 	dot
 	comma
 	colon
+	question
 	semicolon
 	assign
 	plus_assign

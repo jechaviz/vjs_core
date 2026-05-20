@@ -9,8 +9,10 @@ pub enum ExprKind {
 	call
 	object
 	array
+	assignment
 	unary
 	binary
+	conditional
 }
 
 pub enum StmtKind {

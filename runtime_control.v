@@ -1,6 +1,7 @@
 module veloscript_core
 
 fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
+	runtime.hoist_functions(body)
 	mut last := undefined_value()
 	for child in body {
 		runtime.tick()!
@@ -10,6 +11,14 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 		}
 	}
 	return last
+}
+
+fn (mut runtime Runtime) hoist_functions(body []Stmt) {
+	for stmt in body {
+		if stmt.kind == .func_decl {
+			runtime.declare(stmt.name, function_value(stmt.params, stmt.body))
+		}
+	}
 }
 
 fn (mut runtime Runtime) eval_if(stmt Stmt) !Value {
