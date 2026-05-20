@@ -51,11 +51,23 @@ fn (p Parser) check_name(name string) bool {
 	return p.check(.name) && p.peek().lit == name
 }
 
+fn (p Parser) check_next_name(name string) bool {
+	return p.peek_next().kind == .name && p.peek_next().lit == name
+}
+
 fn (p Parser) peek() Token {
 	if p.index >= p.tokens.len {
 		return token(.eof, '', 0)
 	}
 	return p.tokens[p.index]
+}
+
+fn (p Parser) peek_next() Token {
+	next := p.index + 1
+	if next >= p.tokens.len {
+		return token(.eof, '', 0)
+	}
+	return p.tokens[next]
 }
 
 fn (p Parser) previous() Token {

@@ -79,6 +79,29 @@ fn (mut runtime Runtime) eval_for(stmt Stmt) !Value {
 	return last
 }
 
+fn (mut runtime Runtime) eval_for_each(stmt Stmt) !Value {
+	iterable := runtime.eval_expr(stmt.value)!
+	values := iteration_values(iterable, stmt.mode)!
+	mut last := undefined_value()
+	runtime.loop_depth++
+	for value in values {
+		runtime.assign_name(stmt.name, value)
+		last = runtime.eval_block(stmt.body)!
+		if runtime.returning || runtime.throwing {
+			break
+		}
+		if runtime.breaking {
+			runtime.breaking = false
+			break
+		}
+		if runtime.continuing {
+			runtime.continuing = false
+		}
+	}
+	runtime.loop_depth--
+	return last
+}
+
 fn (mut runtime Runtime) eval_do_while(stmt Stmt) !Value {
 	mut last := undefined_value()
 	runtime.loop_depth++

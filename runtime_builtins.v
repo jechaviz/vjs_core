@@ -60,6 +60,34 @@ fn object_keys(base Value) !Value {
 	return array_value(items)
 }
 
+fn iteration_values(base Value, mode string) ![]Value {
+	if mode == 'in' {
+		return object_keys(base)!.items
+	}
+	if mode == 'of' {
+		return iterable_items(base)!
+	}
+	return error('unsupported iteration mode ${mode}')
+}
+
+fn iterable_items(base Value) ![]Value {
+	match base.kind {
+		.array {
+			return base.items.clone()
+		}
+		.str {
+			mut items := []Value{cap: base.text.len}
+			for index in 0 .. base.text.len {
+				items << string_value(base.text[index].ascii_str())
+			}
+			return items
+		}
+		else {
+			return error('value is not iterable')
+		}
+	}
+}
+
 fn (mut runtime Runtime) call_array_static(name string, args []Expr) !Value {
 	match name {
 		'isArray' {

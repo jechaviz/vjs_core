@@ -111,6 +111,9 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		.for_stmt {
 			runtime.eval_for(stmt)!
 		}
+		.for_each_stmt {
+			runtime.eval_for_each(stmt)!
+		}
 		.do_while_stmt {
 			runtime.eval_do_while(stmt)!
 		}

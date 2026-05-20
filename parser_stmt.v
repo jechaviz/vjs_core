@@ -156,7 +156,27 @@ fn (mut p Parser) parse_else_body() ![]Stmt {
 
 fn (mut p Parser) parse_for_stmt() !Stmt {
 	p.consume(.lparen, '(')!
-	init := if p.check(.semicolon) { []Stmt{} } else { p.parse_for_part()! }
+	mut init := []Stmt{}
+	if p.check_name('const') || p.check_name('let') || p.check_name('var') {
+		p.advance()
+		name := p.consume(.name, 'iteration binding')!.lit
+		if p.check_name('in') || p.check_name('of') {
+			return p.parse_for_each_after_binding(name)
+		}
+		p.consume(.assign, '=')!
+		init = [
+			Stmt{
+				kind:  .var_decl
+				name:  name
+				value: p.parse_expr()!
+			},
+		]
+	} else if p.check(.name) && (p.check_next_name('in') || p.check_next_name('of')) {
+		name := p.advance().lit
+		return p.parse_for_each_after_binding(name)
+	} else {
+		init = if p.check(.semicolon) { []Stmt{} } else { p.parse_for_part()! }
+	}
 	p.consume(.semicolon, ';')!
 	condition := if p.check(.semicolon) { Expr{} } else { p.parse_expr()! }
 	p.consume(.semicolon, ';')!
@@ -167,6 +187,19 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 		value: condition
 		init:  init
 		post:  post
+		body:  p.parse_block()!
+	}
+}
+
+fn (mut p Parser) parse_for_each_after_binding(name string) !Stmt {
+	mode := p.advance().lit
+	value := p.parse_expr()!
+	p.consume(.rparen, ')')!
+	return Stmt{
+		kind:  .for_each_stmt
+		name:  name
+		mode:  mode
+		value: value
 		body:  p.parse_block()!
 	}
 }

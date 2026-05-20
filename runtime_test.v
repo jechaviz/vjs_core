@@ -306,3 +306,17 @@ fn test_runtime_switch_uses_default_when_no_case_matches() {
 	assert result.ok
 	assert result.value.display() == 'fallback'
 }
+
+fn test_runtime_for_in_iterates_object_and_array_keys() {
+	result := run('var out = ""; var o = {b: 2, a: 1}; for (var k in o) { out += k; } var indexes = ""; for (var i in [4, 5]) { indexes += i; } out + ":" + indexes;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ab:01'
+}
+
+fn test_runtime_for_of_iterates_array_values_and_string_chars() {
+	result := run('var sum = 0; for (var x of [1, 2, 3]) { if (x === 2) { continue; } sum += x; } var s = ""; for (var ch of "ab") { s += ch; } sum + ":" + s;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '4:ab'
+}

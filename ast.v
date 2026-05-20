@@ -23,6 +23,7 @@ pub enum StmtKind {
 	if_stmt
 	while_stmt
 	for_stmt
+	for_each_stmt
 	do_while_stmt
 	switch_stmt
 	return_stmt
@@ -57,6 +58,7 @@ pub struct Stmt {
 pub:
 	kind      StmtKind
 	name      string
+	mode      string
 	target    Expr
 	value     Expr
 	body      []Stmt
