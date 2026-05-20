@@ -218,3 +218,17 @@ fn test_runtime_number_and_string_static_helpers() {
 	assert result.ok
 	assert result.value.display() == 'true:true:VS'
 }
+
+fn test_runtime_object_assign_values_and_entries() {
+	result := run('var target = {a: 1}; var result = Object.assign(target, {b: 2}, {a: 3}); var entries = Object.entries(result).map(pair => pair[0] + pair[1]).join("-"); target.a + ":" + target.b + ":" + Object.values(result).join(",") + ":" + entries;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:2:3,2:a3-b2'
+}
+
+fn test_runtime_array_from_and_of() {
+	result := run('Array.from("ab").join("-") + ":" + Array.from([1, 2]).join("-") + ":" + Array.of(1, "x", true).join("|");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a-b:1-2:1|x|true'
+}
