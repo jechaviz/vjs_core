@@ -523,3 +523,40 @@ fn test_runtime_object_method_parameter_destructuring() {
 	assert result.ok
 	assert result.value.display() == 'Obj:8'
 }
+
+fn test_runtime_json_parse_reads_objects_arrays_and_primitives() {
+	result := run('var data = JSON.parse("{\\"name\\":\\"Velo\\",\\"nums\\":[1,2],\\"flag\\":true,\\"none\\":null}"); data.name + ":" + data.nums[1] + ":" + data.flag + ":" + (data.none === null);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Velo:2:true:true'
+}
+
+fn test_runtime_json_stringify_serializes_nested_values() {
+	result := run('JSON.stringify({b: [2, true, null], a: "x"});', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '{"a":"x","b":[2,true,null]}'
+}
+
+fn test_runtime_json_stringify_turns_array_undefined_to_null() {
+	result := run('JSON.stringify([1, undefined, null]);', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '[1,null,null]'
+}
+
+fn test_runtime_json_stringify_omits_undefined_object_fields() {
+	result := run('JSON.stringify({a: undefined, b: 1});', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '{"b":1}'
+}
+
+fn test_runtime_json_stringify_root_undefined_returns_undefined() {
+	result := run('JSON.stringify(undefined);', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined'
+}
+
+fn test_runtime_json_parse_invalid_input_fails_clearly() {
+	result := run('JSON.parse("{bad}");', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('JSON')
+}
