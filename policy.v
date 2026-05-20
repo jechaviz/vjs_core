@@ -2,9 +2,9 @@ module veloscript_core
 
 pub struct RuntimePolicy {
 pub:
-	max_source_bytes int = 8192
-	max_steps        int = 4096
-	max_dom_nodes    int = 512
+	max_source_bytes int  = 8192
+	max_steps        int  = 4096
+	max_dom_nodes    int  = 512
 	allow_timers     bool = true
 	allow_events     bool = true
 }

@@ -88,14 +88,34 @@ pub fn (value Value) truthy() bool {
 
 pub fn (value Value) display() string {
 	return match value.kind {
-		.null { 'null' }
-		.boolean { if value.boolean { 'true' } else { 'false' } }
-		.number { value.text }
-		.str { value.text }
-		.object { '[object Object]' }
-		.array { value.items.map(it.display()).join(',') }
-		.dom_node { '[dom ${value.selector}]' }
-		.class_list { '[classList ${value.selector}]' }
+		.null {
+			'null'
+		}
+		.boolean {
+			if value.boolean {
+				'true'
+			} else {
+				'false'
+			}
+		}
+		.number {
+			value.text
+		}
+		.str {
+			value.text
+		}
+		.object {
+			'[object Object]'
+		}
+		.array {
+			value.items.map(it.display()).join(',')
+		}
+		.dom_node {
+			'[dom ${value.selector}]'
+		}
+		.class_list {
+			'[classList ${value.selector}]'
+		}
 	}
 }
 

@@ -51,6 +51,7 @@ pub fn lex(source string) ![]Token {
 			`/` { out << token(.slash, '/', i) }
 			else { return error('unsupported character `${ch.ascii_str()}` at ${i}') }
 		}
+
 		i++
 	}
 	out << token(.eof, '', source.len)
@@ -75,6 +76,7 @@ fn read_string(source string, start int) !(string, int) {
 				`r` { `\r` }
 				else { escaped }
 			}
+
 			i++
 			continue
 		}

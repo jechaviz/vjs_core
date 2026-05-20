@@ -24,14 +24,14 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 		dom:    dom
 		scope:  Scope{
 			values: {
-				'document': object_value({
+				'document':   object_value({
 					'title': string_value(dom.title)
 				})
-				'window':   object_value({})
+				'window':     object_value({})
 				'globalThis': object_value({})
-				'null':     null_value()
-				'true':     bool_value(true)
-				'false':    bool_value(false)
+				'null':       null_value()
+				'true':       bool_value(true)
+				'false':      bool_value(false)
 			}
 		}
 	}
@@ -41,9 +41,7 @@ pub fn run(source string, dom DomSnapshot, policy RuntimePolicy) RunResult {
 	policy.validate_source(source) or {
 		return error_result(err.msg(), ['veloscript.phase=policy'])
 	}
-	program := parse(source) or {
-		return error_result(err.msg(), ['veloscript.phase=parse'])
-	}
+	program := parse(source) or { return error_result(err.msg(), ['veloscript.phase=parse']) }
 	mut runtime := new_runtime(policy, dom) or {
 		return error_result(err.msg(), ['veloscript.phase=runtime'])
 	}
@@ -64,13 +62,17 @@ fn (mut runtime Runtime) eval_program(program Program) !Value {
 
 fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 	return match stmt.kind {
-		.expr { runtime.eval_expr(stmt.value)! }
+		.expr {
+			runtime.eval_expr(stmt.value)!
+		}
 		.var_decl {
 			value := runtime.eval_expr(stmt.value)!
 			runtime.scope.values[stmt.name] = value
 			value
 		}
-		.assign { runtime.assign(stmt.target, runtime.eval_expr(stmt.value)!)! }
+		.assign {
+			runtime.assign(stmt.target, runtime.eval_expr(stmt.value)!)!
+		}
 		.block {
 			mut last := null_value()
 			for child in stmt.body {
@@ -123,11 +125,17 @@ fn (mut runtime Runtime) member(expr Expr) !Value {
 					node := runtime.dom.find(base.selector) or { return null_value() }
 					string_value(node.text)
 				}
-				'classList' { class_list_value(base.selector) }
-				else { null_value() }
+				'classList' {
+					class_list_value(base.selector)
+				}
+				else {
+					null_value()
+				}
 			}
 		}
-		else { null_value() }
+		else {
+			null_value()
+		}
 	}
 }
 
@@ -150,7 +158,8 @@ fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
 		return error('member call target missing')
 	}
 	base := runtime.eval_expr(target.args[0])!
-	if base.kind == .object && target.args[0].kind == .identifier && target.args[0].value == 'document' {
+	if base.kind == .object && target.args[0].kind == .identifier
+		&& target.args[0].value == 'document' {
 		if target.value == 'querySelector' {
 			selector := runtime.eval_expr(args[0])!.display()
 			if _ := runtime.dom.find(selector) {
@@ -167,6 +176,7 @@ fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
 			'toggle' { runtime.ops << dom_op(.add_class, base.selector, 'class', name, 0) }
 			else { return error('unsupported classList.${target.value}') }
 		}
+
 		return null_value()
 	}
 	if base.kind == .dom_node && target.value == 'addEventListener' {
@@ -192,7 +202,8 @@ fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
 fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 	if target.kind == .member && target.args.len > 0 {
 		base := runtime.eval_expr(target.args[0])!
-		if target.args[0].kind == .identifier && target.args[0].value == 'document' && target.value == 'title' {
+		if target.args[0].kind == .identifier && target.args[0].value == 'document'
+			&& target.value == 'title' {
 			runtime.ops << dom_op(.set_title, '', 'title', value.display(), 0)
 			return value
 		}
