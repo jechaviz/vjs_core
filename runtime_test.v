@@ -327,3 +327,17 @@ fn test_runtime_arrow_functions_support_expression_and_block_bodies() {
 	assert result.ok
 	assert result.value.display() == '5:5:ok'
 }
+
+fn test_runtime_functions_capture_outer_values() {
+	result := run('function makeAdder(x) { return function (y) { return x + y; }; } var add3 = makeAdder(3); add3(4);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
+fn test_runtime_arrows_capture_outer_values() {
+	result := run('var base = 5; var addBase = x => x + base; addBase(2);', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}

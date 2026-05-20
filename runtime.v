@@ -136,8 +136,6 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			runtime.eval_try(stmt)!
 		}
 		.func_decl {
-			value := function_value(stmt.params, stmt.body)
-			runtime.declare(stmt.name, value)
 			undefined_value()
 		}
 		.block {
@@ -154,7 +152,7 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		}
 		.literal {
 			if expr.value == '__function__' {
-				function_value(expr.params, expr.body)
+				runtime.scoped_function_value(expr.params, expr.body)
 			} else {
 				literal_value(expr.value)
 			}
@@ -197,6 +195,20 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			}
 		}
 	}
+}
+
+fn (runtime Runtime) scoped_function_value(params []string, body []Stmt) Value {
+	return function_value_with_closure(params, body, runtime.capture_closure())
+}
+
+fn (runtime Runtime) capture_closure() map[string]Value {
+	mut values := map[string]Value{}
+	for scope in runtime.scopes {
+		for name, value in scope.values {
+			values[name] = value
+		}
+	}
+	return values
 }
 
 fn literal_value(value string) Value {

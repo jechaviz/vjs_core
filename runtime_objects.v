@@ -123,6 +123,12 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_v
 	runtime.throw_value = undefined_value()
 	runtime.loop_depth = 0
 	runtime.call_depth++
+	has_closure := func.closure.len > 0
+	if has_closure {
+		runtime.scopes << Scope{
+			values: func.closure.clone()
+		}
+	}
 	runtime.scopes << Scope{
 		values: values
 	}
@@ -141,6 +147,9 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_v
 		undefined_value()
 	}
 	runtime.scopes.delete(runtime.scopes.len - 1)
+	if has_closure {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+	}
 	runtime.call_depth--
 	if runtime.throwing {
 		runtime.returning = saved_returning
