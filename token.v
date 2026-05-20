@@ -39,6 +39,7 @@ pub enum TokenKind {
 	strict_neq
 	and_and
 	or_or
+	arrow
 }
 
 pub struct Token {

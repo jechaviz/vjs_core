@@ -320,3 +320,10 @@ fn test_runtime_for_of_iterates_array_values_and_string_chars() {
 	assert result.ok
 	assert result.value.display() == '4:ab'
 }
+
+fn test_runtime_arrow_functions_support_expression_and_block_bodies() {
+	result := run('var add = (a, b) => a + b; var inc = x => { return x + 1; }; add(2, 3) + ":" + inc(4) + ":" + (() => "ok")();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5:5:ok'
+}

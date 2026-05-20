@@ -55,6 +55,10 @@ fn (p Parser) check_next_name(name string) bool {
 	return p.peek_next().kind == .name && p.peek_next().lit == name
 }
 
+fn (p Parser) check_next_kind(kind TokenKind) bool {
+	return p.peek_next().kind == kind
+}
+
 fn (p Parser) peek() Token {
 	if p.index >= p.tokens.len {
 		return token(.eof, '', 0)

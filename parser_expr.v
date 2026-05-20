@@ -1,7 +1,84 @@
 module veloscript_core
 
 fn (mut p Parser) parse_expr() !Expr {
+	return p.parse_arrow()
+}
+
+fn (mut p Parser) parse_arrow() !Expr {
+	if p.check(.name) && p.check_next_kind(.arrow) {
+		params := [p.advance().lit]
+		p.consume(.arrow, '=>')!
+		return p.parse_arrow_body(params)
+	}
+	if p.is_parenthesized_arrow() {
+		return p.parse_parenthesized_arrow()
+	}
 	return p.parse_assignment()
+}
+
+fn (mut p Parser) parse_parenthesized_arrow() !Expr {
+	p.consume(.lparen, '(')!
+	mut params := []string{}
+	if !p.match_kind(.rparen) {
+		for {
+			params << p.consume(.name, 'arrow parameter')!.lit
+			if p.match_kind(.rparen) {
+				break
+			}
+			p.consume(.comma, ',')!
+		}
+	}
+	p.consume(.arrow, '=>')!
+	return p.parse_arrow_body(params)
+}
+
+fn (mut p Parser) parse_arrow_body(params []string) !Expr {
+	body := if p.match_kind(.lbrace) {
+		p.parse_block_after_open()!
+	} else {
+		[Stmt{
+			kind:  .return_stmt
+			value: p.parse_expr()!
+		}]
+	}
+	return Expr{
+		kind:   .literal
+		value:  '__function__'
+		params: params
+		body:   body
+	}
+}
+
+fn (p Parser) is_parenthesized_arrow() bool {
+	if !p.check(.lparen) {
+		return false
+	}
+	mut index := p.index + 1
+	if index >= p.tokens.len {
+		return false
+	}
+	if p.tokens[index].kind == .rparen {
+		index++
+		return index < p.tokens.len && p.tokens[index].kind == .arrow
+	}
+	for {
+		if index >= p.tokens.len || p.tokens[index].kind != .name {
+			return false
+		}
+		index++
+		if index >= p.tokens.len {
+			return false
+		}
+		if p.tokens[index].kind == .rparen {
+			index++
+			return index < p.tokens.len && p.tokens[index].kind == .arrow
+		}
+		if p.tokens[index].kind != .comma {
+			return false
+		}
+		index++
+	}
+	return false
 }
 
 fn (mut p Parser) parse_assignment() !Expr {

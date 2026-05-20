@@ -20,9 +20,18 @@ fn test_plan_denies_host_capabilities_without_fallback() {
 
 fn test_plan_requests_fallback_for_unsupported_compat_syntax() {
 	request := EvalRequest{
-		source: 'const fn = () => document.title;'
+		source: 'class Demo {}'
 	}
 	result := plan(request, strict_policy())
 	assert result.decision == .fallback
 	assert result.backend == .quickjs
+}
+
+fn test_plan_runs_supported_arrow_functions() {
+	request := EvalRequest{
+		source: 'const fn = () => document.title; fn();'
+	}
+	result := plan(request, strict_policy())
+	assert result.decision == .run
+	assert result.backend == .veloscript
 }

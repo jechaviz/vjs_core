@@ -64,6 +64,11 @@ pub fn lex(source string) ![]Token {
 		if i + 1 < source.len {
 			two := source[i..i + 2]
 			match two {
+				'=>' {
+					out << token(.arrow, '=>', i)
+					i += 2
+					continue
+				}
 				'==' {
 					out << token(.eq, '==', i)
 					i += 2
