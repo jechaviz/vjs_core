@@ -126,7 +126,7 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_v
 	has_closure := func.closure.len > 0
 	if has_closure {
 		runtime.scopes << Scope{
-			values: func.closure.clone()
+			values: func.closure
 		}
 	}
 	runtime.scopes << Scope{

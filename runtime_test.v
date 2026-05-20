@@ -341,3 +341,10 @@ fn test_runtime_arrows_capture_outer_values() {
 	assert result.ok
 	assert result.value.display() == '7'
 }
+
+fn test_runtime_closure_state_persists_between_calls() {
+	result := run('function makeCounter() { var n = 0; return function () { n += 1; return n; }; } var next = makeCounter(); next() + ":" + next();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:2'
+}
