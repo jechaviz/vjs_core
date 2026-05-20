@@ -1,0 +1,106 @@
+module veloscript_core
+
+import math
+
+fn (mut runtime Runtime) unary(expr Expr) !Value {
+	value := runtime.eval_expr(expr.args[0])!
+	return match expr.value {
+		'!' { bool_value(!value.truthy()) }
+		'-' { number_value(-value.number) }
+		'+' { number_value(value.number) }
+		else { error('unsupported unary operator ${expr.value}') }
+	}
+}
+
+fn (mut runtime Runtime) binary(expr Expr) !Value {
+	left := runtime.eval_expr(expr.args[0])!
+	match expr.value {
+		'&&' {
+			if !left.truthy() {
+				return left
+			}
+			return runtime.eval_expr(expr.args[1])!
+		}
+		'||' {
+			if left.truthy() {
+				return left
+			}
+			return runtime.eval_expr(expr.args[1])!
+		}
+		else {}
+	}
+
+	right := runtime.eval_expr(expr.args[1])!
+	return match expr.value {
+		'+' {
+			if left.kind == .str || right.kind == .str {
+				string_value(left.display() + right.display())
+			} else {
+				number_value(left.number + right.number)
+			}
+		}
+		'-' {
+			number_value(left.number - right.number)
+		}
+		'*' {
+			number_value(left.number * right.number)
+		}
+		'/' {
+			number_value(left.number / right.number)
+		}
+		'%' {
+			number_value(math.fmod(left.number, right.number))
+		}
+		'<' {
+			bool_value(left.number < right.number)
+		}
+		'<=' {
+			bool_value(left.number <= right.number)
+		}
+		'>' {
+			bool_value(left.number > right.number)
+		}
+		'>=' {
+			bool_value(left.number >= right.number)
+		}
+		'==' {
+			bool_value(loose_equal(left, right))
+		}
+		'!=' {
+			bool_value(!loose_equal(left, right))
+		}
+		'===' {
+			bool_value(strict_equal(left, right))
+		}
+		'!==' {
+			bool_value(!strict_equal(left, right))
+		}
+		else {
+			error('unsupported binary operator ${expr.value}')
+		}
+	}
+}
+
+fn strict_equal(left Value, right Value) bool {
+	if left.kind != right.kind {
+		return false
+	}
+	return left.display() == right.display()
+}
+
+fn loose_equal(left Value, right Value) bool {
+	if strict_equal(left, right) {
+		return true
+	}
+	if (left.kind == .undefined && right.kind == .null)
+		|| (left.kind == .null && right.kind == .undefined) {
+		return true
+	}
+	if left.kind == .number && right.kind == .str {
+		return left.number == right.text.f64()
+	}
+	if left.kind == .str && right.kind == .number {
+		return left.text.f64() == right.number
+	}
+	return false
+}

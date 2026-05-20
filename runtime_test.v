@@ -136,3 +136,21 @@ fn test_runtime_function_can_touch_dom() {
 	assert result.ops.len == 1
 	assert result.ops[0].value == 'Hi'
 }
+
+fn test_runtime_reads_array_index_and_length() {
+	result := run('var a = [1, 2, 3]; a[1] + a.length;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_assigns_array_index() {
+	result := run('var a = [1, 2]; a[1] = 5; a[1];', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_assigns_object_property() {
+	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2'
+}

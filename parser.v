@@ -293,6 +293,15 @@ fn (mut p Parser) parse_postfix(base Expr) !Expr {
 			}
 			continue
 		}
+		if p.match_kind(.lbracket) {
+			key := p.parse_expr()!
+			p.consume(.rbracket, ']')!
+			expr = Expr{
+				kind: .index
+				args: [expr, key]
+			}
+			continue
+		}
 		if p.match_kind(.lparen) {
 			args := p.parse_args()!
 			mut call_args := [expr]

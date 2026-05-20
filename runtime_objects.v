@@ -1,0 +1,222 @@
+module veloscript_core
+
+fn (mut runtime Runtime) member(expr Expr) !Value {
+	base := runtime.eval_expr(expr.args[0])!
+	return match base.kind {
+		.object {
+			base.fields[expr.value] or { undefined_value() }
+		}
+		.array {
+			if expr.value == 'length' {
+				number_value(base.items.len)
+			} else {
+				undefined_value()
+			}
+		}
+		.dom_node {
+			match expr.value {
+				'textContent' {
+					node := runtime.dom.find(base.selector) or { return undefined_value() }
+					string_value(node.text)
+				}
+				'classList' {
+					class_list_value(base.selector)
+				}
+				else {
+					undefined_value()
+				}
+			}
+		}
+		else {
+			undefined_value()
+		}
+	}
+}
+
+fn (mut runtime Runtime) index(expr Expr) !Value {
+	base := runtime.eval_expr(expr.args[0])!
+	key := runtime.eval_expr(expr.args[1])!
+	return match base.kind {
+		.array {
+			index := int(key.number)
+			if index >= 0 && index < base.items.len {
+				base.items[index]
+			} else {
+				undefined_value()
+			}
+		}
+		.object {
+			base.fields[key.display()] or { undefined_value() }
+		}
+		else {
+			undefined_value()
+		}
+	}
+}
+
+fn (mut runtime Runtime) call(expr Expr) !Value {
+	if expr.args.len == 0 {
+		return error('call target missing')
+	}
+	target := expr.args[0]
+	if target.kind == .member {
+		return runtime.call_member(target, expr.args[1..])!
+	}
+	if target.kind == .identifier && target.value == 'setTimeout' {
+		return runtime.call_set_timeout(expr.args[1..])!
+	}
+	value := runtime.eval_expr(target)!
+	if value.kind == .func {
+		return runtime.call_user_function(value, expr.args[1..])!
+	}
+	return error('unsupported call')
+}
+
+fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr) !Value {
+	mut values := map[string]Value{}
+	for index, param in func.params {
+		values[param] = if index < arg_exprs.len {
+			runtime.eval_expr(arg_exprs[index])!
+		} else {
+			undefined_value()
+		}
+	}
+	saved_returning := runtime.returning
+	saved_return_value := runtime.return_value
+	runtime.returning = false
+	runtime.return_value = undefined_value()
+	runtime.call_depth++
+	runtime.scopes << Scope{
+		values: values
+	}
+	runtime.eval_block(func.body)!
+	result := if runtime.returning { runtime.return_value } else { undefined_value() }
+	runtime.scopes.delete(runtime.scopes.len - 1)
+	runtime.call_depth--
+	runtime.returning = saved_returning
+	runtime.return_value = saved_return_value
+	return result
+}
+
+fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
+	if target.args.len == 0 {
+		return error('member call target missing')
+	}
+	base := runtime.eval_expr(target.args[0])!
+	if base.kind == .object && target.args[0].kind == .identifier
+		&& target.args[0].value == 'document' {
+		if target.value == 'querySelector' {
+			selector := runtime.eval_expr(args[0])!.display()
+			if _ := runtime.dom.find(selector) {
+				return dom_node_value(selector)
+			}
+			return null_value()
+		}
+	}
+	if base.kind == .class_list {
+		name := runtime.eval_expr(args[0])!.display()
+		match target.value {
+			'add' { runtime.ops << dom_op(.add_class, base.selector, 'class', name, 0) }
+			'remove' { runtime.ops << dom_op(.remove_class, base.selector, 'class', name, 0) }
+			'toggle' { runtime.ops << dom_op(.add_class, base.selector, 'class', name, 0) }
+			else { return error('unsupported classList.${target.value}') }
+		}
+
+		return null_value()
+	}
+	if base.kind == .dom_node && target.value == 'addEventListener' {
+		if !runtime.policy.allow_events {
+			return error('events blocked by policy')
+		}
+		event_name := runtime.eval_expr(args[0])!.display()
+		runtime.ops << dom_op(.add_event, base.selector, event_name, 'callback', 0)
+		return null_value()
+	}
+	return error('unsupported member call ${target.value}')
+}
+
+fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
+	if !runtime.policy.allow_timers {
+		return error('timers blocked by policy')
+	}
+	delay := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
+	runtime.ops << dom_op(.timer, '', 'setTimeout', 'callback', delay)
+	return number_value(0)
+}
+
+fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
+	if target.kind == .member && target.args.len > 0 {
+		base := runtime.eval_expr(target.args[0])!
+		if target.args[0].kind == .identifier && target.args[0].value == 'document'
+			&& target.value == 'title' {
+			runtime.ops << dom_op(.set_title, '', 'title', value.display(), 0)
+			return value
+		}
+		if target.args[0].kind == .identifier && base.kind == .object {
+			mut fields := base.fields.clone()
+			fields[target.value] = value
+			runtime.assign_name(target.args[0].value, object_value(fields))
+			return value
+		}
+		if base.kind == .dom_node && target.value == 'textContent' {
+			runtime.ops << dom_op(.set_text, base.selector, 'textContent', value.display(), 0)
+			return value
+		}
+	}
+	if target.kind == .index && target.args.len == 2 && target.args[0].kind == .identifier {
+		return runtime.assign_index(target.args[0].value, target.args[1], value)!
+	}
+	if target.kind == .identifier {
+		return runtime.assign_name(target.value, value)
+	}
+	return error('unsupported assignment target')
+}
+
+fn (mut runtime Runtime) assign_index(name string, key_expr Expr, value Value) !Value {
+	base := runtime.lookup(name)!
+	key := runtime.eval_expr(key_expr)!
+	match base.kind {
+		.array {
+			mut items := base.items.clone()
+			index := int(key.number)
+			if index < 0 {
+				return error('negative array index')
+			}
+			for items.len < index {
+				items << undefined_value()
+			}
+			if index == items.len {
+				items << value
+			} else {
+				items[index] = value
+			}
+			runtime.assign_name(name, array_value(items))
+			return value
+		}
+		.object {
+			mut fields := base.fields.clone()
+			fields[key.display()] = value
+			runtime.assign_name(name, object_value(fields))
+			return value
+		}
+		else {
+			return error('unsupported index assignment')
+		}
+	}
+}
+
+fn (mut runtime Runtime) object(expr Expr) !Value {
+	mut fields := map[string]Value{}
+	for index, key in expr.keys {
+		fields[key] = runtime.eval_expr(expr.args[index])!
+	}
+	return object_value(fields)
+}
+
+fn (mut runtime Runtime) array(expr Expr) !Value {
+	mut items := []Value{cap: expr.args.len}
+	for item in expr.args {
+		items << runtime.eval_expr(item)!
+	}
+	return array_value(items)
+}

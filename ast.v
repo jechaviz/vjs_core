@@ -5,6 +5,7 @@ pub enum ExprKind {
 	literal
 	identifier
 	member
+	index
 	call
 	object
 	array
