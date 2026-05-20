@@ -171,10 +171,20 @@ fn (mut p Parser) parse_multiplicative() !Expr {
 
 fn (mut p Parser) parse_unary() !Expr {
 	if p.match_name('new') {
-		return Expr{
-			kind: .new_expr
-			args: [p.parse_unary()!]
+		mut target := p.parse_primary_atom()!
+		if p.match_kind(.lparen) {
+			args := p.parse_args()!
+			mut call_args := [target]
+			call_args << args
+			target = Expr{
+				kind: .call
+				args: call_args
+			}
 		}
+		return p.parse_postfix(Expr{
+			kind: .new_expr
+			args: [target]
+		})!
 	}
 	if p.match_name('typeof') || p.match_name('void') || p.match_name('delete') {
 		op := p.previous().lit

@@ -1,6 +1,10 @@
 module veloscript_core
 
 fn (mut p Parser) parse_primary() !Expr {
+	return p.parse_postfix(p.parse_primary_atom()!)
+}
+
+fn (mut p Parser) parse_primary_atom() !Expr {
 	mut expr := Expr{}
 	if p.match_kind(.str) {
 		expr = literal('__str__:${p.previous().lit}')
@@ -38,7 +42,7 @@ fn (mut p Parser) parse_primary() !Expr {
 	} else {
 		return error('expected expression at ${p.peek().pos}')
 	}
-	return p.parse_postfix(expr)!
+	return expr
 }
 
 fn (mut p Parser) parse_postfix(base Expr) !Expr {
