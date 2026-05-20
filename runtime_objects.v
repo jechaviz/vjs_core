@@ -83,8 +83,14 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr) !Value
 	}
 	saved_returning := runtime.returning
 	saved_return_value := runtime.return_value
+	saved_breaking := runtime.breaking
+	saved_continuing := runtime.continuing
+	saved_loop_depth := runtime.loop_depth
 	runtime.returning = false
+	runtime.breaking = false
+	runtime.continuing = false
 	runtime.return_value = undefined_value()
+	runtime.loop_depth = 0
 	runtime.call_depth++
 	runtime.scopes << Scope{
 		values: values
@@ -94,7 +100,10 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr) !Value
 	runtime.scopes.delete(runtime.scopes.len - 1)
 	runtime.call_depth--
 	runtime.returning = saved_returning
+	runtime.breaking = saved_breaking
+	runtime.continuing = saved_continuing
 	runtime.return_value = saved_return_value
+	runtime.loop_depth = saved_loop_depth
 	return result
 }
 

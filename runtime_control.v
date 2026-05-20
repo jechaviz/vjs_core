@@ -5,7 +5,7 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 	for child in body {
 		runtime.tick()!
 		last = runtime.eval_stmt(child)!
-		if runtime.returning {
+		if runtime.returning || runtime.breaking || runtime.continuing {
 			break
 		}
 	}
@@ -24,12 +24,21 @@ fn (mut runtime Runtime) eval_if(stmt Stmt) !Value {
 
 fn (mut runtime Runtime) eval_while(stmt Stmt) !Value {
 	mut last := undefined_value()
+	runtime.loop_depth++
 	for runtime.eval_expr(stmt.value)!.truthy() {
 		last = runtime.eval_block(stmt.body)!
 		if runtime.returning {
 			break
 		}
+		if runtime.breaking {
+			runtime.breaking = false
+			break
+		}
+		if runtime.continuing {
+			runtime.continuing = false
+		}
 	}
+	runtime.loop_depth--
 	return last
 }
 
@@ -39,16 +48,48 @@ fn (mut runtime Runtime) eval_for(stmt Stmt) !Value {
 		runtime.tick()!
 		last = runtime.eval_stmt(init)!
 	}
+	runtime.loop_depth++
 	for stmt.value.kind == .empty || runtime.eval_expr(stmt.value)!.truthy() {
 		last = runtime.eval_block(stmt.body)!
 		if runtime.returning {
 			break
+		}
+		if runtime.breaking {
+			runtime.breaking = false
+			break
+		}
+		if runtime.continuing {
+			runtime.continuing = false
 		}
 		for post in stmt.post {
 			runtime.tick()!
 			last = runtime.eval_stmt(post)!
 		}
 	}
+	runtime.loop_depth--
+	return last
+}
+
+fn (mut runtime Runtime) eval_do_while(stmt Stmt) !Value {
+	mut last := undefined_value()
+	runtime.loop_depth++
+	for {
+		last = runtime.eval_block(stmt.body)!
+		if runtime.returning {
+			break
+		}
+		if runtime.breaking {
+			runtime.breaking = false
+			break
+		}
+		if runtime.continuing {
+			runtime.continuing = false
+		}
+		if !runtime.eval_expr(stmt.value)!.truthy() {
+			break
+		}
+	}
+	runtime.loop_depth--
 	return last
 }
 
@@ -64,4 +105,20 @@ fn (mut runtime Runtime) eval_return(stmt Stmt) !Value {
 	runtime.returning = true
 	runtime.return_value = value
 	return value
+}
+
+fn (mut runtime Runtime) eval_break() !Value {
+	if runtime.loop_depth == 0 {
+		return error('break outside loop')
+	}
+	runtime.breaking = true
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) eval_continue() !Value {
+	if runtime.loop_depth == 0 {
+		return error('continue outside loop')
+	}
+	runtime.continuing = true
+	return undefined_value()
 }

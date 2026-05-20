@@ -94,6 +94,36 @@ pub fn lex(source string) ![]Token {
 					i += 2
 					continue
 				}
+				'++' {
+					out << token(.plus_plus, '++', i)
+					i += 2
+					continue
+				}
+				'--' {
+					out << token(.minus_minus, '--', i)
+					i += 2
+					continue
+				}
+				'+=' {
+					out << token(.plus_assign, '+=', i)
+					i += 2
+					continue
+				}
+				'-=' {
+					out << token(.minus_assign, '-=', i)
+					i += 2
+					continue
+				}
+				'*=' {
+					out << token(.star_assign, '*=', i)
+					i += 2
+					continue
+				}
+				'/=' {
+					out << token(.slash_assign, '/=', i)
+					i += 2
+					continue
+				}
 				else {}
 			}
 		}

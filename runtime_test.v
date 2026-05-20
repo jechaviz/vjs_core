@@ -154,3 +154,35 @@ fn test_runtime_assigns_object_property() {
 	assert result.ok
 	assert result.value.display() == '2'
 }
+
+fn test_runtime_supports_post_increment_statement() {
+	result := run('var i = 0; i++; i;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1'
+}
+
+fn test_runtime_supports_compound_assignment() {
+	result := run('var x = 2; x += 3; x *= 2; x;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '10'
+}
+
+fn test_runtime_break_exits_loop() {
+	result := run('var i = 0; while (true) { i++; if (i === 3) { break; } } i;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '3'
+}
+
+fn test_runtime_continue_skips_to_next_iteration() {
+	result := run('var i = 0; var s = 0; while (i < 4) { i++; if (i === 2) { continue; } s += i; } s;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '8'
+}
+
+fn test_runtime_do_while_runs_once() {
+	result := run('var i = 0; do { i++; } while (false); i;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1'
+}

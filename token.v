@@ -16,9 +16,15 @@ pub enum TokenKind {
 	colon
 	semicolon
 	assign
+	plus_assign
+	minus_assign
+	star_assign
+	slash_assign
 	bang
 	plus
+	plus_plus
 	minus
+	minus_minus
 	star
 	slash
 	percent

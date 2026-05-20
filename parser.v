@@ -49,6 +49,16 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			value: p.parse_expr()!
 		}
 	}
+	if p.match_name('break') {
+		return Stmt{
+			kind: .break_stmt
+		}
+	}
+	if p.match_name('continue') {
+		return Stmt{
+			kind: .continue_stmt
+		}
+	}
 	if p.match_name('if') {
 		p.consume(.lparen, '(')!
 		condition := p.parse_expr()!
@@ -72,6 +82,20 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			body:  p.parse_block()!
 		}
 	}
+	if p.match_name('do') {
+		body := p.parse_block()!
+		if !p.match_name('while') {
+			return error('expected while after do block at ${p.peek().pos}')
+		}
+		p.consume(.lparen, '(')!
+		condition := p.parse_expr()!
+		p.consume(.rparen, ')')!
+		return Stmt{
+			kind:  .do_while_stmt
+			value: condition
+			body:  body
+		}
+	}
 	if p.match_name('for') {
 		return p.parse_for_stmt()
 	}
@@ -89,6 +113,22 @@ fn (mut p Parser) parse_stmt() !Stmt {
 
 fn (mut p Parser) parse_expr_stmt() !Stmt {
 	expr := p.parse_expr()!
+	if p.match_kind(.plus_plus) {
+		return update_stmt(expr, '+')
+	}
+	if p.match_kind(.minus_minus) {
+		return update_stmt(expr, '-')
+	}
+	if p.check(.plus_assign) || p.check(.minus_assign) || p.check(.star_assign)
+		|| p.check(.slash_assign) {
+		op := p.advance().lit[..1]
+		value := p.parse_expr()!
+		return Stmt{
+			kind:   .assign
+			target: expr
+			value:  binary_expr(op, expr, value)
+		}
+	}
 	if p.match_kind(.assign) {
 		return Stmt{
 			kind:   .assign
@@ -99,6 +139,14 @@ fn (mut p Parser) parse_expr_stmt() !Stmt {
 	return Stmt{
 		kind:  .expr
 		value: expr
+	}
+}
+
+fn update_stmt(target Expr, op string) Stmt {
+	return Stmt{
+		kind:   .assign
+		target: target
+		value:  binary_expr(op, target, literal('1'))
 	}
 }
 

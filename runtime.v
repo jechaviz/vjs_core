@@ -14,8 +14,11 @@ mut:
 	ops          []DomOp
 	scopes       []Scope
 	returning    bool
+	breaking     bool
+	continuing   bool
 	return_value Value
 	call_depth   int
+	loop_depth   int
 }
 
 pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
@@ -66,6 +69,12 @@ fn (mut runtime Runtime) eval_program(program Program) !Value {
 		if runtime.returning {
 			return error('return outside function')
 		}
+		if runtime.breaking {
+			return error('break outside loop')
+		}
+		if runtime.continuing {
+			return error('continue outside loop')
+		}
 	}
 	return last
 }
@@ -92,8 +101,17 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		.for_stmt {
 			runtime.eval_for(stmt)!
 		}
+		.do_while_stmt {
+			runtime.eval_do_while(stmt)!
+		}
 		.return_stmt {
 			runtime.eval_return(stmt)!
+		}
+		.break_stmt {
+			runtime.eval_break()!
+		}
+		.continue_stmt {
+			runtime.eval_continue()!
 		}
 		.func_decl {
 			value := function_value(stmt.params, stmt.body)

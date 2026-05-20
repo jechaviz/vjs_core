@@ -20,7 +20,10 @@ pub enum StmtKind {
 	if_stmt
 	while_stmt
 	for_stmt
+	do_while_stmt
 	return_stmt
+	break_stmt
+	continue_stmt
 	func_decl
 	block
 }
