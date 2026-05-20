@@ -193,6 +193,9 @@ pub fn (value Value) display() string {
 }
 
 fn trim_number(value f64) string {
+	if value != value {
+		return 'NaN'
+	}
 	text := value.str()
 	if text.ends_with('.0') {
 		return text[..text.len - 2]

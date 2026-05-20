@@ -560,3 +560,24 @@ fn test_runtime_json_parse_invalid_input_fails_clearly() {
 	assert !result.ok
 	assert result.error.contains('JSON')
 }
+
+fn test_runtime_global_primitive_conversions() {
+	result := run('Number("42") + ":" + String(true) + ":" + Boolean(0) + ":" + Boolean("x");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '42:true:false:true'
+}
+
+fn test_runtime_global_number_parsers_and_checks() {
+	result := run('parseInt("42px") + ":" + parseFloat("3.5x") + ":" + isNaN(Number("x")) + ":" + isFinite(5);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '42:3.5:true:true'
+}
+
+fn test_runtime_number_and_string_static_helpers() {
+	result := run('Number.isNaN(Number("x")) + ":" + Number.isFinite(3) + ":" + String.fromCharCode(86, 83);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:VS'
+}
