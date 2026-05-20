@@ -218,6 +218,11 @@ fn (mut p Parser) parse_for_part() ![]Stmt {
 
 fn (mut p Parser) parse_class_stmt() !Stmt {
 	name := p.consume(.name, 'class name')!.lit
+	parent := if p.match_name('extends') {
+		identifier(p.consume(.name, 'parent class name')!.lit)
+	} else {
+		Expr{}
+	}
 	p.consume(.lbrace, '{')!
 	mut constructor_params := ParamList{}
 	mut constructor_body := []Stmt{}
@@ -243,6 +248,7 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 	return Stmt{
 		kind:     .class_decl
 		name:     name
+		target:   parent
 		params:   constructor_params.names
 		defaults: constructor_params.defaults
 		rest:     constructor_params.rest

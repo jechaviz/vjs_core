@@ -404,3 +404,10 @@ fn test_runtime_basic_class_constructor_and_methods() {
 	assert result.ok
 	assert result.value.display() == '8:3'
 }
+
+fn test_runtime_basic_class_extends_inherits_constructor_and_methods() {
+	result := run('class Point { constructor(x, y) { this.x = x; this.y = y; } sum() { return this.x + this.y; } } class NamedPoint extends Point { label() { return this.sum() + ":ok"; } } var p = new NamedPoint(3, 4); p.sum() + ":" + p.label();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7:7:ok'
+}

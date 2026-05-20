@@ -139,7 +139,7 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			undefined_value()
 		}
 		.class_decl {
-			runtime.declare(stmt.name, runtime.scoped_class_value(stmt))
+			runtime.declare(stmt.name, runtime.scoped_class_value(stmt)!)
 			undefined_value()
 		}
 		.block {
@@ -211,9 +211,28 @@ fn (runtime Runtime) scoped_function_value(params []string, defaults []Expr, res
 	return function_value_with_closure(params, defaults, rest, body, runtime.capture_closure())
 }
 
-fn (runtime Runtime) scoped_class_value(stmt Stmt) Value {
-	base := runtime.scoped_function_value(stmt.params, stmt.defaults, stmt.rest, stmt.body)
+fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
+	mut params := stmt.params.clone()
+	mut defaults := stmt.defaults.clone()
+	mut rest := stmt.rest
+	mut body := stmt.body.clone()
 	mut methods := map[string]Value{}
+	if stmt.target.kind != .empty {
+		parent := runtime.eval_expr(stmt.target)!
+		if parent.kind != .func {
+			return error('parent class is not a constructor')
+		}
+		for name, method in parent.methods {
+			methods[name] = method
+		}
+		if body.len == 0 && params.len == 0 && rest == '' {
+			params = parent.params.clone()
+			defaults = parent.defaults.clone()
+			rest = parent.rest
+			body = parent.body.clone()
+		}
+	}
+	base := runtime.scoped_function_value(params, defaults, rest, body)
 	for method in stmt.methods {
 		methods[method.name] = runtime.scoped_function_value(method.params, method.defaults,
 			method.rest, method.body)
