@@ -17,6 +17,7 @@ pub enum TokenKind {
 	comma
 	colon
 	question
+	question_dot
 	question_question
 	semicolon
 	assign

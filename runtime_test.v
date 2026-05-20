@@ -425,3 +425,25 @@ fn test_runtime_nullish_coalescing() {
 	assert result.ok
 	assert result.value.display() == 'fallback:u:0:'
 }
+
+fn test_runtime_optional_chaining_reads_members_and_indexes() {
+	result := run('var missing = null; var o = {x: 2}; var a = [7]; (missing?.x ?? "fallback") + ":" + o?.x + ":" + missing?.[boom()] + ":" + a?.[0];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'fallback:2:undefined:7'
+}
+
+fn test_runtime_optional_chaining_calls_functions_and_methods() {
+	result := run('var maybe = null; var o = {v: 3, get() { return this.v; }}; var f = x => x + 1; (maybe?.(1) ?? "none") + ":" + f?.(4) + ":" + o.get?.();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'none:5:3'
+}
+
+fn test_runtime_optional_chaining_skips_dom_call_when_missing() {
+	source := 'var missing = document.querySelector(".missing"); missing?.classList.add("on"); missing?.textContent ?? "fallback";'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.ops.len == 0
+	assert result.value.display() == 'fallback'
+}

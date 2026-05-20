@@ -3,7 +3,7 @@ module veloscript_core
 pub enum ScriptBackend {
 	strict_literal
 	veloscript
-	quickjs
+	veloscript_full
 }
 
 pub enum EvalDecision {
@@ -47,7 +47,7 @@ pub fn plan(request EvalRequest, policy RuntimePolicy) EvalPlan {
 		])
 	}
 	if contains_fallback_syntax(lower) {
-		return eval_plan(.fallback, .quickjs, 'unsupported syntax for VeloScript', [
+		return eval_plan(.fallback, .veloscript_full, 'unsupported syntax for VeloScript', [
 			'veloscript.plan=fallback',
 		])
 	}

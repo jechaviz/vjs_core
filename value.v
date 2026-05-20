@@ -149,6 +149,10 @@ pub fn (value Value) truthy() bool {
 	}
 }
 
+pub fn (value Value) is_nullish() bool {
+	return value.kind == .undefined || value.kind == .null
+}
+
 pub fn (value Value) display() string {
 	return match value.kind {
 		.undefined {

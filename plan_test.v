@@ -24,7 +24,7 @@ fn test_plan_requests_fallback_for_unsupported_compat_syntax() {
 	}
 	result := plan(request, strict_policy())
 	assert result.decision == .fallback
-	assert result.backend == .quickjs
+	assert result.backend == .veloscript_full
 }
 
 fn test_plan_runs_supported_arrow_functions() {

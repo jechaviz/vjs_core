@@ -171,11 +171,20 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		.member {
 			runtime.member(expr)!
 		}
+		.optional_member {
+			runtime.optional_member(expr)!
+		}
 		.index {
 			runtime.index(expr)!
 		}
+		.optional_index {
+			runtime.optional_index(expr)!
+		}
 		.call {
 			runtime.call(expr)!
+		}
+		.optional_call {
+			runtime.optional_call(expr)!
 		}
 		.new_expr {
 			runtime.new_object(expr)!

@@ -48,6 +48,34 @@ fn (mut p Parser) parse_postfix(base Expr) !Expr {
 			}
 			continue
 		}
+		if p.match_kind(.question_dot) {
+			if p.match_kind(.lbracket) {
+				key := p.parse_expr()!
+				p.consume(.rbracket, ']')!
+				expr = Expr{
+					kind: .optional_index
+					args: [expr, key]
+				}
+				continue
+			}
+			if p.match_kind(.lparen) {
+				args := p.parse_args()!
+				mut call_args := [expr]
+				call_args << args
+				expr = Expr{
+					kind: .optional_call
+					args: call_args
+				}
+				continue
+			}
+			name := p.consume(.name, 'optional member name')!.lit
+			expr = Expr{
+				kind:  .optional_member
+				value: name
+				args:  [expr]
+			}
+			continue
+		}
 		if p.match_kind(.lbracket) {
 			key := p.parse_expr()!
 			p.consume(.rbracket, ']')!

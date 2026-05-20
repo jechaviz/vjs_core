@@ -6,8 +6,11 @@ pub enum ExprKind {
 	template
 	identifier
 	member
+	optional_member
 	index
+	optional_index
 	call
+	optional_call
 	new_expr
 	spread
 	object

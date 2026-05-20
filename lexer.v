@@ -109,6 +109,11 @@ pub fn lex(source string) ![]Token {
 					i += 2
 					continue
 				}
+				'?.' {
+					out << token(.question_dot, '?.', i)
+					i += 2
+					continue
+				}
 				'++' {
 					out << token(.plus_plus, '++', i)
 					i += 2

@@ -9,6 +9,14 @@ fn test_lexer_reads_dom_script_tokens() {
 	assert tokens.last().kind == .eof
 }
 
+fn test_lexer_reads_optional_chaining_tokens() {
+	tokens := lex('obj?.prop ?? fn?.()') or { panic(err.msg()) }
+	assert tokens[1].kind == .question_dot
+	assert tokens[3].kind == .question_question
+	assert tokens[5].kind == .question_dot
+	assert tokens[6].kind == .lparen
+}
+
 fn test_lexer_blocks_unknown_characters() {
 	lex('a @ b') or {
 		assert err.msg().contains('unsupported character')

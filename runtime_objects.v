@@ -2,26 +2,38 @@ module veloscript_core
 
 fn (mut runtime Runtime) member(expr Expr) !Value {
 	base := runtime.eval_expr(expr.args[0])!
+	return runtime.read_member(base, expr.value)
+}
+
+fn (mut runtime Runtime) optional_member(expr Expr) !Value {
+	base := runtime.eval_expr(expr.args[0])!
+	if base.is_nullish() {
+		return undefined_value()
+	}
+	return runtime.read_member(base, expr.value)
+}
+
+fn (mut runtime Runtime) read_member(base Value, name string) Value {
 	return match base.kind {
 		.object {
-			base.fields[expr.value] or { undefined_value() }
+			base.fields[name] or { undefined_value() }
 		}
 		.array {
-			if expr.value == 'length' {
+			if name == 'length' {
 				number_value(base.items.len)
 			} else {
 				undefined_value()
 			}
 		}
 		.str {
-			if expr.value == 'length' {
+			if name == 'length' {
 				number_value(base.text.len)
 			} else {
 				undefined_value()
 			}
 		}
 		.dom_node {
-			match expr.value {
+			match name {
 				'textContent' {
 					node := runtime.dom.find(base.selector) or { return undefined_value() }
 					string_value(node.text)
@@ -43,6 +55,19 @@ fn (mut runtime Runtime) member(expr Expr) !Value {
 fn (mut runtime Runtime) index(expr Expr) !Value {
 	base := runtime.eval_expr(expr.args[0])!
 	key := runtime.eval_expr(expr.args[1])!
+	return runtime.read_index(base, key)
+}
+
+fn (mut runtime Runtime) optional_index(expr Expr) !Value {
+	base := runtime.eval_expr(expr.args[0])!
+	if base.is_nullish() {
+		return undefined_value()
+	}
+	key := runtime.eval_expr(expr.args[1])!
+	return runtime.read_index(base, key)
+}
+
+fn (runtime Runtime) read_index(base Value, key Value) Value {
 	return match base.kind {
 		.array {
 			index := int(key.number)
@@ -66,7 +91,7 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 		return error('call target missing')
 	}
 	target := expr.args[0]
-	if target.kind == .member {
+	if target.kind == .member || target.kind == .optional_member {
 		return runtime.call_member(target, expr.args[1..])!
 	}
 	if target.kind == .identifier && target.value == 'setTimeout' {
@@ -77,6 +102,24 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 		return runtime.call_user_function(value, expr.args[1..], undefined_value(), false)!
 	}
 	return error('unsupported call')
+}
+
+fn (mut runtime Runtime) optional_call(expr Expr) !Value {
+	if expr.args.len == 0 {
+		return error('optional call target missing')
+	}
+	target := expr.args[0]
+	if target.kind == .member || target.kind == .optional_member {
+		return runtime.call_member_optional(target, expr.args[1..])!
+	}
+	value := runtime.eval_expr(target)!
+	if value.is_nullish() {
+		return undefined_value()
+	}
+	if value.kind == .func {
+		return runtime.call_user_function(value, expr.args[1..], undefined_value(), false)!
+	}
+	return error('unsupported optional call')
 }
 
 fn (mut runtime Runtime) new_object(expr Expr) !Value {
@@ -206,6 +249,14 @@ fn (mut runtime Runtime) apply_default_params(func Value, provided int) ! {
 }
 
 fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
+	return runtime.call_member_with_mode(target, args, false)
+}
+
+fn (mut runtime Runtime) call_member_optional(target Expr, args []Expr) !Value {
+	return runtime.call_member_with_mode(target, args, true)
+}
+
+fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optional_method bool) !Value {
 	if target.args.len == 0 {
 		return error('member call target missing')
 	}
@@ -219,6 +270,10 @@ fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
 		return runtime.call_array_static(target.value, args)!
 	}
 	base := runtime.eval_expr(target.args[0])!
+	if base.is_nullish() && (target.kind == .optional_member || optional_method
+		|| expr_contains_optional(target.args[0])) {
+		return undefined_value()
+	}
 	if base.kind == .object && target.args[0].kind == .identifier
 		&& target.args[0].value == 'document' {
 		if target.value == 'querySelector' {
@@ -242,9 +297,15 @@ fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
 	}
 	if base.kind == .object {
 		if method := base.fields[target.value] {
+			if optional_method && method.is_nullish() {
+				return undefined_value()
+			}
 			if method.kind == .func {
 				return runtime.call_user_function(method, args, base, false)!
 			}
+		}
+		if optional_method && !has_object_builtin(target.value) {
+			return undefined_value()
 		}
 		return runtime.call_object_member(target.value, base, args)!
 	}
@@ -262,7 +323,26 @@ fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
 		runtime.ops << dom_op(.add_event, base.selector, event_name, 'callback', 0)
 		return null_value()
 	}
+	if optional_method {
+		return undefined_value()
+	}
 	return error('unsupported member call ${target.value}')
+}
+
+fn expr_contains_optional(expr Expr) bool {
+	if expr.kind == .optional_member || expr.kind == .optional_index || expr.kind == .optional_call {
+		return true
+	}
+	for arg in expr.args {
+		if expr_contains_optional(arg) {
+			return true
+		}
+	}
+	return false
+}
+
+fn has_object_builtin(name string) bool {
+	return name == 'hasOwnProperty' || name == 'toString'
 }
 
 fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
