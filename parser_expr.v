@@ -70,7 +70,7 @@ fn (mut p Parser) parse_equality() !Expr {
 
 fn (mut p Parser) parse_comparison() !Expr {
 	mut expr := p.parse_additive()!
-	for p.check(.lt) || p.check(.lte) || p.check(.gt) || p.check(.gte) {
+	for p.check(.lt) || p.check(.lte) || p.check(.gt) || p.check(.gte) || p.check_name('in') {
 		op := p.advance().lit
 		right := p.parse_additive()!
 		expr = binary_expr(op, expr, right)

@@ -285,3 +285,10 @@ fn test_runtime_string_index_of_and_slice() {
 	assert result.ok
 	assert result.value.display() == '4:script'
 }
+
+fn test_runtime_in_operator_checks_objects_and_arrays() {
+	result := run('var o = {ready: true}; var a = ["x"]; ("ready" in o) + ":" + ("missing" in o) + ":" + (0 in a) + ":" + ("length" in a);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:false:true:true'
+}
