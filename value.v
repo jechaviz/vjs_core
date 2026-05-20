@@ -26,6 +26,7 @@ pub:
 	number   f64
 	boolean  bool
 	fields   map[string]Value
+	hidden   map[string]Value
 	items    []Value
 	closure  map[string]Value
 	params   []string
@@ -92,10 +93,15 @@ pub fn object_value(fields map[string]Value) Value {
 }
 
 pub fn object_value_with_text(fields map[string]Value, text string) Value {
+	return object_value_with_hidden(fields, {}, text)
+}
+
+pub fn object_value_with_hidden(fields map[string]Value, hidden map[string]Value, text string) Value {
 	return Value{
 		kind:   .object
 		text:   text
 		fields: fields.clone()
+		hidden: hidden.clone()
 	}
 }
 

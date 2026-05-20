@@ -23,6 +23,18 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 			}
 			return object_entries(runtime.eval_expr(args[0])!)!
 		}
+		'hasOwn' {
+			return runtime.object_has_own_static(args)
+		}
+		'getOwnPropertyDescriptor' {
+			return runtime.object_get_own_property_descriptor(args)
+		}
+		'getOwnPropertyNames' {
+			return runtime.object_get_own_property_names(args)
+		}
+		'defineProperty' {
+			return runtime.object_define_property(args)
+		}
 		else {
 			return error('unsupported Object.${name}')
 		}
@@ -50,7 +62,7 @@ fn (mut runtime Runtime) object_assign(args []Expr) !Value {
 			fields[key] = object_property_value(source, key)
 		}
 	}
-	target = object_value(fields)
+	target = object_value_with_hidden(fields, target.hidden, target.text)
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, target)
 	}
@@ -136,7 +148,7 @@ fn object_key_names(base Value) ![]string {
 fn object_property_value(base Value, key string) Value {
 	match base.kind {
 		.object {
-			return base.fields[key] or { undefined_value() }
+			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
 		}
 		.array {
 			index := key.int()
@@ -203,7 +215,10 @@ fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
 fn has_own_property(base Value, key string) bool {
 	match base.kind {
 		.object {
-			_ := base.fields[key] or { return false }
+			if _ := base.fields[key] {
+				return true
+			}
+			_ := base.hidden[key] or { return false }
 			return true
 		}
 		.array {
