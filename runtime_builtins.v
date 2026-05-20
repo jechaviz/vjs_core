@@ -67,6 +67,9 @@ fn (mut runtime Runtime) call_object_member(name string, base Value, args []Expr
 			return bool_value(has_own_property(base, key))
 		}
 		'toString' {
+			if base.text == 'Error' {
+				return error_to_string(base)
+			}
 			return string_value(base.display())
 		}
 		else {

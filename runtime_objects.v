@@ -146,6 +146,10 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	target := expr.args[0]
 	if target.kind == .call {
 		if target.args.len > 0 && target.args[0].kind == .identifier
+			&& is_error_constructor(target.args[0].value) {
+			return runtime.new_error(target.args[0].value, target.args[1..])!
+		}
+		if target.args.len > 0 && target.args[0].kind == .identifier
 			&& is_collection_constructor(target.args[0].value) {
 			return runtime.new_collection(target.args[0].value, target.args[1..])!
 		}
@@ -154,6 +158,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 			return error('new target is not a function')
 		}
 		return runtime.call_user_function(func, target.args[1..], object_value({}), true)
+	}
+	if target.kind == .identifier && is_error_constructor(target.value) {
+		return runtime.new_error(target.value, []Expr{})!
 	}
 	if target.kind == .identifier && is_collection_constructor(target.value) {
 		return runtime.new_collection(target.value, []Expr{})!

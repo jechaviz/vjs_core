@@ -3,7 +3,8 @@ module veloscript_core
 import math
 
 fn is_global_builtin(name string) bool {
-	return name in ['Number', 'String', 'Boolean', 'parseInt', 'parseFloat', 'isNaN', 'isFinite']
+	return name in ['Number', 'String', 'Boolean', 'Error', 'parseInt', 'parseFloat', 'isNaN',
+		'isFinite']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -12,6 +13,7 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 		'Number' { number_value(to_number(value)) }
 		'String' { string_value(to_js_string(value)) }
 		'Boolean' { bool_value(value.truthy()) }
+		'Error' { error_object_value('Error', value) }
 		'parseInt' { number_value(parse_int_value(value.display())) }
 		'parseFloat' { number_value(parse_float_value(value.display())) }
 		'isNaN' { bool_value(is_nan_number(to_number(value))) }
