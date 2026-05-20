@@ -26,46 +26,96 @@ fn (mut runtime Runtime) call_array_static(name string, args []Expr) !Value {
 fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {
 	match target.value {
 		'push' {
-			if target.args[0].kind != .identifier {
-				return error('array push requires assignable receiver')
-			}
+			receiver := array_receiver_name(target, 'push')!
 			mut items := base.items.clone()
 			items << runtime.eval_argument_values(args)!
-			runtime.assign_name(target.args[0].value, array_value(items))
+			runtime.assign_name(receiver, array_value(items))
 			return number_value(items.len)
 		}
 		'pop' {
-			if target.args[0].kind != .identifier {
-				return error('array pop requires assignable receiver')
-			}
+			receiver := array_receiver_name(target, 'pop')!
 			mut items := base.items.clone()
 			value := if items.len == 0 { undefined_value() } else { items[items.len - 1] }
 			if items.len > 0 {
 				items.delete(items.len - 1)
 			}
-			runtime.assign_name(target.args[0].value, array_value(items))
+			runtime.assign_name(receiver, array_value(items))
 			return value
 		}
 		'shift' {
-			if target.args[0].kind != .identifier {
-				return error('array shift requires assignable receiver')
-			}
+			receiver := array_receiver_name(target, 'shift')!
 			mut items := base.items.clone()
 			value := if items.len == 0 { undefined_value() } else { items[0] }
 			if items.len > 0 {
 				items.delete(0)
 			}
-			runtime.assign_name(target.args[0].value, array_value(items))
+			runtime.assign_name(receiver, array_value(items))
 			return value
 		}
 		'unshift' {
-			if target.args[0].kind != .identifier {
-				return error('array unshift requires assignable receiver')
-			}
+			receiver := array_receiver_name(target, 'unshift')!
 			mut items := runtime.eval_argument_values(args)!
 			items << base.items
-			runtime.assign_name(target.args[0].value, array_value(items))
+			runtime.assign_name(receiver, array_value(items))
 			return number_value(items.len)
+		}
+		'concat' {
+			mut items := base.items.clone()
+			for value in runtime.eval_argument_values(args)! {
+				if value.kind == .array {
+					items << value.items
+				} else {
+					items << value
+				}
+			}
+			return array_value(items)
+		}
+		'reverse' {
+			receiver := array_receiver_name(target, 'reverse')!
+			mut items := base.items.clone()
+			for left := 0; left < items.len / 2; left++ {
+				right := items.len - 1 - left
+				tmp := items[left]
+				items[left] = items[right]
+				items[right] = tmp
+			}
+			value := array_value(items)
+			runtime.assign_name(receiver, value)
+			return value
+		}
+		'fill' {
+			receiver := array_receiver_name(target, 'fill')!
+			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
+			end := if args.len > 2 {
+				int(runtime.eval_expr(args[2])!.number)
+			} else {
+				base.items.len
+			}
+			from := clamp_index(start, base.items.len)
+			to := clamp_index(end, base.items.len)
+			mut items := base.items.clone()
+			for index in from .. to {
+				items[index] = value
+			}
+			result := array_value(items)
+			runtime.assign_name(receiver, result)
+			return result
+		}
+		'sort' {
+			receiver := array_receiver_name(target, 'sort')!
+			mut comparator := undefined_value()
+			if args.len > 0 {
+				comparator = runtime.eval_expr(args[0])!
+				if comparator.kind != .undefined && comparator.kind != .func {
+					return error('array sort comparator must be a function')
+				}
+			}
+			mut items := base.items.clone()
+			runtime.sort_array_items(mut items, comparator)!
+			result := array_value(items)
+			runtime.assign_name(receiver, result)
+			return result
 		}
 		'join' {
 			sep := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { ',' }
@@ -236,6 +286,13 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 	}
 }
 
+fn array_receiver_name(target Expr, method string) !string {
+	if target.args.len == 0 || target.args[0].kind != .identifier {
+		return error('array ${method} requires assignable receiver')
+	}
+	return target.args[0].value
+}
+
 fn (mut runtime Runtime) array_callback(args []Expr) !Value {
 	if args.len == 0 {
 		return error('array callback required')
@@ -245,4 +302,32 @@ fn (mut runtime Runtime) array_callback(args []Expr) !Value {
 		return error('array callback must be a function')
 	}
 	return callback
+}
+
+fn (mut runtime Runtime) sort_array_items(mut items []Value, comparator Value) ! {
+	for index in 1 .. items.len {
+		current := items[index]
+		mut cursor := index - 1
+		for cursor >= 0 {
+			if !runtime.array_sort_should_swap(items[cursor], current, comparator)! {
+				break
+			}
+			items[cursor + 1] = items[cursor]
+			if cursor == 0 {
+				cursor = -1
+			} else {
+				cursor--
+			}
+		}
+		items[cursor + 1] = current
+	}
+}
+
+fn (mut runtime Runtime) array_sort_should_swap(left Value, right Value, comparator Value) !bool {
+	if comparator.kind == .func {
+		result := runtime.call_user_function_values(comparator, [left, right], undefined_value(),
+			false)!
+		return result.number > 0
+	}
+	return left.display() > right.display()
 }

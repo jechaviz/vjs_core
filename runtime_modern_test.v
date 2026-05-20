@@ -252,3 +252,17 @@ fn test_runtime_array_flat_flattens_one_level() {
 	assert result.ok
 	assert result.value.display() == '1-2-3-4'
 }
+
+fn test_runtime_array_concat_reverse_and_fill() {
+	result := run('var a = [1, 2]; var b = a.concat([3, 4], 5); b.reverse(); var c = [0, 0, 0, 0]; c.fill(7, 1, 3); a.join("-") + ":" + b.join("-") + ":" + c.join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2:5-4-3-2-1:0-7-7-0'
+}
+
+fn test_runtime_array_sort_default_and_comparator() {
+	result := run('var words = ["b", "a", "c"]; var nums = [3, 1, 2]; words.sort().join("-") + ":" + nums.sort((a, b) => a - b).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a-b-c:1-2-3'
+}
