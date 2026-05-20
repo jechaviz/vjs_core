@@ -5,6 +5,7 @@ pub enum TokenKind {
 	name
 	number
 	str
+	template
 	lparen
 	rparen
 	lbrace

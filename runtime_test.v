@@ -362,3 +362,10 @@ fn test_runtime_array_for_each_callback_can_mutate_outer_state() {
 	assert result.ok
 	assert result.value.display() == '6'
 }
+
+fn test_runtime_template_literals_expand_expressions() {
+	result := run('var name = "Velo"; var nums = [1, 2, 3]; `Hello \${name}:\${1 + 2}:\${nums.map(x => x * 2).join("-")}`;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Hello Velo:3:2-4-6'
+}

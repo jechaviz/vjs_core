@@ -3,6 +3,7 @@ module veloscript_core
 pub enum ExprKind {
 	empty
 	literal
+	template
 	identifier
 	member
 	index

@@ -4,6 +4,11 @@ fn (mut p Parser) parse_primary() !Expr {
 	mut expr := Expr{}
 	if p.match_kind(.str) {
 		expr = literal('__str__:${p.previous().lit}')
+	} else if p.match_kind(.template) {
+		expr = Expr{
+			kind:  .template
+			value: p.previous().lit
+		}
 	} else if p.match_kind(.number) {
 		expr = literal(p.previous().lit)
 	} else if p.match_kind(.lbrace) {

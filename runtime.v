@@ -157,6 +157,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 				literal_value(expr.value)
 			}
 		}
+		.template {
+			runtime.template(expr)!
+		}
 		.identifier {
 			runtime.lookup(expr.value)!
 		}

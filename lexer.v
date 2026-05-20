@@ -138,6 +138,12 @@ pub fn lex(source string) ![]Token {
 			i = next
 			continue
 		}
+		if ch == `\`` {
+			lit, next := read_template(source, i)!
+			out << token(.template, lit, i)
+			i = next
+			continue
+		}
 		match ch {
 			`(` { out << token(.lparen, '(', i) }
 			`)` { out << token(.rparen, ')', i) }
@@ -194,6 +200,33 @@ fn read_string(source string, start int) !(string, int) {
 		i++
 	}
 	return error('unterminated string at ${start}')
+}
+
+fn read_template(source string, start int) !(string, int) {
+	mut i := start + 1
+	mut bytes := []u8{}
+	for i < source.len {
+		ch := source[i]
+		if ch == `\`` {
+			return bytes.bytestr(), i + 1
+		}
+		if ch == `\\` && i + 1 < source.len {
+			i++
+			escaped := source[i]
+			bytes << match escaped {
+				`n` { `\n` }
+				`t` { `\t` }
+				`r` { `\r` }
+				else { escaped }
+			}
+
+			i++
+			continue
+		}
+		bytes << ch
+		i++
+	}
+	return error('unterminated template at ${start}')
 }
 
 fn is_name_start(ch u8) bool {
