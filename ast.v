@@ -100,6 +100,7 @@ struct ParamList {
 	names    []string
 	defaults []Expr
 	rest     string
+	prologue []Stmt
 }
 
 pub fn literal(value string) Expr {

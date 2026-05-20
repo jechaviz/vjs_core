@@ -10,7 +10,7 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			params:   params.names
 			defaults: params.defaults
 			rest:     params.rest
-			body:     p.parse_block()!
+			body:     with_param_prologue(p.parse_block()!, params)
 		}
 	}
 	if p.match_name('class') {
@@ -304,14 +304,14 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 		body := p.parse_block()!
 		if method_name == 'constructor' {
 			constructor_params = params
-			constructor_body = body.clone()
+			constructor_body = with_param_prologue(body, params)
 		} else {
 			methods << ClassMethod{
 				name:     method_name
 				params:   params.names
 				defaults: params.defaults
 				rest:     params.rest
-				body:     body
+				body:     with_param_prologue(body, params)
 			}
 		}
 	}

@@ -495,3 +495,31 @@ fn test_runtime_for_of_supports_destructuring_assignment_patterns() {
 	assert result.ok
 	assert result.value.display() == '59:4:5'
 }
+
+fn test_runtime_function_parameter_destructuring() {
+	result := run('function label({name, score}, [first, second]) { return name + ":" + score + ":" + (first + second); } label({name: "Ada", score: 7}, [2, 3]);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Ada:7:5'
+}
+
+fn test_runtime_arrow_parameter_destructuring_with_defaults() {
+	result := run('var pick = ({name} = {name: "fallback"}) => name; pick({name: "Velo"}) + ":" + pick();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Velo:fallback'
+}
+
+fn test_runtime_class_method_parameter_destructuring() {
+	result := run('class Formatter { label({name}, [score]) { return name + ":" + score; } } var f = new Formatter(); f.label({name: "JS"}, [9]);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'JS:9'
+}
+
+fn test_runtime_object_method_parameter_destructuring() {
+	result := run('var o = {label({name}, [score]) { return name + ":" + score; }}; o.label({name: "Obj"}, [8]);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Obj:8'
+}

@@ -23,7 +23,7 @@ fn (mut p Parser) parse_primary() !Expr {
 			params:   params.names
 			defaults: params.defaults
 			rest:     params.rest
-			body:     p.parse_block()!
+			body:     with_param_prologue(p.parse_block()!, params)
 		}
 	} else if p.match_kind(.name) {
 		expr = identifier(p.previous().lit)
@@ -109,6 +109,7 @@ fn (mut p Parser) parse_params_after_open() !ParamList {
 	mut params := []string{}
 	mut defaults := []Expr{}
 	mut rest := ''
+	mut prologue := []Stmt{}
 	if p.match_kind(.rparen) {
 		return ParamList{}
 	}
@@ -118,8 +119,20 @@ fn (mut p Parser) parse_params_after_open() !ParamList {
 			p.consume(.rparen, ')')!
 			break
 		}
-		params << p.consume(.name, 'parameter name')!.lit
-		defaults << if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
+		if p.check(.lbrace) || p.check(.lbracket) {
+			pattern := p.parse_binding_pattern()!
+			name := '__veloscript_param_${params.len}'
+			params << name
+			defaults << if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
+			prologue << Stmt{
+				kind:   .destructuring_decl
+				target: pattern
+				value:  identifier(name)
+			}
+		} else {
+			params << p.consume(.name, 'parameter name')!.lit
+			defaults << if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
+		}
 		if p.match_kind(.rparen) {
 			break
 		}
@@ -132,7 +145,17 @@ fn (mut p Parser) parse_params_after_open() !ParamList {
 		names:    params
 		defaults: defaults
 		rest:     rest
+		prologue: prologue
 	}
+}
+
+fn with_param_prologue(body []Stmt, params ParamList) []Stmt {
+	if params.prologue.len == 0 {
+		return body
+	}
+	mut merged := params.prologue.clone()
+	merged << body
+	return merged
 }
 
 fn (mut p Parser) parse_args() ![]Expr {
@@ -182,7 +205,7 @@ fn (mut p Parser) parse_object() !Expr {
 						params:   params.names
 						defaults: params.defaults
 						rest:     params.rest
-						body:     p.parse_block()!
+						body:     with_param_prologue(p.parse_block()!, params)
 					}
 				} else if p.match_kind(.colon) {
 					keys << key

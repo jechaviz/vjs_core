@@ -8,7 +8,7 @@ fn (mut p Parser) parse_arrow() !Expr {
 	if p.check(.name) && p.check_next_kind(.arrow) {
 		params := [p.advance().lit]
 		p.consume(.arrow, '=>')!
-		return p.parse_arrow_body(params, [Expr{}], '')
+		return p.parse_arrow_body(params, [Expr{}], '', []Stmt{})
 	}
 	if p.is_parenthesized_arrow() {
 		return p.parse_parenthesized_arrow()
@@ -20,17 +20,21 @@ fn (mut p Parser) parse_parenthesized_arrow() !Expr {
 	p.consume(.lparen, '(')!
 	params := p.parse_params_after_open()!
 	p.consume(.arrow, '=>')!
-	return p.parse_arrow_body(params.names, params.defaults, params.rest)
+	return p.parse_arrow_body(params.names, params.defaults, params.rest, params.prologue)
 }
 
-fn (mut p Parser) parse_arrow_body(params []string, defaults []Expr, rest string) !Expr {
+fn (mut p Parser) parse_arrow_body(params []string, defaults []Expr, rest string, prologue []Stmt) !Expr {
 	body := if p.match_kind(.lbrace) {
-		p.parse_block_after_open()!
+		with_param_prologue(p.parse_block_after_open()!, ParamList{ prologue: prologue })
 	} else {
-		[Stmt{
-			kind:  .return_stmt
-			value: p.parse_expr()!
-		}]
+		with_param_prologue([
+			Stmt{
+				kind:  .return_stmt
+				value: p.parse_expr()!
+			},
+		], ParamList{
+			prologue: prologue
+		})
 	}
 	return Expr{
 		kind:     .literal
