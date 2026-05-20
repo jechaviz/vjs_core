@@ -7,6 +7,7 @@ pub enum ValueKind {
 	number
 	str
 	regexp
+	date
 	object
 	array
 	set
@@ -73,6 +74,14 @@ pub fn regexp_value(pattern string, flags string) Value {
 		kind:  .regexp
 		text:  pattern
 		flags: flags
+	}
+}
+
+pub fn date_value(ms f64) Value {
+	return Value{
+		kind:   .date
+		number: ms
+		text:   trim_number(ms)
 	}
 }
 
@@ -203,6 +212,9 @@ pub fn (value Value) display() string {
 		.regexp {
 			'/${value.text}/${value.flags}'
 		}
+		.date {
+			'[object Date]'
+		}
 		.object {
 			'[object Object]'
 		}
@@ -230,6 +242,9 @@ pub fn (value Value) display() string {
 fn trim_number(value f64) string {
 	if value != value {
 		return 'NaN'
+	}
+	if value >= -9007199254740991.0 && value <= 9007199254740991.0 && value == f64(i64(value)) {
+		return i64(value).str()
 	}
 	text := value.str()
 	if text.ends_with('.0') {

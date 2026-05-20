@@ -146,6 +146,10 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	target := expr.args[0]
 	if target.kind == .call {
 		if target.args.len > 0 && target.args[0].kind == .identifier
+			&& is_date_constructor(target.args[0].value) {
+			return runtime.new_date(target.args[1..])!
+		}
+		if target.args.len > 0 && target.args[0].kind == .identifier
 			&& is_error_constructor(target.args[0].value) {
 			return runtime.new_error(target.args[0].value, target.args[1..])!
 		}
@@ -161,6 +165,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	}
 	if target.kind == .identifier && is_error_constructor(target.value) {
 		return runtime.new_error(target.value, []Expr{})!
+	}
+	if target.kind == .identifier && is_date_constructor(target.value) {
+		return runtime.new_date([]Expr{})!
 	}
 	if target.kind == .identifier && is_collection_constructor(target.value) {
 		return runtime.new_collection(target.value, []Expr{})!
@@ -309,6 +316,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args[0].kind == .identifier && target.args[0].value == 'String' {
 		return runtime.call_string_static(target.value, args)!
 	}
+	if target.args[0].kind == .identifier && target.args[0].value == 'Date' {
+		return runtime.call_date_static(target.value, args)!
+	}
 	base := runtime.eval_expr(target.args[0])!
 	if base.is_nullish() && (target.kind == .optional_member || optional_method
 		|| expr_contains_optional(target.args[0])) {
@@ -363,6 +373,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	}
 	if base.kind == .regexp {
 		return runtime.call_regexp_member(target.value, base, args)!
+	}
+	if base.kind == .date {
+		return runtime.call_date_member(target.value, base, args)!
 	}
 	if base.kind == .dom_node && target.value == 'addEventListener' {
 		if !runtime.policy.allow_events {

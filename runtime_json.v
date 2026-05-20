@@ -209,6 +209,9 @@ fn json_encode(value Value, in_array bool) string {
 		.str {
 			json_quote(value.text)
 		}
+		.date {
+			json_quote(date_iso_string(value.number))
+		}
 		.array {
 			'[' + value.items.map(json_encode(it, true)).join(',') + ']'
 		}

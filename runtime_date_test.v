@@ -1,0 +1,21 @@
+module veloscript_core
+
+fn test_runtime_date_numeric_constructor_and_iso() {
+	result := run('var d = new Date(0); d.getTime() + ":" + d.valueOf() + ":" + d.toISOString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:0:1970-01-01T00:00:00.000Z'
+}
+
+fn test_runtime_date_parse_and_string_constructor() {
+	result := run('var d = new Date("1970-01-02T00:00:00.000Z"); Date.parse("1970-01-02T00:00:00.000Z") + ":" + d.getUTCFullYear() + ":" + d.getUTCMonth() + ":" + d.getUTCDate();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '86400000:1970:0:2'
+}
+
+fn test_runtime_date_now_returns_positive_number() {
+	result := run('Date.now() > 0;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
