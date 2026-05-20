@@ -45,6 +45,9 @@ fn (mut p Parser) parse_stmt() !Stmt {
 	if p.match_name('for') {
 		return p.parse_for_stmt()
 	}
+	if p.match_name('switch') {
+		return p.parse_switch_stmt()
+	}
 	if p.match_kind(.lbrace) {
 		return Stmt{
 			kind: .block
@@ -173,6 +176,55 @@ fn (mut p Parser) parse_for_part() ![]Stmt {
 		return [p.parse_var_decl_after_keyword()!]
 	}
 	return [p.parse_expr_stmt()!]
+}
+
+fn (mut p Parser) parse_switch_stmt() !Stmt {
+	p.consume(.lparen, '(')!
+	value := p.parse_expr()!
+	p.consume(.rparen, ')')!
+	p.consume(.lbrace, '{')!
+	mut cases := []SwitchCase{}
+	for !p.check(.rbrace) && !p.check(.eof) {
+		if p.match_kind(.semicolon) {
+			continue
+		}
+		if p.match_name('case') {
+			test := p.parse_expr()!
+			p.consume(.colon, ':')!
+			cases << SwitchCase{
+				test: test
+				body: p.parse_switch_case_body()!
+			}
+			continue
+		}
+		if p.match_name('default') {
+			p.consume(.colon, ':')!
+			cases << SwitchCase{
+				is_default: true
+				body:       p.parse_switch_case_body()!
+			}
+			continue
+		}
+		return error('expected case or default at ${p.peek().pos}')
+	}
+	p.consume(.rbrace, '}')!
+	return Stmt{
+		kind:  .switch_stmt
+		value: value
+		cases: cases
+	}
+}
+
+fn (mut p Parser) parse_switch_case_body() ![]Stmt {
+	mut body := []Stmt{}
+	for !p.check(.rbrace) && !p.check(.eof) && !p.check_name('case') && !p.check_name('default') {
+		if p.match_kind(.semicolon) {
+			continue
+		}
+		body << p.parse_stmt()!
+		p.match_kind(.semicolon)
+	}
+	return body
 }
 
 fn (mut p Parser) parse_try_stmt() !Stmt {

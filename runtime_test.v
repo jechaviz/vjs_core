@@ -292,3 +292,17 @@ fn test_runtime_in_operator_checks_objects_and_arrays() {
 	assert result.ok
 	assert result.value.display() == 'true:false:true:true'
 }
+
+fn test_runtime_switch_matches_breaks_and_falls_through() {
+	result := run('var out = ""; var x = 2; switch (x) { case 1: out = "one"; break; case 2: out += "two"; case 3: out += "-three"; break; default: out = "default"; } out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'two-three'
+}
+
+fn test_runtime_switch_uses_default_when_no_case_matches() {
+	result := run('var out = ""; switch ("z") { case "a": out = "a"; break; default: out = "fallback"; } out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'fallback'
+}

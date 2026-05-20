@@ -102,6 +102,42 @@ fn (mut runtime Runtime) eval_do_while(stmt Stmt) !Value {
 	return last
 }
 
+fn (mut runtime Runtime) eval_switch(stmt Stmt) !Value {
+	value := runtime.eval_expr(stmt.value)!
+	start := runtime.switch_start_index(value, stmt.cases)!
+	if start < 0 {
+		return undefined_value()
+	}
+	mut last := undefined_value()
+	runtime.switch_depth++
+	for index in start .. stmt.cases.len {
+		last = runtime.eval_block(stmt.cases[index].body)!
+		if runtime.returning || runtime.throwing || runtime.continuing {
+			break
+		}
+		if runtime.breaking {
+			runtime.breaking = false
+			break
+		}
+	}
+	runtime.switch_depth--
+	return last
+}
+
+fn (mut runtime Runtime) switch_start_index(value Value, cases []SwitchCase) !int {
+	mut default_index := -1
+	for index, item in cases {
+		if item.is_default {
+			default_index = index
+			continue
+		}
+		if strict_equal(value, runtime.eval_expr(item.test)!) {
+			return index
+		}
+	}
+	return default_index
+}
+
 fn (mut runtime Runtime) eval_return(stmt Stmt) !Value {
 	if runtime.call_depth == 0 {
 		return error('return outside function')
@@ -144,8 +180,8 @@ fn (mut runtime Runtime) eval_try(stmt Stmt) !Value {
 }
 
 fn (mut runtime Runtime) eval_break() !Value {
-	if runtime.loop_depth == 0 {
-		return error('break outside loop')
+	if runtime.loop_depth == 0 && runtime.switch_depth == 0 {
+		return error('break outside loop or switch')
 	}
 	runtime.breaking = true
 	return undefined_value()

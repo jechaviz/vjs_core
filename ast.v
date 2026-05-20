@@ -24,6 +24,7 @@ pub enum StmtKind {
 	while_stmt
 	for_stmt
 	do_while_stmt
+	switch_stmt
 	return_stmt
 	break_stmt
 	continue_stmt
@@ -45,6 +46,13 @@ pub:
 	params []string
 }
 
+pub struct SwitchCase {
+pub:
+	test       Expr
+	body       []Stmt
+	is_default bool
+}
+
 pub struct Stmt {
 pub:
 	kind      StmtKind
@@ -56,6 +64,7 @@ pub:
 	init      []Stmt
 	post      []Stmt
 	params    []string
+	cases     []SwitchCase
 }
 
 pub struct Program {

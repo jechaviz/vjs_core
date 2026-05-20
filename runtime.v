@@ -21,6 +21,7 @@ mut:
 	throw_value  Value
 	call_depth   int
 	loop_depth   int
+	switch_depth int
 }
 
 pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
@@ -112,6 +113,9 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		}
 		.do_while_stmt {
 			runtime.eval_do_while(stmt)!
+		}
+		.switch_stmt {
+			runtime.eval_switch(stmt)!
 		}
 		.return_stmt {
 			runtime.eval_return(stmt)!
