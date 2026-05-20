@@ -95,3 +95,44 @@ fn test_runtime_if_false_skips_block() {
 	assert result.ops.len == 0
 	assert result.value.display() == 'undefined'
 }
+
+fn test_runtime_if_else_runs_false_branch() {
+	result := run('var x = ""; if (false) { x = "yes"; } else { x = "no"; } x;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == 'no'
+}
+
+fn test_runtime_while_loop_updates_state() {
+	result := run('var i = 3; var sum = 0; while (i) { sum = sum + i; i = i - 1; } sum;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6'
+}
+
+fn test_runtime_for_loop_updates_state() {
+	result := run('var sum = 0; for (var i = 0; i < 4; i = i + 1) { sum = sum + i; } sum;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6'
+}
+
+fn test_runtime_calls_user_function() {
+	result := run('function add(a, b) { return a + b; } add(2, 3);', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_function_has_local_params() {
+	result := run('let x = 1; function f(x) { return x + 1; } f(4);', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_function_can_touch_dom() {
+	result := run('function set(t) { document.title = t; } set("Hi");', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].value == 'Hi'
+}

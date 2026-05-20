@@ -8,6 +8,7 @@ pub enum ValueKind {
 	str
 	object
 	array
+	func
 	dom_node
 	class_list
 }
@@ -20,6 +21,8 @@ pub:
 	boolean  bool
 	fields   map[string]Value
 	items    []Value
+	params   []string
+	body     []Stmt
 	selector string
 }
 
@@ -68,6 +71,14 @@ pub fn array_value(items []Value) Value {
 	return Value{
 		kind:  .array
 		items: items.clone()
+	}
+}
+
+pub fn function_value(params []string, body []Stmt) Value {
+	return Value{
+		kind:   .func
+		params: params.clone()
+		body:   body.clone()
 	}
 }
 
@@ -122,6 +133,9 @@ pub fn (value Value) display() string {
 		}
 		.array {
 			value.items.map(it.display()).join(',')
+		}
+		.func {
+			'[function]'
 		}
 		.dom_node {
 			'[dom ${value.selector}]'

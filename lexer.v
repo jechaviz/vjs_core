@@ -9,6 +9,24 @@ pub fn lex(source string) ![]Token {
 			i++
 			continue
 		}
+		if ch == `/` && i + 1 < source.len && source[i + 1] == `/` {
+			i += 2
+			for i < source.len && source[i] != `\n` {
+				i++
+			}
+			continue
+		}
+		if ch == `/` && i + 1 < source.len && source[i + 1] == `*` {
+			i += 2
+			for i + 1 < source.len && !(source[i] == `*` && source[i + 1] == `/`) {
+				i++
+			}
+			if i + 1 >= source.len {
+				return error('unterminated comment at ${i}')
+			}
+			i += 2
+			continue
+		}
 		if is_name_start(ch) {
 			start := i
 			i++
@@ -24,8 +42,60 @@ pub fn lex(source string) ![]Token {
 			for i < source.len && source[i] >= `0` && source[i] <= `9` {
 				i++
 			}
+			if i < source.len && source[i] == `.` {
+				i++
+				for i < source.len && source[i] >= `0` && source[i] <= `9` {
+					i++
+				}
+			}
 			out << token(.number, source[start..i], start)
 			continue
+		}
+		if i + 2 < source.len && source[i..i + 3] == '===' {
+			out << token(.strict_eq, '===', i)
+			i += 3
+			continue
+		}
+		if i + 2 < source.len && source[i..i + 3] == '!==' {
+			out << token(.strict_neq, '!==', i)
+			i += 3
+			continue
+		}
+		if i + 1 < source.len {
+			two := source[i..i + 2]
+			match two {
+				'==' {
+					out << token(.eq, '==', i)
+					i += 2
+					continue
+				}
+				'!=' {
+					out << token(.neq, '!=', i)
+					i += 2
+					continue
+				}
+				'<=' {
+					out << token(.lte, '<=', i)
+					i += 2
+					continue
+				}
+				'>=' {
+					out << token(.gte, '>=', i)
+					i += 2
+					continue
+				}
+				'&&' {
+					out << token(.and_and, '&&', i)
+					i += 2
+					continue
+				}
+				'||' {
+					out << token(.or_or, '||', i)
+					i += 2
+					continue
+				}
+				else {}
+			}
 		}
 		if ch == `"` || ch == `'` {
 			lit, next := read_string(source, i)!
@@ -45,10 +115,14 @@ pub fn lex(source string) ![]Token {
 			`:` { out << token(.colon, ':', i) }
 			`;` { out << token(.semicolon, ';', i) }
 			`=` { out << token(.assign, '=', i) }
+			`!` { out << token(.bang, '!', i) }
 			`+` { out << token(.plus, '+', i) }
 			`-` { out << token(.minus, '-', i) }
 			`*` { out << token(.star, '*', i) }
 			`/` { out << token(.slash, '/', i) }
+			`%` { out << token(.percent, '%', i) }
+			`<` { out << token(.lt, '<', i) }
+			`>` { out << token(.gt, '>', i) }
 			else { return error('unsupported character `${ch.ascii_str()}` at ${i}') }
 		}
 

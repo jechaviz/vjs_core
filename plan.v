@@ -81,8 +81,6 @@ fn contains_fallback_syntax(lower string) bool {
 		' eval(',
 		' function*',
 		' yield ',
-		' for ',
-		' while ',
 	]
 	for needle in needles {
 		if lower.contains(needle) {

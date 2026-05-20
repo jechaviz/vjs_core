@@ -8,6 +8,7 @@ pub enum ExprKind {
 	call
 	object
 	array
+	unary
 	binary
 }
 
@@ -16,26 +17,36 @@ pub enum StmtKind {
 	assign
 	var_decl
 	if_stmt
+	while_stmt
+	for_stmt
+	return_stmt
+	func_decl
 	block
 }
 
 pub struct Expr {
 pub:
-	kind  ExprKind
-	value string
-	left  int = -1
-	right int = -1
-	args  []Expr
-	keys  []string
+	kind   ExprKind
+	value  string
+	left   int = -1
+	right  int = -1
+	args   []Expr
+	keys   []string
+	body   []Stmt
+	params []string
 }
 
 pub struct Stmt {
 pub:
-	kind   StmtKind
-	name   string
-	target Expr
-	value  Expr
-	body   []Stmt
+	kind      StmtKind
+	name      string
+	target    Expr
+	value     Expr
+	body      []Stmt
+	else_body []Stmt
+	init      []Stmt
+	post      []Stmt
+	params    []string
 }
 
 pub struct Program {

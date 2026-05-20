@@ -28,16 +28,52 @@ pub fn parse_tokens(tokens []Token) !Program {
 }
 
 fn (mut p Parser) parse_stmt() !Stmt {
+	if p.match_name('function') {
+		name := p.consume(.name, 'function name')!.lit
+		params := p.parse_params()!
+		return Stmt{
+			kind:   .func_decl
+			name:   name
+			params: params
+			body:   p.parse_block()!
+		}
+	}
+	if p.match_name('return') {
+		if p.check(.semicolon) || p.check(.rbrace) {
+			return Stmt{
+				kind: .return_stmt
+			}
+		}
+		return Stmt{
+			kind:  .return_stmt
+			value: p.parse_expr()!
+		}
+	}
 	if p.match_name('if') {
 		p.consume(.lparen, '(')!
 		condition := p.parse_expr()!
 		p.consume(.rparen, ')')!
 		body := p.parse_block()!
+		else_body := if p.match_name('else') { p.parse_else_body()! } else { []Stmt{} }
 		return Stmt{
-			kind:  .if_stmt
-			value: condition
-			body:  body
+			kind:      .if_stmt
+			value:     condition
+			body:      body
+			else_body: else_body
 		}
+	}
+	if p.match_name('while') {
+		p.consume(.lparen, '(')!
+		condition := p.parse_expr()!
+		p.consume(.rparen, ')')!
+		return Stmt{
+			kind:  .while_stmt
+			value: condition
+			body:  p.parse_block()!
+		}
+	}
+	if p.match_name('for') {
+		return p.parse_for_stmt()
 	}
 	if p.match_kind(.lbrace) {
 		return Stmt{
@@ -46,14 +82,12 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		}
 	}
 	if p.match_name('const') || p.match_name('let') || p.match_name('var') {
-		name := p.consume(.name, 'variable name')!.lit
-		p.consume(.assign, '=')!
-		return Stmt{
-			kind:  .var_decl
-			name:  name
-			value: p.parse_expr()!
-		}
+		return p.parse_var_decl_after_keyword()
 	}
+	return p.parse_expr_stmt()
+}
+
+fn (mut p Parser) parse_expr_stmt() !Stmt {
 	expr := p.parse_expr()!
 	if p.match_kind(.assign) {
 		return Stmt{
@@ -66,6 +100,62 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		kind:  .expr
 		value: expr
 	}
+}
+
+fn (mut p Parser) parse_var_decl_after_keyword() !Stmt {
+	name := p.consume(.name, 'variable name')!.lit
+	p.consume(.assign, '=')!
+	return Stmt{
+		kind:  .var_decl
+		name:  name
+		value: p.parse_expr()!
+	}
+}
+
+fn (mut p Parser) parse_else_body() ![]Stmt {
+	if p.match_name('if') {
+		p.consume(.lparen, '(')!
+		condition := p.parse_expr()!
+		p.consume(.rparen, ')')!
+		body := p.parse_block()!
+		else_body := if p.match_name('else') { p.parse_else_body()! } else { []Stmt{} }
+		return [
+			Stmt{
+				kind:      .if_stmt
+				value:     condition
+				body:      body
+				else_body: else_body
+			},
+		]
+	}
+	if p.match_kind(.lbrace) {
+		return p.parse_block_after_open()
+	}
+	return [p.parse_stmt()!]
+}
+
+fn (mut p Parser) parse_for_stmt() !Stmt {
+	p.consume(.lparen, '(')!
+	init := if p.check(.semicolon) { []Stmt{} } else { p.parse_for_part()! }
+	p.consume(.semicolon, ';')!
+	condition := if p.check(.semicolon) { Expr{} } else { p.parse_expr()! }
+	p.consume(.semicolon, ';')!
+	post := if p.check(.rparen) { []Stmt{} } else { p.parse_for_part()! }
+	p.consume(.rparen, ')')!
+	return Stmt{
+		kind:  .for_stmt
+		value: condition
+		init:  init
+		post:  post
+		body:  p.parse_block()!
+	}
+}
+
+fn (mut p Parser) parse_for_part() ![]Stmt {
+	if p.match_name('const') || p.match_name('let') || p.match_name('var') {
+		return [p.parse_var_decl_after_keyword()!]
+	}
+	return [p.parse_expr_stmt()!]
 }
 
 fn (mut p Parser) parse_block() ![]Stmt {
@@ -87,7 +177,47 @@ fn (mut p Parser) parse_block_after_open() ![]Stmt {
 }
 
 fn (mut p Parser) parse_expr() !Expr {
-	return p.parse_additive()
+	return p.parse_logical_or()
+}
+
+fn (mut p Parser) parse_logical_or() !Expr {
+	mut expr := p.parse_logical_and()!
+	for p.check(.or_or) {
+		op := p.advance().lit
+		right := p.parse_logical_and()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_logical_and() !Expr {
+	mut expr := p.parse_equality()!
+	for p.check(.and_and) {
+		op := p.advance().lit
+		right := p.parse_equality()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_equality() !Expr {
+	mut expr := p.parse_comparison()!
+	for p.check(.eq) || p.check(.strict_eq) || p.check(.neq) || p.check(.strict_neq) {
+		op := p.advance().lit
+		right := p.parse_comparison()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_comparison() !Expr {
+	mut expr := p.parse_additive()!
+	for p.check(.lt) || p.check(.lte) || p.check(.gt) || p.check(.gte) {
+		op := p.advance().lit
+		right := p.parse_additive()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
 }
 
 fn (mut p Parser) parse_additive() !Expr {
@@ -95,33 +225,37 @@ fn (mut p Parser) parse_additive() !Expr {
 	for p.check(.plus) || p.check(.minus) {
 		op := p.advance().lit
 		right := p.parse_multiplicative()!
-		expr = Expr{
-			kind:  .binary
-			value: op
-			args:  [expr, right]
-		}
+		expr = binary_expr(op, expr, right)
 	}
 	return expr
 }
 
 fn (mut p Parser) parse_multiplicative() !Expr {
-	mut expr := p.parse_primary()!
-	for p.check(.star) || p.check(.slash) {
+	mut expr := p.parse_unary()!
+	for p.check(.star) || p.check(.slash) || p.check(.percent) {
 		op := p.advance().lit
-		right := p.parse_primary()!
-		expr = Expr{
-			kind:  .binary
-			value: op
-			args:  [expr, right]
-		}
+		right := p.parse_unary()!
+		expr = binary_expr(op, expr, right)
 	}
 	return expr
+}
+
+fn (mut p Parser) parse_unary() !Expr {
+	if p.check(.bang) || p.check(.minus) || p.check(.plus) {
+		op := p.advance().lit
+		return Expr{
+			kind:  .unary
+			value: op
+			args:  [p.parse_unary()!]
+		}
+	}
+	return p.parse_primary()
 }
 
 fn (mut p Parser) parse_primary() !Expr {
 	mut expr := Expr{}
 	if p.match_kind(.str) {
-		expr = literal(p.previous().lit)
+		expr = literal('__str__:${p.previous().lit}')
 	} else if p.match_kind(.number) {
 		expr = literal(p.previous().lit)
 	} else if p.match_kind(.lbrace) {
@@ -129,7 +263,13 @@ fn (mut p Parser) parse_primary() !Expr {
 	} else if p.match_kind(.lbracket) {
 		expr = p.parse_array()!
 	} else if p.match_name('function') {
-		expr = p.parse_function_body()!
+		params := p.parse_params()!
+		expr = Expr{
+			kind:   .literal
+			value:  '__function__'
+			params: params
+			body:   p.parse_block()!
+		}
 	} else if p.match_kind(.name) {
 		expr = identifier(p.previous().lit)
 	} else if p.match_kind(.lparen) {
@@ -166,6 +306,22 @@ fn (mut p Parser) parse_postfix(base Expr) !Expr {
 		break
 	}
 	return expr
+}
+
+fn (mut p Parser) parse_params() ![]string {
+	p.consume(.lparen, '(')!
+	mut params := []string{}
+	if p.match_kind(.rparen) {
+		return params
+	}
+	for {
+		params << p.consume(.name, 'parameter name')!.lit
+		if p.match_kind(.rparen) {
+			break
+		}
+		p.consume(.comma, ',')!
+	}
+	return params
 }
 
 fn (mut p Parser) parse_args() ![]Expr {
@@ -232,28 +388,11 @@ fn (mut p Parser) parse_array() !Expr {
 	}
 }
 
-fn (mut p Parser) parse_function_body() !Expr {
-	p.consume(.lparen, '(')!
-	mut depth := 1
-	for depth > 0 && !p.check(.eof) {
-		if p.match_kind(.lparen) {
-			depth++
-		} else if p.match_kind(.rparen) {
-			depth--
-		} else {
-			p.advance()
-		}
-	}
-	p.consume(.lbrace, '{')!
-	mut chunks := []string{}
-	for !p.check(.rbrace) && !p.check(.eof) {
-		chunks << p.advance().lit
-	}
-	p.consume(.rbrace, '}')!
+fn binary_expr(op string, left Expr, right Expr) Expr {
 	return Expr{
-		kind:  .literal
-		value: '__function__'
-		keys:  chunks
+		kind:  .binary
+		value: op
+		args:  [left, right]
 	}
 }
 
