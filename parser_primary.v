@@ -138,14 +138,32 @@ fn (mut p Parser) parse_object() !Expr {
 			keys << '__spread__'
 			values << p.parse_expr()!
 		} else {
-			key := if p.match_kind(.str) {
-				p.previous().lit
+			if p.match_kind(.str) {
+				key := p.previous().lit
+				p.consume(.colon, ':')!
+				keys << key
+				values << p.parse_expr()!
 			} else {
-				p.consume(.name, 'object key')!.lit
+				key := p.consume(.name, 'object key')!.lit
+				if p.check(.lparen) {
+					params := p.parse_params()!
+					keys << key
+					values << Expr{
+						kind:     .literal
+						value:    '__function__'
+						params:   params.names
+						defaults: params.defaults
+						rest:     params.rest
+						body:     p.parse_block()!
+					}
+				} else if p.match_kind(.colon) {
+					keys << key
+					values << p.parse_expr()!
+				} else {
+					keys << key
+					values << identifier(key)
+				}
 			}
-			p.consume(.colon, ':')!
-			keys << key
-			values << p.parse_expr()!
 		}
 		if p.match_kind(.rbrace) {
 			break

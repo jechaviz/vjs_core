@@ -390,3 +390,10 @@ fn test_runtime_default_parameters_evaluate_in_call_scope() {
 	assert result.ok
 	assert result.value.display() == 'Hi Velo:Hi JS:6:20'
 }
+
+fn test_runtime_object_shorthand_methods_and_function_properties() {
+	result := run('var a = 2; var o = {a, add(x) { return this.a + x; }, f: x => x * 2}; o.a + ":" + o.add(3) + ":" + o.f(4);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:5:8'
+}

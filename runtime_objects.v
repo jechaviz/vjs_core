@@ -230,6 +230,11 @@ fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
 		return null_value()
 	}
 	if base.kind == .object {
+		if method := base.fields[target.value] {
+			if method.kind == .func {
+				return runtime.call_user_function(method, args, base, false)!
+			}
+		}
 		return runtime.call_object_member(target.value, base, args)!
 	}
 	if base.kind == .array {
