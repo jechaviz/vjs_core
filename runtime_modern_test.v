@@ -239,3 +239,16 @@ fn test_runtime_string_modern_helpers() {
 	assert result.ok
 	assert result.value.display() == 'veloscript:true:true:true:a-b-c'
 }
+
+fn test_runtime_array_iteration_predicate_helpers() {
+	result := run('var a = [1, 2, 3, 4]; a.some(x => x > 3) + ":" + a.every(x => x > 0) + ":" + a.find(x => x > 2) + ":" + a.findIndex(x => x === 3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:3:2'
+}
+
+fn test_runtime_array_flat_flattens_one_level() {
+	result := run('[1, [2, 3], 4].flat().join("-");', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-3-4'
+}

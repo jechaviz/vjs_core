@@ -301,6 +301,72 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			}
 			return undefined_value()
 		}
+		'some' {
+			callback := runtime.array_callback(args)!
+			for index, item in base.items {
+				if runtime.call_user_function_values(callback, [
+					item,
+					number_value(index),
+					array_value(base.items),
+				], undefined_value(), false)!.truthy()
+				{
+					return bool_value(true)
+				}
+			}
+			return bool_value(false)
+		}
+		'every' {
+			callback := runtime.array_callback(args)!
+			for index, item in base.items {
+				if !runtime.call_user_function_values(callback, [
+					item,
+					number_value(index),
+					array_value(base.items),
+				], undefined_value(), false)!.truthy() {
+					return bool_value(false)
+				}
+			}
+			return bool_value(true)
+		}
+		'find' {
+			callback := runtime.array_callback(args)!
+			for index, item in base.items {
+				if runtime.call_user_function_values(callback, [
+					item,
+					number_value(index),
+					array_value(base.items),
+				], undefined_value(), false)!.truthy()
+				{
+					return item
+				}
+			}
+			return undefined_value()
+		}
+		'findIndex' {
+			callback := runtime.array_callback(args)!
+			for index, item in base.items {
+				if runtime.call_user_function_values(callback, [
+					item,
+					number_value(index),
+					array_value(base.items),
+				], undefined_value(), false)!.truthy()
+				{
+					return number_value(index)
+				}
+			}
+			return number_value(-1)
+		}
+		'flat' {
+			mut flattened := []Value{}
+			for item in base.items {
+				if item.kind == .array {
+					flattened << item.items
+				} else {
+					flattened << item
+				}
+			}
+			return array_value(flattened)
+		}
 		'reduce' {
 			callback := runtime.array_callback(args)!
 			if base.items.len == 0 && args.len < 2 {
