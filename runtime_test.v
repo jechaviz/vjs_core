@@ -62,3 +62,36 @@ fn test_runtime_step_limit_reports_error() {
 	assert !result.ok
 	assert result.error.contains('step limit')
 }
+
+fn test_runtime_uses_numeric_addition_for_numbers() {
+	result := run('1 + 2 * 3;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
+fn test_runtime_concatenates_when_plus_sees_string() {
+	result := run('"a" + 1;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a1'
+}
+
+fn test_runtime_returns_undefined_for_missing_property() {
+	result := run('({}).missing;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined'
+}
+
+fn test_runtime_if_true_runs_block() {
+	result := run('if (true) { document.title = "x"; }', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_title
+	assert result.ops[0].value == 'x'
+}
+
+fn test_runtime_if_false_skips_block() {
+	result := run('if (false) { document.title = "x"; }', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.ops.len == 0
+	assert result.value.display() == 'undefined'
+}

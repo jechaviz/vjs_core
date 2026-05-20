@@ -15,6 +15,7 @@ pub enum StmtKind {
 	expr
 	assign
 	var_decl
+	if_stmt
 	block
 }
 

@@ -29,6 +29,7 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 				})
 				'window':     object_value({})
 				'globalThis': object_value({})
+				'undefined':  undefined_value()
 				'null':       null_value()
 				'true':       bool_value(true)
 				'false':      bool_value(false)
@@ -73,14 +74,25 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		.assign {
 			runtime.assign(stmt.target, runtime.eval_expr(stmt.value)!)!
 		}
-		.block {
-			mut last := null_value()
-			for child in stmt.body {
-				last = runtime.eval_stmt(child)!
+		.if_stmt {
+			if runtime.eval_expr(stmt.value)!.truthy() {
+				runtime.eval_block(stmt.body)!
+			} else {
+				undefined_value()
 			}
-			last
+		}
+		.block {
+			runtime.eval_block(stmt.body)!
 		}
 	}
+}
+
+fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
+	mut last := undefined_value()
+	for child in body {
+		last = runtime.eval_stmt(child)!
+	}
+	return last
 }
 
 fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
@@ -117,7 +129,7 @@ fn (mut runtime Runtime) member(expr Expr) !Value {
 	base := runtime.eval_expr(expr.args[0])!
 	return match base.kind {
 		.object {
-			base.fields[expr.value] or { null_value() }
+			base.fields[expr.value] or { undefined_value() }
 		}
 		.dom_node {
 			match expr.value {
@@ -129,12 +141,12 @@ fn (mut runtime Runtime) member(expr Expr) !Value {
 					class_list_value(base.selector)
 				}
 				else {
-					null_value()
+					undefined_value()
 				}
 			}
 		}
 		else {
-			null_value()
+			undefined_value()
 		}
 	}
 }
@@ -239,8 +251,25 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 	left := runtime.eval_expr(expr.args[0])!
 	right := runtime.eval_expr(expr.args[1])!
 	return match expr.value {
-		'+' { string_value(left.display() + right.display()) }
-		else { error('unsupported binary operator ${expr.value}') }
+		'+' {
+			if left.kind == .str || right.kind == .str {
+				string_value(left.display() + right.display())
+			} else {
+				number_value(left.number + right.number)
+			}
+		}
+		'-' {
+			number_value(left.number - right.number)
+		}
+		'*' {
+			number_value(left.number * right.number)
+		}
+		'/' {
+			number_value(left.number / right.number)
+		}
+		else {
+			error('unsupported binary operator ${expr.value}')
+		}
 	}
 }
 

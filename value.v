@@ -1,6 +1,7 @@
 module veloscript_core
 
 pub enum ValueKind {
+	undefined
 	null
 	boolean
 	number
@@ -22,8 +23,16 @@ pub:
 	selector string
 }
 
+pub fn undefined_value() Value {
+	return Value{
+		kind: .undefined
+	}
+}
+
 pub fn null_value() Value {
-	return Value{}
+	return Value{
+		kind: .null
+	}
 }
 
 pub fn bool_value(value bool) Value {
@@ -78,6 +87,7 @@ pub fn class_list_value(selector string) Value {
 
 pub fn (value Value) truthy() bool {
 	return match value.kind {
+		.undefined { false }
 		.null { false }
 		.boolean { value.boolean }
 		.number { value.number != 0 }
@@ -88,6 +98,9 @@ pub fn (value Value) truthy() bool {
 
 pub fn (value Value) display() string {
 	return match value.kind {
+		.undefined {
+			'undefined'
+		}
 		.null {
 			'null'
 		}

@@ -28,6 +28,23 @@ pub fn parse_tokens(tokens []Token) !Program {
 }
 
 fn (mut p Parser) parse_stmt() !Stmt {
+	if p.match_name('if') {
+		p.consume(.lparen, '(')!
+		condition := p.parse_expr()!
+		p.consume(.rparen, ')')!
+		body := p.parse_block()!
+		return Stmt{
+			kind:  .if_stmt
+			value: condition
+			body:  body
+		}
+	}
+	if p.match_kind(.lbrace) {
+		return Stmt{
+			kind: .block
+			body: p.parse_block_after_open()!
+		}
+	}
 	if p.match_name('const') || p.match_name('let') || p.match_name('var') {
 		name := p.consume(.name, 'variable name')!.lit
 		p.consume(.assign, '=')!
@@ -51,13 +68,50 @@ fn (mut p Parser) parse_stmt() !Stmt {
 	}
 }
 
+fn (mut p Parser) parse_block() ![]Stmt {
+	p.consume(.lbrace, '{')!
+	return p.parse_block_after_open()
+}
+
+fn (mut p Parser) parse_block_after_open() ![]Stmt {
+	mut body := []Stmt{}
+	for !p.check(.rbrace) && !p.check(.eof) {
+		if p.match_kind(.semicolon) {
+			continue
+		}
+		body << p.parse_stmt()!
+		p.match_kind(.semicolon)
+	}
+	p.consume(.rbrace, '}')!
+	return body
+}
+
 fn (mut p Parser) parse_expr() !Expr {
+	return p.parse_additive()
+}
+
+fn (mut p Parser) parse_additive() !Expr {
+	mut expr := p.parse_multiplicative()!
+	for p.check(.plus) || p.check(.minus) {
+		op := p.advance().lit
+		right := p.parse_multiplicative()!
+		expr = Expr{
+			kind:  .binary
+			value: op
+			args:  [expr, right]
+		}
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_multiplicative() !Expr {
 	mut expr := p.parse_primary()!
-	for p.match_kind(.plus) {
+	for p.check(.star) || p.check(.slash) {
+		op := p.advance().lit
 		right := p.parse_primary()!
 		expr = Expr{
 			kind:  .binary
-			value: '+'
+			value: op
 			args:  [expr, right]
 		}
 	}
