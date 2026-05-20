@@ -152,7 +152,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		if runtime.returning && runtime.return_value.kind == .object {
 			runtime.return_value
 		} else {
-			constructed
+			attach_methods(constructed, func.methods)
 		}
 	} else if runtime.returning {
 		runtime.return_value
@@ -179,6 +179,17 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.throw_value = saved_throw_value
 	runtime.loop_depth = saved_loop_depth
 	return result
+}
+
+fn attach_methods(value Value, methods map[string]Value) Value {
+	if methods.len == 0 || value.kind != .object {
+		return value
+	}
+	mut fields := value.fields.clone()
+	for name, method in methods {
+		fields[name] = method
+	}
+	return object_value(fields)
 }
 
 fn (mut runtime Runtime) apply_default_params(func Value, provided int) ! {

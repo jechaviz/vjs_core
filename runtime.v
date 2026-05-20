@@ -138,6 +138,10 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		.func_decl {
 			undefined_value()
 		}
+		.class_decl {
+			runtime.declare(stmt.name, runtime.scoped_class_value(stmt))
+			undefined_value()
+		}
 		.block {
 			runtime.eval_block(stmt.body)!
 		}
@@ -205,6 +209,16 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 
 fn (runtime Runtime) scoped_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
 	return function_value_with_closure(params, defaults, rest, body, runtime.capture_closure())
+}
+
+fn (runtime Runtime) scoped_class_value(stmt Stmt) Value {
+	base := runtime.scoped_function_value(stmt.params, stmt.defaults, stmt.rest, stmt.body)
+	mut methods := map[string]Value{}
+	for method in stmt.methods {
+		methods[method.name] = runtime.scoped_function_value(method.params, method.defaults,
+			method.rest, method.body)
+	}
+	return function_value_with_methods(base, methods)
 }
 
 fn (runtime Runtime) capture_closure() map[string]Value {

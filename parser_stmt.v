@@ -13,6 +13,9 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			body:     p.parse_block()!
 		}
 	}
+	if p.match_name('class') {
+		return p.parse_class_stmt()
+	}
 	if p.match_name('return') {
 		return p.parse_return_stmt()
 	}
@@ -211,6 +214,41 @@ fn (mut p Parser) parse_for_part() ![]Stmt {
 		return [p.parse_var_decl_after_keyword()!]
 	}
 	return [p.parse_expr_stmt()!]
+}
+
+fn (mut p Parser) parse_class_stmt() !Stmt {
+	name := p.consume(.name, 'class name')!.lit
+	p.consume(.lbrace, '{')!
+	mut constructor_params := ParamList{}
+	mut constructor_body := []Stmt{}
+	mut methods := []ClassMethod{}
+	for !p.check(.rbrace) && !p.check(.eof) {
+		method_name := p.consume(.name, 'class method name')!.lit
+		params := p.parse_params()!
+		body := p.parse_block()!
+		if method_name == 'constructor' {
+			constructor_params = params
+			constructor_body = body.clone()
+		} else {
+			methods << ClassMethod{
+				name:     method_name
+				params:   params.names
+				defaults: params.defaults
+				rest:     params.rest
+				body:     body
+			}
+		}
+	}
+	p.consume(.rbrace, '}')!
+	return Stmt{
+		kind:     .class_decl
+		name:     name
+		params:   constructor_params.names
+		defaults: constructor_params.defaults
+		rest:     constructor_params.rest
+		body:     constructor_body
+		methods:  methods
+	}
 }
 
 fn (mut p Parser) parse_switch_stmt() !Stmt {

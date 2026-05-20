@@ -34,6 +34,7 @@ pub enum StmtKind {
 	throw_stmt
 	try_stmt
 	func_decl
+	class_decl
 	block
 }
 
@@ -58,6 +59,15 @@ pub:
 	is_default bool
 }
 
+pub struct ClassMethod {
+pub:
+	name     string
+	body     []Stmt
+	params   []string
+	defaults []Expr
+	rest     string
+}
+
 pub struct Stmt {
 pub:
 	kind      StmtKind
@@ -73,6 +83,7 @@ pub:
 	defaults  []Expr
 	rest      string
 	cases     []SwitchCase
+	methods   []ClassMethod
 }
 
 pub struct Program {

@@ -397,3 +397,10 @@ fn test_runtime_object_shorthand_methods_and_function_properties() {
 	assert result.ok
 	assert result.value.display() == '2:5:8'
 }
+
+fn test_runtime_basic_class_constructor_and_methods() {
+	result := run('class Point { constructor(x = 1, y = 2) { this.x = x; this.y = y; } sum(...extra) { return this.x + this.y + extra.length; } } var p = new Point(3, 4); var q = new Point(); p.sum("a") + ":" + q.sum();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '8:3'
+}

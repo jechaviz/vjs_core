@@ -26,6 +26,7 @@ pub:
 	defaults []Expr
 	rest     string
 	body     []Stmt
+	methods  map[string]Value
 	selector string
 }
 
@@ -89,6 +90,19 @@ pub fn function_value_with_closure(params []string, defaults []Expr, rest string
 		rest:     rest
 		body:     body.clone()
 		closure:  closure.clone()
+	}
+}
+
+pub fn function_value_with_methods(base Value, methods map[string]Value) Value {
+	return Value{
+		kind:     base.kind
+		text:     base.text
+		params:   base.params.clone()
+		defaults: base.defaults.clone()
+		rest:     base.rest
+		body:     base.body.clone()
+		closure:  base.closure
+		methods:  methods.clone()
 	}
 }
 
