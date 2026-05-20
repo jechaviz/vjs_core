@@ -12,7 +12,9 @@ pub enum ValueKind {
 	array
 	set
 	map
+	promise
 	func
+	native_func
 	dom_node
 	class_list
 }
@@ -118,6 +120,14 @@ pub fn map_value(entries []Value) Value {
 	}
 }
 
+pub fn promise_value(slot int) Value {
+	return Value{
+		kind:   .promise
+		number: slot
+		text:   slot.str()
+	}
+}
+
 pub fn function_value(params []string, body []Stmt) Value {
 	return function_value_with_closure(params, [], '', body, {})
 }
@@ -156,6 +166,14 @@ pub fn function_value_with_name(base Value, name string) Value {
 		body:     base.body.clone()
 		closure:  base.closure
 		methods:  base.methods.clone()
+	}
+}
+
+pub fn native_function_value(name string, slot int) Value {
+	return Value{
+		kind:   .native_func
+		text:   name
+		number: slot
 	}
 }
 
@@ -227,7 +245,13 @@ pub fn (value Value) display() string {
 		.map {
 			'[object Map]'
 		}
+		.promise {
+			'[object Promise]'
+		}
 		.func {
+			'[function]'
+		}
+		.native_func {
 			'[function]'
 		}
 		.dom_node {

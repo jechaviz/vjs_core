@@ -70,7 +70,6 @@ pub fn eval(request EvalRequest, policy RuntimePolicy) RunResult {
 
 fn contains_fallback_syntax(lower string) bool {
 	needles := [
-		' promise',
 		' eval(',
 		' function*',
 	]

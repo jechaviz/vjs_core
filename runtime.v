@@ -10,18 +10,20 @@ pub:
 	policy RuntimePolicy
 	dom    DomSnapshot
 mut:
-	steps        int
-	ops          []DomOp
-	scopes       []Scope
-	returning    bool
-	breaking     bool
-	continuing   bool
-	throwing     bool
-	return_value Value
-	throw_value  Value
-	call_depth   int
-	loop_depth   int
-	switch_depth int
+	steps             int
+	ops               []DomOp
+	scopes            []Scope
+	returning         bool
+	breaking          bool
+	continuing        bool
+	throwing          bool
+	return_value      Value
+	throw_value       Value
+	promise_slots     []PromiseSlot
+	promise_all_slots []PromiseAllSlot
+	call_depth        int
+	loop_depth        int
+	switch_depth      int
 }
 
 pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
@@ -49,6 +51,7 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 					'Boolean':    object_value({})
 					'Set':        function_value_with_name(function_value([], []), 'Set')
 					'Map':        function_value_with_name(function_value([], []), 'Map')
+					'Promise':    function_value_with_name(function_value([], []), 'Promise')
 					'Error':      function_value_with_name(function_value([], []), 'Error')
 					'Date':       function_value_with_name(function_value([], []), 'Date')
 					'undefined':  undefined_value()

@@ -35,3 +35,12 @@ fn test_plan_runs_supported_arrow_functions() {
 	assert result.decision == .run
 	assert result.backend == .veloscript
 }
+
+fn test_plan_runs_supported_promise_seed() {
+	request := EvalRequest{
+		source: 'Promise.resolve(1).then(x => x + 1);'
+	}
+	result := plan(request, strict_policy())
+	assert result.decision == .run
+	assert result.backend == .veloscript
+}

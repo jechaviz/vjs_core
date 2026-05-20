@@ -118,6 +118,9 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	if value.kind == .func {
 		return runtime.call_user_function(value, expr.args[1..], undefined_value(), false)!
 	}
+	if value.kind == .native_func {
+		return runtime.call_native_function(value, expr.args[1..])!
+	}
 	return error('unsupported call')
 }
 
@@ -135,6 +138,9 @@ fn (mut runtime Runtime) optional_call(expr Expr) !Value {
 	}
 	if value.kind == .func {
 		return runtime.call_user_function(value, expr.args[1..], undefined_value(), false)!
+	}
+	if value.kind == .native_func {
+		return runtime.call_native_function(value, expr.args[1..])!
 	}
 	return error('unsupported optional call')
 }
@@ -157,6 +163,10 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 			&& is_collection_constructor(target.args[0].value) {
 			return runtime.new_collection(target.args[0].value, target.args[1..])!
 		}
+		if target.args.len > 0 && target.args[0].kind == .identifier
+			&& is_promise_constructor(target.args[0].value) {
+			return runtime.new_promise(target.args[1..])!
+		}
 		func := runtime.eval_expr(target.args[0])!
 		if func.kind != .func {
 			return error('new target is not a function')
@@ -171,6 +181,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	}
 	if target.kind == .identifier && is_collection_constructor(target.value) {
 		return runtime.new_collection(target.value, []Expr{})!
+	}
+	if target.kind == .identifier && is_promise_constructor(target.value) {
+		return runtime.new_promise([]Expr{})!
 	}
 	func := runtime.eval_expr(target)!
 	if func.kind != .func {
@@ -319,6 +332,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args[0].kind == .identifier && target.args[0].value == 'Date' {
 		return runtime.call_date_static(target.value, args)!
 	}
+	if target.args[0].kind == .identifier && target.args[0].value == 'Promise' {
+		return runtime.call_promise_static(target.value, args)!
+	}
 	base := runtime.eval_expr(target.args[0])!
 	if base.is_nullish() && (target.kind == .optional_member || optional_method
 		|| expr_contains_optional(target.args[0])) {
@@ -367,6 +383,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	}
 	if base.kind == .map {
 		return runtime.call_map_member(target, base, args)!
+	}
+	if base.kind == .promise {
+		return runtime.call_promise_member(target.value, base, args)!
 	}
 	if base.kind == .str {
 		return runtime.call_string_member(target.value, base, args)!

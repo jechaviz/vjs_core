@@ -30,7 +30,7 @@ fn typeof_value(value Value) string {
 		.boolean { 'boolean' }
 		.number { 'number' }
 		.str { 'string' }
-		.func { 'function' }
+		.func, .native_func { 'function' }
 		else { 'object' }
 	}
 }
@@ -99,8 +99,9 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 			bool_value(has_own_property(right, left.display()))
 		}
 		'instanceof' {
-			bool_value(left.kind == .object && right.kind == .func && left.text != ''
+			bool_value((left.kind == .object && right.kind == .func && left.text != ''
 				&& left.text == right.text)
+				|| (left.kind == .promise && right.kind == .func && right.text == 'Promise'))
 		}
 		'==' {
 			bool_value(loose_equal(left, right))
@@ -123,6 +124,9 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 fn strict_equal(left Value, right Value) bool {
 	if left.kind != right.kind {
 		return false
+	}
+	if left.kind == .promise || left.kind == .native_func {
+		return left.text == right.text && left.number == right.number
 	}
 	return left.display() == right.display()
 }

@@ -159,7 +159,13 @@ fn (mut p Parser) parse_var_decl_after_keyword() !Stmt {
 		}
 	}
 	name := p.consume(.name, 'variable name')!.lit
-	p.consume(.assign, '=')!
+	if !p.match_kind(.assign) {
+		return Stmt{
+			kind:  .var_decl
+			name:  name
+			value: Expr{}
+		}
+	}
 	return Stmt{
 		kind:  .var_decl
 		name:  name
