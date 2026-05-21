@@ -17,6 +17,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'JSON':         builtin_json_object()
 		'Reflect':      builtin_reflect_object()
 		'Number':       builtin_number_object()
+		'BigInt':       builtin_bigint_object()
 		'String':       builtin_string_object()
 		'Symbol':       builtin_symbol_object()
 		'Boolean':      global_native_function('Boolean')

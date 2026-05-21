@@ -192,10 +192,10 @@ fn test_runtime_json_stringify_root_undefined_returns_undefined() {
 	assert result.value.display() == 'undefined'
 }
 
-fn test_runtime_json_stringify_omits_bigint_object_fields() {
+fn test_runtime_json_stringify_rejects_bigint_values() {
 	result := run('JSON.stringify({n: BigInt(42), x: 1});', empty_dom(), strict_policy())
-	assert result.ok
-	assert result.value.display() == '{"x":1}'
+	assert !result.ok
+	assert result.error.contains('BigInt')
 }
 
 fn test_runtime_json_parse_invalid_input_fails_clearly() {

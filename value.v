@@ -7,6 +7,7 @@ pub enum ValueKind {
 	null
 	boolean
 	number
+	bigint
 	str
 	symbol
 	regexp
@@ -68,6 +69,13 @@ pub fn number_value(value f64) Value {
 		kind:   .number
 		number: value
 		text:   trim_number(value)
+	}
+}
+
+pub fn bigint_value(value string) Value {
+	return Value{
+		kind: .bigint
+		text: value
 	}
 }
 
@@ -228,6 +236,7 @@ pub fn (value Value) truthy() bool {
 		.null { false }
 		.boolean { value.boolean }
 		.number { value.number != 0 }
+		.bigint { value.text != '0' }
 		.str { value.text != '' }
 		else { true }
 	}
@@ -253,6 +262,9 @@ pub fn (value Value) display() string {
 			}
 		}
 		.number {
+			value.text
+		}
+		.bigint {
 			value.text
 		}
 		.str {

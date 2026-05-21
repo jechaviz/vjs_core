@@ -1,0 +1,29 @@
+module veloscript_core
+
+fn test_runtime_bigint_constructor_and_operators() {
+	result := run('var a = BigInt("40"); var b = BigInt(2); typeof a + ":" + (a + b) + ":" + (a * b) + ":" + (a - b);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'bigint:42:80:38'
+}
+
+fn test_runtime_bigint_static_methods_are_hidden() {
+	result := run('typeof BigInt + ":" + typeof BigInt.asUintN + ":" + Object.keys(BigInt).length + ":" + Object.getOwnPropertyNames(BigInt).includes("asIntN");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:function:0:true'
+}
+
+fn test_runtime_bigint_as_int_uint_n() {
+	result := run('BigInt.asUintN(8, BigInt(-1)) + ":" + BigInt.asIntN(8, BigInt(255));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '255:-1'
+}
+
+fn test_runtime_bigint_string_and_strict_equality() {
+	result := run('(BigInt("10") === BigInt(10)) + ":" + String(BigInt(7)) + ":" + Boolean(BigInt(0)) + ":" + Boolean(BigInt(1));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:7:false:true'
+}

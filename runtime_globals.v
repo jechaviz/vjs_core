@@ -5,8 +5,8 @@ import math
 const js_max_safe_integer = 9007199254740991.0
 
 fn is_global_builtin(name string) bool {
-	return name in ['Object', 'Array', 'Number', 'String', 'Symbol', 'Boolean', 'Error', 'parseInt',
-		'parseFloat', 'isNaN', 'isFinite']
+	return name in ['Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean', 'Error',
+		'parseInt', 'parseFloat', 'isNaN', 'isFinite']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -22,6 +22,7 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		'Object' { object_constructor_value(value) }
 		'Array' { array_constructor_values(values) }
 		'Number' { number_value(to_number(value)) }
+		'BigInt' { bigint_constructor_value(value)! }
 		'String' { string_value(to_js_string(value)) }
 		'Symbol' { symbol_value('detached:${value.display()}') }
 		'Boolean' { bool_value(value.truthy()) }
@@ -92,6 +93,9 @@ fn to_number(value Value) f64 {
 		.number {
 			value.number
 		}
+		.bigint {
+			value.text.f64()
+		}
 		.str {
 			number_from_text(value.text)
 		}
@@ -118,6 +122,9 @@ fn to_js_string(value Value) string {
 		}
 		.number {
 			trim_number(value.number)
+		}
+		.bigint {
+			value.text
 		}
 		.str {
 			value.text

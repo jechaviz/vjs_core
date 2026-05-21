@@ -29,6 +29,7 @@ fn typeof_value(value Value) string {
 		.null { 'object' }
 		.boolean { 'boolean' }
 		.number { 'number' }
+		.bigint { 'bigint' }
 		.str { 'string' }
 		.symbol { 'symbol' }
 		.func, .native_func { 'function' }
@@ -65,21 +66,39 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 		'+' {
 			if left.kind == .str || right.kind == .str {
 				string_value(left.display() + right.display())
+			} else if left.kind == .bigint || right.kind == .bigint {
+				bigint_binary_values(left, right, '+')!
 			} else {
 				number_value(left.number + right.number)
 			}
 		}
 		'-' {
-			number_value(left.number - right.number)
+			if left.kind == .bigint || right.kind == .bigint {
+				bigint_binary_values(left, right, '-')!
+			} else {
+				number_value(left.number - right.number)
+			}
 		}
 		'*' {
-			number_value(left.number * right.number)
+			if left.kind == .bigint || right.kind == .bigint {
+				bigint_binary_values(left, right, '*')!
+			} else {
+				number_value(left.number * right.number)
+			}
 		}
 		'/' {
-			number_value(left.number / right.number)
+			if left.kind == .bigint || right.kind == .bigint {
+				bigint_binary_values(left, right, '/')!
+			} else {
+				number_value(left.number / right.number)
+			}
 		}
 		'%' {
-			number_value(math.fmod(left.number, right.number))
+			if left.kind == .bigint || right.kind == .bigint {
+				bigint_binary_values(left, right, '%')!
+			} else {
+				number_value(math.fmod(left.number, right.number))
+			}
 		}
 		'<' {
 			bool_value(left.number < right.number)

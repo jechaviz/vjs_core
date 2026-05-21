@@ -24,7 +24,7 @@ fn call_json_static_values(name string, values []Value) !Value {
 			if values.len == 0 {
 				return undefined_value()
 			}
-			return stringify_json_value(values[0])
+			return stringify_json_value(values[0])!
 		}
 		else {
 			return error('unsupported JSON.${name}')
@@ -178,17 +178,17 @@ fn (mut parser JsonParser) consume_digits() {
 	}
 }
 
-fn stringify_json_value(value Value) Value {
+fn stringify_json_value(value Value) !Value {
 	if value.kind == .undefined || value.kind == .func || value.kind == .native_func
-		|| value.kind == .symbol || value.kind == .bigint {
+		|| value.kind == .symbol {
 		return undefined_value()
 	}
-	return string_value(json_encode(value, false))
+	return string_value(json_encode(value, false)!)
 }
 
-fn json_encode(value Value, in_array bool) string {
+fn json_encode(value Value, in_array bool) !string {
 	return match value.kind {
-		.undefined, .func, .native_func, .symbol, .bigint, .regexp, .dom_node, .class_list {
+		.undefined, .func, .native_func, .symbol, .regexp, .dom_node, .class_list {
 			if in_array {
 				'null'
 			} else {
@@ -211,6 +211,9 @@ fn json_encode(value Value, in_array bool) string {
 		.number {
 			value.text
 		}
+		.bigint {
+			error('JSON.stringify cannot serialize BigInt')
+		}
 		.str {
 			json_quote(value.text)
 		}
@@ -218,25 +221,33 @@ fn json_encode(value Value, in_array bool) string {
 			json_quote(date_iso_string(value.number))
 		}
 		.array {
-			'[' + value.items.map(json_encode(it, true)).join(',') + ']'
+			json_array(value)!
 		}
 		.object {
-			json_object(value)
+			json_object(value)!
 		}
 	}
 }
 
-fn json_object(value Value) string {
+fn json_array(value Value) !string {
+	mut parts := []string{cap: value.items.len}
+	for item in value.items {
+		parts << json_encode(item, true)!
+	}
+	return '[' + parts.join(',') + ']'
+}
+
+fn json_object(value Value) !string {
 	mut keys := value.fields.keys()
 	keys.sort()
 	mut parts := []string{}
 	for key in keys {
 		item := value.fields[key]
 		if item.kind == .undefined || item.kind == .func || item.kind == .native_func
-			|| item.kind == .symbol || item.kind == .bigint {
+			|| item.kind == .symbol {
 			continue
 		}
-		parts << '${json_quote(key)}:${json_encode(item, false)}'
+		parts << '${json_quote(key)}:${json_encode(item, false)!}'
 	}
 	return '{' + parts.join(',') + '}'
 }

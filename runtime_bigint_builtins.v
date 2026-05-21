@@ -1,0 +1,155 @@
+module veloscript_core
+
+fn builtin_bigint_object() Value {
+	return global_native_function('BigInt').with_hidden_static_methods({
+		'asIntN':  static_native_function('BigInt', 'asIntN')
+		'asUintN': static_native_function('BigInt', 'asUintN')
+	})
+}
+
+fn bigint_constructor_value(value Value) !Value {
+	if value.kind == .bigint {
+		return value
+	}
+	if value.kind == .number {
+		if !is_integer_number(value.number) {
+			return error('BigInt number must be an integer')
+		}
+		return bigint_value(i64(value.number).str())
+	}
+	if value.kind == .str {
+		clean := value.text.trim_space()
+		if clean == '' || !is_bigint_text(clean) {
+			return error('invalid BigInt literal')
+		}
+		return bigint_value(normalize_bigint_text(clean))
+	}
+	if value.kind == .boolean {
+		return bigint_value(if value.boolean { '1' } else { '0' })
+	}
+	return error('cannot convert value to BigInt')
+}
+
+fn is_bigint_text(text string) bool {
+	mut index := 0
+	if text[index] == `+` || text[index] == `-` {
+		index++
+	}
+	if index >= text.len {
+		return false
+	}
+	for index < text.len {
+		if text[index] < `0` || text[index] > `9` {
+			return false
+		}
+		index++
+	}
+	return true
+}
+
+fn normalize_bigint_text(text string) string {
+	mut clean := text
+	mut sign := ''
+	if clean.starts_with('+') {
+		clean = clean[1..]
+	} else if clean.starts_with('-') {
+		sign = '-'
+		clean = clean[1..]
+	}
+	for clean.len > 1 && clean.starts_with('0') {
+		clean = clean[1..]
+	}
+	if clean == '0' {
+		return '0'
+	}
+	return sign + clean
+}
+
+fn call_bigint_static_values(name string, values []Value) !Value {
+	return match name {
+		'asIntN' { bigint_as_int_n(values) }
+		'asUintN' { bigint_as_uint_n(values) }
+		else { error('unsupported BigInt.${name}') }
+	}
+}
+
+fn bigint_as_uint_n(values []Value) !Value {
+	bits := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+	value := if values.len > 1 { to_bigint_i64(values[1])! } else { i64(0) }
+	return bigint_value(uint_n(bits, value).str())
+}
+
+fn bigint_as_int_n(values []Value) !Value {
+	bits := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+	unsigned := uint_n(bits, if values.len > 1 { to_bigint_i64(values[1])! } else { i64(0) })
+	if bits <= 0 {
+		return bigint_value('0')
+	}
+	if bits >= 63 {
+		return bigint_value(unsigned.str())
+	}
+	limit := i64(u64(1) << (bits - 1))
+	modulus := i64(u64(1) << bits)
+	if unsigned >= limit {
+		return bigint_value((unsigned - modulus).str())
+	}
+	return bigint_value(unsigned.str())
+}
+
+fn uint_n(bits int, value i64) i64 {
+	if bits <= 0 {
+		return 0
+	}
+	if bits >= 63 {
+		return value
+	}
+	modulus := i64(u64(1) << bits)
+	mut result := value % modulus
+	if result < 0 {
+		result += modulus
+	}
+	return result
+}
+
+fn bigint_binary_values(left Value, right Value, op string) !Value {
+	if left.kind != .bigint || right.kind != .bigint {
+		return error('cannot mix BigInt with non-BigInt')
+	}
+	left_int := to_bigint_i64(left)!
+	right_int := to_bigint_i64(right)!
+	return match op {
+		'+' {
+			bigint_value((left_int + right_int).str())
+		}
+		'-' {
+			bigint_value((left_int - right_int).str())
+		}
+		'*' {
+			bigint_value((left_int * right_int).str())
+		}
+		'/' {
+			if right_int == 0 {
+				error('BigInt division by zero')
+			} else {
+				bigint_value((left_int / right_int).str())
+			}
+		}
+		'%' {
+			if right_int == 0 {
+				error('BigInt division by zero')
+			} else {
+				bigint_value((left_int % right_int).str())
+			}
+		}
+		else {
+			error('unsupported BigInt operator ${op}')
+		}
+	}
+}
+
+fn to_bigint_i64(value Value) !i64 {
+	if value.kind == .bigint {
+		return value.text.i64()
+	}
+	return to_bigint_i64(bigint_constructor_value(value)!)
+}
