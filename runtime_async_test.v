@@ -28,8 +28,15 @@ fn test_runtime_async_arrow_awaits_value() {
 	assert result.value.display() == '8'
 }
 
-fn test_runtime_await_outside_async_errors() {
+fn test_runtime_top_level_await_unwraps_resolved_promise() {
 	result := run('await Promise.resolve(1);', empty_dom(), strict_policy())
-	assert !result.ok
-	assert result.error.contains('await outside async function')
+	assert result.ok
+	assert result.value.display() == '1'
+}
+
+fn test_runtime_top_level_await_rejection_is_catchable() {
+	result := run('try { await Promise.reject("bad"); "no"; } catch (e) { e + ":ok"; }',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'bad:ok'
 }

@@ -24,9 +24,6 @@ fn (mut runtime Runtime) call_async_function_values(func Value, arg_values []Val
 }
 
 fn (mut runtime Runtime) await_value(value Value) !Value {
-	if runtime.async_depth == 0 {
-		return error('await outside async function')
-	}
 	if value.kind != .promise {
 		return value
 	}
