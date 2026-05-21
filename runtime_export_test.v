@@ -120,3 +120,17 @@ fn test_runtime_module_policy_applies_to_virtual_modules() {
 	assert !result.ok
 	assert result.error.contains('source exceeds policy')
 }
+
+fn test_runtime_dynamic_import_rejects_missing_module_in_module_mode() {
+	result := run_module_source('var out = ""; import("missing").catch(err => { out = err; }); out;',
+		'file:///app/main.js', {}, true, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'module not found missing'
+}
+
+fn test_runtime_detached_dynamic_import_rejects_missing_module_in_module_mode() {
+	result := run_module_source('var imp = import; var out = ""; imp("missing").catch(err => { out = err; }); out;',
+		'file:///app/main.js', {}, true, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'module not found missing'
+}
