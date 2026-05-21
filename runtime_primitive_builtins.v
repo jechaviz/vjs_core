@@ -6,11 +6,7 @@ import strconv
 fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr) !Value {
 	return match name {
 		'toString' {
-			mut radix := 10
-			if args.len > 0 {
-				arg := runtime.eval_expr(args[0])!
-				radix = int(arg.number)
-			}
+			radix := runtime.number_radix_arg(args)!
 			string_value(number_to_radix_text(base, radix))
 		}
 		'valueOf' {
@@ -56,9 +52,6 @@ fn number_to_radix_text(value Value, radix int) string {
 	if radix == 10 || !is_integer_number(value.number) {
 		return value.display()
 	}
-	if radix < 2 || radix > 36 {
-		return value.display()
-	}
 	mut n := i64(value.number)
 	if n == 0 {
 		return '0'
@@ -78,6 +71,21 @@ fn number_to_radix_text(value Value, radix int) string {
 		return '-' + out
 	}
 	return out
+}
+
+fn (mut runtime Runtime) number_radix_arg(args []Expr) !int {
+	if args.len == 0 {
+		return 10
+	}
+	value := runtime.eval_expr(args[0])!
+	if value.kind == .undefined {
+		return 10
+	}
+	radix := int(to_number(value))
+	if radix < 2 || radix > 36 {
+		return error('Number.prototype.toString radix out of range')
+	}
+	return radix
 }
 
 fn (mut runtime Runtime) number_format_digits(args []Expr, fallback int) !int {

@@ -7,6 +7,19 @@ fn test_runtime_number_to_string_and_value_of() {
 	assert result.value.display() == '255:ff:255'
 }
 
+fn test_runtime_number_to_string_radix_coercion_and_range() {
+	result := run('(35).toString("36") + ":" + (10).toString(undefined) + ":" + (-10).toString(2);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'z:10:-1010'
+
+	for source in ['(10).toString(1);', '(10).toString(37);'] {
+		error_result := run(source, empty_dom(), strict_policy())
+		assert !error_result.ok
+		assert error_result.error.contains('radix')
+	}
+}
+
 fn test_runtime_boolean_to_string_and_value_of() {
 	result := run('var t = true; var f = false; t.toString() + ":" + f.toString() + ":" + t.valueOf();',
 		empty_dom(), strict_policy())
