@@ -30,6 +30,7 @@ mut:
 	generator_slots        []GeneratorSlot
 	symbol_counter         int
 	call_depth             int
+	async_depth            int
 	loop_depth             int
 	switch_depth           int
 	strict_mode            bool
@@ -181,6 +182,8 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			} else if expr.value == '__generator__' {
 				runtime.scoped_generator_function_value(expr.params, expr.defaults, expr.rest,
 					expr.body)
+			} else if expr.value == '__async_function__' {
+				runtime.scoped_async_function_value(expr.params, expr.defaults, expr.rest, expr.body)
 			} else {
 				literal_value(expr.value)
 			}
@@ -257,6 +260,11 @@ fn (runtime Runtime) scoped_function_value(params []string, defaults []Expr, res
 fn (runtime Runtime) scoped_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
 	return function_value_with_flags(function_value_with_closure(params, defaults, rest, body,
 		runtime.capture_closure()), generator_function_flag)
+}
+
+fn (runtime Runtime) scoped_async_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return function_value_with_flags(function_value_with_closure(params, defaults, rest, body,
+		runtime.capture_closure()), async_function_flag)
 }
 
 fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {

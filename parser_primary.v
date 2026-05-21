@@ -24,6 +24,24 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 		expr = p.parse_object()!
 	} else if p.match_kind(.lbracket) {
 		expr = p.parse_array()!
+	} else if p.check_name('async') && p.check_next_name('function') {
+		p.advance()
+		p.advance()
+		if p.match_kind(.star) {
+			return error('async generators are not supported at ${p.peek().pos}')
+		}
+		if p.check(.name) && p.check_next_kind(.lparen) {
+			p.advance()
+		}
+		params := p.parse_params()!
+		expr = Expr{
+			kind:     .literal
+			value:    '__async_function__'
+			params:   params.names
+			defaults: params.defaults
+			rest:     params.rest
+			body:     with_param_prologue(p.parse_block()!, params)
+		}
 	} else if p.match_name('function') {
 		mode := if p.match_kind(.star) { '__generator__' } else { '__function__' }
 		if p.check(.name) && p.check_next_kind(.lparen) {

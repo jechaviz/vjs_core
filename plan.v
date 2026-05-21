@@ -77,7 +77,7 @@ fn contains_fallback_syntax(lower string) bool {
 			return true
 		}
 	}
-	for keyword in ['async', 'await', 'import', 'export'] {
+	for keyword in ['import', 'export'] {
 		if contains_keyword(lower, keyword) {
 			return true
 		}

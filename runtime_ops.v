@@ -14,6 +14,9 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 	if expr.value == 'delete' {
 		return bool_value(true)
 	}
+	if expr.value == 'await' {
+		return runtime.await_value(runtime.eval_expr(expr.args[0])!)!
+	}
 	value := runtime.eval_expr(expr.args[0])!
 	return match expr.value {
 		'!' { bool_value(!value.truthy()) }

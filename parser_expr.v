@@ -5,6 +5,21 @@ fn (mut p Parser) parse_expr() !Expr {
 }
 
 fn (mut p Parser) parse_arrow() !Expr {
+	if p.is_async_identifier_arrow() {
+		p.advance()
+		params := [p.advance().lit]
+		p.consume(.arrow, '=>')!
+		return p.parse_arrow_body_with_value(params, [Expr{}], '', []Stmt{},
+			'__async_function__')
+	}
+	if p.is_async_parenthesized_arrow() {
+		p.advance()
+		p.consume(.lparen, '(')!
+		params := p.parse_params_after_open()!
+		p.consume(.arrow, '=>')!
+		return p.parse_arrow_body_with_value(params.names, params.defaults, params.rest,
+			params.prologue, '__async_function__')
+	}
 	if p.check(.name) && p.check_next_kind(.arrow) {
 		params := [p.advance().lit]
 		p.consume(.arrow, '=>')!
@@ -16,6 +31,28 @@ fn (mut p Parser) parse_arrow() !Expr {
 	return p.parse_assignment()
 }
 
+fn (p Parser) is_async_identifier_arrow() bool {
+	return p.check_name('async') && p.peek_at(1).kind == .name && p.peek_at(2).kind == .arrow
+}
+
+fn (p Parser) is_async_parenthesized_arrow() bool {
+	if !p.check_name('async') || p.peek_at(1).kind != .lparen {
+		return false
+	}
+	mut depth := 0
+	for index := p.index + 1; index < p.tokens.len; index++ {
+		if p.tokens[index].kind == .lparen {
+			depth++
+		} else if p.tokens[index].kind == .rparen {
+			depth--
+			if depth == 0 {
+				return index + 1 < p.tokens.len && p.tokens[index + 1].kind == .arrow
+			}
+		}
+	}
+	return false
+}
+
 fn (mut p Parser) parse_parenthesized_arrow() !Expr {
 	p.consume(.lparen, '(')!
 	params := p.parse_params_after_open()!
@@ -24,6 +61,10 @@ fn (mut p Parser) parse_parenthesized_arrow() !Expr {
 }
 
 fn (mut p Parser) parse_arrow_body(params []string, defaults []Expr, rest string, prologue []Stmt) !Expr {
+	return p.parse_arrow_body_with_value(params, defaults, rest, prologue, '__function__')
+}
+
+fn (mut p Parser) parse_arrow_body_with_value(params []string, defaults []Expr, rest string, prologue []Stmt, value string) !Expr {
 	body := if p.match_kind(.lbrace) {
 		with_param_prologue(p.parse_block_after_open()!, ParamList{ prologue: prologue })
 	} else {
@@ -38,7 +79,7 @@ fn (mut p Parser) parse_arrow_body(params []string, defaults []Expr, rest string
 	}
 	return Expr{
 		kind:     .literal
-		value:    '__function__'
+		value:    value
 		params:   params
 		defaults: defaults
 		rest:     rest
@@ -256,6 +297,13 @@ fn (mut p Parser) parse_unary() !Expr {
 		return Expr{
 			kind:  .unary
 			value: op
+			args:  [p.parse_unary()!]
+		}
+	}
+	if p.match_name('await') {
+		return Expr{
+			kind:  .unary
+			value: 'await'
 			args:  [p.parse_unary()!]
 		}
 	}

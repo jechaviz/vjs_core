@@ -53,3 +53,12 @@ fn test_plan_runs_supported_generator_seed() {
 	assert result.decision == .run
 	assert result.backend == .veloscript
 }
+
+fn test_plan_runs_supported_async_await_seed() {
+	request := EvalRequest{
+		source: 'async function f() { return await Promise.resolve(1); } f();'
+	}
+	result := plan(request, strict_policy())
+	assert result.decision == .run
+	assert result.backend == .veloscript
+}

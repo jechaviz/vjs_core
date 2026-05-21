@@ -74,6 +74,14 @@ fn (p Parser) peek_next() Token {
 	return p.tokens[next]
 }
 
+fn (p Parser) peek_at(offset int) Token {
+	index := p.index + offset
+	if index >= p.tokens.len {
+		return token(.eof, '', 0)
+	}
+	return p.tokens[index]
+}
+
 fn (p Parser) previous() Token {
 	return p.tokens[p.index - 1]
 }

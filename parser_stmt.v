@@ -1,6 +1,24 @@
 module veloscript_core
 
 fn (mut p Parser) parse_stmt() !Stmt {
+	if p.check_name('async') && p.check_next_name('function') {
+		p.advance()
+		p.advance()
+		if p.match_kind(.star) {
+			return error('async generators are not supported at ${p.peek().pos}')
+		}
+		name := p.consume(.name, 'async function name')!.lit
+		params := p.parse_params()!
+		return Stmt{
+			kind:     .func_decl
+			mode:     'async'
+			name:     name
+			params:   params.names
+			defaults: params.defaults
+			rest:     params.rest
+			body:     with_param_prologue(p.parse_block()!, params)
+		}
+	}
 	if p.match_name('function') {
 		mode := if p.match_kind(.star) { 'generator' } else { '' }
 		name := p.consume(.name, 'function name')!.lit
