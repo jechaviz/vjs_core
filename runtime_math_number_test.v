@@ -21,6 +21,13 @@ fn test_runtime_more_modern_math_helpers() {
 	assert result.value.display() == '3:5:31:32:-5'
 }
 
+fn test_runtime_math_trig_log_and_exp_helpers() {
+	result := run('Math.sin(0) + ":" + Math.cos(0) + ":" + Math.tan(0) + ":" + Math.log(1) + ":" + Math.log2(8) + ":" + Math.log10(100) + ":" + Math.exp(0) + ":" + Math.expm1(0) + ":" + Math.log1p(0) + ":" + Math.acos(1) + ":" + Math.asin(0) + ":" + Math.atan(0) + ":" + (Math.atan2(0, -1) > 3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:1:0:0:3:2:1:0:0:0:0:0:true'
+}
+
 fn test_runtime_math_edge_helpers_preserve_ecmascript_number_semantics() {
 	result := run('Object.is(Math.trunc(-0.5), -0) + ":" + Object.is(Math.sign(-0), -0) + ":" + String(Math.sign(NaN)) + ":" + Math.clz32(-1) + ":" + Math.clz32(4294967296) + ":" + Math.imul(2147483647, 2);',
 		empty_dom(), strict_policy())

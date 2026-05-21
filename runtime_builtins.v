@@ -322,14 +322,27 @@ fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
 fn call_math_values(name string, values []Value) !Value {
 	return match name {
 		'abs' { number_value(abs_number(math_arg(values, 0))) }
+		'acos' { number_value(math.acos(math_arg(values, 0))) }
+		'asin' { number_value(math.asin(math_arg(values, 0))) }
+		'atan' { number_value(math.atan(math_arg(values, 0))) }
+		'atan2' { number_value(math.atan2(math_arg(values, 0), math_arg(values, 1))) }
 		'max' { number_value(max_math_args(values)) }
 		'min' { number_value(min_math_args(values)) }
 		'floor' { number_value(math.floor(math_arg(values, 0))) }
 		'ceil' { number_value(math.ceil(math_arg(values, 0))) }
 		'trunc' { number_value(math.trunc(math_arg(values, 0))) }
+		'cos' { number_value(math.cos(math_arg(values, 0))) }
+		'exp' { number_value(math.exp(math_arg(values, 0))) }
+		'expm1' { number_value(math.expm1(math_arg(values, 0))) }
+		'log' { number_value(math.log(math_arg(values, 0))) }
+		'log1p' { number_value(math.log1p(math_arg(values, 0))) }
+		'log2' { number_value(math.log2(math_arg(values, 0))) }
+		'log10' { number_value(math.log10(math_arg(values, 0))) }
 		'round' { number_value(round_js_number(math_arg(values, 0))) }
 		'sign' { number_value(sign_js_number(math_arg(values, 0))) }
+		'sin' { number_value(math.sin(math_arg(values, 0))) }
 		'sqrt' { number_value(math.sqrt(math_arg(values, 0))) }
+		'tan' { number_value(math.tan(math_arg(values, 0))) }
 		'pow' { number_value(math.pow(math_arg(values, 0), math_arg(values, 1))) }
 		'cbrt' { number_value(math.cbrt(math_arg(values, 0))) }
 		'clz32' { number_value(math_clz32(values)) }
