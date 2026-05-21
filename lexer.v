@@ -44,15 +44,10 @@ pub fn lex(source string) ![]Token {
 		}
 		if ch >= `0` && ch <= `9` {
 			start := i
-			i++
-			for i < source.len && source[i] >= `0` && source[i] <= `9` {
-				i++
-			}
+			i = read_decimal_digits(source, i)!
 			if i < source.len && source[i] == `.` {
 				i++
-				for i < source.len && source[i] >= `0` && source[i] <= `9` {
-					i++
-				}
+				i = read_decimal_digits(source, i)!
 			}
 			out << token(.number, source[start..i], start)
 			continue
@@ -273,6 +268,33 @@ pub fn lex(source string) ![]Token {
 	}
 	out << token(.eof, '', source.len)
 	return out
+}
+
+fn read_decimal_digits(source string, start int) !int {
+	mut i := start
+	mut previous_separator := false
+	for i < source.len {
+		ch := source[i]
+		if ch >= `0` && ch <= `9` {
+			previous_separator = false
+			i++
+			continue
+		}
+		if ch == `_` {
+			if i == start || previous_separator || i + 1 >= source.len || source[i + 1] < `0`
+				|| source[i + 1] > `9` {
+				return error('invalid numeric separator at ${i}')
+			}
+			previous_separator = true
+			i++
+			continue
+		}
+		break
+	}
+	if previous_separator {
+		return error('invalid numeric separator at ${i - 1}')
+	}
+	return i
 }
 
 fn read_string(source string, start int) !(string, int) {

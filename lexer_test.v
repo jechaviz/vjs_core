@@ -46,6 +46,22 @@ fn test_lexer_reads_exponentiation_tokens() {
 	assert tokens[5].kind == .star_star_assign
 }
 
+fn test_lexer_reads_numeric_separator_tokens() {
+	tokens := lex('var n = 1_000.5_25;') or { panic(err.msg()) }
+	assert tokens[3].kind == .number
+	assert tokens[3].lit == '1_000.5_25'
+}
+
+fn test_lexer_rejects_invalid_numeric_separators() {
+	for source in ['1__0', '1_', '1_.2', '1._2'] {
+		lex(source) or {
+			assert err.msg().contains('invalid numeric separator')
+			continue
+		}
+		assert false
+	}
+}
+
 fn test_lexer_reads_regexp_literals_without_breaking_division() {
 	tokens := lex('var x = 8 / 2; /a\\/b/i.test("a/b");') or { panic(err.msg()) }
 	assert tokens[4].kind == .slash

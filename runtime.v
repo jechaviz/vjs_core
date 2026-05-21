@@ -278,7 +278,7 @@ fn literal_value(value string) Value {
 		return string_value(value.all_after('__str__:'))
 	}
 	if value.len > 0 && value[0].is_digit() {
-		return number_value(value.f64())
+		return number_value(value.replace('_', '').f64())
 	}
 	return string_value(value)
 }
