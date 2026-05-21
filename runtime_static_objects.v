@@ -4,9 +4,10 @@ import math
 
 fn builtin_array_object() Value {
 	return global_native_function('Array').with_hidden_static_methods({
-		'from':    static_native_function('Array', 'from')
-		'isArray': static_native_function('Array', 'isArray')
-		'of':      static_native_function('Array', 'of')
+		'from':      static_native_function('Array', 'from')
+		'fromAsync': static_native_function('Array', 'fromAsync')
+		'isArray':   static_native_function('Array', 'isArray')
+		'of':        static_native_function('Array', 'of')
 	})
 }
 

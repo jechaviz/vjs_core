@@ -9,6 +9,9 @@ fn (mut runtime Runtime) call_array_static_values(name string, values []Value) !
 		'from' {
 			return runtime.array_from_values(values)
 		}
+		'fromAsync' {
+			return runtime.array_from_async_values(values)
+		}
 		'of' {
 			return array_value(values)
 		}
@@ -42,6 +45,58 @@ fn (mut runtime Runtime) array_from_values(values []Value) !Value {
 		mapped << runtime.call_callable_value(mapper, [item, number_value(index)], this_arg)!
 	}
 	return array_value(mapped)
+}
+
+fn (mut runtime Runtime) array_from_async_values(values []Value) !Value {
+	slot := runtime.add_pending_promise_slot()
+	result := runtime.array_from_async_collect(values) or {
+		runtime.settle_promise(slot, error_object_value('TypeError', string_value(err.msg())),
+			true)!
+		return promise_value(slot)
+	}
+	if runtime.throwing {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		runtime.settle_promise(slot, thrown, true)!
+		return promise_value(slot)
+	}
+	runtime.settle_promise(slot, result, false)!
+	return promise_value(slot)
+}
+
+fn (mut runtime Runtime) array_from_async_collect(values []Value) !Value {
+	if values.len == 0 {
+		return array_value([])
+	}
+	items := iterable_items(values[0])!
+	has_mapper := values.len > 1 && values[1].kind != .undefined
+	mapper := if has_mapper { values[1] } else { undefined_value() }
+	if has_mapper && !is_callable(mapper) {
+		return error('Array.fromAsync mapper must be callable')
+	}
+	this_arg := if values.len > 2 { values[2] } else { undefined_value() }
+	mut out := []Value{cap: items.len}
+	for index, item in items {
+		awaited := runtime.await_value(item)!
+		if runtime.throwing {
+			return array_value([])
+		}
+		mapped := if has_mapper {
+			runtime.call_callable_value(mapper, [awaited, number_value(index)], this_arg)!
+		} else {
+			awaited
+		}
+		if runtime.throwing {
+			return array_value([])
+		}
+		value := runtime.await_value(mapped)!
+		if runtime.throwing {
+			return array_value([])
+		}
+		out << value
+	}
+	return array_value(out)
 }
 
 fn array_constructor_values(values []Value) Value {
