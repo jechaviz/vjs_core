@@ -363,6 +363,9 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			}
 			return acc
 		}
+		'reduceRight' {
+			return runtime.array_reduce_right(base, args)!
+		}
 		'toReversed' {
 			mut items := base.items.clone()
 			for left := 0; left < items.len / 2; left++ {
@@ -405,6 +408,21 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 				}
 			}
 			return number_value(-1)
+		}
+		'lastIndexOf' {
+			return runtime.array_last_index_of(base, args)!
+		}
+		'copyWithin' {
+			return runtime.array_copy_within(target, base, args)!
+		}
+		'keys' {
+			return array_index_keys(base.items.len)
+		}
+		'values' {
+			return array_value(base.items)
+		}
+		'entries' {
+			return array_index_entries(base.items)
 		}
 		else {
 			return error('unsupported Array.prototype.${target.value}')

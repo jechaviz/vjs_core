@@ -39,3 +39,24 @@ fn test_runtime_array_with_returns_copy() {
 	assert result.ok
 	assert result.value.display() == 'abc:abz'
 }
+
+fn test_runtime_array_reduce_right_and_last_index_of() {
+	result := run('var a = ["a", "b", "a"]; a.reduceRight((out, x, i) => out + x + i, "") + ":" + a.lastIndexOf("a") + ":" + a.lastIndexOf("a", -2);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a2b1a0:2:0'
+}
+
+fn test_runtime_array_copy_within_mutates_receiver() {
+	result := run('var a = [1, 2, 3, 4]; var b = a.copyWithin(1, 2); a.join("-") + ":" + (a === b);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-3-4-4:true'
+}
+
+fn test_runtime_array_iteration_snapshot_helpers() {
+	result := run('var a = ["x", "y"]; Array.from(a.keys()).join("-") + ":" + Array.from(a.values()).join("-") + ":" + Array.from(a.entries()).map(pair => pair[0] + pair[1]).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0-1:x-y:0x-1y'
+}
