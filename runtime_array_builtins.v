@@ -383,6 +383,10 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return acc
 		}
 		'reduceRight' {
+			if base.items.len == 0 && args.len > 1 {
+				_ := runtime.array_callback(args)!
+				return runtime.eval_expr(args[1])!
+			}
 			return runtime.array_reduce_right(base, args)!
 		}
 		'toReversed' {

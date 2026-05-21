@@ -68,6 +68,13 @@ fn test_runtime_array_reduce_right_and_last_index_of() {
 	assert result.value.display() == 'a2b1a0:2:0'
 }
 
+fn test_runtime_array_reduce_empty_with_initial_value_returns_seed() {
+	result := run('var calls = 0; var left = [].reduce((out, x) => { calls += 1; return x; }, "left"); var right = [].reduceRight((out, x) => { calls += 1; return x; }, "right"); left + ":" + right + ":" + calls;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'left:right:0'
+}
+
 fn test_runtime_array_copy_within_mutates_receiver() {
 	result := run('var a = [1, 2, 3, 4]; var b = a.copyWithin(1, 2); a.join("-") + ":" + (a === b);',
 		empty_dom(), strict_policy())
