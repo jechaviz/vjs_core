@@ -148,53 +148,6 @@ fn (mut runtime Runtime) optional_call(expr Expr) !Value {
 	return error('unsupported optional call')
 }
 
-fn (mut runtime Runtime) new_object(expr Expr) !Value {
-	if expr.args.len == 0 {
-		return error('new target missing')
-	}
-	target := expr.args[0]
-	if target.kind == .call {
-		if target.args.len > 0 && target.args[0].kind == .identifier
-			&& is_date_constructor(target.args[0].value) {
-			return runtime.new_date(target.args[1..])!
-		}
-		if target.args.len > 0 && target.args[0].kind == .identifier
-			&& is_error_constructor(target.args[0].value) {
-			return runtime.new_error(target.args[0].value, target.args[1..])!
-		}
-		if target.args.len > 0 && target.args[0].kind == .identifier
-			&& is_collection_constructor(target.args[0].value) {
-			return runtime.new_collection(target.args[0].value, target.args[1..])!
-		}
-		if target.args.len > 0 && target.args[0].kind == .identifier
-			&& is_promise_constructor(target.args[0].value) {
-			return runtime.new_promise(target.args[1..])!
-		}
-		func := runtime.eval_expr(target.args[0])!
-		if func.kind != .func {
-			return error('new target is not a function')
-		}
-		return runtime.call_user_function(func, target.args[1..], object_value({}), true)
-	}
-	if target.kind == .identifier && is_error_constructor(target.value) {
-		return runtime.new_error(target.value, []Expr{})!
-	}
-	if target.kind == .identifier && is_date_constructor(target.value) {
-		return runtime.new_date([]Expr{})!
-	}
-	if target.kind == .identifier && is_collection_constructor(target.value) {
-		return runtime.new_collection(target.value, []Expr{})!
-	}
-	if target.kind == .identifier && is_promise_constructor(target.value) {
-		return runtime.new_promise([]Expr{})!
-	}
-	func := runtime.eval_expr(target)!
-	if func.kind != .func {
-		return error('new target is not a function')
-	}
-	return runtime.call_user_function(func, []Expr{}, object_value({}), true)
-}
-
 fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_value Value, is_constructor bool) !Value {
 	arg_values := runtime.eval_argument_values(arg_exprs)!
 	return runtime.call_user_function_values(func, arg_values, this_value, is_constructor)

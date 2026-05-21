@@ -5,8 +5,8 @@ import math
 const js_max_safe_integer = 9007199254740991.0
 
 fn is_global_builtin(name string) bool {
-	return name in ['Number', 'String', 'Boolean', 'Error', 'parseInt', 'parseFloat', 'isNaN',
-		'isFinite']
+	return name in ['Object', 'Array', 'Number', 'String', 'Boolean', 'Error', 'parseInt',
+		'parseFloat', 'isNaN', 'isFinite']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -16,6 +16,8 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 fn call_global_builtin_values(name string, values []Value) !Value {
 	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return match name {
+		'Object' { object_constructor_value(value) }
+		'Array' { array_constructor_values(values) }
 		'Number' { number_value(to_number(value)) }
 		'String' { string_value(to_js_string(value)) }
 		'Boolean' { bool_value(value.truthy()) }

@@ -27,6 +27,21 @@ fn call_array_static_values(name string, values []Value) !Value {
 	}
 }
 
+fn array_constructor_values(values []Value) Value {
+	if values.len == 1 && values[0].kind == .number && is_array_length(values[0].number) {
+		mut items := []Value{cap: int(values[0].number)}
+		for _ in 0 .. int(values[0].number) {
+			items << undefined_value()
+		}
+		return array_value(items)
+	}
+	return array_value(values)
+}
+
+fn is_array_length(value f64) bool {
+	return is_integer_number(value) && value >= 0
+}
+
 fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {
 	match target.value {
 		'push' {

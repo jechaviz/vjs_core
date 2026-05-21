@@ -1,0 +1,22 @@
+module veloscript_core
+
+fn test_runtime_object_array_globals_are_callable_constructors() {
+	result := run('typeof Object + ":" + typeof Array + ":" + Array(1, 2, 3).length + ":" + new Array(2).length + ":" + Object({a: 1}).a + ":" + typeof new Object(null);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:function:3:2:1:object'
+}
+
+fn test_runtime_detached_object_array_constructors_and_statics() {
+	result := run('var a = globalThis.Array; var o = window.Object; var keys = Object.keys; typeof a + ":" + a.of(1, 2).join("-") + ":" + a.from("ab").join("") + ":" + keys(o({x: 1, y: 2})).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:1-2:ab:x-y'
+}
+
+fn test_runtime_detached_object_static_helpers() {
+	result := run('var values = globalThis.Object.values; var entries = window.Object.entries; var has = Object.hasOwn; values({a: 1, b: 2}).join("-") + ":" + entries({x: 3})[0].join("") + ":" + has({q: 1}, "q");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2:x3:true'
+}

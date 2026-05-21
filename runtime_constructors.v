@@ -1,0 +1,88 @@
+module veloscript_core
+
+fn (mut runtime Runtime) new_object(expr Expr) !Value {
+	if expr.args.len == 0 {
+		return error('new target missing')
+	}
+	target := expr.args[0]
+	if target.kind == .call {
+		return runtime.new_call_target(target)
+	}
+	if target.kind == .identifier {
+		return runtime.new_identifier_target(target.value)
+	}
+	func := runtime.eval_expr(target)!
+	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		return runtime.call_native_function(func, []Expr{})
+	}
+	if func.kind != .func {
+		return error('new target is not a function')
+	}
+	return runtime.call_user_function(func, []Expr{}, object_value({}), true)
+}
+
+fn (mut runtime Runtime) new_call_target(target Expr) !Value {
+	if target.args.len == 0 {
+		return error('new call target missing')
+	}
+	if target.args[0].kind == .identifier {
+		name := target.args[0].value
+		if is_global_object_array_constructor(name) {
+			return runtime.call_global_builtin(name, target.args[1..])
+		}
+		if is_date_constructor(name) {
+			return runtime.new_date(target.args[1..])!
+		}
+		if is_error_constructor(name) {
+			return runtime.new_error(name, target.args[1..])!
+		}
+		if is_collection_constructor(name) {
+			return runtime.new_collection(name, target.args[1..])!
+		}
+		if is_promise_constructor(name) {
+			return runtime.new_promise(target.args[1..])!
+		}
+	}
+	func := runtime.eval_expr(target.args[0])!
+	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		return runtime.call_native_function(func, target.args[1..])
+	}
+	if func.kind != .func {
+		return error('new target is not a function')
+	}
+	return runtime.call_user_function(func, target.args[1..], object_value({}), true)
+}
+
+fn (mut runtime Runtime) new_identifier_target(name string) !Value {
+	if is_global_object_array_constructor(name) {
+		return runtime.call_global_builtin(name, []Expr{})
+	}
+	if is_error_constructor(name) {
+		return runtime.new_error(name, []Expr{})!
+	}
+	if is_date_constructor(name) {
+		return runtime.new_date([]Expr{})!
+	}
+	if is_collection_constructor(name) {
+		return runtime.new_collection(name, []Expr{})!
+	}
+	if is_promise_constructor(name) {
+		return runtime.new_promise([]Expr{})!
+	}
+	func := runtime.lookup(name)!
+	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		return runtime.call_native_function(func, []Expr{})
+	}
+	if func.kind != .func {
+		return error('new target is not a function')
+	}
+	return runtime.call_user_function(func, []Expr{}, object_value({}), true)
+}
+
+fn is_global_object_array_constructor(name string) bool {
+	return name == 'Object' || name == 'Array'
+}
+
+fn is_constructible_global_native(name string) bool {
+	return name == 'Global.Object' || name == 'Global.Array' || name == 'Global.Error'
+}

@@ -1,44 +1,15 @@
 module veloscript_core
 
 fn (mut runtime Runtime) object_create(args []Expr) !Value {
-	prototype := if args.len > 0 { runtime.eval_expr(args[0])! } else { null_value() }
-	if prototype.kind == .null {
-		return object_value({})
-	}
-	if prototype.kind != .object {
-		return error('Object.create prototype must be object or null')
-	}
-	return object_value_with_prototype({}, {}, prototype, '')
+	return object_create_values(runtime.eval_argument_values(args)!)
 }
 
 fn (mut runtime Runtime) object_get_prototype_of(args []Expr) !Value {
-	if args.len == 0 {
-		return error('Object.getPrototypeOf requires an argument')
-	}
-	base := runtime.eval_expr(args[0])!
-	if base.kind != .object {
-		return error('Object.getPrototypeOf target is not object coercible')
-	}
-	return object_prototype_value(base)
+	return object_get_prototype_of_values(runtime.eval_argument_values(args)!)
 }
 
 fn (mut runtime Runtime) object_set_prototype_of(args []Expr) !Value {
-	if args.len < 2 {
-		return error('Object.setPrototypeOf requires target and prototype')
-	}
-	target := runtime.eval_expr(args[0])!
-	prototype := runtime.eval_expr(args[1])!
-	if target.kind != .object {
-		return error('Object.setPrototypeOf target is not object coercible')
-	}
-	if prototype.kind != .object && prototype.kind != .null {
-		return error('Object.setPrototypeOf prototype must be object or null')
-	}
-	result := if prototype.kind == .null {
-		object_value_with_hidden(target.fields, target.hidden, target.text)
-	} else {
-		object_value_with_prototype(target.fields, target.hidden, prototype, target.text)
-	}
+	result := object_set_prototype_of_values(runtime.eval_argument_values(args)!)!
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, result)
 	}

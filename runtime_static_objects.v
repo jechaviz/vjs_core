@@ -3,11 +3,11 @@ module veloscript_core
 import math
 
 fn builtin_array_object() Value {
-	return object_value_with_hidden({}, {
+	return global_native_function('Array').with_hidden_static_methods({
 		'from':    static_native_function('Array', 'from')
 		'isArray': static_native_function('Array', 'isArray')
 		'of':      static_native_function('Array', 'of')
-	}, 'Array')
+	})
 }
 
 fn builtin_json_object() Value {
@@ -25,10 +25,21 @@ fn builtin_date_constructor() Value {
 }
 
 fn builtin_object_object() Value {
-	return object_value_with_hidden({}, {
-		'fromEntries': static_native_function('Object', 'fromEntries')
-		'is':          static_native_function('Object', 'is')
-	}, 'Object')
+	return global_native_function('Object').with_hidden_static_methods({
+		'assign':                   static_native_function('Object', 'assign')
+		'create':                   static_native_function('Object', 'create')
+		'defineProperty':           static_native_function('Object', 'defineProperty')
+		'entries':                  static_native_function('Object', 'entries')
+		'fromEntries':              static_native_function('Object', 'fromEntries')
+		'getOwnPropertyDescriptor': static_native_function('Object', 'getOwnPropertyDescriptor')
+		'getOwnPropertyNames':      static_native_function('Object', 'getOwnPropertyNames')
+		'getPrototypeOf':           static_native_function('Object', 'getPrototypeOf')
+		'hasOwn':                   static_native_function('Object', 'hasOwn')
+		'is':                       static_native_function('Object', 'is')
+		'keys':                     static_native_function('Object', 'keys')
+		'setPrototypeOf':           static_native_function('Object', 'setPrototypeOf')
+		'values':                   static_native_function('Object', 'values')
+	})
 }
 
 fn builtin_string_object() Value {

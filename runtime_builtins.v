@@ -57,34 +57,25 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 
 fn call_object_static_values(name string, values []Value) !Value {
 	return match name {
+		'assign' { object_assign_values(values) }
+		'keys' { object_keys(first_object_static_arg(values, 'Object.keys')!) }
+		'values' { object_values(first_object_static_arg(values, 'Object.values')!) }
+		'entries' { object_entries(first_object_static_arg(values, 'Object.entries')!) }
 		'is' { object_is_values(values) }
 		'fromEntries' { object_from_entries_values(values) }
+		'hasOwn' { object_has_own_static_values(values) }
+		'getOwnPropertyDescriptor' { object_get_own_property_descriptor_values(values) }
+		'getOwnPropertyNames' { object_get_own_property_names_values(values) }
+		'defineProperty' { object_define_property_values(values) }
+		'create' { object_create_values(values) }
+		'getPrototypeOf' { object_get_prototype_of_values(values) }
+		'setPrototypeOf' { object_set_prototype_of_values(values) }
 		else { error('unsupported Object.${name}') }
 	}
 }
 
 fn (mut runtime Runtime) object_assign(args []Expr) !Value {
-	if args.len == 0 {
-		return error('Object.assign requires a target')
-	}
-	mut target := runtime.eval_expr(args[0])!
-	if target.kind != .object {
-		return error('Object.assign target is not object coercible')
-	}
-	mut fields := target.fields.clone()
-	for source_expr in args[1..] {
-		source := runtime.eval_expr(source_expr)!
-		if source.kind == .undefined || source.kind == .null {
-			continue
-		}
-		if source.kind != .object && source.kind != .array && source.kind != .str {
-			return error('Object.assign source is not object coercible')
-		}
-		for key in object_key_names(source)! {
-			fields[key] = object_property_value(source, key)
-		}
-	}
-	target = object_value_preserve_prototype(fields, target.hidden, target)
+	target := object_assign_values(runtime.eval_argument_values(args)!)!
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, target)
 	}
