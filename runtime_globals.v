@@ -304,11 +304,7 @@ fn parse_int_radix(value Value) int {
 	if value.kind == .undefined {
 		return 0
 	}
-	number := to_number(value)
-	if is_nan_number(number) || !is_finite_number(number) || number == 0 {
-		return 0
-	}
-	return int(math.trunc(number))
+	return int(to_int32_value(value))
 }
 
 fn parse_int_digit_value(ch u8) int {

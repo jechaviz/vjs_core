@@ -56,6 +56,13 @@ fn test_runtime_parse_int_radix_and_prefixes() {
 	assert result.value.display() == '255:8:16:0:35:NaN'
 }
 
+fn test_runtime_parse_int_radix_uses_to_int32() {
+	result := run('parseInt("10", 4294967298) + ":" + parseInt("10", 4294967296) + ":" + Number.parseInt("10", -4294967294) + ":" + String(parseInt("10", 4294967297));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:10:2:NaN'
+}
+
 fn test_runtime_number_and_parse_float_infinity_text() {
 	result := run('String(Number("Infinity")) + ":" + String(Number("-Infinity")) + ":" + String(parseFloat("Infinitypx")) + ":" + String(Number.parseFloat("-Infinityx"));',
 		empty_dom(), strict_policy())
