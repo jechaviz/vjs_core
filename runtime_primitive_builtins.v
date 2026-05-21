@@ -1,5 +1,8 @@
 module veloscript_core
 
+import math
+import strconv
+
 fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr) !Value {
 	return match name {
 		'toString' {
@@ -12,6 +15,22 @@ fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr
 		}
 		'valueOf' {
 			base
+		}
+		'toFixed' {
+			digits := runtime.number_format_digits(args, 0)!
+			string_value(number_to_fixed_text(base, digits)!)
+		}
+		'toExponential' {
+			digits := runtime.number_format_digits(args, -1)!
+			string_value(number_to_exponential_text(base, digits)!)
+		}
+		'toPrecision' {
+			precision := runtime.number_precision_arg(args)!
+			if precision < 0 {
+				string_value(base.display())
+			} else {
+				string_value(number_to_precision_text(base, precision)!)
+			}
 		}
 		else {
 			error('unsupported Number.prototype.${name}')
@@ -59,4 +78,102 @@ fn number_to_radix_text(value Value, radix int) string {
 		return '-' + out
 	}
 	return out
+}
+
+fn (mut runtime Runtime) number_format_digits(args []Expr, fallback int) !int {
+	if args.len == 0 {
+		return fallback
+	}
+	value := runtime.eval_expr(args[0])!
+	if value.kind == .undefined {
+		return fallback
+	}
+	return int(to_number(value))
+}
+
+fn (mut runtime Runtime) number_precision_arg(args []Expr) !int {
+	if args.len == 0 {
+		return -1
+	}
+	value := runtime.eval_expr(args[0])!
+	if value.kind == .undefined {
+		return -1
+	}
+	return int(to_number(value))
+}
+
+fn number_to_fixed_text(value Value, digits int) !string {
+	if digits < 0 || digits > 100 {
+		return error('Number.prototype.toFixed digits out of range')
+	}
+	if !is_finite_number(value.number) || abs_number(value.number) >= 1.0e21 {
+		return value.display()
+	}
+	return strconv.format_fl(value.number, strconv.BF_param{
+		len1:     digits
+		positive: value.number >= 0
+	})
+}
+
+fn number_to_exponential_text(value Value, digits int) !string {
+	if digits < -1 || digits > 100 {
+		return error('Number.prototype.toExponential digits out of range')
+	}
+	if !is_finite_number(value.number) {
+		return value.display()
+	}
+	if value.number == 0 {
+		return zero_exponential_text(digits)
+	}
+	text := if digits < 0 {
+		strconv.ftoa_64(value.number)
+	} else {
+		strconv.format_es(value.number, strconv.BF_param{
+			len1:     digits
+			positive: value.number >= 0
+		})
+	}
+	return normalize_js_exponent(text)
+}
+
+fn number_to_precision_text(value Value, precision int) !string {
+	if precision < 1 || precision > 100 {
+		return error('Number.prototype.toPrecision precision out of range')
+	}
+	if !is_finite_number(value.number) {
+		return value.display()
+	}
+	if value.number == 0 {
+		return number_to_fixed_text(value, precision - 1)!
+	}
+	exponent := int(math.floor(math.log10(abs_number(value.number))))
+	if exponent < -6 || exponent >= precision {
+		return number_to_exponential_text(value, precision - 1)!
+	}
+	fraction_digits := precision - exponent - 1
+	return number_to_fixed_text(value, if fraction_digits > 0 { fraction_digits } else { 0 })!
+}
+
+fn zero_exponential_text(digits int) string {
+	if digits <= 0 {
+		return '0e+0'
+	}
+	return '0.' + '0'.repeat(digits) + 'e+0'
+}
+
+fn normalize_js_exponent(text string) string {
+	index := text.last_index('e') or { return text }
+	if index + 2 >= text.len {
+		return text
+	}
+	mantissa := text[..index]
+	sign := text[index + 1].ascii_str()
+	mut digits := text[index + 2..]
+	for digits.len > 1 && digits[0] == `0` {
+		digits = digits[1..]
+	}
+	if digits == '' {
+		digits = '0'
+	}
+	return mantissa + 'e' + sign + digits
 }
