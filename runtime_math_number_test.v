@@ -14,6 +14,13 @@ fn test_runtime_math_helpers_coerce_inputs_and_read_all_args() {
 	assert result.value.display() == '5:2:-Infinity:Infinity'
 }
 
+fn test_runtime_more_modern_math_helpers() {
+	result := run('Math.cbrt(27) + ":" + Math.hypot(3, 4) + ":" + Math.clz32(1) + ":" + Math.clz32(0) + ":" + Math.imul(-1, 5);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:5:31:32:-5'
+}
+
 fn test_runtime_number_integer_static_helpers() {
 	result := run('Number.isInteger(3) + ":" + Number.isInteger(3.2) + ":" + Number.isInteger("3") + ":" + Number.isSafeInteger(9007199254740991) + ":" + Number.isSafeInteger(9007199254740992);',
 		empty_dom(), strict_policy())

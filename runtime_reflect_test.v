@@ -21,8 +21,28 @@ fn test_runtime_reflect_apply_supports_user_functions_and_this_arg() {
 	assert result.value.display() == '7'
 }
 
+fn test_runtime_reflect_construct_supports_user_functions_and_new_target() {
+	result := run('function Box(x, y) { this.total = x + y; } function Other() {} var b = Reflect.construct(Box, [2, 5]); var o = Reflect.construct(Box, [3, 4], Other); b.total + ":" + (b instanceof Box) + ":" + o.total + ":" + (o instanceof Other) + ":" + (o instanceof Box);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7:true:7:true:false'
+}
+
+fn test_runtime_reflect_construct_supports_existing_native_constructors() {
+	result := run('var a = Reflect.construct(Array, [2]); var e = Reflect.construct(Error, ["bad"]); a.length + ":" + e.message + ":" + (e instanceof Error);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:bad:true'
+}
+
+fn test_runtime_reflect_construct_requires_array_arguments_list() {
+	result := run('function Box() {} Reflect.construct(Box, "bad");', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('argumentsList must be an array')
+}
+
 fn test_runtime_reflect_static_methods_are_hidden_and_detachable() {
-	result := run('var has = Reflect.has; var get = window.Reflect.get; Object.keys(Reflect).length + ":" + Object.getOwnPropertyNames(globalThis.Reflect).includes("apply") + ":" + has({a: 1}, "a") + ":" + get([1, 2], "length");',
+	result := run('var has = Reflect.has; var get = window.Reflect.get; Object.keys(Reflect).length + ":" + Object.getOwnPropertyNames(globalThis.Reflect).includes("construct") + ":" + has({a: 1}, "a") + ":" + get([1, 2], "length");',
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '0:true:true:2'

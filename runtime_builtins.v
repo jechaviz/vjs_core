@@ -298,6 +298,10 @@ fn call_math_values(name string, values []Value) !Value {
 		'sign' { number_value(sign_js_number(math_arg(values, 0))) }
 		'sqrt' { number_value(math.sqrt(math_arg(values, 0))) }
 		'pow' { number_value(math.pow(math_arg(values, 0), math_arg(values, 1))) }
+		'cbrt' { number_value(math.cbrt(math_arg(values, 0))) }
+		'clz32' { number_value(math_clz32(values)) }
+		'hypot' { number_value(math_hypot_values(values)) }
+		'imul' { number_value(math_imul_values(values)) }
 		else { error('unsupported Math.${name}') }
 	}
 }
@@ -417,4 +421,42 @@ fn sign_js_number(value f64) f64 {
 		return -1.0
 	}
 	return 1.0
+}
+
+fn math_clz32(values []Value) f64 {
+	mut value := if values.len > 0 { to_uint32_value(values[0]) } else { u32(0) }
+	mut count := 0
+	for bit := 0; bit < 32; bit++ {
+		if (value & u32(0x80000000)) != 0 {
+			return f64(count)
+		}
+		count++
+		value <<= 1
+	}
+	return 32.0
+}
+
+fn math_hypot_values(values []Value) f64 {
+	if values.len == 0 {
+		return 0.0
+	}
+	mut sum := 0.0
+	for value in values {
+		number := to_number(value)
+		if number == math.inf(1) || number == math.inf(-1) {
+			return math.inf(1)
+		}
+		if is_nan_number(number) {
+			return math.nan()
+		}
+		sum += number * number
+	}
+	return math.sqrt(sum)
+}
+
+fn math_imul_values(values []Value) f64 {
+	left := if values.len > 0 { to_uint32_value(values[0]) } else { u32(0) }
+	right := if values.len > 1 { to_uint32_value(values[1]) } else { u32(0) }
+	product := u32((u64(left) * u64(right)) & u64(0xffffffff))
+	return f64(i32(product))
 }

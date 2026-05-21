@@ -1,11 +1,14 @@
 module veloscript_core
 
+import time
+
 fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value) !Value {
 	return match name {
 		'has' { reflect_has_values(values) }
 		'get' { reflect_get_values(values) }
 		'ownKeys' { reflect_own_keys_values(values) }
 		'apply' { runtime.reflect_apply_values(values) }
+		'construct' { runtime.reflect_construct_values(values) }
 		else { error('unsupported Reflect.${name}') }
 	}
 }
@@ -65,4 +68,236 @@ fn (mut runtime Runtime) reflect_apply_values(values []Value) !Value {
 		return error('Reflect.apply argumentsList must be an array')
 	}
 	return runtime.call_callable_value(values[0], args.items, values[1])
+}
+
+fn (mut runtime Runtime) reflect_construct_values(values []Value) !Value {
+	if values.len < 2 {
+		return error('Reflect.construct requires target and argumentsList')
+	}
+	target := values[0]
+	args := values[1]
+	if args.kind != .array {
+		return error('Reflect.construct argumentsList must be an array')
+	}
+	new_target := if values.len > 2 { values[2] } else { target }
+	if !reflect_is_constructor(target) {
+		return error('Reflect.construct target is not a constructor')
+	}
+	if !reflect_is_constructor(new_target) {
+		return error('Reflect.construct newTarget is not a constructor')
+	}
+	return runtime.reflect_construct_target(target, args.items, new_target)
+}
+
+fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, new_target Value) !Value {
+	if target.kind == .native_func {
+		return reflect_construct_native_target(target, args, new_target)!
+	}
+	if target.kind == .func {
+		return match target.text {
+			'Date' { reflect_construct_date_values(args) }
+			'Set' { reflect_construct_set_values(args)! }
+			'Map' { reflect_construct_map_values(args)! }
+			'Promise' { runtime.reflect_construct_promise_values(args)! }
+			else { runtime.reflect_construct_user_function(target, args, new_target)! }
+		}
+	}
+	return error('Reflect.construct target is not a constructor')
+}
+
+fn reflect_construct_native_target(target Value, args []Value, new_target Value) !Value {
+	name := target.text.all_after('Global.')
+	mut result := undefined_value()
+	if is_global_object_array_constructor(name) || is_error_constructor(name) {
+		result = call_global_builtin_values(name, args)!
+	} else if is_typed_array_native(target.text) {
+		result = typed_array_constructor_values(name, args)!
+	} else if is_array_buffer_native(target.text) {
+		match name {
+			'ArrayBuffer' { result = array_buffer_constructor_values(args)! }
+			'DataView' { result = data_view_constructor_values(args)! }
+			else { return error('unsupported binary constructor ${name}') }
+		}
+	} else {
+		return error('Reflect.construct target is not a constructor')
+	}
+	return reflect_apply_new_target(result, target, new_target)
+}
+
+fn reflect_construct_date_values(args []Value) !Value {
+	if args.len == 0 {
+		return date_value(f64(time.now().unix_milli()))
+	}
+	return date_value(date_ms_from_value(args[0])!)
+}
+
+fn reflect_construct_set_values(args []Value) !Value {
+	if args.len == 0 || args[0].kind == .undefined || args[0].kind == .null {
+		return set_value([])
+	}
+	mut items := []Value{}
+	for item in iterable_items(args[0])! {
+		set_insert(mut items, item)
+	}
+	return set_value(items)
+}
+
+fn reflect_construct_map_values(args []Value) !Value {
+	if args.len == 0 || args[0].kind == .undefined || args[0].kind == .null {
+		return map_value([])
+	}
+	mut entries := []Value{}
+	for pair in iterable_items(args[0])! {
+		if pair.kind != .array || pair.items.len < 2 {
+			return error('Map constructor entry is not a key/value pair')
+		}
+		map_upsert(mut entries, pair.items[0], pair.items[1])
+	}
+	return map_value(entries)
+}
+
+fn (mut runtime Runtime) reflect_construct_promise_values(args []Value) !Value {
+	if args.len == 0 || args[0].kind != .func {
+		return error('Promise resolver is not a function')
+	}
+	slot := runtime.add_pending_promise_slot()
+	runtime.call_user_function_values(args[0], [
+		native_function_value(promise_resolve_native, slot),
+		native_function_value(promise_reject_native, slot),
+	], undefined_value(), false)!
+	if runtime.throwing {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		runtime.settle_promise(slot, thrown, true)!
+	}
+	return promise_value(slot)
+}
+
+fn (mut runtime Runtime) reflect_construct_user_function(func Value, arg_values []Value, new_target Value) !Value {
+	mut values := map[string]Value{}
+	values['this'] = object_value({})
+	for index, param in func.params {
+		values[param] = if index < arg_values.len {
+			arg_values[index]
+		} else {
+			undefined_value()
+		}
+	}
+	if func.rest != '' {
+		values[func.rest] = if arg_values.len > func.params.len {
+			array_value(arg_values[func.params.len..])
+		} else {
+			array_value([])
+		}
+	}
+	saved_returning := runtime.returning
+	saved_return_value := runtime.return_value
+	saved_breaking := runtime.breaking
+	saved_continuing := runtime.continuing
+	saved_throwing := runtime.throwing
+	saved_throw_value := runtime.throw_value
+	saved_loop_depth := runtime.loop_depth
+	runtime.returning = false
+	runtime.breaking = false
+	runtime.continuing = false
+	runtime.throwing = false
+	runtime.return_value = undefined_value()
+	runtime.throw_value = undefined_value()
+	runtime.loop_depth = 0
+	runtime.call_depth++
+	has_closure := func.closure.len > 0
+	if has_closure {
+		runtime.scopes << Scope{
+			values: func.closure
+		}
+	}
+	runtime.scopes << Scope{
+		values: values
+	}
+	runtime.apply_default_params(func, arg_values.len)!
+	runtime.eval_block(func.body)!
+	scope_index := runtime.scopes.len - 1
+	constructed := runtime.scopes[scope_index].values['this'] or { object_value({}) }
+	result := if runtime.returning && runtime.return_value.kind == .object {
+		runtime.return_value
+	} else {
+		reflect_object_with_constructor(constructed, new_target)
+	}
+	runtime.scopes.delete(runtime.scopes.len - 1)
+	if has_closure {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+	}
+	runtime.call_depth--
+	if runtime.throwing {
+		runtime.returning = saved_returning
+		runtime.breaking = saved_breaking
+		runtime.continuing = saved_continuing
+		runtime.loop_depth = saved_loop_depth
+		return result
+	}
+	runtime.returning = saved_returning
+	runtime.breaking = saved_breaking
+	runtime.continuing = saved_continuing
+	runtime.throwing = saved_throwing
+	runtime.return_value = saved_return_value
+	runtime.throw_value = saved_throw_value
+	runtime.loop_depth = saved_loop_depth
+	return result
+}
+
+fn reflect_is_constructor(value Value) bool {
+	return match value.kind {
+		.func { true }
+		.native_func { is_constructible_global_native(value.text) }
+		else { false }
+	}
+}
+
+fn reflect_apply_new_target(value Value, target Value, new_target Value) Value {
+	if reflect_same_constructor(target, new_target) {
+		return value
+	}
+	if value.kind != .object {
+		return value
+	}
+	return reflect_object_with_constructor(value, new_target)
+}
+
+fn reflect_same_constructor(left Value, right Value) bool {
+	return left.kind == right.kind && left.text == right.text
+}
+
+fn reflect_object_with_constructor(value Value, new_target Value) Value {
+	mut fields := value.fields.clone()
+	for method_name, method in reflect_constructor_methods(new_target) {
+		fields[method_name] = method
+	}
+	return Value{
+		kind:         .object
+		text:         reflect_constructor_name(new_target)
+		fields:       fields
+		hidden:       value.hidden.clone()
+		has_proto:    value.has_proto
+		proto_fields: value.proto_fields.clone()
+		proto_hidden: value.proto_hidden.clone()
+		extensible:   value.extensible
+		sealed:       value.sealed
+		frozen:       value.frozen
+		items:        value.items.clone()
+	}
+}
+
+fn reflect_constructor_methods(value Value) map[string]Value {
+	if value.kind == .func {
+		return value.methods.clone()
+	}
+	return {}
+}
+
+fn reflect_constructor_name(value Value) string {
+	if value.kind == .native_func && value.text.starts_with('Global.') {
+		return value.text.all_after('Global.')
+	}
+	return value.text
 }

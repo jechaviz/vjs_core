@@ -19,10 +19,11 @@ fn builtin_json_object() Value {
 
 fn builtin_reflect_object() Value {
 	return object_value_with_hidden({}, {
-		'apply':   static_native_function('Reflect', 'apply')
-		'get':     static_native_function('Reflect', 'get')
-		'has':     static_native_function('Reflect', 'has')
-		'ownKeys': static_native_function('Reflect', 'ownKeys')
+		'apply':     static_native_function('Reflect', 'apply')
+		'construct': static_native_function('Reflect', 'construct')
+		'get':       static_native_function('Reflect', 'get')
+		'has':       static_native_function('Reflect', 'has')
+		'ownKeys':   static_native_function('Reflect', 'ownKeys')
 	}, 'Reflect')
 }
 
@@ -100,7 +101,11 @@ fn builtin_math_object() Value {
 		'SQRT2':   number_value(math.sqrt2)
 		'abs':     static_native_function('Math', 'abs')
 		'ceil':    static_native_function('Math', 'ceil')
+		'cbrt':    static_native_function('Math', 'cbrt')
+		'clz32':   static_native_function('Math', 'clz32')
 		'floor':   static_native_function('Math', 'floor')
+		'hypot':   static_native_function('Math', 'hypot')
+		'imul':    static_native_function('Math', 'imul')
 		'max':     static_native_function('Math', 'max')
 		'min':     static_native_function('Math', 'min')
 		'pow':     static_native_function('Math', 'pow')
