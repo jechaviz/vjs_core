@@ -202,158 +202,34 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return runtime.array_splice(target, base, args)!
 		}
 		'map' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			mut mapped := []Value{cap: base.items.len}
-			for index, item in base.items {
-				mapped << runtime.call_user_function_values(callback, [
-					item,
-					number_value(index),
-					array_arg,
-				], undefined_value(), false)!
-			}
-			return array_value(mapped)
+			return runtime.array_map(base, args)!
 		}
 		'flatMap' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			mut mapped := []Value{}
-			for index, item in base.items {
-				value := runtime.call_user_function_values(callback, [
-					item,
-					number_value(index),
-					array_arg,
-				], undefined_value(), false)!
-				if value.kind == .array {
-					mapped << value.items
-				} else {
-					mapped << value
-				}
-			}
-			return array_value(mapped)
+			return runtime.array_flat_map(base, args)!
 		}
 		'filter' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			mut filtered := []Value{}
-			for index, item in base.items {
-				keep := runtime.call_user_function_values(callback, [
-					item,
-					number_value(index),
-					array_arg,
-				], undefined_value(), false)!
-				if keep.truthy() {
-					filtered << item
-				}
-			}
-			return array_value(filtered)
+			return runtime.array_filter(base, args)!
 		}
 		'forEach' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			for index, item in base.items {
-				runtime.call_user_function_values(callback, [
-					item,
-					number_value(index),
-					array_arg,
-				], undefined_value(), false)!
-			}
-			return undefined_value()
+			return runtime.array_for_each(base, args)!
 		}
 		'some' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			for index, item in base.items {
-				if runtime.call_user_function_values(callback, [
-					item,
-					number_value(index),
-					array_arg,
-				], undefined_value(), false)!.truthy()
-				{
-					return bool_value(true)
-				}
-			}
-			return bool_value(false)
+			return runtime.array_some(base, args)!
 		}
 		'every' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			for index, item in base.items {
-				if !runtime.call_user_function_values(callback, [
-					item,
-					number_value(index),
-					array_arg,
-				], undefined_value(), false)!.truthy() {
-					return bool_value(false)
-				}
-			}
-			return bool_value(true)
+			return runtime.array_every(base, args)!
 		}
 		'find' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			for index, item in base.items {
-				if runtime.call_user_function_values(callback, [
-					item,
-					number_value(index),
-					array_arg,
-				], undefined_value(), false)!.truthy()
-				{
-					return item
-				}
-			}
-			return undefined_value()
+			return runtime.array_find(base, args)!
 		}
 		'findIndex' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			for index, item in base.items {
-				if runtime.call_user_function_values(callback, [
-					item,
-					number_value(index),
-					array_arg,
-				], undefined_value(), false)!.truthy()
-				{
-					return number_value(index)
-				}
-			}
-			return number_value(-1)
+			return runtime.array_find_index(base, args)!
 		}
 		'findLast' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			for offset := base.items.len - 1; offset >= 0; offset-- {
-				if runtime.call_user_function_values(callback, [
-					base.items[offset],
-					number_value(offset),
-					array_arg,
-				], undefined_value(), false)!.truthy()
-				{
-					return base.items[offset]
-				}
-				if offset == 0 {
-					break
-				}
-			}
-			return undefined_value()
+			return runtime.array_find_last(base, args)!
 		}
 		'findLastIndex' {
-			callback := runtime.array_callback(args)!
-			array_arg := array_value(base.items)
-			for offset := base.items.len - 1; offset >= 0; offset-- {
-				if runtime.call_user_function_values(callback, [
-					base.items[offset],
-					number_value(offset),
-					array_arg,
-				], undefined_value(), false)!.truthy()
-				{
-					return number_value(offset)
-				}
-				if offset == 0 {
-					break
-				}
-			}
-			return number_value(-1)
+			return runtime.array_find_last_index(base, args)!
 		}
 		'flat' {
 			return runtime.array_flat(base, args)!
