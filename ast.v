@@ -76,6 +76,13 @@ pub:
 	rest     string
 }
 
+pub struct ClassField {
+pub:
+	name      string
+	is_static bool
+	value     Expr
+}
+
 pub struct Stmt {
 pub:
 	kind      StmtKind
@@ -93,6 +100,7 @@ pub:
 	rest      string
 	cases     []SwitchCase
 	methods   []ClassMethod
+	fields    []ClassField
 }
 
 pub struct Program {

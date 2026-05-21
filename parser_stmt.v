@@ -354,12 +354,23 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 	mut constructor_params := ParamList{}
 	mut constructor_body := []Stmt{}
 	mut methods := []ClassMethod{}
+	mut fields := []ClassField{}
 	for !p.check(.rbrace) && !p.check(.eof) {
 		mut method_name := p.consume(.name, 'class method name')!.lit
 		mut is_static := false
-		if method_name == 'static' && p.check(.name) && p.check_next_kind(.lparen) {
+		if method_name == 'static' && p.check(.name) {
 			is_static = true
 			method_name = p.advance().lit
+		}
+		if !p.check(.lparen) {
+			value := if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
+			p.match_kind(.semicolon)
+			fields << ClassField{
+				name:      method_name
+				is_static: is_static
+				value:     value
+			}
+			continue
 		}
 		params := p.parse_params()!
 		body := p.parse_block()!
@@ -387,6 +398,7 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 		rest:     constructor_params.rest
 		body:     constructor_body
 		methods:  methods
+		fields:   fields
 	}
 }
 

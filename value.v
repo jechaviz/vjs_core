@@ -208,6 +208,7 @@ pub fn function_value_with_methods(base Value, methods map[string]Value) Value {
 	return Value{
 		kind:     base.kind
 		text:     base.text
+		fields:   base.fields.clone()
 		hidden:   base.hidden.clone()
 		params:   base.params.clone()
 		defaults: base.defaults.clone()
@@ -223,6 +224,7 @@ pub fn function_value_with_name(base Value, name string) Value {
 	return Value{
 		kind:     base.kind
 		text:     name
+		fields:   base.fields.clone()
 		hidden:   base.hidden.clone()
 		params:   base.params.clone()
 		defaults: base.defaults.clone()
@@ -238,6 +240,7 @@ pub fn function_value_with_flags(base Value, flags string) Value {
 	return Value{
 		kind:     base.kind
 		text:     base.text
+		fields:   base.fields.clone()
 		hidden:   base.hidden.clone()
 		params:   base.params.clone()
 		defaults: base.defaults.clone()
@@ -246,6 +249,36 @@ pub fn function_value_with_flags(base Value, flags string) Value {
 		closure:  base.closure
 		methods:  base.methods.clone()
 		flags:    flags
+	}
+}
+
+pub fn value_with_fields(base Value, fields map[string]Value) Value {
+	mut merged := base.fields.clone()
+	for name, value in fields {
+		merged[name] = value
+	}
+	return Value{
+		kind:         base.kind
+		text:         base.text
+		number:       base.number
+		boolean:      base.boolean
+		fields:       merged
+		hidden:       base.hidden.clone()
+		has_proto:    base.has_proto
+		proto_fields: base.proto_fields.clone()
+		proto_hidden: base.proto_hidden.clone()
+		extensible:   base.extensible
+		sealed:       base.sealed
+		frozen:       base.frozen
+		items:        base.items.clone()
+		closure:      base.closure.clone()
+		params:       base.params.clone()
+		defaults:     base.defaults.clone()
+		rest:         base.rest
+		body:         base.body.clone()
+		methods:      base.methods.clone()
+		selector:     base.selector
+		flags:        base.flags
 	}
 }
 

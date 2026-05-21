@@ -1,0 +1,22 @@
+module veloscript_core
+
+fn test_runtime_class_instance_fields_initialize_before_constructor_body() {
+	result := run('class Point { x = 1; y = 2; constructor() { this.y = this.y + 3; } sum() { return this.x + this.y; } } new Point().sum();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6'
+}
+
+fn test_runtime_class_static_fields_are_public_constructor_properties() {
+	result := run('class Counter { static value = 3; static next() { return this.value + 1; } } Counter.value + ":" + Counter.next() + ":" + Object.keys(Counter).join(",");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:4:value'
+}
+
+fn test_runtime_derived_class_fields_initialize_after_super_call() {
+	result := run('class Base { constructor(x) { this.x = x; } } class Child extends Base { y = 2; constructor(x) { super(x); } sum() { return this.x + this.y; } } new Child(3).sum();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}

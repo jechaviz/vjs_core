@@ -274,6 +274,7 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	mut body := stmt.body.clone()
 	mut methods := map[string]Value{}
 	mut static_methods := map[string]Value{}
+	mut static_fields := map[string]Value{}
 	mut super_constructor := Value{}
 	mut instance_super := Value{}
 	mut static_super := Value{}
@@ -291,6 +292,9 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		for name, method in parent.hidden {
 			static_methods[name] = method
 		}
+		for name, value in parent.fields {
+			static_fields[name] = value
+		}
 		if body.len == 0 && params.len == 0 && rest == '' {
 			params = parent.params.clone()
 			defaults = parent.defaults.clone()
@@ -298,6 +302,7 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 			body = parent.body.clone()
 		}
 	}
+	body = add_instance_field_initializers(body, stmt.fields, super_constructor.kind != .undefined)
 	mut closure := runtime.capture_closure()
 	if super_constructor.kind != .undefined {
 		closure['super'] = super_constructor
@@ -315,9 +320,15 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 			methods[method.name] = value
 		}
 	}
-	ctor := function_value_with_methods(base, methods)
+	mut ctor := function_value_with_methods(base, methods)
 	if static_methods.len > 0 {
-		return ctor.with_hidden_static_methods(static_methods)
+		ctor = ctor.with_hidden_static_methods(static_methods)
+	}
+	for name, value in runtime.class_static_fields(stmt.fields)! {
+		static_fields[name] = value
+	}
+	if static_fields.len > 0 {
+		ctor = value_with_fields(ctor, static_fields)
 	}
 	return ctor
 }
