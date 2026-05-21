@@ -282,7 +282,11 @@ fn json_encode(value Value, in_array bool) !string {
 			}
 		}
 		.number {
-			value.text
+			if is_finite_number(value.number) {
+				value.text
+			} else {
+				'null'
+			}
 		}
 		.bigint {
 			error('JSON.stringify cannot serialize BigInt')
@@ -291,7 +295,11 @@ fn json_encode(value Value, in_array bool) !string {
 			json_quote(value.text)
 		}
 		.date {
-			json_quote(date_iso_string(value.number))
+			if is_finite_number(value.number) {
+				json_quote(date_iso_string(value.number))
+			} else {
+				'null'
+			}
 		}
 		.array {
 			json_array(value)!
