@@ -62,14 +62,27 @@ fn (mut runtime Runtime) module_namespace(source string) !Value {
 	return namespace
 }
 
-fn (runtime Runtime) export_namespace(stmts []Stmt) !Value {
+fn (mut runtime Runtime) export_namespace(stmts []Stmt) !Value {
 	mut fields := map[string]Value{}
 	for stmt in stmts {
 		if stmt.export_as != '' {
 			fields[stmt.export_as] = runtime.lookup(stmt.name)!
 		}
+		if stmt.mode == 'export_star' {
+			namespace := runtime.module_namespace(stmt.name)!
+			for key, value in namespace.fields {
+				if key != 'default' {
+					fields[key] = value
+				}
+			}
+		}
 		for spec in stmt.exports {
-			fields[spec.exported] = runtime.lookup(spec.local)!
+			if spec.source != '' {
+				namespace := runtime.module_namespace(spec.source)!
+				fields[spec.exported] = object_property_lookup(namespace, spec.local)
+			} else {
+				fields[spec.exported] = runtime.lookup(spec.local)!
+			}
 		}
 	}
 	return object_value_with_text(fields, 'Module')

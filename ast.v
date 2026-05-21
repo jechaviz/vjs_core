@@ -93,6 +93,7 @@ pub struct ModuleExportSpec {
 pub:
 	local    string
 	exported string
+	source   string
 }
 
 pub struct Stmt {

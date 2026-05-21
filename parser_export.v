@@ -26,11 +26,24 @@ fn (mut p Parser) parse_export_stmt() !Stmt {
 	if p.match_name('class') {
 		return export_decl_stmt(p.parse_class_stmt()!)
 	}
+	if p.match_kind(.star) {
+		p.consume_export_from()!
+		return Stmt{
+			kind: .expr
+			mode: 'export_star'
+			name: p.previous().lit
+		}
+	}
 	if p.match_kind(.lbrace) {
+		mut specs := p.parse_export_specifier_list()!
+		if p.match_name('from') {
+			source := p.consume(.str, 'export source')!.lit
+			specs = export_specs_with_source(specs, source)
+		}
 		return Stmt{
 			kind:    .expr
 			mode:    'export_specifiers'
-			exports: p.parse_export_specifier_list()!
+			exports: specs
 		}
 	}
 	return error('unsupported export statement at ${p.peek().pos}')
@@ -98,4 +111,23 @@ fn export_stmt_as(stmt Stmt, export_as string) Stmt {
 		exports:   stmt.exports
 		export_as: export_as
 	}
+}
+
+fn (mut p Parser) consume_export_from() ! {
+	if !p.match_name('from') {
+		return error('expected from in export declaration at ${p.peek().pos}')
+	}
+	p.consume(.str, 'export source')!
+}
+
+fn export_specs_with_source(specs []ModuleExportSpec, source string) []ModuleExportSpec {
+	mut updated := []ModuleExportSpec{cap: specs.len}
+	for spec in specs {
+		updated << ModuleExportSpec{
+			local:    spec.local
+			exported: spec.exported
+			source:   source
+		}
+	}
+	return updated
 }
