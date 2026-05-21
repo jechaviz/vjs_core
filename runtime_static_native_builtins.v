@@ -11,7 +11,7 @@ fn is_static_native_function(name string) bool {
 
 fn (mut runtime Runtime) call_static_native_function_values(name string, args []Value) !Value {
 	if name.starts_with('Array.') {
-		return call_array_static_values(name.all_after('Array.'), args)
+		return runtime.call_array_static_values(name.all_after('Array.'), args)
 	}
 	if name.starts_with('ArrayBuffer.') {
 		return call_array_buffer_static_values(name.all_after('ArrayBuffer.'), args)

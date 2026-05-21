@@ -1,16 +1,13 @@
 module veloscript_core
 
 fn (mut runtime Runtime) call_array_static(name string, args []Expr) !Value {
-	return call_array_static_values(name, runtime.eval_argument_values(args)!)
+	return runtime.call_array_static_values(name, runtime.eval_argument_values(args)!)
 }
 
-fn call_array_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_array_static_values(name string, values []Value) !Value {
 	match name {
 		'from' {
-			if values.len == 0 {
-				return array_value([])
-			}
-			return array_value(iterable_items(values[0])!)
+			return runtime.array_from_values(values)
 		}
 		'of' {
 			return array_value(values)
@@ -25,6 +22,26 @@ fn call_array_static_values(name string, values []Value) !Value {
 			return error('unsupported Array.${name}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) array_from_values(values []Value) !Value {
+	if values.len == 0 {
+		return array_value([])
+	}
+	items := iterable_items(values[0])!
+	if values.len < 2 || values[1].kind == .undefined {
+		return array_value(items)
+	}
+	mapper := values[1]
+	if mapper.kind != .func && mapper.kind != .native_func {
+		return error('Array.from mapper must be callable')
+	}
+	this_arg := if values.len > 2 { values[2] } else { undefined_value() }
+	mut mapped := []Value{cap: items.len}
+	for index, item in items {
+		mapped << runtime.call_callable_value(mapper, [item, number_value(index)], this_arg)!
+	}
+	return array_value(mapped)
 }
 
 fn array_constructor_values(values []Value) Value {

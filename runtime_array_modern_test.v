@@ -12,6 +12,20 @@ fn test_runtime_array_flat_map_maps_and_flattens_one_level() {
 	assert result.value.display() == '1-2-2-4-3-6'
 }
 
+fn test_runtime_array_from_mapper_and_this_arg() {
+	result := run('var ctx = {base: 10}; var out = Array.from([1, 2, 3], function (value, index) { return this.base + value + index; }, ctx); out.join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '11-13-15'
+}
+
+fn test_runtime_array_from_detached_mapper() {
+	result := run('var from = Array.from; from("ab", function (value, index) { return value + index; }).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a0-b1'
+}
+
 fn test_runtime_array_find_last_helpers_scan_from_end() {
 	result := run('var a = [1, 2, 3, 4]; a.findLast(x => x < 4) + ":" + a.findLastIndex(x => x < 4);',
 		empty_dom(), strict_policy())
