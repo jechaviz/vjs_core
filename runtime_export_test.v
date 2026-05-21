@@ -32,3 +32,11 @@ fn test_runtime_default_export_class_declaration_binds_name() {
 	assert result.ok
 	assert result.value.display() == '6'
 }
+
+fn test_runtime_import_declarations_are_metadata_only() {
+	for source in ['import "dep"; 3;', 'import { x as y } from "dep"; 4;',
+		'import value, { x } from "dep"; 5;', 'import * as ns from "dep"; 6;'] {
+		result := run(source, empty_dom(), strict_policy())
+		assert result.ok
+	}
+}
