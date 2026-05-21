@@ -215,6 +215,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args.len == 0 {
 		return error('member call target missing')
 	}
+	if target.args[0].kind == .identifier && target.args[0].value == 'super' {
+		return runtime.call_super_method(target.value, args)!
+	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'Math' {
 		return runtime.call_math(target.value, args)!
 	}
@@ -391,6 +394,22 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		runtime.assign_name('this', result)
 	}
 	return result
+}
+
+fn (mut runtime Runtime) call_super_method(name string, args []Expr) !Value {
+	base := runtime.lookup('super')!
+	if base.kind != .object {
+		return error('super method base missing')
+	}
+	this_value := runtime.lookup('this')!
+	method := object_property_lookup(base, name)
+	if method.kind == .func {
+		return runtime.call_user_function(method, args, this_value, false)
+	}
+	if method.kind == .native_func {
+		return runtime.call_native_function(method, args)
+	}
+	return error('unsupported super method ${name}')
 }
 
 fn (mut runtime Runtime) assign(target Expr, value Value) !Value {

@@ -275,12 +275,16 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	mut methods := map[string]Value{}
 	mut static_methods := map[string]Value{}
 	mut super_constructor := Value{}
+	mut instance_super := Value{}
+	mut static_super := Value{}
 	if stmt.target.kind != .empty {
 		parent := runtime.eval_expr(stmt.target)!
 		if parent.kind != .func {
 			return error('parent class is not a constructor')
 		}
 		super_constructor = parent
+		instance_super = object_value(parent.methods)
+		static_super = object_value(parent.hidden)
 		for name, method in parent.methods {
 			methods[name] = method
 		}
@@ -300,8 +304,11 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	}
 	base := function_value_with_closure(params, defaults, rest, body, closure)
 	for method in stmt.methods {
-		value := runtime.scoped_function_value(method.params, method.defaults, method.rest,
-			method.body)
+		value := runtime.scoped_class_method_value(method, if method.is_static {
+			static_super
+		} else {
+			instance_super
+		})
 		if method.is_static {
 			static_methods[method.name] = value
 		} else {
@@ -313,6 +320,15 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		return ctor.with_hidden_static_methods(static_methods)
 	}
 	return ctor
+}
+
+fn (runtime Runtime) scoped_class_method_value(method ClassMethod, super_value Value) Value {
+	mut closure := runtime.capture_closure()
+	if super_value.kind != .undefined {
+		closure['super'] = super_value
+	}
+	return function_value_with_closure(method.params, method.defaults, method.rest, method.body,
+		closure)
 }
 
 fn (runtime Runtime) capture_closure() map[string]Value {
