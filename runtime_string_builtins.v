@@ -47,6 +47,11 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			}
 			return string_value(base.text[from..to])
 		}
+		'substring' {
+			start := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			end := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { base.text.len }
+			return string_value(substring_string(base.text, start, end))
+		}
 		'split' {
 			sep := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
 			return array_value(base.text.split(sep).map(string_value(it)))
@@ -80,6 +85,12 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 		'trim' {
 			return string_value(base.text.trim_space())
 		}
+		'trimStart', 'trimLeft' {
+			return string_value(base.text.trim_left(' \t\r\n'))
+		}
+		'trimEnd', 'trimRight' {
+			return string_value(base.text.trim_right(' \t\r\n'))
+		}
 		'toLowerCase' {
 			return string_value(base.text.to_lower())
 		}
@@ -109,6 +120,25 @@ fn string_starts_with(text string, needle string, start int) bool {
 fn string_ends_with(text string, needle string, end int) bool {
 	to := clamp_index(end, text.len)
 	return to - needle.len >= 0 && text[to - needle.len..to] == needle
+}
+
+fn substring_string(text string, start int, end int) string {
+	mut from := clamp_substring_index(start, text.len)
+	mut to := clamp_substring_index(end, text.len)
+	if from > to {
+		from, to = to, from
+	}
+	return text[from..to]
+}
+
+fn clamp_substring_index(value int, length int) int {
+	if value < 0 {
+		return 0
+	}
+	if value > length {
+		return length
+	}
+	return value
 }
 
 fn repeat_string(text string, count int) string {

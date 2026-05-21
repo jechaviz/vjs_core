@@ -24,3 +24,17 @@ fn test_runtime_string_replace_all() {
 	assert result.ok
 	assert result.value.display() == 'x-b-x'
 }
+
+fn test_runtime_string_substring_swaps_and_clamps_indexes() {
+	result := run('"veloscript".substring(4, 0) + ":" + "veloscript".substring(-4, 4) + ":" + "veloscript".substring(4);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'velo:velo:script'
+}
+
+fn test_runtime_string_trim_start_and_end_aliases() {
+	result := run('"  velo  ".trimStart() + ":" + "  velo  ".trimEnd() + ":" + "\\t ok \\n".trimLeft().trimRight();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'velo  :  velo:ok'
+}
