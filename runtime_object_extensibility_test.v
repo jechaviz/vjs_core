@@ -21,6 +21,13 @@ fn test_runtime_object_freeze_blocks_existing_writes() {
 	assert result.value.display() == 'true:true:false:1:true'
 }
 
+fn test_runtime_object_seal_freeze_update_descriptor_flags() {
+	result := run('var frozen = {a: 1}; Object.defineProperty(frozen, "hidden", {value: 2}); Object.freeze(frozen); var fd = Object.getOwnPropertyDescriptors(frozen); var sealed = {b: 3}; Object.seal(sealed); var sd = Object.getOwnPropertyDescriptor(sealed, "b"); fd.a.writable + ":" + fd.a.configurable + ":" + fd.hidden.writable + ":" + fd.hidden.configurable + ":" + sd.writable + ":" + sd.configurable;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'false:false:false:false:true:false'
+}
+
 fn test_runtime_object_set_prototype_of_preserves_extensibility_flags() {
 	result := run('var proto = {p: 2}; var a = {x: 1}; Object.preventExtensions(a); Object.setPrototypeOf(a, proto); a.z = 3; var b = {y: 1}; Object.freeze(b); Object.setPrototypeOf(b, null); b.y = 9; Object.isExtensible(a) + ":" + a.p + ":" + a.z + ":" + Object.isFrozen(b) + ":" + Object.isSealed(b) + ":" + b.y + ":" + (Object.getPrototypeOf(b) === null);',
 		empty_dom(), strict_policy())

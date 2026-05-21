@@ -58,9 +58,9 @@ fn object_get_own_property_descriptor_values(values []Value) Value {
 	}
 	return object_value({
 		'value':        property.value
-		'writable':     bool_value(true)
+		'writable':     bool_value(property.writable)
 		'enumerable':   bool_value(property.enumerable)
-		'configurable': bool_value(true)
+		'configurable': bool_value(property.configurable)
 	})
 }
 

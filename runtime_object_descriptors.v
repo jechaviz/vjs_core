@@ -1,9 +1,11 @@
 module veloscript_core
 
 struct OwnProperty {
-	exists     bool
-	value      Value
-	enumerable bool
+	exists       bool
+	value        Value
+	writable     bool
+	enumerable   bool
+	configurable bool
 }
 
 fn (mut runtime Runtime) object_has_own_static(args []Expr) !Value {
@@ -42,65 +44,86 @@ fn descriptor_value(descriptor Value, key string) Value {
 	return descriptor.fields[key] or { descriptor.hidden[key] or { undefined_value() } }
 }
 
+fn object_own_property_descriptor_flags(base Value) (bool, bool) {
+	return !base.frozen, !(base.sealed || base.frozen)
+}
+
 fn own_property(base Value, key string) OwnProperty {
 	match base.kind {
 		.object {
+			writable, configurable := object_own_property_descriptor_flags(base)
 			if value := base.fields[key] {
 				return OwnProperty{
-					exists:     true
-					value:      value
-					enumerable: true
+					exists:       true
+					value:        value
+					writable:     writable
+					enumerable:   true
+					configurable: configurable
 				}
 			}
 			if value := base.hidden[key] {
 				return OwnProperty{
-					exists: true
-					value:  value
+					exists:       true
+					value:        value
+					writable:     writable
+					configurable: configurable
 				}
 			}
 		}
 		.func, .native_func {
 			if value := base.fields[key] {
 				return OwnProperty{
-					exists:     true
-					value:      value
-					enumerable: true
+					exists:       true
+					value:        value
+					writable:     true
+					enumerable:   true
+					configurable: true
 				}
 			}
 			if value := base.hidden[key] {
 				return OwnProperty{
-					exists: true
-					value:  value
+					exists:       true
+					value:        value
+					writable:     true
+					configurable: true
 				}
 			}
 		}
 		.array {
 			if key == 'length' {
 				return OwnProperty{
-					exists: true
-					value:  number_value(base.items.len)
+					exists:       true
+					value:        number_value(base.items.len)
+					writable:     true
+					configurable: true
 				}
 			}
 			if array_index_exists(base, key) {
 				return OwnProperty{
-					exists:     true
-					value:      object_property_value(base, key)
-					enumerable: true
+					exists:       true
+					value:        object_property_value(base, key)
+					writable:     true
+					enumerable:   true
+					configurable: true
 				}
 			}
 		}
 		.str {
 			if key == 'length' {
 				return OwnProperty{
-					exists: true
-					value:  number_value(base.text.len)
+					exists:       true
+					value:        number_value(base.text.len)
+					writable:     true
+					configurable: true
 				}
 			}
 			if string_index_exists(base, key) {
 				return OwnProperty{
-					exists:     true
-					value:      object_property_value(base, key)
-					enumerable: true
+					exists:       true
+					value:        object_property_value(base, key)
+					writable:     true
+					enumerable:   true
+					configurable: true
 				}
 			}
 		}
