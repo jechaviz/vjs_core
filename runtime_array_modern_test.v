@@ -26,6 +26,13 @@ fn test_runtime_array_copy_helpers_do_not_mutate_receiver() {
 	assert result.value.display() == '3-1-2:1-2-3:2-1-3'
 }
 
+fn test_runtime_array_to_spliced_returns_copy() {
+	result := run('var a = [1, 2, 3, 4]; var b = a.toSpliced(1, 2, "x", "y"); var c = a.toSpliced(1); var d = ["a", "b", "c"].toSpliced(-1, 1, "z"); a.join("-") + ":" + b.join("-") + ":" + c.join("-") + ":" + d.join("");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-3-4:1-x-y-4:1:abz'
+}
+
 fn test_runtime_array_with_returns_copy() {
 	result := run('var a = ["a", "b", "c"]; var b = a.with(-1, "z"); a.join("") + ":" + b.join("");',
 		empty_dom(), strict_policy())
