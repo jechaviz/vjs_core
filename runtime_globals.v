@@ -8,9 +8,9 @@ const uri_hex_digits = '0123456789ABCDEF'
 
 fn is_global_builtin(name string) bool {
 	return name in ['Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean', 'Error',
-		'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError',
-		'RegExp', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI', 'decodeURI',
-		'encodeURIComponent', 'decodeURIComponent']
+		'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError', 'RegExp',
+		'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI', 'decodeURI', 'encodeURIComponent',
+		'decodeURIComponent']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -23,26 +23,61 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 fn call_global_builtin_values(name string, values []Value) !Value {
 	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return match name {
-		'Object' { object_constructor_value(value) }
-		'Array' { array_constructor_values(values) }
-		'Number' { number_value(to_number(value)) }
-		'BigInt' { bigint_constructor_value(value)! }
-		'String' { string_value(to_js_string(value)) }
-		'Symbol' { symbol_value('detached:${value.display()}') }
-		'Boolean' { bool_value(value.truthy()) }
-		'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError' {
+		'Object' {
+			object_constructor_value(value)
+		}
+		'Array' {
+			array_constructor_values(values)
+		}
+		'Number' {
+			number_value(to_number(value))
+		}
+		'BigInt' {
+			bigint_constructor_value(value)!
+		}
+		'String' {
+			string_value(to_js_string(value))
+		}
+		'Symbol' {
+			symbol_value('detached:${value.display()}')
+		}
+		'Boolean' {
+			bool_value(value.truthy())
+		}
+		'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
+		'URIError' {
 			error_object_value_from_values(name, values)
 		}
-		'RegExp' { regexp_constructor_values(values)! }
-		'parseInt' { number_value(parse_int_value(value.display(), parse_int_radix_arg(values))) }
-		'parseFloat' { number_value(parse_float_value(value.display())) }
-		'isNaN' { bool_value(is_nan_number(to_number(value))) }
-		'isFinite' { bool_value(is_finite_number(to_number(value))) }
-		'encodeURI' { string_value(encode_uri_string(to_js_string(value), false)!) }
-		'decodeURI' { string_value(decode_uri_string(to_js_string(value), false)!) }
-		'encodeURIComponent' { string_value(encode_uri_string(to_js_string(value), true)!) }
-		'decodeURIComponent' { string_value(decode_uri_string(to_js_string(value), true)!) }
-		else { error('unsupported global ${name}') }
+		'RegExp' {
+			regexp_constructor_values(values)!
+		}
+		'parseInt' {
+			number_value(parse_int_value(value.display(), parse_int_radix_arg(values)))
+		}
+		'parseFloat' {
+			number_value(parse_float_value(value.display()))
+		}
+		'isNaN' {
+			bool_value(is_nan_number(to_number(value)))
+		}
+		'isFinite' {
+			bool_value(is_finite_number(to_number(value)))
+		}
+		'encodeURI' {
+			string_value(encode_uri_string(to_js_string(value), false)!)
+		}
+		'decodeURI' {
+			string_value(decode_uri_string(to_js_string(value), false)!)
+		}
+		'encodeURIComponent' {
+			string_value(encode_uri_string(to_js_string(value), true)!)
+		}
+		'decodeURIComponent' {
+			string_value(decode_uri_string(to_js_string(value), true)!)
+		}
+		else {
+			error('unsupported global ${name}')
+		}
 	}
 }
 
@@ -228,7 +263,7 @@ fn to_js_string(value Value) string {
 			value.text
 		}
 		.symbol {
-			value.display()
+			symbol_to_string_text(value)
 		}
 		else {
 			value.display()
@@ -275,6 +310,7 @@ fn number_from_prefixed_text(text string) ?f64 {
 		`o`, `O` { 8 }
 		else { return none }
 	}
+
 	start := index + 2
 	mut value := 0.0
 	for cursor in start .. text.len {

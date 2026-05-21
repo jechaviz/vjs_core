@@ -49,6 +49,9 @@ fn (mut runtime Runtime) read_member(base Value, name string) Value {
 				undefined_value()
 			}
 		}
+		.symbol {
+			symbol_member_value(name, base)
+		}
 		.regexp {
 			match name {
 				'global' { bool_value(base.flags.contains('g')) }
@@ -429,6 +432,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	}
 	if base.kind == .boolean {
 		return runtime.call_boolean_member(target.value, base, args)!
+	}
+	if base.kind == .symbol {
+		return call_symbol_member(target.value, base)!
 	}
 	if base.kind == .regexp {
 		return runtime.call_regexp_member(target.value, base, args, target.args[0])!

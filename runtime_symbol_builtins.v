@@ -1,0 +1,36 @@
+module veloscript_core
+
+fn symbol_member_value(name string, base Value) Value {
+	return match name {
+		'description' { string_value(symbol_description_text(base)) }
+		else { undefined_value() }
+	}
+}
+
+fn call_symbol_member(name string, base Value) !Value {
+	return match name {
+		'toString' { string_value(symbol_to_string_text(base)) }
+		'valueOf' { base }
+		else { error('unsupported Symbol.prototype.${name}') }
+	}
+}
+
+fn symbol_to_string_text(value Value) string {
+	return 'Symbol(${symbol_description_text(value)})'
+}
+
+fn symbol_description_text(value Value) string {
+	if value.text == symbol_iterator_key {
+		return 'Symbol.iterator'
+	}
+	if value.text.starts_with('registry:') {
+		return value.text.all_after('registry:')
+	}
+	if value.text.starts_with('user:') {
+		parts := value.text.split_nth(':', 3)
+		if parts.len == 3 {
+			return parts[2]
+		}
+	}
+	return value.text
+}
