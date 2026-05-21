@@ -418,13 +418,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return runtime.array_includes(base, args)!
 		}
 		'indexOf' {
-			needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-			for index, item in base.items {
-				if strict_equal(item, needle) {
-					return number_value(index)
-				}
-			}
-			return number_value(-1)
+			return runtime.array_index_of(base, args)!
 		}
 		'lastIndexOf' {
 			return runtime.array_last_index_of(base, args)!

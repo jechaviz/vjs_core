@@ -54,6 +54,20 @@ fn test_runtime_array_includes_honors_from_index_edges() {
 	assert result.value.display() == 'true:true:true:false:true:true'
 }
 
+fn test_runtime_array_index_of_honors_from_index_edges() {
+	result := run('var a = [1, 2, 3, 2]; a.indexOf(2, 2) + ":" + a.indexOf(2, -2) + ":" + a.indexOf(1, -99) + ":" + a.indexOf(1, Infinity) + ":" + a.indexOf(1, Number("x")) + ":" + a.indexOf(Number("x"));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:3:0:-1:0:-1'
+}
+
+fn test_runtime_array_last_index_of_honors_from_index_edges() {
+	result := run('var a = [1, 2, 3, 2, 1]; a.lastIndexOf(2, 2) + ":" + a.lastIndexOf(2, -2) + ":" + a.lastIndexOf(1, -99) + ":" + a.lastIndexOf(1, Infinity) + ":" + a.lastIndexOf(1, Number("x")) + ":" + a.lastIndexOf(1, -Infinity);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:3:-1:4:0:-1'
+}
+
 fn test_runtime_array_copy_helpers_do_not_mutate_receiver() {
 	result := run('var a = [3, 1, 2]; var sorted = a.toSorted((x, y) => x - y); var reversed = a.toReversed(); a.join("-") + ":" + sorted.join("-") + ":" + reversed.join("-");',
 		empty_dom(), strict_policy())

@@ -44,6 +44,48 @@ fn array_includes_start_index(from_number f64, length int) int {
 	return int(truncated)
 }
 
+fn (mut runtime Runtime) array_index_of(base Value, args []Expr) !Value {
+	needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+	start := if args.len > 1 {
+		array_forward_start_index(to_number(runtime.eval_expr(args[1])!), base.items.len)
+	} else {
+		0
+	}
+	for index in start .. base.items.len {
+		if strict_equal(base.items[index], needle) {
+			return number_value(index)
+		}
+	}
+	return number_value(-1)
+}
+
+fn array_forward_start_index(from_number f64, length int) int {
+	if is_nan_number(from_number) || from_number == 0 {
+		return 0
+	}
+	if !is_finite_number(from_number) {
+		if from_number < 0 {
+			return 0
+		}
+		return length
+	}
+	return clamp_forward_start(int(math.trunc(from_number)), length)
+}
+
+fn clamp_forward_start(index int, length int) int {
+	if index >= length {
+		return length
+	}
+	if index < 0 {
+		start := length + index
+		if start < 0 {
+			return 0
+		}
+		return start
+	}
+	return index
+}
+
 fn (mut runtime Runtime) array_reduce_right(base Value, args []Expr) !Value {
 	callback := runtime.array_callback(args)!
 	if base.items.len == 0 && args.len < 2 {
@@ -78,10 +120,10 @@ fn (mut runtime Runtime) array_reduce_right(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_last_index_of(base Value, args []Expr) !Value {
 	needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-	mut index := base.items.len - 1
-	if args.len > 1 {
-		from := int(runtime.eval_expr(args[1])!.number)
-		index = if from < 0 { base.items.len + from } else { min_int(from, base.items.len - 1) }
+	mut index := if args.len > 1 {
+		array_backward_start_index(to_number(runtime.eval_expr(args[1])!), base.items.len)
+	} else {
+		base.items.len - 1
 	}
 	for index >= 0 {
 		if strict_equal(base.items[index], needle) {
@@ -93,6 +135,29 @@ fn (mut runtime Runtime) array_last_index_of(base Value, args []Expr) !Value {
 		index--
 	}
 	return number_value(-1)
+}
+
+fn array_backward_start_index(from_number f64, length int) int {
+	if length == 0 {
+		return -1
+	}
+	if is_nan_number(from_number) {
+		return 0
+	}
+	if !is_finite_number(from_number) {
+		if from_number < 0 {
+			return -1
+		}
+		return length - 1
+	}
+	truncated := int(math.trunc(from_number))
+	if truncated >= length {
+		return length - 1
+	}
+	if truncated < 0 {
+		return length + truncated
+	}
+	return truncated
 }
 
 fn (mut runtime Runtime) array_copy_within(target Expr, base Value, args []Expr) !Value {
