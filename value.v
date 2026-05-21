@@ -208,6 +208,7 @@ pub fn function_value_with_methods(base Value, methods map[string]Value) Value {
 	return Value{
 		kind:     base.kind
 		text:     base.text
+		hidden:   base.hidden.clone()
 		params:   base.params.clone()
 		defaults: base.defaults.clone()
 		rest:     base.rest
@@ -222,6 +223,7 @@ pub fn function_value_with_name(base Value, name string) Value {
 	return Value{
 		kind:     base.kind
 		text:     name
+		hidden:   base.hidden.clone()
 		params:   base.params.clone()
 		defaults: base.defaults.clone()
 		rest:     base.rest
@@ -236,6 +238,7 @@ pub fn function_value_with_flags(base Value, flags string) Value {
 	return Value{
 		kind:     base.kind
 		text:     base.text
+		hidden:   base.hidden.clone()
 		params:   base.params.clone()
 		defaults: base.defaults.clone()
 		rest:     base.rest

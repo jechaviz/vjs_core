@@ -273,6 +273,7 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	mut rest := stmt.rest
 	mut body := stmt.body.clone()
 	mut methods := map[string]Value{}
+	mut static_methods := map[string]Value{}
 	if stmt.target.kind != .empty {
 		parent := runtime.eval_expr(stmt.target)!
 		if parent.kind != .func {
@@ -280,6 +281,9 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		}
 		for name, method in parent.methods {
 			methods[name] = method
+		}
+		for name, method in parent.hidden {
+			static_methods[name] = method
 		}
 		if body.len == 0 && params.len == 0 && rest == '' {
 			params = parent.params.clone()
@@ -290,10 +294,19 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	}
 	base := runtime.scoped_function_value(params, defaults, rest, body)
 	for method in stmt.methods {
-		methods[method.name] = runtime.scoped_function_value(method.params, method.defaults,
-			method.rest, method.body)
+		value := runtime.scoped_function_value(method.params, method.defaults, method.rest,
+			method.body)
+		if method.is_static {
+			static_methods[method.name] = value
+		} else {
+			methods[method.name] = value
+		}
 	}
-	return function_value_with_methods(base, methods)
+	ctor := function_value_with_methods(base, methods)
+	if static_methods.len > 0 {
+		return ctor.with_hidden_static_methods(static_methods)
+	}
+	return ctor
 }
 
 fn (runtime Runtime) capture_closure() map[string]Value {

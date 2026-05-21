@@ -69,6 +69,7 @@ pub:
 pub struct ClassMethod {
 pub:
 	name     string
+	is_static bool
 	body     []Stmt
 	params   []string
 	defaults []Expr

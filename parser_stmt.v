@@ -355,15 +355,21 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 	mut constructor_body := []Stmt{}
 	mut methods := []ClassMethod{}
 	for !p.check(.rbrace) && !p.check(.eof) {
-		method_name := p.consume(.name, 'class method name')!.lit
+		mut method_name := p.consume(.name, 'class method name')!.lit
+		mut is_static := false
+		if method_name == 'static' && p.check(.name) && p.check_next_kind(.lparen) {
+			is_static = true
+			method_name = p.advance().lit
+		}
 		params := p.parse_params()!
 		body := p.parse_block()!
-		if method_name == 'constructor' {
+		if method_name == 'constructor' && !is_static {
 			constructor_params = params
 			constructor_body = with_param_prologue(body, params)
 		} else {
 			methods << ClassMethod{
 				name:     method_name
+				is_static: is_static
 				params:   params.names
 				defaults: params.defaults
 				rest:     params.rest
