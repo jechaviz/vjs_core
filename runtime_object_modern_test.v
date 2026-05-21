@@ -22,10 +22,10 @@ fn test_runtime_object_entries_from_entries_skip_non_enumerable_and_symbols() {
 }
 
 fn test_runtime_object_group_by_groups_iterables_with_callback_index() {
-	result := run('var byParity = Object.groupBy([1, 2, 3, 4], function (value, index) { return value % 2 ? "odd" : "even"; }); var byChar = Object.groupBy("aba", ch => ch); var byIndex = Object.groupBy(["x", "y"], function (value, index) { return index; }); byParity.odd.join("-") + ":" + byParity.even.join("-") + ":" + byChar.a.join("") + ":" + byChar.b.join("") + ":" + byIndex[0][0] + byIndex[1][0] + ":" + typeof Object.groupBy;',
+	result := run('var byParity = Object.groupBy([1, 2, 3, 4], function (value, index) { return value % 2 ? "odd" : "even"; }); var byChar = Object.groupBy("aba", ch => ch); var byIndex = Object.groupBy(["x", "y"], function (value, index) { return index; }); var groupBy = Object.groupBy; var byLength = groupBy(["a", "bb"], value => value.length); byParity.odd.join("-") + ":" + byParity.even.join("-") + ":" + byChar.a.join("") + ":" + byChar.b.join("") + ":" + byIndex[0][0] + byIndex[1][0] + ":" + byLength[1].join("-") + ":" + byLength[2].join("-") + ":" + typeof Object.groupBy;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '1-3:2-4:aa:b:xy:function'
+	assert result.value.display() == '1-3:2-4:aa:b:xy:a:bb:function'
 }
 
 fn test_runtime_object_group_by_requires_callable_callback() {

@@ -1,11 +1,15 @@
 module veloscript_core
 
 fn (mut runtime Runtime) object_group_by(args []Expr) !Value {
-	if args.len < 2 {
+	return runtime.object_group_by_values(runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) object_group_by_values(values []Value) !Value {
+	if values.len < 2 {
 		return error('Object.groupBy requires items and callback')
 	}
-	items := iterable_items(runtime.eval_expr(args[0])!)!
-	callback := runtime.eval_expr(args[1])!
+	items := iterable_items(values[0])!
+	callback := values[1]
 	if callback.kind != .func && callback.kind != .native_func {
 		return error('Object.groupBy callback must be a function')
 	}

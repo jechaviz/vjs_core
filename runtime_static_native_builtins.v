@@ -35,7 +35,11 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		return call_bigint_static_values(name.all_after('BigInt.'), args)
 	}
 	if name.starts_with('Object.') {
-		return call_object_static_values(name.all_after('Object.'), args)
+		method := name.all_after('Object.')
+		if method == 'groupBy' {
+			return runtime.object_group_by_values(args)
+		}
+		return call_object_static_values(method, args)
 	}
 	if name.starts_with('Map.') {
 		return runtime.call_map_static_values(name.all_after('Map.'), args)
