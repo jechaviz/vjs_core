@@ -2,6 +2,12 @@ module veloscript_core
 
 fn (mut p Parser) parse_export_stmt() !Stmt {
 	if p.match_name('default') {
+		if p.match_name('function') {
+			return p.parse_export_function_stmt()
+		}
+		if p.match_name('class') {
+			return p.parse_class_stmt()
+		}
 		return Stmt{
 			kind:  .expr
 			value: p.parse_expr()!

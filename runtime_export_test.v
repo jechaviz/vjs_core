@@ -18,3 +18,17 @@ fn test_runtime_export_specifier_list_is_metadata_only() {
 	assert result.ok
 	assert result.value.display() == '4'
 }
+
+fn test_runtime_default_export_function_declaration_binds_name() {
+	result := run('export default function f(x) { return x + 2; } f(3);', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_default_export_class_declaration_binds_name() {
+	result := run('export default class Box { value() { return 6; } } new Box().value();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6'
+}
