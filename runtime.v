@@ -329,29 +329,32 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 			body = parent.body.clone()
 		}
 	}
-	body = add_instance_field_initializers(body, stmt.fields, super_constructor.kind != .undefined)
+	resolved_fields := runtime.resolved_class_fields(stmt.fields)!
+	body = add_instance_field_initializers(body, resolved_fields,
+		super_constructor.kind != .undefined)
 	mut closure := runtime.capture_closure()
 	if super_constructor.kind != .undefined {
 		closure['super'] = super_constructor
 	}
 	base := function_value_with_closure(params, defaults, rest, body, closure)
 	for method in stmt.methods {
+		method_name := runtime.class_element_name(method.name, method.name_expr)!
 		value := runtime.scoped_class_method_value(method, if method.is_static {
 			static_super
 		} else {
 			instance_super
 		})
 		if method.is_static {
-			static_methods[method.name] = value
+			static_methods[method_name] = value
 		} else {
-			methods[method.name] = value
+			methods[method_name] = value
 		}
 	}
 	mut ctor := function_value_with_methods(base, methods)
 	if static_methods.len > 0 {
 		ctor = ctor.with_hidden_static_methods(static_methods)
 	}
-	for name, value in runtime.class_static_fields(stmt.fields)! {
+	for name, value in runtime.class_static_fields(resolved_fields)! {
 		static_fields[name] = value
 	}
 	if static_fields.len > 0 {

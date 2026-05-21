@@ -20,3 +20,31 @@ fn test_runtime_derived_class_fields_initialize_after_super_call() {
 	assert result.ok
 	assert result.value.display() == '5'
 }
+
+fn test_runtime_class_computed_instance_method_name() {
+	result := run('var key = "value"; class Box { [key]() { return 4; } } new Box().value();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '4'
+}
+
+fn test_runtime_class_computed_static_method_name() {
+	result := run('var key = "value"; class Box { static [key]() { return 5; } } Box.value();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_class_computed_instance_and_static_fields() {
+	result := run('var name = "count"; class Box { [name] = 6; static [name] = 7; } var box = new Box(); box.count + ":" + Box.count;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6:7'
+}
+
+fn test_runtime_class_computed_symbol_field_name() {
+	result := run('var key = Symbol("field"); class Box { [key] = 8; } new Box()[key];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '8'
+}

@@ -13,9 +13,9 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 	mut methods := []ClassMethod{}
 	mut fields := []ClassField{}
 	for !p.check(.rbrace) && !p.check(.eof) {
-		method_name, is_static := p.parse_class_element_name()!
+		method_name, is_static, name_expr := p.parse_class_element_name()!
 		if !p.check(.lparen) {
-			fields << p.parse_class_field(method_name, is_static)!
+			fields << p.parse_class_field(method_name, is_static, name_expr)!
 			continue
 		}
 		params := p.parse_params()!
@@ -26,6 +26,7 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 		} else {
 			methods << ClassMethod{
 				name:      method_name
+				name_expr: name_expr
 				is_static: is_static
 				params:    params.names
 				defaults:  params.defaults
@@ -48,28 +49,39 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 	}
 }
 
-fn (mut p Parser) parse_class_element_name() !(string, bool) {
+fn (mut p Parser) parse_class_element_name() !(string, bool, Expr) {
 	if p.match_kind(.hash) {
-		return '#${p.consume(.name, 'private class element name')!.lit}', false
+		return '#${p.consume(.name, 'private class element name')!.lit}', false, Expr{}
+	}
+	if p.match_kind(.lbracket) {
+		name_expr := p.parse_expr()!
+		p.consume(.rbracket, ']')!
+		return '__computed__', false, name_expr
 	}
 	mut name := p.consume(.name, 'class element name')!.lit
 	mut is_static := false
-	if name == 'static' && (p.check(.name) || p.check(.hash)) {
+	mut name_expr := Expr{}
+	if name == 'static' && (p.check(.name) || p.check(.hash) || p.check(.lbracket)) {
 		is_static = true
-		name = if p.match_kind(.hash) {
-			'#${p.consume(.name, 'private static class element name')!.lit}'
+		if p.match_kind(.lbracket) {
+			name_expr = p.parse_expr()!
+			p.consume(.rbracket, ']')!
+			name = '__computed__'
+		} else if p.match_kind(.hash) {
+			name = '#${p.consume(.name, 'private static class element name')!.lit}'
 		} else {
-			p.advance().lit
+			name = p.advance().lit
 		}
 	}
-	return name, is_static
+	return name, is_static, name_expr
 }
 
-fn (mut p Parser) parse_class_field(name string, is_static bool) !ClassField {
+fn (mut p Parser) parse_class_field(name string, is_static bool, name_expr Expr) !ClassField {
 	value := if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
 	p.match_kind(.semicolon)
 	return ClassField{
 		name:      name
+		name_expr: name_expr
 		is_static: is_static
 		value:     value
 	}

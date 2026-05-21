@@ -4,6 +4,18 @@ fn is_private_name(name string) bool {
 	return name.starts_with('#')
 }
 
+fn (mut runtime Runtime) resolved_class_fields(fields []ClassField) ![]ClassField {
+	mut resolved := []ClassField{cap: fields.len}
+	for field in fields {
+		resolved << ClassField{
+			name:      runtime.class_element_name(field.name, field.name_expr)!
+			is_static: field.is_static
+			value:     field.value
+		}
+	}
+	return resolved
+}
+
 fn add_instance_field_initializers(body []Stmt, fields []ClassField, derived bool) []Stmt {
 	initializers := instance_field_statements(fields)
 	if initializers.len == 0 {
@@ -28,15 +40,25 @@ fn instance_field_statements(fields []ClassField) []Stmt {
 		}
 		stmts << Stmt{
 			kind:   .assign
-			target: Expr{
-				kind:  .member
-				value: field.name
-				args:  [identifier('this')]
-			}
+			target: class_field_target(field)
 			value:  field.value
 		}
 	}
 	return stmts
+}
+
+fn class_field_target(field ClassField) Expr {
+	if field.name_expr.kind != .empty {
+		return Expr{
+			kind: .index
+			args: [identifier('this'), field.name_expr]
+		}
+	}
+	return Expr{
+		kind:  .member
+		value: field.name
+		args:  [identifier('this')]
+	}
 }
 
 fn is_super_call_stmt(stmt Stmt) bool {
@@ -50,11 +72,19 @@ fn (mut runtime Runtime) class_static_fields(fields []ClassField) !map[string]Va
 		if !field.is_static {
 			continue
 		}
-		values[field.name] = if field.value.kind == .empty {
+		name := runtime.class_element_name(field.name, field.name_expr)!
+		values[name] = if field.value.kind == .empty {
 			undefined_value()
 		} else {
 			runtime.eval_expr(field.value)!
 		}
 	}
 	return values
+}
+
+fn (mut runtime Runtime) class_element_name(name string, name_expr Expr) !string {
+	if name != '__computed__' {
+		return name
+	}
+	return property_key(runtime.eval_expr(name_expr)!)
 }

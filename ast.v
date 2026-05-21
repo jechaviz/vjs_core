@@ -70,6 +70,7 @@ pub:
 pub struct ClassMethod {
 pub:
 	name      string
+	name_expr Expr
 	is_static bool
 	body      []Stmt
 	params    []string
@@ -80,6 +81,7 @@ pub:
 pub struct ClassField {
 pub:
 	name      string
+	name_expr Expr
 	is_static bool
 	value     Expr
 }
