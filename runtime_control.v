@@ -101,7 +101,14 @@ fn (mut runtime Runtime) eval_for(stmt Stmt) !Value {
 
 fn (mut runtime Runtime) eval_for_each(stmt Stmt) !Value {
 	iterable := runtime.eval_expr(stmt.value)!
-	values := iteration_values(iterable, stmt.mode)!
+	values := if stmt.mode == 'await_of' {
+		runtime.await_iteration_values(iterable)!
+	} else {
+		iteration_values(iterable, stmt.mode)!
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
 	mut last := undefined_value()
 	runtime.loop_depth++
 	for value in values {

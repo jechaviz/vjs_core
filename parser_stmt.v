@@ -71,6 +71,9 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		return p.parse_do_while_stmt()
 	}
 	if p.match_name('for') {
+		if p.match_name('await') {
+			return p.parse_for_await_stmt()
+		}
 		return p.parse_for_stmt()
 	}
 	if p.match_name('switch') {
@@ -296,6 +299,40 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 		post:  post
 		body:  p.parse_block()!
 	}
+}
+
+fn (mut p Parser) parse_for_await_stmt() !Stmt {
+	p.consume(.lparen, '(')!
+	if p.check_name('const') || p.check_name('let') || p.check_name('var') {
+		p.advance()
+		name := p.consume(.name, 'async iteration binding')!.lit
+		if !p.match_name('of') {
+			return error('for await supports only of iteration at ${p.peek().pos}')
+		}
+		value := p.parse_expr()!
+		p.consume(.rparen, ')')!
+		return Stmt{
+			kind:  .for_each_stmt
+			name:  name
+			mode:  'await_of'
+			value: value
+			body:  p.parse_block()!
+		}
+	}
+	if p.check(.name) && p.check_next_name('of') {
+		name := p.advance().lit
+		p.advance()
+		value := p.parse_expr()!
+		p.consume(.rparen, ')')!
+		return Stmt{
+			kind:  .for_each_stmt
+			name:  name
+			mode:  'await_of'
+			value: value
+			body:  p.parse_block()!
+		}
+	}
+	return error('for await supports simple of iteration at ${p.peek().pos}')
 }
 
 fn (mut p Parser) parse_for_each_after_binding(name string) !Stmt {
