@@ -166,8 +166,15 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return array_value(items)
 		}
 		'join' {
-			sep := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { ',' }
-			return string_value(base.items.map(it.display()).join(sep))
+			sep := if args.len > 0 {
+				array_join_separator(runtime.eval_expr(args[0])!)
+			} else {
+				','
+			}
+			return string_value(array_join_text(base.items, sep))
+		}
+		'toString', 'toLocaleString' {
+			return string_value(array_join_text(base.items, ','))
 		}
 		'at' {
 			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
