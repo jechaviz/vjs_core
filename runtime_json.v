@@ -6,6 +6,12 @@ mut:
 	index int
 }
 
+struct JsonStringifyContext {
+	gap               string
+	property_list     []string
+	has_property_list bool
+}
+
 fn (mut runtime Runtime) call_json_static(name string, args []Expr) !Value {
 	return call_json_static_values(name, runtime.eval_argument_values(args)!)
 }
@@ -24,7 +30,9 @@ fn call_json_static_values(name string, values []Value) !Value {
 			if values.len == 0 {
 				return undefined_value()
 			}
-			return stringify_json_value(values[0])!
+			replacer := if values.len > 1 { values[1] } else { undefined_value() }
+			space := if values.len > 2 { values[2] } else { undefined_value() }
+			return stringify_json_value(values[0], replacer, space)!
 		}
 		else {
 			return error('unsupported JSON.${name}')
@@ -251,15 +259,77 @@ fn (mut parser JsonParser) consume_digits() {
 	}
 }
 
-fn stringify_json_value(value Value) !Value {
+fn stringify_json_value(value Value, replacer Value, space Value) !Value {
 	if value.kind == .undefined || value.kind == .func || value.kind == .native_func
 		|| value.kind == .symbol {
 		return undefined_value()
 	}
-	return string_value(json_encode(value, false)!)
+	context := json_stringify_context(replacer, space)
+	return string_value(json_encode(value, false, context, 0)!)
 }
 
-fn json_encode(value Value, in_array bool) !string {
+fn json_stringify_context(replacer Value, space Value) JsonStringifyContext {
+	mut property_list := []string{}
+	mut has_property_list := false
+	if replacer.kind == .array {
+		has_property_list = true
+		for item in replacer.items {
+			key := json_replacer_key(item) or { continue }
+			json_append_unique_key(mut property_list, key)
+		}
+	}
+	return JsonStringifyContext{
+		gap:               json_gap(space)
+		property_list:     property_list
+		has_property_list: has_property_list
+	}
+}
+
+fn json_replacer_key(value Value) ?string {
+	return match value.kind {
+		.str { value.text }
+		.number { value.text }
+		else { none }
+	}
+}
+
+fn json_append_unique_key(mut keys []string, key string) {
+	if key in keys {
+		return
+	}
+	keys << key
+}
+
+fn json_gap(value Value) string {
+	match value.kind {
+		.number {
+			if !is_finite_number(value.number) || value.number <= 0 {
+				return ''
+			}
+			count := if value.number > 10 { 10 } else { int(value.number) }
+			return repeat_ascii(' ', count)
+		}
+		.str {
+			if value.text.len > 10 {
+				return value.text[..10]
+			}
+			return value.text
+		}
+		else {
+			return ''
+		}
+	}
+}
+
+fn repeat_ascii(text string, count int) string {
+	mut out := ''
+	for _ in 0 .. count {
+		out += text
+	}
+	return out
+}
+
+fn json_encode(value Value, in_array bool, context JsonStringifyContext, depth int) !string {
 	return match value.kind {
 		.undefined, .func, .native_func, .symbol, .regexp, .dom_node, .class_list {
 			if in_array {
@@ -302,25 +372,35 @@ fn json_encode(value Value, in_array bool) !string {
 			}
 		}
 		.array {
-			json_array(value)!
+			json_array(value, context, depth)!
 		}
 		.object {
-			json_object(value)!
+			json_object(value, context, depth)!
 		}
 	}
 }
 
-fn json_array(value Value) !string {
+fn json_array(value Value, context JsonStringifyContext, depth int) !string {
 	mut parts := []string{cap: value.items.len}
 	for item in value.items {
-		parts << json_encode(item, true)!
+		encoded := json_encode(item, true, context, depth + 1)!
+		if context.gap == '' {
+			parts << encoded
+		} else {
+			parts << json_indent(context, depth + 1) + encoded
+		}
 	}
-	return '[' + parts.join(',') + ']'
+	if context.gap == '' {
+		return '[' + parts.join(',') + ']'
+	}
+	if parts.len == 0 {
+		return '[]'
+	}
+	return '[\n' + parts.join(',\n') + '\n' + json_indent(context, depth) + ']'
 }
 
-fn json_object(value Value) !string {
-	mut keys := value.fields.keys()
-	keys.sort()
+fn json_object(value Value, context JsonStringifyContext, depth int) !string {
+	keys := json_object_keys(value, context)
 	mut parts := []string{}
 	for key in keys {
 		item := value.fields[key]
@@ -328,22 +408,66 @@ fn json_object(value Value) !string {
 			|| item.kind == .symbol {
 			continue
 		}
-		parts << '${json_quote(key)}:${json_encode(item, false)!}'
+		encoded := json_encode(item, false, context, depth + 1)!
+		if context.gap == '' {
+			parts << '${json_quote(key)}:${encoded}'
+		} else {
+			parts << '${json_indent(context, depth + 1)}${json_quote(key)}: ${encoded}'
+		}
 	}
-	return '{' + parts.join(',') + '}'
+	if context.gap == '' {
+		return '{' + parts.join(',') + '}'
+	}
+	if parts.len == 0 {
+		return '{}'
+	}
+	return '{\n' + parts.join(',\n') + '\n' + json_indent(context, depth) + '}'
+}
+
+fn json_object_keys(value Value, context JsonStringifyContext) []string {
+	if context.has_property_list {
+		mut keys := []string{}
+		for key in context.property_list {
+			if _ := value.fields[key] {
+				keys << key
+			}
+		}
+		return keys
+	}
+	mut keys := value.fields.keys()
+	keys.sort()
+	return keys
+}
+
+fn json_indent(context JsonStringifyContext, depth int) string {
+	return repeat_ascii(context.gap, depth)
 }
 
 fn json_quote(text string) string {
 	mut out := '"'
 	for ch in text {
 		out += match ch {
-			`"` { '\\"' }
-			`\\` { '\\\\' }
-			u8(8) { '\\b' }
-			u8(12) { '\\f' }
-			`\n` { '\\n' }
-			`\r` { '\\r' }
-			`\t` { '\\t' }
+			`"` {
+				'\\"'
+			}
+			`\\` {
+				'\\\\'
+			}
+			u8(8) {
+				'\\b'
+			}
+			u8(12) {
+				'\\f'
+			}
+			`\n` {
+				'\\n'
+			}
+			`\r` {
+				'\\r'
+			}
+			`\t` {
+				'\\t'
+			}
 			else {
 				if ch < 0x20 {
 					json_unicode_escape(int(ch))
