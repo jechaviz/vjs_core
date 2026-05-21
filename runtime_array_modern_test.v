@@ -33,6 +33,13 @@ fn test_runtime_array_find_last_helpers_scan_from_end() {
 	assert result.value.display() == '3:2'
 }
 
+fn test_runtime_array_find_last_helpers_empty_and_no_match_edges() {
+	result := run('var none = [1, 2].findLast(x => x > 9); var noneIndex = [1, 2].findLastIndex(x => x > 9); var empty = [].findLast(x => true); var emptyIndex = [].findLastIndex(x => true); none + ":" + noneIndex + ":" + empty + ":" + emptyIndex;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined:-1:undefined:-1'
+}
+
 fn test_runtime_array_copy_helpers_do_not_mutate_receiver() {
 	result := run('var a = [3, 1, 2]; var sorted = a.toSorted((x, y) => x - y); var reversed = a.toReversed(); a.join("-") + ":" + sorted.join("-") + ":" + reversed.join("-");',
 		empty_dom(), strict_policy())
