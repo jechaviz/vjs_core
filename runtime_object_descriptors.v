@@ -13,7 +13,11 @@ fn (mut runtime Runtime) object_has_own_static(args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) object_get_own_property_descriptor(args []Expr) !Value {
-	return object_get_own_property_descriptor_values(runtime.eval_argument_values(args)!)
+	values := runtime.eval_argument_values(args)!
+	if values.len >= 2 && values[0].kind == .proxy {
+		return runtime.proxy_get_own_property_descriptor(values[0], property_key(values[1]))!
+	}
+	return object_get_own_property_descriptor_values(values)
 }
 
 fn (mut runtime Runtime) object_get_own_property_names(args []Expr) !Value {
@@ -25,7 +29,14 @@ fn (mut runtime Runtime) object_get_own_property_symbols(args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) object_define_property(args []Expr) !Value {
-	result := object_define_property_values(runtime.eval_argument_values(args)!)!
+	values := runtime.eval_argument_values(args)!
+	if values.len >= 3 && values[0].kind == .proxy {
+		if !runtime.proxy_define_property(values[0], property_key(values[1]), values[2])! {
+			return error('Proxy defineProperty trap returned false')
+		}
+		return values[0]
+	}
+	result := object_define_property_values(values)!
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, result)
 	}

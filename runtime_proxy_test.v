@@ -27,3 +27,10 @@ fn test_runtime_proxy_reflect_construct() {
 	assert result.ok
 	assert result.value.display() == '5'
 }
+
+fn test_runtime_proxy_descriptor_and_mutation_traps() {
+	source := 'var log = ""; var p = new Proxy({a: 1}, {getOwnPropertyDescriptor: (t, k) => ({value: k + "!", enumerable: true}), defineProperty: (t, k, d) => { log += "d" + k + d.value; return true; }, deleteProperty: (t, k) => { log += ":x" + k; return true; }}); var desc = Object.getOwnPropertyDescriptor(p, "a"); var defined = Reflect.defineProperty(p, "b", {value: 2}); var deleted = Reflect.deleteProperty(p, "c"); desc.value + ":" + desc.enumerable + ":" + defined + ":" + deleted + ":" + log;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a!:true:true:true:db2:xc'
+}

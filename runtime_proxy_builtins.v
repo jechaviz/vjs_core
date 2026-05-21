@@ -83,6 +83,38 @@ fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key strin
 	return value
 }
 
+fn (mut runtime Runtime) proxy_get_own_property_descriptor(base Value, key string) !Value {
+	target := proxy_target(base)
+	handler := proxy_handler(base)
+	trap := proxy_trap(handler, 'getOwnPropertyDescriptor')
+	if is_proxy_trap_callable(trap) {
+		return runtime.call_callable_value(trap, [target, string_value(key)], undefined_value())
+	}
+	return object_get_own_property_descriptor_values([target, string_value(key)])
+}
+
+fn (mut runtime Runtime) proxy_define_property(base Value, key string, descriptor Value) !bool {
+	target := proxy_target(base)
+	handler := proxy_handler(base)
+	trap := proxy_trap(handler, 'defineProperty')
+	if is_proxy_trap_callable(trap) {
+		return runtime.call_callable_value(trap, [target, string_value(key), descriptor],
+			undefined_value())!.truthy()
+	}
+	object_define_property_values([target, string_value(key), descriptor])!
+	return true
+}
+
+fn (mut runtime Runtime) proxy_delete_property(base Value, key string) !bool {
+	target := proxy_target(base)
+	handler := proxy_handler(base)
+	trap := proxy_trap(handler, 'deleteProperty')
+	if is_proxy_trap_callable(trap) {
+		return runtime.call_callable_value(trap, [target, string_value(key)], undefined_value())!.truthy()
+	}
+	return !(target.frozen || key in target.hidden)
+}
+
 fn (mut runtime Runtime) call_proxy_member(target Expr, base Value, args []Expr, optional_method bool) !Value {
 	method := runtime.proxy_get(base, target.value)!
 	if method.kind == .func {

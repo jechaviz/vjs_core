@@ -17,12 +17,12 @@ fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value)
 	return match name {
 		'has' { runtime.reflect_has_values(values)! }
 		'get' { runtime.reflect_get_values(values)! }
-		'getOwnPropertyDescriptor' { reflect_get_own_property_descriptor_values(values) }
+		'getOwnPropertyDescriptor' { runtime.reflect_get_own_property_descriptor_values(values)! }
 		'ownKeys' { runtime.reflect_own_keys_values(values)! }
 		'apply' { runtime.reflect_apply_values(values) }
 		'construct' { runtime.reflect_construct_values(values) }
-		'defineProperty' { reflect_define_property_values(values) }
-		'deleteProperty' { reflect_delete_property_values(values) }
+		'defineProperty' { runtime.reflect_define_property_values(values)! }
+		'deleteProperty' { runtime.reflect_delete_property_values(values)! }
 		'isExtensible' { object_is_extensible_values(values) }
 		'preventExtensions' { reflect_prevent_extensions_values(values) }
 		'set' { runtime.reflect_set_values(values)! }
@@ -31,12 +31,19 @@ fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value)
 }
 
 fn (mut runtime Runtime) reflect_define_property(args []Expr, values []Value) !Value {
+	if values.len >= 3 && values[0].kind == .proxy {
+		return bool_value(runtime.proxy_define_property(values[0], property_key(values[1]),
+			values[2])!)
+	}
 	result := object_define_property_values(values) or { return bool_value(false) }
 	runtime.assign_reflect_target(args, result)
 	return bool_value(true)
 }
 
 fn (mut runtime Runtime) reflect_delete_property(args []Expr, values []Value) !Value {
+	if values.len >= 2 && values[0].kind == .proxy {
+		return bool_value(runtime.proxy_delete_property(values[0], property_key(values[1]))!)
+	}
 	if values.len < 2 || values[0].kind != .object {
 		return bool_value(false)
 	}
@@ -132,16 +139,26 @@ fn reflect_get(base Value, key string) Value {
 	}
 }
 
-fn reflect_get_own_property_descriptor_values(values []Value) Value {
+fn (mut runtime Runtime) reflect_get_own_property_descriptor_values(values []Value) !Value {
+	if values.len >= 2 && values[0].kind == .proxy {
+		return runtime.proxy_get_own_property_descriptor(values[0], property_key(values[1]))!
+	}
 	return object_get_own_property_descriptor_values(values)
 }
 
-fn reflect_define_property_values(values []Value) !Value {
+fn (mut runtime Runtime) reflect_define_property_values(values []Value) !Value {
+	if values.len >= 3 && values[0].kind == .proxy {
+		return bool_value(runtime.proxy_define_property(values[0], property_key(values[1]),
+			values[2])!)
+	}
 	object_define_property_values(values) or { return bool_value(false) }
 	return bool_value(true)
 }
 
-fn reflect_delete_property_values(values []Value) Value {
+fn (mut runtime Runtime) reflect_delete_property_values(values []Value) !Value {
+	if values.len >= 2 && values[0].kind == .proxy {
+		return bool_value(runtime.proxy_delete_property(values[0], property_key(values[1]))!)
+	}
 	if values.len < 2 || values[0].kind != .object {
 		return bool_value(false)
 	}
