@@ -18,3 +18,16 @@ fn test_runtime_string_replace_expands_tokens_for_global_regexp_matches() {
 	assert result.ok
 	assert result.value.display() == 'ba-ab dc-cd'
 }
+
+fn test_runtime_string_match_all_returns_array_backed_iterable_with_captures() {
+	result := run('var matches = Array.from("ab12 cd34".matchAll(/([a-z]+)([0-9]+)/g)); matches.length + ":" + matches[0][0] + ":" + matches[0][1] + ":" + matches[1][2];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:ab12:ab:34'
+}
+
+fn test_runtime_string_match_all_requires_global_regexp() {
+	result := run('"ab".matchAll(/a/);', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('global RegExp')
+}

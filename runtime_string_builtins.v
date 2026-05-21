@@ -130,6 +130,9 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 		'match' {
 			return runtime.string_match(base, args)!
 		}
+		'matchAll' {
+			return runtime.string_match_all(base, args)!
+		}
 		'search' {
 			return runtime.string_search(base, args)!
 		}

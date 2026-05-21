@@ -20,6 +20,22 @@ fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 	return array_value([string_value(needle)])
 }
 
+fn (mut runtime Runtime) string_match_all(base Value, args []Expr) !Value {
+	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { regexp_value('', 'g') }
+	if pattern.kind == .regexp {
+		if !pattern.flags.contains('g') {
+			return error('String.prototype.matchAll requires global RegExp')
+		}
+		re := compile_regexp(pattern)!
+		return regexp_match_all_array(re.find_all(base.text))
+	}
+	needle := pattern.display()
+	if needle == '' {
+		return regexp_match_all_empty_string(base.text)
+	}
+	return literal_match_all_array(base.text, needle)
+}
+
 fn (mut runtime Runtime) string_search(base Value, args []Expr) !Value {
 	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { regexp_value('', '') }
 	if pattern.kind == .regexp {
@@ -70,6 +86,34 @@ fn regexp_global_match_array(matches []pcre.Match) Value {
 	mut items := []Value{cap: matches.len}
 	for matched in matches {
 		items << string_value(matched.text)
+	}
+	return array_value(items)
+}
+
+fn regexp_match_all_array(matches []pcre.Match) Value {
+	mut items := []Value{cap: matches.len}
+	for matched in matches {
+		items << regexp_match_array(matched)
+	}
+	return array_value(items)
+}
+
+fn literal_match_all_array(text string, needle string) Value {
+	mut items := []Value{}
+	mut cursor := 0
+	for cursor <= text.len {
+		index := text[cursor..].index(needle) or { break }
+		absolute := cursor + index
+		items << array_value([string_value(needle)])
+		cursor = absolute + needle.len
+	}
+	return array_value(items)
+}
+
+fn regexp_match_all_empty_string(text string) Value {
+	mut items := []Value{cap: text.len + 1}
+	for _ in 0 .. text.len + 1 {
+		items << array_value([string_value('')])
 	}
 	return array_value(items)
 }
