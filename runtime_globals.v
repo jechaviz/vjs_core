@@ -72,6 +72,9 @@ fn call_string_static_values(name string, values []Value) !Value {
 		'fromCodePoint' {
 			return string_value(string_from_code_points(values)!)
 		}
+		'raw' {
+			return string_raw_values(values)
+		}
 		else {
 			return error('unsupported String.${name}')
 		}
