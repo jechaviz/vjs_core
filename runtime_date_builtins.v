@@ -44,6 +44,11 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 		'getUTCFullYear' { number_value(t.year) }
 		'getUTCMonth' { number_value(t.month - 1) }
 		'getUTCDate' { number_value(t.day) }
+		'getUTCDay' { number_value(t.day_of_week() % 7) }
+		'getUTCHours' { number_value(t.hour) }
+		'getUTCMinutes' { number_value(t.minute) }
+		'getUTCSeconds' { number_value(t.second) }
+		'getUTCMilliseconds' { number_value(t.nanosecond / 1_000_000) }
 		else { error('unsupported Date.prototype.${name}') }
 	}
 }
