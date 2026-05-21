@@ -62,12 +62,5 @@ fn (mut runtime Runtime) reflect_apply_values(values []Value) !Value {
 	if args.kind != .array {
 		return error('Reflect.apply argumentsList must be an array')
 	}
-	target := values[0]
-	if target.kind == .func {
-		return runtime.call_user_function_values(target, args.items, values[1], false)
-	}
-	if target.kind == .native_func {
-		return runtime.call_native_function_values(target, args.items)
-	}
-	return error('Reflect.apply target is not callable')
+	return runtime.call_callable_value(values[0], args.items, values[1])
 }

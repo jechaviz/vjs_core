@@ -19,7 +19,12 @@ fn (mut runtime Runtime) read_member(base Value, name string) Value {
 			object_property_lookup(base, name)
 		}
 		.func, .native_func {
-			object_property_lookup(base, name)
+			value := object_property_lookup(base, name)
+			if value.kind == .undefined {
+				function_member_value(name)
+			} else {
+				value
+			}
 		}
 		.array {
 			if name == 'length' {
@@ -344,6 +349,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return runtime.call_object_member(target.value, base, args)!
 	}
 	if base.kind == .func || base.kind == .native_func {
+		if has_function_member(target.value) {
+			return runtime.call_function_member(target.value, base, args)
+		}
 		method := object_property_lookup(base, target.value)
 		if method.kind == .func {
 			return runtime.call_user_function(method, args, base, false)!

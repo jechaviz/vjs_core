@@ -1,0 +1,29 @@
+module veloscript_core
+
+fn test_runtime_function_call_uses_explicit_this_and_args() {
+	result := run('function add(a, b) { return this.base + a + b; } add.call({base: 1}, 2, 3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6'
+}
+
+fn test_runtime_function_apply_uses_array_args() {
+	result := run('function add(a, b) { return this.base + a + b; } add.apply({base: 4}, [2, 3]);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '9'
+}
+
+fn test_runtime_native_functions_support_call_and_apply() {
+	result := run('Math.max.call(null, 1, 5, 3) + ":" + Number.parseInt.apply(null, ["42px"]);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5:42'
+}
+
+fn test_runtime_function_call_apply_members_are_readable() {
+	result := run('function add(a) { return a; } typeof add.call + ":" + typeof Math.max.apply + ":" + Object.keys(add).length + ":" + add.apply(null, null);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:function:0:undefined'
+}
