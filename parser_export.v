@@ -3,30 +3,34 @@ module veloscript_core
 fn (mut p Parser) parse_export_stmt() !Stmt {
 	if p.match_name('default') {
 		if p.match_name('function') {
-			return p.parse_export_function_stmt()
+			return export_stmt_as(p.parse_export_function_stmt()!, 'default')
 		}
 		if p.match_name('class') {
-			return p.parse_class_stmt()
+			return export_stmt_as(p.parse_class_stmt()!, 'default')
 		}
 		return Stmt{
-			kind:  .expr
-			value: p.parse_expr()!
+			kind:      .var_decl
+			mode:      'const'
+			name:      '__veloscript_default_export__'
+			value:     p.parse_expr()!
+			export_as: 'default'
 		}
 	}
 	if p.check_name('const') || p.check_name('let') || p.check_name('var') {
 		mode := p.advance().lit
-		return p.parse_var_decl_after_keyword(mode)
+		return export_decl_stmt(p.parse_var_decl_after_keyword(mode)!)
 	}
 	if p.match_name('function') {
-		return p.parse_export_function_stmt()
+		return export_decl_stmt(p.parse_export_function_stmt()!)
 	}
 	if p.match_name('class') {
-		return p.parse_class_stmt()
+		return export_decl_stmt(p.parse_class_stmt()!)
 	}
 	if p.match_kind(.lbrace) {
-		p.parse_export_specifier_list()!
 		return Stmt{
-			kind: .expr
+			kind:    .expr
+			mode:    'export_specifiers'
+			exports: p.parse_export_specifier_list()!
 		}
 	}
 	return error('unsupported export statement at ${p.peek().pos}')
@@ -47,11 +51,17 @@ fn (mut p Parser) parse_export_function_stmt() !Stmt {
 	}
 }
 
-fn (mut p Parser) parse_export_specifier_list() ! {
+fn (mut p Parser) parse_export_specifier_list() ![]ModuleExportSpec {
+	mut specs := []ModuleExportSpec{}
 	for !p.check(.rbrace) && !p.check(.eof) {
-		p.consume(.name, 'export specifier')!
+		local := p.consume(.name, 'export specifier')!.lit
+		mut exported := local
 		if p.match_name('as') {
-			p.consume(.name, 'export alias')!
+			exported = p.consume(.name, 'export alias')!.lit
+		}
+		specs << ModuleExportSpec{
+			local:    local
+			exported: exported
 		}
 		if p.check(.rbrace) {
 			break
@@ -59,4 +69,33 @@ fn (mut p Parser) parse_export_specifier_list() ! {
 		p.consume(.comma, ',')!
 	}
 	p.consume(.rbrace, '}')!
+	return specs
+}
+
+fn export_decl_stmt(stmt Stmt) Stmt {
+	return export_stmt_as(stmt, stmt.name)
+}
+
+fn export_stmt_as(stmt Stmt, export_as string) Stmt {
+	return Stmt{
+		kind:      stmt.kind
+		name:      stmt.name
+		mode:      stmt.mode
+		declare:   stmt.declare
+		target:    stmt.target
+		value:     stmt.value
+		body:      stmt.body
+		else_body: stmt.else_body
+		init:      stmt.init
+		post:      stmt.post
+		params:    stmt.params
+		defaults:  stmt.defaults
+		rest:      stmt.rest
+		cases:     stmt.cases
+		methods:   stmt.methods
+		fields:    stmt.fields
+		imports:   stmt.imports
+		exports:   stmt.exports
+		export_as: export_as
+	}
 }

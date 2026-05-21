@@ -28,6 +28,8 @@ mut:
 	iterator_factory_slots []IteratorFactorySlot
 	iterator_slots         []IteratorSlot
 	generator_slots        []GeneratorSlot
+	modules                map[string]string
+	module_cache           map[string]Value
 	symbol_counter         int
 	call_depth             int
 	async_depth            int
@@ -37,12 +39,18 @@ mut:
 }
 
 pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
+	return new_runtime_with_modules(policy, dom, {})
+}
+
+pub fn new_runtime_with_modules(policy RuntimePolicy, dom DomSnapshot, modules map[string]string) !Runtime {
 	if dom.nodes.len > policy.max_dom_nodes {
 		return error('dom exceeds policy max_dom_nodes=${policy.max_dom_nodes}')
 	}
 	return Runtime{
 		policy:       policy
 		dom:          dom
+		modules:      modules.clone()
+		module_cache: map[string]Value{}
 		return_value: undefined_value()
 		throw_value:  undefined_value()
 		scopes:       [
@@ -54,11 +62,15 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 }
 
 pub fn run(source string, dom DomSnapshot, policy RuntimePolicy) RunResult {
+	return run_with_modules(source, {}, dom, policy)
+}
+
+pub fn run_with_modules(source string, modules map[string]string, dom DomSnapshot, policy RuntimePolicy) RunResult {
 	policy.validate_source(source) or {
 		return error_result(err.msg(), ['veloscript.phase=policy'])
 	}
 	program := parse(source) or { return error_result(err.msg(), ['veloscript.phase=parse']) }
-	mut runtime := new_runtime(policy, dom) or {
+	mut runtime := new_runtime_with_modules(policy, dom, modules) or {
 		return error_result(err.msg(), ['veloscript.phase=runtime'])
 	}
 	value := runtime.eval_program(program) or {
@@ -69,6 +81,7 @@ pub fn run(source string, dom DomSnapshot, policy RuntimePolicy) RunResult {
 
 fn (mut runtime Runtime) eval_program(program Program) !Value {
 	runtime.strict_mode = has_strict_directive(program.stmts)
+	runtime.bind_static_imports(program.stmts)!
 	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()
 	for stmt in program.stmts {
@@ -160,7 +173,8 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 
 fn has_strict_directive(stmts []Stmt) bool {
 	for stmt in stmts {
-		if stmt.kind != .expr || stmt.value.kind != .literal || !stmt.value.value.starts_with('__str__:') {
+		if stmt.kind != .expr || stmt.value.kind != .literal
+			|| !stmt.value.value.starts_with('__str__:') {
 			return false
 		}
 		if stmt.value.value == '__str__:use strict' {
@@ -183,7 +197,8 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 				runtime.scoped_generator_function_value(expr.params, expr.defaults, expr.rest,
 					expr.body)
 			} else if expr.value == '__async_function__' {
-				runtime.scoped_async_function_value(expr.params, expr.defaults, expr.rest, expr.body)
+				runtime.scoped_async_function_value(expr.params, expr.defaults, expr.rest,
+					expr.body)
 			} else {
 				literal_value(expr.value)
 			}

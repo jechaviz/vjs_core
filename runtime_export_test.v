@@ -60,3 +60,35 @@ fn test_runtime_import_meta_url_is_deterministic() {
 	assert result.ok
 	assert result.value.display() == 'about:veloscript-module'
 }
+
+fn test_runtime_static_named_import_reads_virtual_module_export() {
+	result := run_with_modules('import { value as x } from "dep"; x + 1;', {
+		'dep': 'export const value = 4;'
+	}, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_namespace_import_reads_virtual_module_export() {
+	result := run_with_modules('import * as ns from "dep"; ns.value;', {
+		'dep': 'export const value = 6;'
+	}, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6'
+}
+
+fn test_runtime_default_import_reads_virtual_module_default_export() {
+	result := run_with_modules('import value from "dep"; value(3);', {
+		'dep': 'export default function f(x) { return x + 4; }'
+	}, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
+fn test_runtime_dynamic_import_reads_virtual_module_namespace() {
+	result := run_with_modules('var out = 0; import("dep").then(ns => { out = ns.value; }); out;', {
+		'dep': 'export const value = 8;'
+	}, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '8'
+}

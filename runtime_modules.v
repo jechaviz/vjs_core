@@ -1,0 +1,68 @@
+module veloscript_core
+
+fn (mut runtime Runtime) bind_static_imports(stmts []Stmt) ! {
+	for stmt in stmts {
+		match stmt.mode {
+			'import_side_effect' {
+				runtime.module_namespace(stmt.name)!
+			}
+			'import_named' {
+				namespace := runtime.module_namespace(stmt.name)!
+				for spec in stmt.imports {
+					runtime.bind_import_spec(namespace, spec)!
+				}
+			}
+			'import_namespace' {
+				namespace := runtime.module_namespace(stmt.name)!
+				if stmt.imports.len > 0 {
+					runtime.declare_const(stmt.imports[0].local, namespace)
+				}
+			}
+			else {}
+		}
+	}
+}
+
+fn (mut runtime Runtime) bind_import_spec(namespace Value, spec ModuleImportSpec) ! {
+	if spec.imported == '*' {
+		runtime.declare_const(spec.local, namespace)
+		return
+	}
+	if namespace.text == 'MissingModule' {
+		runtime.declare_const(spec.local, undefined_value())
+		return
+	}
+	value := object_property_lookup(namespace, spec.imported)
+	if value.kind == .undefined && !has_own_property(namespace, spec.imported) {
+		return error('module export ${spec.imported} missing')
+	}
+	runtime.declare_const(spec.local, value)
+}
+
+fn (mut runtime Runtime) module_namespace(source string) !Value {
+	if cached := runtime.module_cache[source] {
+		return cached
+	}
+	module_source := runtime.modules[source] or {
+		return object_value_with_text({}, 'MissingModule')
+	}
+	mut module_runtime := new_runtime_with_modules(runtime.policy, runtime.dom, runtime.modules)!
+	program := parse(module_source)!
+	module_runtime.eval_program(program)!
+	namespace := module_runtime.export_namespace(program.stmts)!
+	runtime.module_cache[source] = namespace
+	return namespace
+}
+
+fn (runtime Runtime) export_namespace(stmts []Stmt) !Value {
+	mut fields := map[string]Value{}
+	for stmt in stmts {
+		if stmt.export_as != '' {
+			fields[stmt.export_as] = runtime.lookup(stmt.name)!
+		}
+		for spec in stmt.exports {
+			fields[spec.exported] = runtime.lookup(spec.local)!
+		}
+	}
+	return object_value_with_text(fields, 'Module')
+}

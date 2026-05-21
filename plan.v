@@ -14,11 +14,12 @@ pub enum EvalDecision {
 
 pub struct EvalRequest {
 pub:
-	source string
-	url    string = 'about:blank'
-	origin string
-	module bool
-	dom    DomSnapshot
+	source  string
+	url     string = 'about:blank'
+	origin  string
+	module  bool
+	dom     DomSnapshot
+	modules map[string]string
 }
 
 pub struct EvalPlan {
@@ -65,7 +66,7 @@ pub fn eval(request EvalRequest, policy RuntimePolicy) RunResult {
 		return error_result('fallback required: ${eval_plan_result.reason}',
 			eval_plan_result.diagnostics)
 	}
-	return run(request.source, request.dom, policy)
+	return run_with_modules(request.source, request.modules, request.dom, policy)
 }
 
 fn contains_fallback_syntax(lower string) bool {

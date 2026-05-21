@@ -6,52 +6,81 @@ fn (p Parser) is_import_declaration_start() bool {
 
 fn (mut p Parser) parse_import_stmt() !Stmt {
 	if p.match_kind(.str) {
-		return empty_import_stmt()
+		return Stmt{
+			kind: .expr
+			mode: 'import_side_effect'
+			name: p.previous().lit
+		}
 	}
 	if p.match_kind(.lbrace) {
-		p.parse_import_specifier_list()!
+		specs := p.parse_import_specifier_list()!
 		p.consume_import_from()!
-		return empty_import_stmt()
+		return import_stmt(p.previous().lit, specs)
 	}
 	if p.match_kind(.star) {
-		p.consume_import_namespace()!
+		local := p.consume_import_namespace()!
 		p.consume_import_from()!
-		return empty_import_stmt()
+		return Stmt{
+			kind:    .expr
+			mode:    'import_namespace'
+			name:    p.previous().lit
+			imports: [ModuleImportSpec{
+				imported: '*'
+				local:    local
+			}]
+		}
 	}
 	if p.check(.name) {
-		p.advance()
+		default_local := p.advance().lit
+		mut specs := [
+			ModuleImportSpec{
+				imported: 'default'
+				local:    default_local
+			},
+		]
 		if p.match_kind(.comma) {
-			p.parse_import_after_default()!
+			specs << p.parse_import_after_default()!
 		}
 		p.consume_import_from()!
-		return empty_import_stmt()
+		return import_stmt(p.previous().lit, specs)
 	}
 	return error('unsupported import statement at ${p.peek().pos}')
 }
 
-fn empty_import_stmt() Stmt {
+fn import_stmt(source string, specs []ModuleImportSpec) Stmt {
 	return Stmt{
-		kind: .expr
+		kind:    .expr
+		mode:    'import_named'
+		name:    source
+		imports: specs.clone()
 	}
 }
 
-fn (mut p Parser) parse_import_after_default() ! {
+fn (mut p Parser) parse_import_after_default() ![]ModuleImportSpec {
 	if p.match_kind(.lbrace) {
-		p.parse_import_specifier_list()!
-		return
+		return p.parse_import_specifier_list()
 	}
 	if p.match_kind(.star) {
-		p.consume_import_namespace()!
-		return
+		local := p.consume_import_namespace()!
+		return [ModuleImportSpec{
+			imported: '*'
+			local:    local
+		}]
 	}
 	return error('unsupported import clause at ${p.peek().pos}')
 }
 
-fn (mut p Parser) parse_import_specifier_list() ! {
+fn (mut p Parser) parse_import_specifier_list() ![]ModuleImportSpec {
+	mut specs := []ModuleImportSpec{}
 	for !p.check(.rbrace) && !p.check(.eof) {
-		p.consume(.name, 'import specifier')!
+		imported := p.consume(.name, 'import specifier')!.lit
+		mut local := imported
 		if p.match_name('as') {
-			p.consume(.name, 'import alias')!
+			local = p.consume(.name, 'import alias')!.lit
+		}
+		specs << ModuleImportSpec{
+			imported: imported
+			local:    local
 		}
 		if p.check(.rbrace) {
 			break
@@ -59,13 +88,14 @@ fn (mut p Parser) parse_import_specifier_list() ! {
 		p.consume(.comma, ',')!
 	}
 	p.consume(.rbrace, '}')!
+	return specs
 }
 
-fn (mut p Parser) consume_import_namespace() ! {
+fn (mut p Parser) consume_import_namespace() !string {
 	if !p.match_name('as') {
 		return error('expected as in namespace import at ${p.peek().pos}')
 	}
-	p.consume(.name, 'namespace import name')!
+	return p.consume(.name, 'namespace import name')!.lit
 }
 
 fn (mut p Parser) consume_import_from() ! {

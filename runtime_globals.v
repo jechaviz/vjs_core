@@ -18,8 +18,9 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 		return runtime.symbol_constructor_values(runtime.eval_argument_values(args)!)
 	}
 	if name == 'import' {
-		runtime.eval_argument_values(args)!
-		return runtime.settled_promise(object_value({}), false)
+		values := runtime.eval_argument_values(args)!
+		source := if values.len > 0 { values[0].display() } else { '' }
+		return runtime.settled_promise(runtime.module_namespace(source)!, false)
 	}
 	return call_global_builtin_values(name, runtime.eval_argument_values(args)!)
 }

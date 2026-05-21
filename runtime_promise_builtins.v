@@ -273,7 +273,8 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.symbol_constructor_values(args)
 	}
 	if func.text == 'Global.import' {
-		return runtime.settled_promise(object_value({}), false)
+		source := if args.len > 0 { args[0].display() } else { '' }
+		return runtime.settled_promise(runtime.module_namespace(source)!, false)
 	}
 	if is_typed_array_native(func.text) {
 		return typed_array_constructor_values(func.text.all_after('Global.'), args)

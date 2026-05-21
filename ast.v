@@ -68,12 +68,12 @@ pub:
 
 pub struct ClassMethod {
 pub:
-	name     string
+	name      string
 	is_static bool
-	body     []Stmt
-	params   []string
-	defaults []Expr
-	rest     string
+	body      []Stmt
+	params    []string
+	defaults  []Expr
+	rest      string
 }
 
 pub struct ClassField {
@@ -81,6 +81,18 @@ pub:
 	name      string
 	is_static bool
 	value     Expr
+}
+
+pub struct ModuleImportSpec {
+pub:
+	imported string
+	local    string
+}
+
+pub struct ModuleExportSpec {
+pub:
+	local    string
+	exported string
 }
 
 pub struct Stmt {
@@ -101,6 +113,9 @@ pub:
 	cases     []SwitchCase
 	methods   []ClassMethod
 	fields    []ClassField
+	imports   []ModuleImportSpec
+	exports   []ModuleExportSpec
+	export_as string
 }
 
 pub struct Program {
