@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 fn is_array_buffer_constructor(name string) bool {
 	return name == 'ArrayBuffer' || name == 'DataView'
 }
@@ -205,6 +207,11 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 1)!
 			number_value(f64(read_u32_bytes(base.items, offset, little)!))
 		}
+		'getFloat32' {
+			offset := data_view_offset(mut runtime, args, 0)!
+			little := data_view_little_endian(mut runtime, args, 1)!
+			number_value(read_f32_bytes(base.items, offset, little)!)
+		}
 		'setInt32' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			value := data_view_value_arg(mut runtime, args, 1)!
@@ -221,6 +228,31 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_u32_bytes(mut bytes, offset, to_uint32_value(value), little)!
+			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
+				data_view_byte_offset(base)))
+			undefined_value()
+		}
+		'setFloat32' {
+			offset := data_view_offset(mut runtime, args, 0)!
+			value := to_number(data_view_value_arg(mut runtime, args, 1)!)
+			little := data_view_little_endian(mut runtime, args, 2)!
+			mut bytes := base.items.clone()
+			write_f32_bytes(mut bytes, offset, value, little)!
+			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
+				data_view_byte_offset(base)))
+			undefined_value()
+		}
+		'getFloat64' {
+			offset := data_view_offset(mut runtime, args, 0)!
+			little := data_view_little_endian(mut runtime, args, 1)!
+			number_value(read_f64_bytes(base.items, offset, little)!)
+		}
+		'setFloat64' {
+			offset := data_view_offset(mut runtime, args, 0)!
+			value := to_number(data_view_value_arg(mut runtime, args, 1)!)
+			little := data_view_little_endian(mut runtime, args, 2)!
+			mut bytes := base.items.clone()
+			write_f64_bytes(mut bytes, offset, value, little)!
 			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
 				data_view_byte_offset(base)))
 			undefined_value()
@@ -326,6 +358,45 @@ fn write_u32_bytes(mut items []Value, offset int, raw u32, little bool) ! {
 	for index in 0 .. 4 {
 		target := if little { offset + 3 - index } else { offset + index }
 		items[target] = number_value(f64(bytes[index]))
+	}
+}
+
+fn read_f32_bytes(items []Value, offset int, little bool) !f64 {
+	return f64(math.f32_from_bits(read_u32_bytes(items, offset, little)!))
+}
+
+fn write_f32_bytes(mut items []Value, offset int, value f64, little bool) ! {
+	write_u32_bytes(mut items, offset, math.f32_bits(f32(value)), little)!
+}
+
+fn read_f64_bytes(items []Value, offset int, little bool) !f64 {
+	return math.f64_from_bits(read_u64_bytes(items, offset, little)!)
+}
+
+fn write_f64_bytes(mut items []Value, offset int, value f64, little bool) ! {
+	write_u64_bytes(mut items, offset, math.f64_bits(value), little)!
+}
+
+fn read_u64_bytes(items []Value, offset int, little bool) !u64 {
+	data_view_require_range(items.len, offset, 8)!
+	mut raw := u64(0)
+	if little {
+		for index in 0 .. 8 {
+			raw |= u64(int(items[offset + index].number) & 0xff) << (index * 8)
+		}
+		return raw
+	}
+	for index in 0 .. 8 {
+		raw = (raw << 8) | u64(int(items[offset + index].number) & 0xff)
+	}
+	return raw
+}
+
+fn write_u64_bytes(mut items []Value, offset int, raw u64, little bool) ! {
+	data_view_require_range(items.len, offset, 8)!
+	for index in 0 .. 8 {
+		shift := if little { index * 8 } else { (7 - index) * 8 }
+		items[offset + index] = number_value(f64((raw >> shift) & u64(0xff)))
 	}
 }
 

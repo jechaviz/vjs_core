@@ -42,6 +42,27 @@ fn test_runtime_data_view_uint32_rejects_out_of_range() {
 	assert result.error == 'DataView offset out of range'
 }
 
+fn test_runtime_data_view_float32_reads_and_writes() {
+	result := run('var v = new DataView(new ArrayBuffer(4)); v.setFloat32(0, 1.5); v.getFloat32(0) + ":" + v.getUint8(0) + ":" + v.getUint8(1) + ":" + v.getUint8(2) + ":" + v.getUint8(3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1.5:63:192:0:0'
+}
+
+fn test_runtime_data_view_float64_reads_and_writes() {
+	result := run('var a = new DataView(new ArrayBuffer(8)); a.setFloat64(0, -0, true); var b = new DataView(new ArrayBuffer(8)); b.setFloat64(0, 1.5); Object.is(a.getFloat64(0, true), -0) + ":" + a.getUint8(7) + ":" + b.getFloat64(0) + ":" + b.getUint8(0) + ":" + b.getUint8(1);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:128:1.5:63:248'
+}
+
+fn test_runtime_data_view_float64_rejects_out_of_range() {
+	result := run('var v = new DataView(new ArrayBuffer(8)); v.getFloat64(1);', empty_dom(),
+		strict_policy())
+	assert !result.ok
+	assert result.error == 'DataView offset out of range'
+}
+
 fn test_runtime_data_view_uint16_int16_endianness() {
 	result := run('var a = new DataView(new ArrayBuffer(4)); a.setUint16(0, 258); a.setInt16(2, -2, true); a.getUint16(0) + ":" + a.getUint16(0, true) + ":" + a.getInt16(2, true) + ":" + a.getUint8(2) + ":" + a.getUint8(3);',
 		empty_dom(), strict_policy())
