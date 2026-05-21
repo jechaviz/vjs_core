@@ -29,6 +29,8 @@ fn (mut runtime Runtime) read_member(base Value, name string) Value {
 		.array {
 			if name == 'length' {
 				number_value(base.items.len)
+			} else if base.text != '' && name == 'BYTES_PER_ELEMENT' {
+				number_value(typed_array_bytes(base.text))
 			} else {
 				undefined_value()
 			}

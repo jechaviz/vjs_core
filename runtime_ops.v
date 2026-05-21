@@ -121,7 +121,7 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 }
 
 fn instanceof_match(left Value, right Value) bool {
-	if left.kind == .object && left.text != '' {
+	if (left.kind == .object || left.kind == .array) && left.text != '' {
 		if right.kind == .func && left.text == right.text {
 			return true
 		}

@@ -251,6 +251,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.Symbol' {
 		return runtime.symbol_constructor_values(args)
 	}
+	if is_typed_array_native(func.text) {
+		return typed_array_constructor_values(func.text.all_after('Global.'), args)
+	}
 	if is_static_native_function(func.text) {
 		return runtime.call_static_native_function_values(func.text, args)
 	}

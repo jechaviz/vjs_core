@@ -1,0 +1,29 @@
+module veloscript_core
+
+fn test_runtime_uint8_array_constructor_from_iterable() {
+	result := run('var a = new Uint8Array([257, -1, 2.9]); a.length + ":" + a[0] + ":" + a[1] + ":" + a[2] + ":" + Array.from(a).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:1:255:2:1-255-2'
+}
+
+fn test_runtime_typed_array_length_and_bytes() {
+	result := run('var a = new Int32Array(3); var b = new Float64Array([1.5]); a.length + ":" + a[0] + ":" + Int32Array.BYTES_PER_ELEMENT + ":" + b.BYTES_PER_ELEMENT + ":" + b[0];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:0:4:8:1.5'
+}
+
+fn test_runtime_typed_array_from_and_of_statics() {
+	result := run('var a = Uint8Array.from([256, 5]); var b = Float64Array.of(1, 2.5); a.join("-") + ":" + b.join("-") + ":" + typeof Uint8Array.from;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0-5:1-2.5:function'
+}
+
+fn test_runtime_typed_array_instanceof_and_detached_constructor() {
+	result := run('var U = Uint8Array; var a = new U([1]); (a instanceof Uint8Array) + ":" + Array.from(a).join("-") + ":" + Object.keys(Uint8Array).length;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:1:0'
+}

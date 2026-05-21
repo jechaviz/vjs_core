@@ -1,0 +1,131 @@
+module veloscript_core
+
+fn is_typed_array_constructor(name string) bool {
+	return name in ['Uint8Array', 'Int32Array', 'Float64Array']
+}
+
+fn is_typed_array_native(name string) bool {
+	return name.starts_with('Global.') && is_typed_array_constructor(name.all_after('Global.'))
+}
+
+fn builtin_typed_array_constructor(name string) Value {
+	return global_native_function(name).with_hidden_static_methods({
+		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
+		'from':              static_native_function(name, 'from')
+		'of':                static_native_function(name, 'of')
+	})
+}
+
+fn typed_array_value(name string, items []Value) Value {
+	return Value{
+		kind:  .array
+		text:  name
+		items: items.clone()
+	}
+}
+
+fn (mut runtime Runtime) new_typed_array(name string, args []Expr) !Value {
+	return typed_array_constructor_values(name, runtime.eval_argument_values(args)!)!
+}
+
+fn typed_array_constructor_values(name string, values []Value) !Value {
+	if values.len == 0 {
+		return typed_array_value(name, [])
+	}
+	if values[0].kind == .number {
+		return typed_array_with_length(name, int(values[0].number))
+	}
+	return typed_array_from_iterable(name, values[0])
+}
+
+fn typed_array_with_length(name string, length int) Value {
+	mut items := []Value{cap: length}
+	for _ in 0 .. length {
+		items << typed_array_element(name, undefined_value())
+	}
+	return typed_array_value(name, items)
+}
+
+fn typed_array_from_iterable(name string, source Value) !Value {
+	mut items := []Value{}
+	for item in iterable_items(source)! {
+		items << typed_array_element(name, item)
+	}
+	return typed_array_value(name, items)
+}
+
+fn typed_array_from_values(name string, values []Value) Value {
+	mut items := []Value{cap: values.len}
+	for value in values {
+		items << typed_array_element(name, value)
+	}
+	return typed_array_value(name, items)
+}
+
+fn typed_array_element(name string, value Value) Value {
+	number := to_number(value)
+	if is_nan_number(number) {
+		return number_value(0)
+	}
+	return match name {
+		'Uint8Array' { number_value(to_uint8_number(number)) }
+		'Int32Array' { number_value(f64(int(number))) }
+		'Float64Array' { number_value(number) }
+		else { number_value(number) }
+	}
+}
+
+fn to_uint8_number(value f64) f64 {
+	mut wrapped := int(value) % 256
+	if wrapped < 0 {
+		wrapped += 256
+	}
+	return f64(wrapped)
+}
+
+fn typed_array_bytes(name string) int {
+	return match name {
+		'Uint8Array' { 1 }
+		'Int32Array' { 4 }
+		'Float64Array' { 8 }
+		else { 0 }
+	}
+}
+
+fn is_typed_array_static_native(name string) bool {
+	for owner in ['Uint8Array', 'Int32Array', 'Float64Array'] {
+		if name.starts_with('${owner}.') {
+			return true
+		}
+	}
+	return false
+}
+
+fn call_typed_array_static_values(name string, values []Value) !Value {
+	owner := typed_array_static_owner(name)
+	method := name.all_after('${owner}.')
+	return match method {
+		'from' {
+			if values.len == 0 {
+				typed_array_value(owner, [])
+			} else {
+				typed_array_from_iterable(owner, values[0])!
+			}
+		}
+		'of' {
+			typed_array_from_values(owner, values)
+		}
+		else {
+			error('unsupported ${owner}.${method}')
+		}
+	}
+}
+
+fn typed_array_static_owner(name string) string {
+	for owner in ['Uint8Array', 'Int32Array', 'Float64Array'] {
+		if name.starts_with('${owner}.') {
+			return owner
+		}
+	}
+	return ''
+}
