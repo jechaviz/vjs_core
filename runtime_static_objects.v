@@ -19,11 +19,13 @@ fn builtin_json_object() Value {
 
 fn builtin_reflect_object() Value {
 	return object_value_with_hidden({}, {
-		'apply':     static_native_function('Reflect', 'apply')
-		'construct': static_native_function('Reflect', 'construct')
-		'get':       static_native_function('Reflect', 'get')
-		'has':       static_native_function('Reflect', 'has')
-		'ownKeys':   static_native_function('Reflect', 'ownKeys')
+		'apply':                    static_native_function('Reflect', 'apply')
+		'construct':                static_native_function('Reflect', 'construct')
+		'get':                      static_native_function('Reflect', 'get')
+		'getOwnPropertyDescriptor': static_native_function('Reflect',
+			'getOwnPropertyDescriptor')
+		'has':                      static_native_function('Reflect', 'has')
+		'ownKeys':                  static_native_function('Reflect', 'ownKeys')
 	}, 'Reflect')
 }
 

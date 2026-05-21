@@ -6,6 +6,7 @@ fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value)
 	return match name {
 		'has' { reflect_has_values(values) }
 		'get' { reflect_get_values(values) }
+		'getOwnPropertyDescriptor' { reflect_get_own_property_descriptor_values(values) }
 		'ownKeys' { reflect_own_keys_values(values) }
 		'apply' { runtime.reflect_apply_values(values) }
 		'construct' { runtime.reflect_construct_values(values) }
@@ -50,6 +51,10 @@ fn reflect_get(base Value, key string) Value {
 			undefined_value()
 		}
 	}
+}
+
+fn reflect_get_own_property_descriptor_values(values []Value) Value {
+	return object_get_own_property_descriptor_values(values)
 }
 
 fn reflect_own_keys_values(values []Value) !Value {

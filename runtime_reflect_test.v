@@ -7,6 +7,20 @@ fn test_runtime_reflect_has_get_and_own_keys() {
 	assert result.value.display() == 'true:3:a-h'
 }
 
+fn test_runtime_reflect_get_own_property_descriptor() {
+	result := run('var s = Symbol("s"); var obj = {}; Object.defineProperty(obj, "hidden", {value: 7}); obj[s] = 3; var d = Reflect.getOwnPropertyDescriptor(obj, "hidden"); var sd = Reflect.getOwnPropertyDescriptor(obj, s); d.value + ":" + d.enumerable + ":" + sd.value + ":" + sd.enumerable + ":" + Reflect.getOwnPropertyDescriptor(obj, "missing");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7:false:3:true:undefined'
+}
+
+fn test_runtime_reflect_own_keys_orders_array_index_names_numerically() {
+	result := run('var obj = {}; obj[10] = "ten"; obj[2] = "two"; obj[1] = "one"; obj.a = "a"; Object.defineProperty(obj, "3", {value: "hidden"}); Object.keys(obj).join("-") + ":" + Reflect.ownKeys(obj).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-10-a:1-2-3-10-a'
+}
+
 fn test_runtime_reflect_apply_supports_native_functions() {
 	result := run('Reflect.apply(Math.max, null, [2, 5, 3]) + ":" + globalThis.Reflect.apply(Number.parseInt, null, ["42px"]);',
 		empty_dom(), strict_policy())

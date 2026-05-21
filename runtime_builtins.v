@@ -182,14 +182,10 @@ fn object_is_values(values []Value) Value {
 fn object_key_names(base Value) ![]string {
 	match base.kind {
 		.object {
-			mut keys := string_property_keys(base.fields)
-			keys.sort()
-			return keys
+			return sorted_property_keys(string_property_keys(base.fields))
 		}
 		.func, .native_func {
-			mut keys := string_property_keys(base.fields)
-			keys.sort()
-			return keys
+			return sorted_property_keys(string_property_keys(base.fields))
 		}
 		.array {
 			mut keys := []string{cap: base.items.len}
@@ -222,6 +218,43 @@ fn string_property_keys(fields map[string]Value) []string {
 		}
 	}
 	return keys
+}
+
+fn sorted_property_keys(keys []string) []string {
+	mut indexes := []string{}
+	mut names := []string{}
+	for key in keys {
+		if is_array_index_property_key(key) {
+			insert_array_index_key(mut indexes, key)
+		} else {
+			names << key
+		}
+	}
+	names.sort()
+	mut ordered := indexes.clone()
+	ordered << names
+	return ordered
+}
+
+fn insert_array_index_key(mut keys []string, key string) {
+	mut index := 0
+	for index < keys.len && keys[index].int() < key.int() {
+		index++
+	}
+	keys.insert(index, key)
+}
+
+fn is_array_index_property_key(key string) bool {
+	if key == '' || (key.len > 1 && key[0] == `0`) {
+		return false
+	}
+	for ch in key {
+		if ch < `0` || ch > `9` {
+			return false
+		}
+	}
+	index := key.int()
+	return index >= 0 && index.str() == key
 }
 
 fn object_property_value(base Value, key string) Value {

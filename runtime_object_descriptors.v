@@ -142,7 +142,7 @@ fn own_property_names(base Value) ![]string {
 					keys << key
 				}
 			}
-			keys.sort()
+			keys = sorted_property_keys(keys)
 		}
 		.array, .str {
 			keys << 'length'
