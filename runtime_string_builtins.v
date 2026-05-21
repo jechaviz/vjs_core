@@ -1,5 +1,7 @@
 module veloscript_core
 
+import strings
+
 fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr) !Value {
 	match name {
 		'charAt' {
@@ -85,20 +87,28 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return runtime.string_split(base, args)!
 		}
 		'repeat' {
-			count := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
+			count := if args.len > 0 { string_integer_arg(runtime.eval_expr(args[0])!)! } else { 0 }
 			if count < 0 {
 				return error('repeat count must be non-negative')
 			}
 			return string_value(repeat_string(base.text, count))
 		}
 		'padStart' {
-			target_len := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
-			filler := if args.len > 1 { runtime.eval_expr(args[1])!.display() } else { ' ' }
+			target_len := if args.len > 0 {
+				string_integer_arg(runtime.eval_expr(args[0])!)!
+			} else {
+				0
+			}
+			filler := runtime.string_pad_filler(args)!
 			return string_value(pad_string(base.text, target_len, filler, true))
 		}
 		'padEnd' {
-			target_len := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
-			filler := if args.len > 1 { runtime.eval_expr(args[1])!.display() } else { ' ' }
+			target_len := if args.len > 0 {
+				string_integer_arg(runtime.eval_expr(args[0])!)!
+			} else {
+				0
+			}
+			filler := runtime.string_pad_filler(args)!
 			return string_value(pad_string(base.text, target_len, filler, false))
 		}
 		'replaceAll' {
@@ -133,10 +143,10 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return string_value(base.text.trim_space())
 		}
 		'trimStart', 'trimLeft' {
-			return string_value(base.text.trim_left(' \t\r\n'))
+			return string_value(trim_string_start(base.text))
 		}
 		'trimEnd', 'trimRight' {
-			return string_value(base.text.trim_right(' \t\r\n'))
+			return string_value(trim_string_end(base.text))
 		}
 		'toLowerCase' {
 			return string_value(base.text.to_lower())
@@ -227,19 +237,45 @@ fn locale_compare_string(left string, right string) f64 {
 	return 1.0
 }
 
-fn repeat_string(text string, count int) string {
-	mut out := ''
-	for _ in 0 .. count {
-		out += text
+fn string_integer_arg(value Value) !int {
+	number := to_number(value)
+	if is_nan_number(number) || number == 0 {
+		return 0
 	}
-	return out
+	if !is_finite_number(number) {
+		return error('string length must be finite')
+	}
+	return int(number)
+}
+
+fn (mut runtime Runtime) string_pad_filler(args []Expr) !string {
+	if args.len < 2 {
+		return ' '
+	}
+	value := runtime.eval_expr(args[1])!
+	if value.kind == .undefined {
+		return ' '
+	}
+	return to_js_string(value)
+}
+
+fn repeat_string(text string, count int) string {
+	if count <= 0 || text == '' {
+		return ''
+	}
+	mut out := strings.new_builder(text.len * count)
+	for _ in 0 .. count {
+		out.write_string(text)
+	}
+	return out.str()
 }
 
 fn pad_string(text string, target_len int, filler string, left bool) string {
-	if target_len <= text.len || filler == '' {
+	text_len := string_utf16_len(text)
+	if target_len <= text_len || filler == '' {
 		return text
 	}
-	padding := repeated_prefix(filler, target_len - text.len)
+	padding := repeated_prefix(filler, target_len - text_len)
 	if left {
 		return padding + text
 	}
@@ -247,14 +283,78 @@ fn pad_string(text string, target_len int, filler string, left bool) string {
 }
 
 fn repeated_prefix(filler string, length int) string {
-	mut out := ''
-	for out.len < length {
-		out += filler
+	if length <= 0 || filler == '' {
+		return ''
 	}
-	if out.len > length {
-		return out[..length]
+	runes := filler.runes()
+	mut out := []rune{cap: length}
+	mut units := 0
+	for units < length {
+		for ch in runes {
+			ch_units := rune_utf16_len(ch)
+			if units + ch_units > length {
+				return out.string()
+			}
+			out << ch
+			units += ch_units
+			if units == length {
+				return out.string()
+			}
+		}
 	}
-	return out
+	return out.string()
+}
+
+fn string_utf16_len(text string) int {
+	mut length := 0
+	for ch in text.runes() {
+		length += rune_utf16_len(ch)
+	}
+	return length
+}
+
+fn rune_utf16_len(ch rune) int {
+	if int(ch) <= 0xffff {
+		return 1
+	}
+	return 2
+}
+
+fn trim_string_start(text string) string {
+	runes := text.runes()
+	mut start := 0
+	for start < runes.len && is_ecmascript_string_whitespace(runes[start]) {
+		start++
+	}
+	if start == 0 {
+		return text
+	}
+	return runes[start..].string()
+}
+
+fn trim_string_end(text string) string {
+	runes := text.runes()
+	mut end := runes.len
+	for end > 0 && is_ecmascript_string_whitespace(runes[end - 1]) {
+		end--
+	}
+	if end == runes.len {
+		return text
+	}
+	return runes[..end].string()
+}
+
+fn is_ecmascript_string_whitespace(ch rune) bool {
+	code := int(ch)
+	return match code {
+		0x0009, 0x000a, 0x000b, 0x000c, 0x000d, 0x0020, 0x00a0, 0x1680, 0x2028, 0x2029, 0x202f,
+		0x205f, 0x3000, 0xfeff {
+			true
+		}
+		else {
+			code >= 0x2000 && code <= 0x200a
+		}
+	}
 }
 
 fn replace_all_string(text string, needle string, replacement string) string {
