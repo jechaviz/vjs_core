@@ -370,12 +370,16 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return null_value()
 	}
 	if base.kind == .object {
-		if method := base.fields[target.value] {
+		method := object_property_lookup(base, target.value)
+		if method.kind != .undefined {
 			if optional_method && method.is_nullish() {
 				return undefined_value()
 			}
 			if method.kind == .func {
 				return runtime.call_user_function(method, args, base, false)!
+			}
+			if method.kind == .native_func {
+				return runtime.call_native_function(method, args)!
 			}
 		}
 		if optional_method && !has_object_builtin(target.value) {

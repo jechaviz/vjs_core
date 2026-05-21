@@ -1,0 +1,22 @@
+module veloscript_core
+
+fn test_runtime_global_this_exposes_builtin_objects() {
+	result := run('globalThis.Math.max(2, 5) + ":" + globalThis.Array.from("ab").join("-") + ":" + globalThis.String.fromCharCode(86, 83);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5:a-b:VS'
+}
+
+fn test_runtime_window_exposes_builtin_objects() {
+	result := run('window.JSON.parse("{\\"x\\":3}").x + ":" + window.Number.isInteger(3) + ":" + window.Object.is(NaN, NaN);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:true:true'
+}
+
+fn test_runtime_global_objects_keep_builtins_non_enumerable() {
+	result := run('Object.keys(globalThis).length + ":" + Object.keys(window).length + ":" + Object.getOwnPropertyNames(globalThis).includes("Math") + ":" + Object.getOwnPropertyNames(window).includes("JSON");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:0:true:true'
+}

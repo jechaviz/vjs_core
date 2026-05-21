@@ -37,31 +37,7 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 		throw_value:  undefined_value()
 		scopes:       [
 			Scope{
-				values: {
-					'document':   object_value({
-						'title': string_value(dom.title)
-					})
-					'window':     object_value({})
-					'globalThis': object_value({})
-					'Object':     builtin_object_object()
-					'Array':      builtin_array_object()
-					'Math':       builtin_math_object()
-					'JSON':       builtin_json_object()
-					'Number':     builtin_number_object()
-					'String':     builtin_string_object()
-					'Boolean':    object_value({})
-					'Set':        function_value_with_name(function_value([], []), 'Set')
-					'Map':        function_value_with_name(function_value([], []), 'Map')
-					'Promise':    function_value_with_name(function_value([], []), 'Promise')
-					'Error':      function_value_with_name(function_value([], []), 'Error')
-					'Date':       function_value_with_name(function_value([], []), 'Date')
-					'undefined':  undefined_value()
-					'NaN':        nan_value()
-					'Infinity':   positive_infinity_value()
-					'null':       null_value()
-					'true':       bool_value(true)
-					'false':      bool_value(false)
-				}
+				values: builtin_global_scope_values(dom)
 			},
 		]
 	}
