@@ -11,6 +11,9 @@ fn (mut runtime Runtime) new_date(args []Expr) !Value {
 	if args.len == 0 {
 		return date_value(f64(time.now().unix_milli()))
 	}
+	if args.len > 1 {
+		return date_value(date_utc_ms_from_values(runtime.eval_argument_values(args)!))
+	}
 	return date_value(date_ms_from_value(runtime.eval_expr(args[0])!)!)
 }
 
@@ -25,7 +28,7 @@ fn call_date_static_values(name string, values []Value) !Value {
 		}
 		'parse' {
 			if values.len == 0 {
-				return number_value(0)
+				return number_value(math.nan())
 			}
 			return number_value(date_ms_from_value(values[0])!)
 		}
@@ -39,10 +42,32 @@ fn call_date_static_values(name string, values []Value) !Value {
 }
 
 fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr) !Value {
+	if name == 'getTime' || name == 'valueOf' {
+		return number_value(base.number)
+	}
+	if is_nan_number(base.number) {
+		return match name {
+			'toString', 'toUTCString', 'toGMTString' {
+				string_value('Invalid Date')
+			}
+			'toJSON' {
+				null_value()
+			}
+			'toISOString' {
+				error('Invalid Date')
+			}
+			'getUTCFullYear', 'getUTCMonth', 'getUTCDate', 'getUTCDay', 'getUTCHours',
+			'getUTCMinutes', 'getUTCSeconds', 'getUTCMilliseconds' {
+				number_value(math.nan())
+			}
+			else {
+				error('unsupported Date.prototype.${name}')
+			}
+		}
+	}
 	t := time.unix_milli(i64(base.number))
 	return match name {
-		'getTime' { number_value(base.number) }
-		'valueOf' { number_value(base.number) }
+		'toString' { string_value(date_utc_string(base.number)) }
 		'toISOString' { string_value(date_iso_string(base.number)) }
 		'toUTCString', 'toGMTString' { string_value(date_utc_string(base.number)) }
 		'toJSON' { string_value(date_iso_string(base.number)) }
@@ -64,7 +89,7 @@ fn date_ms_from_value(value Value) !f64 {
 			value.number
 		}
 		.str {
-			parsed := time.parse_iso8601(value.text) or { return error('Date.parse ${err.msg()}') }
+			parsed := time.parse_iso8601(value.text) or { return math.nan() }
 			f64(parsed.unix_milli())
 		}
 		.date {
@@ -133,8 +158,8 @@ fn date_utc_string(ms f64) string {
 	t := time.unix_milli(i64(ms))
 	weekday := date_weekday_name(t.day_of_week() % 7)
 	month := date_month_name(t.month)
-	return '${weekday}, ${pad_int(t.day, 2)} ${month} ${pad_int(t.year, 4)} ${pad_int(t.hour,
-		2)}:${pad_int(t.minute, 2)}:${pad_int(t.second, 2)} GMT'
+	return '${weekday}, ${pad_int(t.day, 2)} ${month} ${pad_int(t.year, 4)} ${pad_int(t.hour, 2)}:${pad_int(t.minute,
+		2)}:${pad_int(t.second, 2)} GMT'
 }
 
 fn date_weekday_name(index int) string {
@@ -142,8 +167,7 @@ fn date_weekday_name(index int) string {
 }
 
 fn date_month_name(index int) string {
-	return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov',
-		'Dec'][index - 1]
+	return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][index - 1]
 }
 
 fn pad_int(value int, width int) string {

@@ -27,11 +27,25 @@ fn test_runtime_date_utc_static_seed() {
 	assert result.value.display() == '0:2024-02-29T23:58:57.123Z:1971-01-01T00:00:00.000Z:NaN'
 }
 
+fn test_runtime_date_multi_arg_constructor_uses_utcish_seed() {
+	result := run('var d = new Date(2024, 1, 29, 23, 58, 57, 123); d.toISOString() + ":" + new Date(70, 12, 1).toISOString() + ":" + new Date(2024, -1, 31).toISOString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2024-02-29T23:58:57.123Z:1971-01-01T00:00:00.000Z:2023-12-31T00:00:00.000Z'
+}
+
 fn test_runtime_date_to_utc_string_and_gmt_alias() {
 	result := run('var d = new Date(Date.UTC(2024, 1, 29, 23, 58, 57)); d.toUTCString() + ":" + (d.toUTCString() === d.toGMTString());',
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == 'Thu, 29 Feb 2024 23:58:57 GMT:true'
+}
+
+fn test_runtime_date_parse_invalid_returns_nan() {
+	result := run('var d = new Date("not a date"); String(Date.parse("not a date")) + ":" + String(Date.parse()) + ":" + d.toString() + ":" + String(d.getUTCFullYear()) + ":" + String(d.valueOf());',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'NaN:NaN:Invalid Date:NaN:NaN'
 }
 
 fn test_runtime_date_utc_time_getters() {
