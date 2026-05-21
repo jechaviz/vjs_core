@@ -191,6 +191,9 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			}
 			return array_value(base.items[from..to])
 		}
+		'splice' {
+			return runtime.array_splice(target, base, args)!
+		}
 		'map' {
 			callback := runtime.array_callback(args)!
 			array_arg := array_value(base.items)
