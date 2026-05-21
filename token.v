@@ -14,6 +14,7 @@ pub enum TokenKind {
 	lbracket
 	rbracket
 	dot
+	hash
 	ellipsis
 	comma
 	colon

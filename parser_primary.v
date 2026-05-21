@@ -74,7 +74,7 @@ fn (mut p Parser) parse_postfix(base Expr) !Expr {
 	mut expr := base
 	for {
 		if p.match_kind(.dot) {
-			name := p.consume(.name, 'member name')!.lit
+			name := p.parse_property_name('member name')!
 			expr = Expr{
 				kind:  .member
 				value: name
@@ -102,7 +102,7 @@ fn (mut p Parser) parse_postfix(base Expr) !Expr {
 				}
 				continue
 			}
-			name := p.consume(.name, 'optional member name')!.lit
+			name := p.parse_property_name('optional member name')!
 			expr = Expr{
 				kind:  .optional_member
 				value: name
@@ -132,6 +132,13 @@ fn (mut p Parser) parse_postfix(base Expr) !Expr {
 		break
 	}
 	return expr
+}
+
+fn (mut p Parser) parse_property_name(expected string) !string {
+	if p.match_kind(.hash) {
+		return '#${p.consume(.name, expected)!.lit}'
+	}
+	return p.consume(.name, expected)!.lit
 }
 
 fn (mut p Parser) parse_params() !ParamList {

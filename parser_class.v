@@ -49,11 +49,18 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 }
 
 fn (mut p Parser) parse_class_element_name() !(string, bool) {
+	if p.match_kind(.hash) {
+		return '#${p.consume(.name, 'private class element name')!.lit}', false
+	}
 	mut name := p.consume(.name, 'class element name')!.lit
 	mut is_static := false
-	if name == 'static' && p.check(.name) {
+	if name == 'static' && (p.check(.name) || p.check(.hash)) {
 		is_static = true
-		name = p.advance().lit
+		name = if p.match_kind(.hash) {
+			'#${p.consume(.name, 'private static class element name')!.lit}'
+		} else {
+			p.advance().lit
+		}
 	}
 	return name, is_static
 }

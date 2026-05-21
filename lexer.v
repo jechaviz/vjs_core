@@ -244,6 +244,7 @@ pub fn lex(source string) ![]Token {
 			`[` { out << token(.lbracket, '[', i) }
 			`]` { out << token(.rbracket, ']', i) }
 			`.` { out << token(.dot, '.', i) }
+			`#` { out << token(.hash, '#', i) }
 			`,` { out << token(.comma, ',', i) }
 			`:` { out << token(.colon, ':', i) }
 			`?` { out << token(.question, '?', i) }

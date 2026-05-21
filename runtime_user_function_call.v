@@ -109,14 +109,19 @@ fn attach_methods(value Value, methods map[string]Value, name string) Value {
 		return value
 	}
 	mut fields := value.fields.clone()
+	mut hidden := value.hidden.clone()
 	for method_name, method in methods {
-		fields[method_name] = method
+		if is_private_name(method_name) {
+			hidden[method_name] = method
+		} else {
+			fields[method_name] = method
+		}
 	}
 	return Value{
 		kind:         .object
 		text:         name
 		fields:       fields
-		hidden:       value.hidden.clone()
+		hidden:       hidden
 		has_proto:    value.has_proto
 		proto_fields: value.proto_fields.clone()
 		proto_hidden: value.proto_hidden.clone()

@@ -1,5 +1,9 @@
 module veloscript_core
 
+fn is_private_name(name string) bool {
+	return name.starts_with('#')
+}
+
 fn add_instance_field_initializers(body []Stmt, fields []ClassField, derived bool) []Stmt {
 	initializers := instance_field_statements(fields)
 	if initializers.len == 0 {

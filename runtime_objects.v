@@ -429,9 +429,14 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 				return value
 			}
 			mut fields := base.fields.clone()
-			fields[target.value] = value
-			runtime.assign_name(target.args[0].value, object_value_preserve_prototype(fields,
-				base.hidden, base))
+			mut hidden := base.hidden.clone()
+			if is_private_name(target.value) {
+				hidden[target.value] = value
+			} else {
+				fields[target.value] = value
+			}
+			runtime.assign_name(target.args[0].value, object_value_preserve_prototype(fields, hidden,
+				base))
 			return value
 		}
 		if target.args[0].kind == .identifier && base.kind == .proxy {
