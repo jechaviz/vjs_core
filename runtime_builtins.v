@@ -25,7 +25,7 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 			}
 			return object_entries(runtime.eval_expr(args[0])!)!
 		}
-		'is', 'fromEntries', 'isFrozen', 'isSealed', 'isExtensible' {
+		'is', 'fromEntries', 'isFrozen', 'isSealed', 'isExtensible', 'getOwnPropertyDescriptors' {
 			return call_object_static_values(name, runtime.eval_argument_values(args)!)
 		}
 		'freeze' {
@@ -48,6 +48,9 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 		}
 		'defineProperty' {
 			return runtime.object_define_property(args)
+		}
+		'defineProperties' {
+			return runtime.object_define_properties(args)
 		}
 		'create' {
 			return runtime.object_create(args)
@@ -80,8 +83,10 @@ fn call_object_static_values(name string, values []Value) !Value {
 		'isSealed' { object_is_sealed_values(values) }
 		'isExtensible' { object_is_extensible_values(values) }
 		'getOwnPropertyDescriptor' { object_get_own_property_descriptor_values(values) }
+		'getOwnPropertyDescriptors' { object_get_own_property_descriptors_values(values) }
 		'getOwnPropertyNames' { object_get_own_property_names_values(values) }
 		'defineProperty' { object_define_property_values(values) }
+		'defineProperties' { object_define_properties_values(values) }
 		'create' { object_create_values(values) }
 		'getPrototypeOf' { object_get_prototype_of_values(values) }
 		'setPrototypeOf' { object_set_prototype_of_values(values) }

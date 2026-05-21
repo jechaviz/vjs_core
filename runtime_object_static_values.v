@@ -61,6 +61,18 @@ fn object_get_own_property_descriptor_values(values []Value) Value {
 	})
 }
 
+fn object_get_own_property_descriptors_values(values []Value) !Value {
+	base := first_object_static_arg(values, 'Object.getOwnPropertyDescriptors')!
+	mut descriptors := map[string]Value{}
+	for key in own_property_names(base)! {
+		descriptor := object_get_own_property_descriptor_values([base, string_value(key)])
+		if descriptor.kind != .undefined {
+			descriptors[key] = descriptor
+		}
+	}
+	return object_value(descriptors)
+}
+
 fn object_get_own_property_names_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.getOwnPropertyNames')!
 	return array_value(own_property_names(base)!.map(string_value(it)))
@@ -91,6 +103,26 @@ fn object_define_property_values(values []Value) !Value {
 		fields.delete(key)
 	}
 	return object_value_preserve_prototype(fields, hidden, target)
+}
+
+fn object_define_properties_values(values []Value) !Value {
+	if values.len < 2 {
+		return error('Object.defineProperties requires target and descriptors')
+	}
+	target := values[0]
+	descriptors := values[1]
+	if target.kind != .object {
+		return error('Object.defineProperties target is not object coercible')
+	}
+	if descriptors.kind != .object {
+		return error('Object.defineProperties descriptors must be an object')
+	}
+	mut result := target
+	for key in object_key_names(descriptors)! {
+		descriptor := object_property_value(descriptors, key)
+		result = object_define_property_values([result, string_value(key), descriptor])!
+	}
+	return result
 }
 
 fn object_create_values(values []Value) !Value {

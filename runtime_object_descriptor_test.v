@@ -34,3 +34,24 @@ fn test_runtime_array_length_descriptor_and_names() {
 	assert result.ok
 	assert result.value.display() == '2:false:0-1-length'
 }
+
+fn test_runtime_object_define_properties() {
+	result := run('var o = {}; var same = Object.defineProperties(o, {a: {value: 1, enumerable: true}, b: {value: 2}}); Object.keys(o).join("-") + ":" + Object.getOwnPropertyNames(o).join("-") + ":" + o.a + ":" + o.b + ":" + (same === o);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a:a-b:1:2:true'
+}
+
+fn test_runtime_object_get_own_property_descriptors() {
+	result := run('var o = {}; Object.defineProperty(o, "hidden", {value: 7}); o.shown = 3; var d = Object.getOwnPropertyDescriptors(o); d.shown.value + ":" + d.shown.enumerable + ":" + d.hidden.value + ":" + d.hidden.enumerable;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:true:7:false'
+}
+
+fn test_runtime_object_descriptor_batch_static_helpers_are_readable() {
+	result := run('typeof Object.defineProperties + ":" + typeof Object.getOwnPropertyDescriptors + ":" + Object.getOwnPropertyNames(Object).includes("defineProperties") + ":" + Object.getOwnPropertyNames(Object).includes("getOwnPropertyDescriptors");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:function:true:true'
+}

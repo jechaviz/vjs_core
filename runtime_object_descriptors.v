@@ -26,6 +26,14 @@ fn (mut runtime Runtime) object_define_property(args []Expr) !Value {
 	return result
 }
 
+fn (mut runtime Runtime) object_define_properties(args []Expr) !Value {
+	result := object_define_properties_values(runtime.eval_argument_values(args)!)!
+	if args[0].kind == .identifier {
+		runtime.assign_name(args[0].value, result)
+	}
+	return result
+}
+
 fn descriptor_value(descriptor Value, key string) Value {
 	return descriptor.fields[key] or { descriptor.hidden[key] or { undefined_value() } }
 }
