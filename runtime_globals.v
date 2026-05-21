@@ -247,10 +247,44 @@ fn number_from_text(text string) f64 {
 	if clean == '-Infinity' {
 		return math.inf(-1)
 	}
+	if prefixed := number_from_prefixed_text(clean) {
+		return prefixed
+	}
 	if !is_full_number(clean) {
 		return math.nan()
 	}
 	return clean.f64()
+}
+
+fn number_from_prefixed_text(text string) ?f64 {
+	mut index := 0
+	mut sign := 1.0
+	if text[index] == `+` || text[index] == `-` {
+		if text[index] == `-` {
+			sign = -1.0
+		}
+		index++
+	}
+	if index + 2 >= text.len || text[index] != `0` {
+		return none
+	}
+	prefix := text[index + 1]
+	radix := match prefix {
+		`x`, `X` { 16 }
+		`b`, `B` { 2 }
+		`o`, `O` { 8 }
+		else { return none }
+	}
+	start := index + 2
+	mut value := 0.0
+	for cursor in start .. text.len {
+		digit := parse_int_digit_value(text[cursor])
+		if digit < 0 || digit >= radix {
+			return none
+		}
+		value = value * f64(radix) + f64(digit)
+	}
+	return sign * value
 }
 
 fn parse_int_value(text string, radix_value Value) f64 {

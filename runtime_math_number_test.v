@@ -76,3 +76,10 @@ fn test_runtime_number_and_parse_float_infinity_text() {
 	assert result.ok
 	assert result.value.display() == 'Infinity:-Infinity:Infinity:-Infinity'
 }
+
+fn test_runtime_number_parses_prefixed_integer_strings() {
+	result := run('Number("0x10") + ":" + Number("-0x10") + ":" + Number("0b101") + ":" + Number("+0o10") + ":" + String(Number("0b102")) + ":" + parseFloat("0x10");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '16:-16:5:8:NaN:0'
+}
