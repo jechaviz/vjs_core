@@ -93,6 +93,7 @@ fn builtin_promise_constructor() Value {
 		'race':          static_native_function('Promise', 'race')
 		'reject':        static_native_function('Promise', 'reject')
 		'resolve':       static_native_function('Promise', 'resolve')
+		'try':           static_native_function('Promise', 'try')
 		'withResolvers': static_native_function('Promise', 'withResolvers')
 	})
 }

@@ -56,9 +56,16 @@ fn test_runtime_promise_with_resolvers_rejects_later() {
 	assert result.value.display() == 'bad'
 }
 
-fn test_runtime_promise_with_resolvers_is_readable_and_detachable() {
-	result := run('var wr = Promise.withResolvers; var box = wr(); typeof wr + ":" + typeof box.promise + ":" + typeof box.resolve + ":" + typeof box.reject + ":" + Object.keys(Promise).length + ":" + Object.getOwnPropertyNames(Promise).includes("withResolvers");',
+fn test_runtime_promise_try_resolves_adopts_and_rejects_sync_errors() {
+	result := run('var out = ""; Promise.try(() => 7).then(v => { out += v; }); Promise.try(x => Promise.resolve(x + 1), 2).then(v => { out += ":" + v; }); Promise.try(() => { throw "bad"; }).catch(e => { out += ":" + e; }); out;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'function:object:function:function:0:true'
+	assert result.value.display() == '7:3:bad'
+}
+
+fn test_runtime_promise_with_resolvers_is_readable_and_detachable() {
+	result := run('var wr = Promise.withResolvers; var tr = Promise.try; var box = wr(); typeof wr + ":" + typeof tr + ":" + typeof box.promise + ":" + typeof box.resolve + ":" + typeof box.reject + ":" + Object.keys(Promise).length + ":" + Object.getOwnPropertyNames(Promise).includes("try");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:function:object:function:function:0:true'
 }

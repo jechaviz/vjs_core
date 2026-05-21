@@ -101,6 +101,9 @@ fn (mut runtime Runtime) call_promise_static_values(name string, values []Value)
 			source := if values.len > 0 { values[0] } else { array_value([]) }
 			return runtime.promise_race(source)!
 		}
+		'try' {
+			return runtime.promise_try(values)!
+		}
 		'withResolvers' {
 			return runtime.promise_with_resolvers()
 		}
@@ -108,6 +111,18 @@ fn (mut runtime Runtime) call_promise_static_values(name string, values []Value)
 			return error('unsupported Promise.${name}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) promise_try(values []Value) !Value {
+	slot := runtime.add_pending_promise_slot()
+	if values.len == 0 || !is_callable(values[0]) {
+		message := string_value('Promise.try callback must be a function')
+		runtime.settle_promise(slot, error_object_value('TypeError', message), true)!
+		return promise_value(slot)
+	}
+	result := runtime.call_callable_value(values[0], values[1..], undefined_value())!
+	runtime.settle_child_from_callback_result(slot, result)!
+	return promise_value(slot)
 }
 
 fn (mut runtime Runtime) call_promise_member(name string, base Value, args []Expr) !Value {
