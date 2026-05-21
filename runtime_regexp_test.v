@@ -34,6 +34,13 @@ fn test_runtime_regexp_source_flags_and_multiline_dotall() {
 	assert result.value.display() == 'true:true:velo:i'
 }
 
+fn test_runtime_regexp_flag_properties() {
+	result := run('var a = /a.b/gims; var b = /x/; a.global + ":" + a.ignoreCase + ":" + a.multiline + ":" + a.dotAll + ":" + a.source + ":" + a.flags + ":" + b.global + ":" + b.ignoreCase + ":" + b.multiline + ":" + b.dotAll;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:true:a.b:gims:false:false:false:false'
+}
+
 fn test_runtime_regexp_constructor_and_callable_forms() {
 	result := run('var a = new RegExp("v(elo)", "i"); var b = RegExp(/x/g); var c = RegExp(/x/g, "m"); a.test("VELO") + ":" + a.source + ":" + a.flags + ":" + b.flags + ":" + c.flags;',
 		empty_dom(), strict_policy())
