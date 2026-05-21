@@ -42,8 +42,21 @@ fn test_runtime_typed_array_slice_subarray_and_set() {
 	assert result.value.display() == '1-255-0-4:2-3:true:2-3:1'
 }
 
+fn test_runtime_typed_array_copy_by_value_methods() {
+	result := run('var a = new Uint8Array([3, 1, 2]); var sorted = a.toSorted(); var desc = a.toSorted((x, y) => y - x); var reversed = a.toReversed(); var changed = a.with(-1, 258); a.join("-") + ":" + sorted.join("-") + ":" + desc.join("-") + ":" + reversed.join("-") + ":" + changed.join("-") + ":" + (changed instanceof Uint8Array);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3-1-2:1-2-3:3-2-1:2-1-3:3-1-2:true'
+}
+
 fn test_runtime_typed_array_set_rejects_out_of_bounds_source() {
 	result := run('var a = new Uint8Array(2); a.set([1, 2, 3]);', empty_dom(), strict_policy())
 	assert !result.ok
 	assert result.error.contains('out of bounds')
+}
+
+fn test_runtime_typed_array_with_rejects_out_of_range_index() {
+	result := run('var a = new Uint8Array([1]); a.with(1, 2);', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('out of range')
 }
