@@ -90,6 +90,13 @@ fn (mut p Parser) parse_stmt() !Stmt {
 }
 
 fn (mut p Parser) parse_yield_stmt() !Stmt {
+	if p.match_kind(.star) {
+		return Stmt{
+			kind:  .yield_stmt
+			mode:  'delegate'
+			value: p.parse_expr()!
+		}
+	}
 	if p.check(.semicolon) || p.check(.rbrace) {
 		return Stmt{
 			kind: .yield_stmt

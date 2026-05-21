@@ -21,6 +21,13 @@ fn test_runtime_generator_return_finishes_iteration() {
 	assert result.value.display() == '1:false:9:true:undefined:true'
 }
 
+fn test_runtime_generator_delegates_yield_star_arrays_and_strings() {
+	result := run('function* gen() { yield 0; yield* [1, 2]; yield* "ab"; yield 3; } var it = gen(); var out = []; out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.join("-") + ":" + it.next().done;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0-1-2-a-b-3:true'
+}
+
 fn test_runtime_generator_rejects_new() {
 	result := run('function* gen() { yield 1; } new gen();', empty_dom(), strict_policy())
 	assert !result.ok

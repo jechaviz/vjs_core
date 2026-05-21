@@ -7,6 +7,8 @@ struct GeneratorSlot {
 mut:
 	body        []Stmt
 	index       int
+	delegate    []Value
+	delegate_at int
 	param_scope Scope
 	body_scope  Scope
 	closure     map[string]Value
@@ -121,20 +123,34 @@ fn (mut runtime Runtime) resume_generator_slot(mut slot GeneratorSlot) !Value {
 }
 
 fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl) !Value {
-	for slot.index < slot.body.len {
+	for {
+		if slot.delegate_at < slot.delegate.len {
+			value := slot.delegate[slot.delegate_at]
+			slot.delegate_at++
+			return runtime.yield_generator_value(mut slot, has_closure, saved, value)
+		}
+		if slot.delegate.len > 0 {
+			slot.delegate = []Value{}
+			slot.delegate_at = 0
+		}
+		if slot.index >= slot.body.len {
+			break
+		}
 		runtime.tick()!
 		stmt := slot.body[slot.index]
 		slot.index++
 		if stmt.kind == .yield_stmt {
+			if stmt.mode == 'delegate' {
+				slot.delegate = iterable_items(runtime.eval_expr(stmt.value)!)!
+				slot.delegate_at = 0
+				continue
+			}
 			value := if stmt.value.kind == .empty {
 				undefined_value()
 			} else {
 				runtime.eval_expr(stmt.value)!
 			}
-			runtime.persist_generator_scopes(mut slot)
-			runtime.leave_generator_scopes(has_closure)
-			runtime.restore_generator_control(saved, false)
-			return iterator_result(value, false)
+			return runtime.yield_generator_value(mut slot, has_closure, saved, value)
 		}
 		runtime.eval_stmt(stmt)!
 		if runtime.returning {
@@ -158,6 +174,13 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 	runtime.leave_generator_scopes(has_closure)
 	runtime.restore_generator_control(saved, false)
 	return iterator_result(undefined_value(), true)
+}
+
+fn (mut runtime Runtime) yield_generator_value(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl, value Value) Value {
+	runtime.persist_generator_scopes(mut slot)
+	runtime.leave_generator_scopes(has_closure)
+	runtime.restore_generator_control(saved, false)
+	return iterator_result(value, false)
 }
 
 fn (mut runtime Runtime) persist_generator_scopes(mut slot GeneratorSlot) {
