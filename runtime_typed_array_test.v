@@ -21,6 +21,13 @@ fn test_runtime_typed_array_from_and_of_statics() {
 	assert result.value.display() == '0-5:1-2.5:function'
 }
 
+fn test_runtime_typed_array_numeric_family_coercion() {
+	result := run('var i8 = new Int8Array([128, -1]); var u16 = new Uint16Array([-1, 65536]); var i16 = new Int16Array([32768, -1]); var u32 = new Uint32Array([-1]); var f32 = new Float32Array([1.337]); i8.join("-") + ":" + u16.join("-") + ":" + i16.join("-") + ":" + u32[0] + ":" + (f32[0] > 1.336 && f32[0] < 1.338) + ":" + Float32Array.BYTES_PER_ELEMENT;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '-128--1:65535-0:-32768--1:4294967295:true:4'
+}
+
 fn test_runtime_typed_array_instanceof_and_detached_constructor() {
 	result := run('var U = Uint8Array; var a = new U([1]); (a instanceof Uint8Array) + ":" + Array.from(a).join("-") + ":" + Object.keys(Uint8Array).length;',
 		empty_dom(), strict_policy())

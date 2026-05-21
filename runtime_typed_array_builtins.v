@@ -1,7 +1,10 @@
 module veloscript_core
 
+const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array',
+	'Int32Array', 'Uint32Array', 'Float32Array', 'Float64Array']
+
 fn is_typed_array_constructor(name string) bool {
-	return name in ['Uint8Array', 'Int32Array', 'Float64Array']
+	return name in typed_array_constructor_names
 }
 
 fn is_typed_array_native(name string) bool {
@@ -72,11 +75,27 @@ fn typed_array_element(name string, value Value) Value {
 		return number_value(0)
 	}
 	return match name {
+		'Int8Array' { number_value(to_int8_typed_number(number)) }
 		'Uint8Array' { number_value(to_uint8_number(number)) }
-		'Int32Array' { number_value(f64(int(number))) }
+		'Int16Array' { number_value(to_int16_typed_number(number)) }
+		'Uint16Array' { number_value(to_uint16_number(number)) }
+		'Int32Array' { number_value(f64(to_int32_value(number_value(number)))) }
+		'Uint32Array' { number_value(f64(to_uint32_value(number_value(number)))) }
+		'Float32Array' { number_value(f64(f32(number))) }
 		'Float64Array' { number_value(number) }
 		else { number_value(number) }
 	}
+}
+
+fn to_int8_typed_number(value f64) f64 {
+	mut wrapped := int(value) % 256
+	if wrapped < 0 {
+		wrapped += 256
+	}
+	if wrapped >= 128 {
+		wrapped -= 256
+	}
+	return f64(wrapped)
 }
 
 fn to_uint8_number(value f64) f64 {
@@ -87,17 +106,37 @@ fn to_uint8_number(value f64) f64 {
 	return f64(wrapped)
 }
 
+fn to_int16_typed_number(value f64) f64 {
+	mut wrapped := int(value) % 65536
+	if wrapped < 0 {
+		wrapped += 65536
+	}
+	if wrapped >= 32768 {
+		wrapped -= 65536
+	}
+	return f64(wrapped)
+}
+
+fn to_uint16_number(value f64) f64 {
+	mut wrapped := int(value) % 65536
+	if wrapped < 0 {
+		wrapped += 65536
+	}
+	return f64(wrapped)
+}
+
 fn typed_array_bytes(name string) int {
 	return match name {
-		'Uint8Array' { 1 }
-		'Int32Array' { 4 }
+		'Int8Array', 'Uint8Array' { 1 }
+		'Int16Array', 'Uint16Array' { 2 }
+		'Int32Array', 'Uint32Array', 'Float32Array' { 4 }
 		'Float64Array' { 8 }
 		else { 0 }
 	}
 }
 
 fn is_typed_array_static_native(name string) bool {
-	for owner in ['Uint8Array', 'Int32Array', 'Float64Array'] {
+	for owner in typed_array_constructor_names {
 		if name.starts_with('${owner}.') {
 			return true
 		}
@@ -126,7 +165,7 @@ fn call_typed_array_static_values(name string, values []Value) !Value {
 }
 
 fn typed_array_static_owner(name string) string {
-	for owner in ['Uint8Array', 'Int32Array', 'Float64Array'] {
+	for owner in typed_array_constructor_names {
 		if name.starts_with('${owner}.') {
 			return owner
 		}
