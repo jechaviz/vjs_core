@@ -211,16 +211,36 @@ fn (mut parser JsonParser) parse_number() !Value {
 			return error('invalid JSON number at ${start}')
 		}
 	}
-	parser.consume_digits()
-	if parser.consume_if(`.`) {
+	if parser.done() {
+		return error('invalid JSON number at ${start}')
+	}
+	if parser.text[parser.index] == `0` {
+		parser.index++
+		if !parser.done() && parser.text[parser.index] >= `0` && parser.text[parser.index] <= `9` {
+			return error('invalid JSON leading zero at ${parser.index}')
+		}
+	} else if parser.text[parser.index] >= `1` && parser.text[parser.index] <= `9` {
 		parser.consume_digits()
+	} else {
+		return error('invalid JSON number at ${start}')
+	}
+	if parser.consume_if(`.`) {
+		fraction_start := parser.index
+		parser.consume_digits()
+		if parser.index == fraction_start {
+			return error('invalid JSON fraction at ${parser.index}')
+		}
 	}
 	if !parser.done() && (parser.text[parser.index] == `e` || parser.text[parser.index] == `E`) {
 		parser.index++
 		if !parser.done() && (parser.text[parser.index] == `+` || parser.text[parser.index] == `-`) {
 			parser.index++
 		}
+		exponent_start := parser.index
 		parser.consume_digits()
+		if parser.index == exponent_start {
+			return error('invalid JSON exponent at ${parser.index}')
+		}
 	}
 	return number_value(parser.text[start..parser.index].f64())
 }

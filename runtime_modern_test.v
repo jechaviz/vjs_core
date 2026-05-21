@@ -218,6 +218,21 @@ fn test_runtime_json_parse_invalid_input_fails_clearly() {
 	assert result.error.contains('JSON')
 }
 
+fn test_runtime_json_parse_rejects_invalid_number_grammar() {
+	for source in ['01', '1.', '1e', '-'] {
+		result := run('JSON.parse("${source}");', empty_dom(), strict_policy())
+		assert !result.ok
+		assert result.error.contains('JSON')
+	}
+}
+
+fn test_runtime_json_parse_accepts_fraction_and_exponent_numbers() {
+	result := run('var data = JSON.parse("[0,-0.5,1.25e2,3E-1]"); data[0] + ":" + data[1] + ":" + data[2] + ":" + data[3];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:-0.5:125:0.3'
+}
+
 fn test_runtime_global_primitive_conversions() {
 	result := run('Number("42") + ":" + String(true) + ":" + Boolean(0) + ":" + Boolean("x");',
 		empty_dom(), strict_policy())
