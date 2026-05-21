@@ -484,7 +484,23 @@ fn (mut runtime Runtime) array_sort_should_swap(left Value, right Value, compara
 			false)!
 		return result.number > 0
 	}
-	return left.display() > right.display()
+	if left.kind == .undefined && right.kind == .undefined {
+		return false
+	}
+	if left.kind == .undefined {
+		return true
+	}
+	if right.kind == .undefined {
+		return false
+	}
+	return array_sort_default_key(left) > array_sort_default_key(right)
+}
+
+fn array_sort_default_key(value Value) string {
+	if value.kind == .array {
+		return array_join_text(value.items, ',')
+	}
+	return to_js_string(value)
 }
 
 fn relative_index(index int, length int) int {

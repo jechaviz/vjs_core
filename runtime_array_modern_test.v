@@ -75,6 +75,20 @@ fn test_runtime_array_copy_helpers_do_not_mutate_receiver() {
 	assert result.value.display() == '3-1-2:1-2-3:2-1-3'
 }
 
+fn test_runtime_array_default_sort_places_undefined_last() {
+	result := run('var a = ["z", undefined, "a"]; var sorted = a.toSorted(); var b = ["z", undefined, "a"]; b.sort(); sorted.join("|") + ":" + (sorted[2] === undefined) + ":" + a.join("|") + ":" + b.join("|") + ":" + (b[2] === undefined);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a|z|:true:z||a:a|z|:true'
+}
+
+fn test_runtime_array_default_sort_uses_array_to_string_key() {
+	result := run('var sorted = [[undefined], ["b"], ["a"]].toSorted(); String(sorted[0][0]) + ":" + sorted[1][0] + ":" + sorted[2][0];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined:a:b'
+}
+
 fn test_runtime_array_to_spliced_returns_copy() {
 	result := run('var a = [1, 2, 3, 4]; var b = a.toSpliced(1, 2, "x", "y"); var c = a.toSpliced(1); var d = ["a", "b", "c"].toSpliced(-1, 1, "z"); a.join("-") + ":" + b.join("-") + ":" + c.join("-") + ":" + d.join("");',
 		empty_dom(), strict_policy())
