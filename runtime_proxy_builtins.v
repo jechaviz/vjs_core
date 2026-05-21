@@ -1,0 +1,155 @@
+module veloscript_core
+
+const proxy_target_key = '[[ProxyTarget]]'
+const proxy_handler_key = '[[ProxyHandler]]'
+
+fn builtin_proxy_constructor() Value {
+	return global_native_function('Proxy')
+}
+
+fn is_proxy_constructor(name string) bool {
+	return name == 'Proxy'
+}
+
+fn is_proxy_native(name string) bool {
+	return name == 'Global.Proxy'
+}
+
+fn (mut runtime Runtime) new_proxy(args []Expr) !Value {
+	return proxy_constructor_values(runtime.eval_argument_values(args)!)!
+}
+
+fn proxy_constructor_values(values []Value) !Value {
+	if values.len < 2 {
+		return error('Proxy requires target and handler')
+	}
+	target := values[0]
+	handler := values[1]
+	if !is_proxy_object_like(target) {
+		return error('Proxy target must be an object')
+	}
+	if handler.kind != .object {
+		return error('Proxy handler must be an object')
+	}
+	return proxy_value(target, handler)
+}
+
+fn is_proxy_object_like(value Value) bool {
+	return value.kind in [.object, .array, .func, .native_func, .proxy]
+}
+
+fn proxy_target(base Value) Value {
+	return base.hidden[proxy_target_key] or { undefined_value() }
+}
+
+fn proxy_handler(base Value) Value {
+	return base.hidden[proxy_handler_key] or { object_value({}) }
+}
+
+fn proxy_trap(handler Value, name string) Value {
+	return object_property_lookup(handler, name)
+}
+
+fn is_proxy_trap_callable(trap Value) bool {
+	return trap.kind == .func || trap.kind == .native_func
+}
+
+fn (mut runtime Runtime) proxy_get(base Value, key string) !Value {
+	target := proxy_target(base)
+	handler := proxy_handler(base)
+	trap := proxy_trap(handler, 'get')
+	if is_proxy_trap_callable(trap) {
+		return runtime.call_callable_value(trap, [target, string_value(key), base], undefined_value())
+	}
+	return runtime.read_member(target, key)!
+}
+
+fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key string, value Value) !Value {
+	target := proxy_target(base)
+	handler := proxy_handler(base)
+	trap := proxy_trap(handler, 'set')
+	if is_proxy_trap_callable(trap) {
+		result := runtime.call_callable_value(trap, [target, string_value(key), value, base],
+			undefined_value())!
+		if !result.truthy() {
+			return error('Proxy set trap returned false')
+		}
+		return value
+	}
+	updated := proxy_set_target_property(target, key, value)!
+	if receiver != '' {
+		runtime.assign_name(receiver, proxy_value(updated, handler))
+	}
+	return value
+}
+
+fn (mut runtime Runtime) call_proxy_member(target Expr, base Value, args []Expr, optional_method bool) !Value {
+	method := runtime.proxy_get(base, target.value)!
+	if method.kind == .func {
+		return runtime.call_user_function(method, args, base, false)
+	}
+	if method.kind == .native_func {
+		return runtime.call_native_function(method, args)
+	}
+	if optional_method && method.is_nullish() {
+		return undefined_value()
+	}
+	return error('unsupported Proxy member call ${target.value}')
+}
+
+fn proxy_set_target_property(target Value, key string, value Value) !Value {
+	if target.kind == .object {
+		if !object_allows_property_write(target, key) {
+			return target
+		}
+		mut fields := target.fields.clone()
+		fields[key] = value
+		return object_value_preserve_prototype(fields, target.hidden, target)
+	}
+	if target.kind == .array {
+		mut fields := target.fields.clone()
+		fields[key] = value
+		return array_value_with_fields(target.items, fields)
+	}
+	return error('Proxy target does not support property writes')
+}
+
+fn (mut runtime Runtime) proxy_has(base Value, key string) !bool {
+	target := proxy_target(base)
+	handler := proxy_handler(base)
+	trap := proxy_trap(handler, 'has')
+	if is_proxy_trap_callable(trap) {
+		return runtime.call_callable_value(trap, [target, string_value(key)], undefined_value())!.truthy()
+	}
+	return has_property(target, key)
+}
+
+fn (mut runtime Runtime) proxy_own_keys(base Value) ![]Value {
+	target := proxy_target(base)
+	handler := proxy_handler(base)
+	trap := proxy_trap(handler, 'ownKeys')
+	if is_proxy_trap_callable(trap) {
+		keys := runtime.call_callable_value(trap, [target], undefined_value())!
+		if keys.kind != .array {
+			return error('Proxy ownKeys trap must return an array')
+		}
+		return keys.items.clone()
+	}
+	mut keys := own_property_names(target)!.map(string_value(it))
+	keys << own_property_symbols(target)!
+	return keys
+}
+
+fn (mut runtime Runtime) proxy_object_keys(base Value) !Value {
+	mut items := []Value{}
+	for key in runtime.proxy_own_keys(base)! {
+		if key.kind == .str && has_property(proxy_target(base), key.text) {
+			items << key
+		}
+	}
+	return array_value(items)
+}
+
+fn (mut runtime Runtime) proxy_in_operator(key Value, base Value) !Value {
+	return bool_value(runtime.proxy_has(base, key.display())!)
+}

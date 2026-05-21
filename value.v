@@ -17,6 +17,7 @@ pub enum ValueKind {
 	set
 	map
 	promise
+	proxy
 	func
 	native_func
 	dom_node
@@ -178,6 +179,16 @@ pub fn promise_value(slot int) Value {
 	}
 }
 
+pub fn proxy_value(target Value, handler Value) Value {
+	return Value{
+		kind: .proxy
+		hidden: {
+			proxy_target_key:  target
+			proxy_handler_key: handler
+		}
+	}
+}
+
 pub fn function_value(params []string, body []Stmt) Value {
 	return function_value_with_closure(params, [], '', body, {})
 }
@@ -304,6 +315,9 @@ pub fn (value Value) display() string {
 		}
 		.promise {
 			'[object Promise]'
+		}
+		.proxy {
+			'[object Object]'
 		}
 		.func {
 			'[function]'

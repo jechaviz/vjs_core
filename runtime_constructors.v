@@ -48,6 +48,9 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		if is_promise_constructor(name) {
 			return runtime.new_promise(target.args[1..])!
 		}
+		if is_proxy_constructor(name) {
+			return runtime.new_proxy(target.args[1..])!
+		}
 	}
 	func := runtime.eval_expr(target.args[0])!
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
@@ -81,6 +84,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	if is_promise_constructor(name) {
 		return runtime.new_promise([]Expr{})!
 	}
+	if is_proxy_constructor(name) {
+		return error('Proxy requires target and handler')
+	}
 	func := runtime.lookup(name)!
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
 		return runtime.call_native_function(func, []Expr{})
@@ -100,5 +106,5 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.EvalError' || name == 'Global.RangeError'
 		|| name == 'Global.ReferenceError' || name == 'Global.SyntaxError'
 		|| name == 'Global.TypeError' || name == 'Global.URIError' || name == 'Global.RegExp'
-		|| is_typed_array_native(name) || is_array_buffer_native(name)
+		|| name == 'Global.Proxy' || is_typed_array_native(name) || is_array_buffer_native(name)
 }

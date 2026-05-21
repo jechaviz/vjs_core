@@ -10,7 +10,7 @@ fn is_global_builtin(name string) bool {
 	return name in ['Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean', 'Error',
 		'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError', 'RegExp',
 		'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI', 'decodeURI', 'encodeURIComponent',
-		'decodeURIComponent']
+		'decodeURIComponent', 'Proxy']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -50,6 +50,9 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		}
 		'RegExp' {
 			regexp_constructor_values(values)!
+		}
+		'Proxy' {
+			proxy_constructor_values(values)!
 		}
 		'parseInt' {
 			number_value(parse_int_value(value.display(), parse_int_radix_arg(values)))

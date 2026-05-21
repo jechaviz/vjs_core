@@ -1,0 +1,29 @@
+module veloscript_core
+
+fn test_runtime_proxy_get_has_and_own_keys_traps() {
+	source := 'var target = {a: 1, b: 2}; var p = new Proxy(target, {get: (t, k) => k === "virtual" ? 9 : Reflect.get(t, k), has: (t, k) => k === "virtual" || Reflect.has(t, k), ownKeys: t => ["b", "a"]}); p.a + ":" + p.virtual + ":" + ("virtual" in p) + ":" + Reflect.has(p, "a") + ":" + Reflect.ownKeys(p).join("-") + ":" + Object.keys(p).join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:9:true:true:b-a:b-a'
+}
+
+fn test_runtime_proxy_set_trap_for_assignment_and_reflect_set() {
+	source := 'var out = ""; var p = new Proxy({}, {set: (t, k, v) => { out = k + v; return true; }}); p.x = 7; out + ":" + Reflect.set(p, "y", 8);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'x7:true'
+}
+
+fn test_runtime_proxy_global_is_readable_non_enumerable() {
+	result := run('typeof Proxy + ":" + Object.keys(globalThis).includes("Proxy") + ":" + Object.getOwnPropertyNames(globalThis).includes("Proxy");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:false:true'
+}
+
+fn test_runtime_proxy_reflect_construct() {
+	result := run('var p = Reflect.construct(Proxy, [{x: 4}, {get: (t, k) => Reflect.get(t, k) + 1}]); p.x;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}

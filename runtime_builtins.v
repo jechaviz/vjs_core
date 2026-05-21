@@ -11,7 +11,11 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 			if args.len == 0 {
 				return error('Object.keys requires an argument')
 			}
-			return object_keys(runtime.eval_expr(args[0])!)!
+			base := runtime.eval_expr(args[0])!
+			if base.kind == .proxy {
+				return runtime.proxy_object_keys(base)!
+			}
+			return object_keys(base)!
 		}
 		'values' {
 			if args.len == 0 {
@@ -185,6 +189,9 @@ fn object_key_names(base Value) ![]string {
 			}
 			return keys
 		}
+		.proxy {
+			return object_key_names(proxy_target(base))!
+		}
 		.str {
 			mut keys := []string{cap: base.text.len}
 			for index in 0 .. base.text.len {
@@ -262,6 +269,9 @@ fn object_property_value(base Value, key string) Value {
 				return base.items[index]
 			}
 			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
+		}
+		.proxy {
+			return object_property_value(proxy_target(base), key)
 		}
 		.str {
 			index := key.int()
@@ -376,6 +386,9 @@ fn has_own_property(base Value, key string) bool {
 			}
 			_ := base.hidden[key] or { return false }
 			return true
+		}
+		.proxy {
+			return has_property(proxy_target(base), key)
 		}
 		.str {
 			return key == 'length' || string_index_exists(base, key)

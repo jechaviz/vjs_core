@@ -15,17 +15,17 @@ fn (mut runtime Runtime) call_reflect_static(name string, args []Expr) !Value {
 
 fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value) !Value {
 	return match name {
-		'has' { reflect_has_values(values) }
-		'get' { reflect_get_values(values) }
+		'has' { runtime.reflect_has_values(values)! }
+		'get' { runtime.reflect_get_values(values)! }
 		'getOwnPropertyDescriptor' { reflect_get_own_property_descriptor_values(values) }
-		'ownKeys' { reflect_own_keys_values(values) }
+		'ownKeys' { runtime.reflect_own_keys_values(values)! }
 		'apply' { runtime.reflect_apply_values(values) }
 		'construct' { runtime.reflect_construct_values(values) }
 		'defineProperty' { reflect_define_property_values(values) }
 		'deleteProperty' { reflect_delete_property_values(values) }
 		'isExtensible' { object_is_extensible_values(values) }
 		'preventExtensions' { reflect_prevent_extensions_values(values) }
-		'set' { reflect_set_values(values) }
+		'set' { runtime.reflect_set_values(values)! }
 		else { error('unsupported Reflect.${name}') }
 	}
 }
@@ -58,6 +58,11 @@ fn (mut runtime Runtime) reflect_prevent_extensions(args []Expr, values []Value)
 }
 
 fn (mut runtime Runtime) reflect_set(args []Expr, values []Value) !Value {
+	if values.len >= 3 && values[0].kind == .proxy {
+		receiver := if args.len > 0 && args[0].kind == .identifier { args[0].value } else { '' }
+		runtime.proxy_set_member(receiver, values[0], property_key(values[1]), values[2])!
+		return bool_value(true)
+	}
 	if values.len < 3 || values[0].kind != .object {
 		return bool_value(false)
 	}
@@ -82,16 +87,22 @@ fn (mut runtime Runtime) assign_reflect_target(args []Expr, value Value) {
 	}
 }
 
-fn reflect_has_values(values []Value) Value {
+fn (mut runtime Runtime) reflect_has_values(values []Value) !Value {
 	if values.len < 2 {
 		return bool_value(false)
+	}
+	if values[0].kind == .proxy {
+		return bool_value(runtime.proxy_has(values[0], property_key(values[1]))!)
 	}
 	return bool_value(has_property(values[0], property_key(values[1])))
 }
 
-fn reflect_get_values(values []Value) Value {
+fn (mut runtime Runtime) reflect_get_values(values []Value) !Value {
 	if values.len < 2 {
 		return undefined_value()
+	}
+	if values[0].kind == .proxy {
+		return runtime.proxy_get(values[0], property_key(values[1]))!
 	}
 	return reflect_get(values[0], property_key(values[1]))
 }
@@ -146,7 +157,11 @@ fn reflect_prevent_extensions_values(values []Value) !Value {
 	return bool_value(true)
 }
 
-fn reflect_set_values(values []Value) !Value {
+fn (mut runtime Runtime) reflect_set_values(values []Value) !Value {
+	if values.len >= 3 && values[0].kind == .proxy {
+		runtime.proxy_set_member('', values[0], property_key(values[1]), values[2])!
+		return bool_value(true)
+	}
 	if values.len < 3 || values[0].kind != .object {
 		return bool_value(false)
 	}
@@ -157,8 +172,11 @@ fn reflect_set_values(values []Value) !Value {
 	return bool_value(true)
 }
 
-fn reflect_own_keys_values(values []Value) !Value {
+fn (mut runtime Runtime) reflect_own_keys_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Reflect.ownKeys')!
+	if base.kind == .proxy {
+		return array_value(runtime.proxy_own_keys(base)!)
+	}
 	mut keys := own_property_names(base)!.map(string_value(it))
 	keys << own_property_symbols(base)!
 	return array_value(keys)
@@ -223,6 +241,8 @@ fn reflect_construct_native_target(target Value, args []Value, new_target Value)
 			'DataView' { result = data_view_constructor_values(args)! }
 			else { return error('unsupported binary constructor ${name}') }
 		}
+	} else if is_proxy_constructor(name) {
+		result = proxy_constructor_values(args)!
 	} else {
 		return error('Reflect.construct target is not a constructor')
 	}

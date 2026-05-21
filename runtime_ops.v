@@ -75,6 +75,9 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 	}
 
 	right := runtime.eval_expr(expr.args[1])!
+	if expr.value == 'in' && right.kind == .proxy {
+		return runtime.proxy_in_operator(left, right)!
+	}
 	return binary_values(expr.value, left, right)
 }
 
@@ -140,7 +143,7 @@ fn binary_values(op string, left Value, right Value) !Value {
 			relational_value('>=', left, right)!
 		}
 		'in' {
-			if right.kind != .object && right.kind != .array {
+			if right.kind != .object && right.kind != .array && right.kind != .proxy {
 				return error('right side of in is not an object')
 			}
 			bool_value(has_property(right, left.display()))

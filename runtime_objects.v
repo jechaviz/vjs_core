@@ -2,7 +2,7 @@ module veloscript_core
 
 fn (mut runtime Runtime) member(expr Expr) !Value {
 	base := runtime.eval_expr(expr.args[0])!
-	return runtime.read_member(base, expr.value)
+	return runtime.read_member(base, expr.value)!
 }
 
 fn (mut runtime Runtime) optional_member(expr Expr) !Value {
@@ -10,11 +10,14 @@ fn (mut runtime Runtime) optional_member(expr Expr) !Value {
 	if base.is_nullish() {
 		return undefined_value()
 	}
-	return runtime.read_member(base, expr.value)
+	return runtime.read_member(base, expr.value)!
 }
 
-fn (mut runtime Runtime) read_member(base Value, name string) Value {
+fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 	return match base.kind {
+		.proxy {
+			runtime.proxy_get(base, name)!
+		}
 		.object {
 			object_property_lookup(base, name)
 		}
@@ -119,6 +122,9 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 		}
 		.object {
 			object_property_lookup(base, property_key(key))
+		}
+		.proxy {
+			runtime.proxy_get(base, property_key(key))!
 		}
 		.func, .native_func {
 			object_property_lookup(base, property_key(key))
@@ -398,6 +404,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		}
 		return runtime.call_object_member(target.value, base, args)!
 	}
+	if base.kind == .proxy {
+		return runtime.call_proxy_member(target, base, args, optional_method)!
+	}
 	if base.kind == .func || base.kind == .native_func {
 		if has_function_member(target.value) {
 			return runtime.call_function_member(target.value, base, args)
@@ -504,6 +513,9 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 			runtime.assign_name(target.args[0].value, object_value_preserve_prototype(fields,
 				base.hidden, base))
 			return value
+		}
+		if target.args[0].kind == .identifier && base.kind == .proxy {
+			return runtime.proxy_set_member(target.args[0].value, base, target.value, value)!
 		}
 		if base.kind == .dom_node && target.value == 'textContent' {
 			runtime.ops << dom_op(.set_text, base.selector, 'textContent', value.display(), 0)

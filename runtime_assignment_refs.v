@@ -81,6 +81,8 @@ fn (mut runtime Runtime) member_assignment_ref(target Expr) !AssignmentRef {
 		'dom_text'
 	} else if base.kind == .object && name != '' {
 		'object_member'
+	} else if base.kind == .proxy && name != '' {
+		'proxy_member'
 	} else if base.kind == .regexp && name != '' && target.value == 'lastIndex' {
 		'regexp_last_index'
 	} else {
@@ -91,7 +93,7 @@ fn (mut runtime Runtime) member_assignment_ref(target Expr) !AssignmentRef {
 		name:     name
 		property: target.value
 		base:     base
-		value:    runtime.read_member(base, target.value)
+		value:    runtime.read_member(base, target.value)!
 	}
 }
 
@@ -125,6 +127,9 @@ fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Val
 			runtime.assign_name(reference.name, object_value_preserve_prototype(fields,
 				reference.base.hidden, reference.base))
 			return value
+		}
+		'proxy_member' {
+			return runtime.proxy_set_member(reference.name, reference.base, reference.property, value)!
 		}
 		'regexp_last_index' {
 			runtime.assign_name(reference.name, regexp_with_last_index(reference.base,

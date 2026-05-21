@@ -34,6 +34,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Set':                function_value_with_name(function_value([], []), 'Set')
 		'Map':                builtin_map_constructor()
 		'Promise':            builtin_promise_constructor()
+		'Proxy':              builtin_proxy_constructor()
 		'Error':              global_native_function('Error')
 		'EvalError':          global_native_function('EvalError')
 		'RangeError':         global_native_function('RangeError')

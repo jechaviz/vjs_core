@@ -341,6 +341,9 @@ fn json_encode(value Value, in_array bool, context JsonStringifyContext, depth i
 		.set, .map, .promise {
 			'{}'
 		}
+		.proxy {
+			json_object(proxy_target(value), context, depth)!
+		}
 		.null {
 			'null'
 		}

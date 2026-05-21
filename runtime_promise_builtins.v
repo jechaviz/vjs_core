@@ -280,6 +280,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 			else { error('unsupported binary constructor ${name}') }
 		}
 	}
+	if is_proxy_native(func.text) {
+		return proxy_constructor_values(args)
+	}
 	if is_static_native_function(func.text) {
 		return runtime.call_static_native_function_values(func.text, args)
 	}
