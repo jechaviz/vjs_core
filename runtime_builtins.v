@@ -212,6 +212,10 @@ fn iterable_items(base Value) ![]Value {
 
 fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
+	return call_math_values(name, values)
+}
+
+fn call_math_values(name string, values []Value) !Value {
 	return match name {
 		'abs' { number_value(abs_number(math_arg(values, 0))) }
 		'max' { number_value(max_math_args(values)) }

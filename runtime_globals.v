@@ -25,7 +25,11 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_number_static(name string, args []Expr) !Value {
-	value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+	return call_number_static_values(name, runtime.eval_argument_values(args)!)
+}
+
+fn call_number_static_values(name string, values []Value) !Value {
+	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return match name {
 		'isNaN' { bool_value(value.kind == .number && is_nan_number(value.number)) }
 		'isFinite' { bool_value(value.kind == .number && is_finite_number(value.number)) }

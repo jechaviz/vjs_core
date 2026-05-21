@@ -220,6 +220,9 @@ fn (mut runtime Runtime) call_native_function(func Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !Value {
+	if is_static_native_function(func.text) {
+		return runtime.call_static_native_function_values(func.text, args)
+	}
 	value := if args.len > 0 { args[0] } else { undefined_value() }
 	slot := int(func.number)
 	match func.text {
