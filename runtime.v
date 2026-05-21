@@ -30,6 +30,8 @@ mut:
 	generator_slots        []GeneratorSlot
 	modules                map[string]string
 	module_cache           map[string]Value
+	current_module_url     string
+	strict_modules         bool
 	symbol_counter         int
 	call_depth             int
 	async_depth            int
@@ -43,17 +45,23 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 }
 
 pub fn new_runtime_with_modules(policy RuntimePolicy, dom DomSnapshot, modules map[string]string) !Runtime {
+	return new_runtime_with_module_config(policy, dom, modules, 'about:veloscript-module', false)
+}
+
+pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, modules map[string]string, current_module_url string, strict_modules bool) !Runtime {
 	if dom.nodes.len > policy.max_dom_nodes {
 		return error('dom exceeds policy max_dom_nodes=${policy.max_dom_nodes}')
 	}
 	return Runtime{
-		policy:       policy
-		dom:          dom
-		modules:      modules.clone()
-		module_cache: map[string]Value{}
-		return_value: undefined_value()
-		throw_value:  undefined_value()
-		scopes:       [
+		policy:             policy
+		dom:                dom
+		modules:            modules.clone()
+		module_cache:       map[string]Value{}
+		current_module_url: current_module_url
+		strict_modules:     strict_modules
+		return_value:       undefined_value()
+		throw_value:        undefined_value()
+		scopes:             [
 			Scope{
 				values: builtin_global_scope_values(dom)
 			},
@@ -66,11 +74,15 @@ pub fn run(source string, dom DomSnapshot, policy RuntimePolicy) RunResult {
 }
 
 pub fn run_with_modules(source string, modules map[string]string, dom DomSnapshot, policy RuntimePolicy) RunResult {
+	return run_module_source(source, 'about:veloscript-module', modules, false, dom, policy)
+}
+
+pub fn run_module_source(source string, url string, modules map[string]string, strict_modules bool, dom DomSnapshot, policy RuntimePolicy) RunResult {
 	policy.validate_source(source) or {
 		return error_result(err.msg(), ['veloscript.phase=policy'])
 	}
 	program := parse(source) or { return error_result(err.msg(), ['veloscript.phase=parse']) }
-	mut runtime := new_runtime_with_modules(policy, dom, modules) or {
+	mut runtime := new_runtime_with_module_config(policy, dom, modules, url, strict_modules) or {
 		return error_result(err.msg(), ['veloscript.phase=runtime'])
 	}
 	value := runtime.eval_program(program) or {

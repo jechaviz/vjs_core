@@ -29,6 +29,9 @@ fn (mut runtime Runtime) bind_import_spec(namespace Value, spec ModuleImportSpec
 		return
 	}
 	if namespace.text == 'MissingModule' {
+		if runtime.strict_modules {
+			return error('module not found')
+		}
 		runtime.declare_const(spec.local, undefined_value())
 		return
 	}
@@ -44,9 +47,14 @@ fn (mut runtime Runtime) module_namespace(source string) !Value {
 		return cached
 	}
 	module_source := runtime.modules[source] or {
+		if runtime.strict_modules {
+			return error('module not found ${source}')
+		}
 		return object_value_with_text({}, 'MissingModule')
 	}
-	mut module_runtime := new_runtime_with_modules(runtime.policy, runtime.dom, runtime.modules)!
+	runtime.policy.validate_source(module_source)!
+	mut module_runtime := new_runtime_with_module_config(runtime.policy, runtime.dom,
+		runtime.modules, source, runtime.strict_modules)!
 	program := parse(module_source)!
 	module_runtime.eval_program(program)!
 	namespace := module_runtime.export_namespace(program.stmts)!

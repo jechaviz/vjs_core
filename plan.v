@@ -66,7 +66,8 @@ pub fn eval(request EvalRequest, policy RuntimePolicy) RunResult {
 		return error_result('fallback required: ${eval_plan_result.reason}',
 			eval_plan_result.diagnostics)
 	}
-	return run_with_modules(request.source, request.modules, request.dom, policy)
+	return run_module_source(request.source, request.url, request.modules, request.module,
+		request.dom, policy)
 }
 
 fn contains_fallback_syntax(lower string) bool {
