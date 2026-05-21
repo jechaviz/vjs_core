@@ -168,10 +168,24 @@ fn test_runtime_json_parse_reads_objects_arrays_and_primitives() {
 	assert result.value.display() == 'Velo:2:true:true'
 }
 
+fn test_runtime_json_parse_unicode_and_control_escapes() {
+	result := run('var controls = JSON.parse("\\"\\\\b\\\\f\\\\n\\""); JSON.parse("\\"\\\\u0056\\\\u0065\\\\u006c\\\\u006f\\"") + ":" + (JSON.parse("\\"\\\\uD83D\\\\uDE00\\"") === String.fromCodePoint(128512)) + ":" + controls.charCodeAt(0) + ":" + controls.charCodeAt(1) + ":" + controls.charCodeAt(2);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Velo:true:8:12:10'
+}
+
 fn test_runtime_json_stringify_serializes_nested_values() {
 	result := run('JSON.stringify({b: [2, true, null], a: "x"});', empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '{"a":"x","b":[2,true,null]}'
+}
+
+fn test_runtime_json_stringify_escapes_control_characters() {
+	result := run('var actual = JSON.stringify("a" + String.fromCodePoint(8) + String.fromCodePoint(12) + String.fromCodePoint(1)); var expected = String.fromCharCode(34) + "a\\\\b\\\\f\\\\u0001" + String.fromCharCode(34); actual === expected;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
 }
 
 fn test_runtime_json_stringify_turns_array_undefined_to_null() {

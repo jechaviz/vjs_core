@@ -119,36 +119,89 @@ fn (mut parser JsonParser) parse_array() !Value {
 
 fn (mut parser JsonParser) parse_string() !string {
 	parser.consume(`"`)!
-	mut bytes := []u8{}
+	mut out := ''
 	for !parser.done() {
 		ch := parser.text[parser.index]
 		parser.index++
 		if ch == `"` {
-			return bytes.bytestr()
+			return out
 		}
 		if ch == `\\` {
-			if parser.done() {
-				return error('unterminated JSON escape at ${parser.index}')
-			}
-			escaped := parser.text[parser.index]
-			parser.index++
-			bytes << match escaped {
-				`"` { `"` }
-				`\\` { `\\` }
-				`/` { `/` }
-				`b` { u8(8) }
-				`f` { u8(12) }
-				`n` { `\n` }
-				`r` { `\r` }
-				`t` { `\t` }
-				else { return error('unsupported JSON escape at ${parser.index - 1}') }
-			}
-
+			out += parser.parse_string_escape()!
 			continue
 		}
-		bytes << ch
+		if ch < 0x20 {
+			return error('unescaped JSON control character at ${parser.index - 1}')
+		}
+		out += ch.ascii_str()
 	}
 	return error('unterminated JSON string')
+}
+
+fn (mut parser JsonParser) parse_string_escape() !string {
+	if parser.done() {
+		return error('unterminated JSON escape at ${parser.index}')
+	}
+	escaped := parser.text[parser.index]
+	parser.index++
+	return match escaped {
+		`"` { '"' }
+		`\\` { '\\' }
+		`/` { '/' }
+		`b` { u8(8).ascii_str() }
+		`f` { u8(12).ascii_str() }
+		`n` { '\n' }
+		`r` { '\r' }
+		`t` { '\t' }
+		`u` { parser.parse_unicode_escape()! }
+		else { error('unsupported JSON escape at ${parser.index - 1}') }
+	}
+}
+
+fn (mut parser JsonParser) parse_unicode_escape() !string {
+	code := parser.parse_hex4()!
+	if is_high_surrogate(code) && parser.index + 6 <= parser.text.len
+		&& parser.text[parser.index] == `\\` && parser.text[parser.index + 1] == `u` {
+		start := parser.index
+		parser.index += 2
+		low := parser.parse_hex4() or {
+			parser.index = start
+			return utf32_to_str(u32(code))
+		}
+		if is_low_surrogate(low) {
+			return utf32_to_str(u32(((code - 0xd800) * 0x400) + (low - 0xdc00) + 0x10000))
+		}
+		parser.index = start
+	}
+	return utf32_to_str(u32(code))
+}
+
+fn (mut parser JsonParser) parse_hex4() !int {
+	if parser.index + 4 > parser.text.len {
+		return error('short JSON unicode escape at ${parser.index}')
+	}
+	mut code := 0
+	for _ in 0 .. 4 {
+		digit := json_hex_digit(parser.text[parser.index]) or {
+			return error('invalid JSON unicode escape at ${parser.index}')
+		}
+		code = code * 16 + digit
+		parser.index++
+	}
+	return code
+}
+
+fn json_hex_digit(ch u8) ?int {
+	if ch >= `0` && ch <= `9` {
+		return int(ch - `0`)
+	}
+	if ch >= `a` && ch <= `f` {
+		return int(ch - `a`) + 10
+	}
+	if ch >= `A` && ch <= `F` {
+		return int(ch - `A`) + 10
+	}
+	return none
 }
 
 fn (mut parser JsonParser) parse_number() !Value {
@@ -258,13 +311,27 @@ fn json_quote(text string) string {
 		out += match ch {
 			`"` { '\\"' }
 			`\\` { '\\\\' }
+			u8(8) { '\\b' }
+			u8(12) { '\\f' }
 			`\n` { '\\n' }
 			`\r` { '\\r' }
 			`\t` { '\\t' }
-			else { ch.ascii_str() }
+			else {
+				if ch < 0x20 {
+					json_unicode_escape(int(ch))
+				} else {
+					ch.ascii_str()
+				}
+			}
 		}
 	}
 	return out + '"'
+}
+
+fn json_unicode_escape(code int) string {
+	hex := '0123456789abcdef'
+	return '\\u' + hex[(code >> 12) & 0xf].ascii_str() + hex[(code >> 8) & 0xf].ascii_str() +
+		hex[(code >> 4) & 0xf].ascii_str() + hex[code & 0xf].ascii_str()
 }
 
 fn (mut parser JsonParser) match_literal(literal string) bool {
