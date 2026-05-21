@@ -2,6 +2,8 @@ module veloscript_core
 
 import regex.pcre
 
+const regexp_no_match_error = 'RegExp no match'
+
 fn encode_regexp_literal(pattern string, flags string) string {
 	return '${pattern.len}:${pattern}${flags}'
 }
@@ -74,26 +76,33 @@ fn regexp_compiled_flags(flags string) !string {
 	return compiled
 }
 
-fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr) !Value {
+fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr, receiver Expr) !Value {
 	match name {
 		'test' {
 			if args.len == 0 {
 				return bool_value(false)
 			}
 			text := runtime.eval_expr(args[0])!.display()
-			re := compile_regexp(base)!
-			if _ := re.find(text) {
+			if _ := runtime.regexp_exec_match(base, receiver, text) {
 				return bool_value(true)
+			} else {
+				if err.msg() == regexp_no_match_error {
+					return bool_value(false)
+				}
+				return err
 			}
-			return bool_value(false)
 		}
 		'exec' {
 			if args.len == 0 {
 				return null_value()
 			}
 			text := runtime.eval_expr(args[0])!.display()
-			re := compile_regexp(base)!
-			matched := re.find(text) or { return null_value() }
+			matched := runtime.regexp_exec_match(base, receiver, text) or {
+				if err.msg() == regexp_no_match_error {
+					return null_value()
+				}
+				return err
+			}
 			mut items := [string_value(matched.text)]
 			for group in matched.groups {
 				items << string_value(group)
@@ -106,6 +115,45 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 		else {
 			return error('unsupported RegExp.prototype.${name}')
 		}
+	}
+}
+
+fn (mut runtime Runtime) regexp_exec_match(base Value, receiver Expr, text string) !pcre.Match {
+	re := compile_regexp(base)!
+	matched := if base.flags.contains('g') {
+		re.find_from(text, regexp_last_index(base)) or {
+			runtime.write_regexp_last_index(receiver, base, 0)
+			return error(regexp_no_match_error)
+		}
+	} else {
+		re.find(text) or { return error(regexp_no_match_error) }
+	}
+	if base.flags.contains('g') {
+		runtime.write_regexp_last_index(receiver, base, matched.end)
+	}
+	return matched
+}
+
+fn regexp_last_index(base Value) int {
+	if base.number != base.number || base.number < 0 {
+		return 0
+	}
+	return int(base.number)
+}
+
+fn (mut runtime Runtime) write_regexp_last_index(receiver Expr, base Value, last_index int) {
+	if receiver.kind != .identifier {
+		return
+	}
+	runtime.assign_name(receiver.value, regexp_with_last_index(base, last_index))
+}
+
+fn regexp_with_last_index(base Value, last_index int) Value {
+	return Value{
+		kind:   .regexp
+		text:   base.text
+		flags:  base.flags
+		number: last_index
 	}
 }
 

@@ -53,6 +53,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) Value {
 			match name {
 				'source' { string_value(base.text) }
 				'flags' { string_value(base.flags) }
+				'lastIndex' { number_value(base.number) }
 				else { undefined_value() }
 			}
 		}
@@ -423,7 +424,7 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return runtime.call_boolean_member(target.value, base, args)!
 	}
 	if base.kind == .regexp {
-		return runtime.call_regexp_member(target.value, base, args)!
+		return runtime.call_regexp_member(target.value, base, args, target.args[0])!
 	}
 	if base.kind == .date {
 		return runtime.call_date_member(target.value, base, args)!

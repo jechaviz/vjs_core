@@ -40,3 +40,17 @@ fn test_runtime_regexp_constructor_and_callable_forms() {
 	assert result.ok
 	assert result.value.display() == 'true:v(elo):i:g:m'
 }
+
+fn test_runtime_regexp_global_exec_updates_last_index_and_resets() {
+	result := run('var r = /a/g; var one = r.exec("baad"); var first = one[0] + "@" + r.lastIndex; var two = r.exec("baad"); var second = two[0] + "@" + r.lastIndex; var none = r.exec("baad"); first + ":" + second + ":" + (none === null) + "@" + r.lastIndex;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a@2:a@3:true@0'
+}
+
+fn test_runtime_regexp_global_test_updates_last_index() {
+	result := run('var r = /a/g; r.test("ba") + ":" + r.lastIndex + ":" + r.test("ba") + ":" + r.lastIndex;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:2:false:0'
+}
