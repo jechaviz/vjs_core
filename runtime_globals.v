@@ -42,11 +42,15 @@ fn call_number_static_values(name string, values []Value) !Value {
 }
 
 fn (mut runtime Runtime) call_string_static(name string, args []Expr) !Value {
+	return call_string_static_values(name, runtime.eval_argument_values(args)!)
+}
+
+fn call_string_static_values(name string, values []Value) !Value {
 	match name {
 		'fromCharCode' {
-			mut bytes := []u8{cap: args.len}
-			for arg in args {
-				bytes << u8(int(runtime.eval_expr(arg)!.number))
+			mut bytes := []u8{cap: values.len}
+			for value in values {
+				bytes << u8(int(to_number(value)))
 			}
 			return string_value(bytes.bytestr())
 		}

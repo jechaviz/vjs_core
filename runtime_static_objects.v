@@ -2,11 +2,32 @@ module veloscript_core
 
 import math
 
+fn builtin_array_object() Value {
+	return object_value_with_hidden({}, {
+		'from':    static_native_function('Array', 'from')
+		'isArray': static_native_function('Array', 'isArray')
+		'of':      static_native_function('Array', 'of')
+	}, 'Array')
+}
+
+fn builtin_json_object() Value {
+	return object_value_with_hidden({}, {
+		'parse':     static_native_function('JSON', 'parse')
+		'stringify': static_native_function('JSON', 'stringify')
+	}, 'JSON')
+}
+
 fn builtin_object_object() Value {
 	return object_value_with_hidden({}, {
 		'fromEntries': static_native_function('Object', 'fromEntries')
 		'is':          static_native_function('Object', 'is')
 	}, 'Object')
+}
+
+fn builtin_string_object() Value {
+	return object_value_with_hidden({}, {
+		'fromCharCode': static_native_function('String', 'fromCharCode')
+	}, 'String')
 }
 
 fn builtin_math_object() Value {

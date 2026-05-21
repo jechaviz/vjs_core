@@ -7,20 +7,24 @@ mut:
 }
 
 fn (mut runtime Runtime) call_json_static(name string, args []Expr) !Value {
+	return call_json_static_values(name, runtime.eval_argument_values(args)!)
+}
+
+fn call_json_static_values(name string, values []Value) !Value {
 	match name {
 		'parse' {
-			if args.len == 0 {
+			if values.len == 0 {
 				return error('JSON.parse requires an argument')
 			}
-			return parse_json_value(runtime.eval_expr(args[0])!.display()) or {
+			return parse_json_value(values[0].display()) or {
 				return error('JSON.parse ${err.msg()}')
 			}
 		}
 		'stringify' {
-			if args.len == 0 {
+			if values.len == 0 {
 				return undefined_value()
 			}
-			return stringify_json_value(runtime.eval_expr(args[0])!)
+			return stringify_json_value(values[0])
 		}
 		else {
 			return error('unsupported JSON.${name}')

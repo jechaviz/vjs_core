@@ -1,21 +1,25 @@
 module veloscript_core
 
 fn (mut runtime Runtime) call_array_static(name string, args []Expr) !Value {
+	return call_array_static_values(name, runtime.eval_argument_values(args)!)
+}
+
+fn call_array_static_values(name string, values []Value) !Value {
 	match name {
 		'from' {
-			if args.len == 0 {
+			if values.len == 0 {
 				return array_value([])
 			}
-			return array_value(iterable_items(runtime.eval_expr(args[0])!)!)
+			return array_value(iterable_items(values[0])!)
 		}
 		'of' {
-			return array_value(runtime.eval_argument_values(args)!)
+			return array_value(values)
 		}
 		'isArray' {
-			if args.len == 0 {
+			if values.len == 0 {
 				return bool_value(false)
 			}
-			return bool_value(runtime.eval_expr(args[0])!.kind == .array)
+			return bool_value(values[0].kind == .array)
 		}
 		else {
 			return error('unsupported Array.${name}')
