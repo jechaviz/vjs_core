@@ -17,6 +17,15 @@ fn builtin_json_object() Value {
 	}, 'JSON')
 }
 
+fn builtin_reflect_object() Value {
+	return object_value_with_hidden({}, {
+		'apply':   static_native_function('Reflect', 'apply')
+		'get':     static_native_function('Reflect', 'get')
+		'has':     static_native_function('Reflect', 'has')
+		'ownKeys': static_native_function('Reflect', 'ownKeys')
+	}, 'Reflect')
+}
+
 fn builtin_date_constructor() Value {
 	return function_value_with_name(function_value([], []), 'Date').with_hidden_static_methods({
 		'now':   static_native_function('Date', 'now')
