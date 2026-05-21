@@ -20,6 +20,13 @@ fn test_runtime_date_parse_and_string_constructor() {
 	assert result.value.display() == '86400000:1970:0:2'
 }
 
+fn test_runtime_date_utc_static_seed() {
+	result := run('Date.UTC(1970) + ":" + new Date(Date.UTC(2024, 1, 29, 23, 58, 57, 123)).toISOString() + ":" + new Date(Date.UTC(70, 12, 1)).toISOString() + ":" + Date.UTC();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:2024-02-29T23:58:57.123Z:1971-01-01T00:00:00.000Z:NaN'
+}
+
 fn test_runtime_date_utc_time_getters() {
 	result := run('var d = new Date("2024-02-29T23:58:57.123Z"); d.getUTCDay() + ":" + d.getUTCHours() + ":" + d.getUTCMinutes() + ":" + d.getUTCSeconds() + ":" + d.getUTCMilliseconds();',
 		empty_dom(), strict_policy())

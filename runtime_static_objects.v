@@ -31,6 +31,7 @@ fn builtin_date_constructor() Value {
 	return function_value_with_name(function_value([], []), 'Date').with_hidden_static_methods({
 		'now':   static_native_function('Date', 'now')
 		'parse': static_native_function('Date', 'parse')
+		'UTC':   static_native_function('Date', 'UTC')
 	})
 }
 

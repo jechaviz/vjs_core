@@ -1,5 +1,6 @@
 module veloscript_core
 
+import math
 import time
 
 fn is_date_constructor(name string) bool {
@@ -27,6 +28,9 @@ fn call_date_static_values(name string, values []Value) !Value {
 				return number_value(0)
 			}
 			return number_value(date_ms_from_value(values[0])!)
+		}
+		'UTC' {
+			return number_value(date_utc_ms_from_values(values))
 		}
 		else {
 			return error('unsupported Date.${name}')
@@ -69,6 +73,52 @@ fn date_ms_from_value(value Value) !f64 {
 			value.display().f64()
 		}
 	}
+}
+
+fn date_utc_ms_from_values(values []Value) f64 {
+	year_value := date_utc_arg(values, 0, math.nan())
+	month_value := date_utc_arg(values, 1, 0.0)
+	day_value := date_utc_arg(values, 2, 1.0)
+	hour_value := date_utc_arg(values, 3, 0.0)
+	minute_value := date_utc_arg(values, 4, 0.0)
+	second_value := date_utc_arg(values, 5, 0.0)
+	milli_value := date_utc_arg(values, 6, 0.0)
+	for value in [year_value, month_value, day_value, hour_value, minute_value, second_value,
+		milli_value] {
+		if !is_finite_number(value) {
+			return math.nan()
+		}
+	}
+	mut year := int(math.trunc(year_value))
+	if year >= 0 && year <= 99 {
+		year += 1900
+	}
+	utc_year, month := normalized_utc_year_month(year, int(math.trunc(month_value)))
+	day := int(math.trunc(day_value))
+	hour := int(math.trunc(hour_value))
+	minute := int(math.trunc(minute_value))
+	second := int(math.trunc(second_value))
+	milli := int(math.trunc(milli_value))
+	days := time.days_from_unix_epoch(utc_year, month, day)
+	return f64(days) * 86_400_000.0 + f64(hour) * 3_600_000.0 + f64(minute) * 60_000.0 +
+		f64(second) * 1_000.0 + f64(milli)
+}
+
+fn date_utc_arg(values []Value, index int, fallback f64) f64 {
+	if index >= values.len {
+		return fallback
+	}
+	return to_number(values[index])
+}
+
+fn normalized_utc_year_month(year int, month_index int) (int, int) {
+	mut normalized_year := year + month_index / 12
+	mut normalized_month := month_index % 12
+	if normalized_month < 0 {
+		normalized_month += 12
+		normalized_year--
+	}
+	return normalized_year, normalized_month + 1
 }
 
 fn date_iso_string(ms f64) string {
