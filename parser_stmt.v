@@ -39,7 +39,8 @@ fn (mut p Parser) parse_stmt() !Stmt {
 	if p.match_name('export') {
 		return p.parse_export_stmt()
 	}
-	if p.match_name('import') {
+	if p.check_name('import') && p.peek_next().kind != .lparen {
+		p.advance()
 		return p.parse_import_stmt()
 	}
 	if p.match_name('return') {

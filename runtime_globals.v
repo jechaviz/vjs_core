@@ -10,12 +10,16 @@ fn is_global_builtin(name string) bool {
 	return name in ['Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean', 'Error',
 		'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError', 'RegExp',
 		'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI', 'decodeURI', 'encodeURIComponent',
-		'decodeURIComponent', 'Proxy']
+		'decodeURIComponent', 'Proxy', 'import']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 	if name == 'Symbol' {
 		return runtime.symbol_constructor_values(runtime.eval_argument_values(args)!)
+	}
+	if name == 'import' {
+		runtime.eval_argument_values(args)!
+		return runtime.settled_promise(object_value({}), false)
 	}
 	return call_global_builtin_values(name, runtime.eval_argument_values(args)!)
 }
@@ -77,6 +81,9 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		}
 		'decodeURIComponent' {
 			string_value(decode_uri_string(to_js_string(value), true)!)
+		}
+		'import' {
+			error('dynamic import requires runtime')
 		}
 		else {
 			error('unsupported global ${name}')

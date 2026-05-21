@@ -52,6 +52,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'decodeURI':          global_native_function('decodeURI')
 		'encodeURIComponent': global_native_function('encodeURIComponent')
 		'decodeURIComponent': global_native_function('decodeURIComponent')
+		'import':             global_native_function('import')
 		'undefined':          undefined_value()
 		'NaN':                nan_value()
 		'Infinity':           positive_infinity_value()
