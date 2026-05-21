@@ -362,6 +362,12 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return null_value()
 	}
 	if base.kind == .object {
+		if is_array_buffer_value(base) {
+			return runtime.call_array_buffer_member(target, base, args)!
+		}
+		if is_data_view_value(base) {
+			return runtime.call_data_view_member(target, base, args)!
+		}
 		method := object_property_lookup(base, target.value)
 		if method.kind != .undefined {
 			if optional_method && method.is_nullish() {

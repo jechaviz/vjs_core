@@ -1,17 +1,20 @@
 module veloscript_core
 
 fn is_static_native_function(name string) bool {
-	return name.starts_with('Array.') || name.starts_with('Date.') || name.starts_with('Global.')
-		|| name.starts_with('JSON.') || name.starts_with('Math.') || name.starts_with('BigInt.')
-		|| name.starts_with('Number.') || name.starts_with('Object.')
-		|| name.starts_with('Promise.') || name.starts_with('Reflect.')
-		|| name.starts_with('String.') || name.starts_with('Symbol.')
-		|| is_typed_array_static_native(name)
+	return name.starts_with('Array.') || name.starts_with('ArrayBuffer.')
+		|| name.starts_with('Date.') || name.starts_with('Global.') || name.starts_with('JSON.')
+		|| name.starts_with('Math.') || name.starts_with('BigInt.') || name.starts_with('Number.')
+		|| name.starts_with('Object.') || name.starts_with('Promise.')
+		|| name.starts_with('Reflect.') || name.starts_with('String.')
+		|| name.starts_with('Symbol.') || is_typed_array_static_native(name)
 }
 
 fn (mut runtime Runtime) call_static_native_function_values(name string, args []Value) !Value {
 	if name.starts_with('Array.') {
 		return call_array_static_values(name.all_after('Array.'), args)
+	}
+	if name.starts_with('ArrayBuffer.') {
+		return call_array_buffer_static_values(name.all_after('ArrayBuffer.'), args)
 	}
 	if name.starts_with('Date.') {
 		return call_date_static_values(name.all_after('Date.'), args)

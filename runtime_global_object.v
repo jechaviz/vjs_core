@@ -21,6 +21,8 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'String':       builtin_string_object()
 		'Symbol':       builtin_symbol_object()
 		'Boolean':      global_native_function('Boolean')
+		'ArrayBuffer':  builtin_array_buffer_constructor()
+		'DataView':     builtin_data_view_constructor()
 		'Uint8Array':   builtin_typed_array_constructor('Uint8Array')
 		'Int32Array':   builtin_typed_array_constructor('Int32Array')
 		'Float64Array': builtin_typed_array_constructor('Float64Array')

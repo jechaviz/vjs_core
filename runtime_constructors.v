@@ -42,6 +42,9 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		if is_typed_array_constructor(name) {
 			return runtime.new_typed_array(name, target.args[1..])!
 		}
+		if is_array_buffer_constructor(name) {
+			return runtime.new_array_buffer_like(name, target.args[1..])!
+		}
 		if is_promise_constructor(name) {
 			return runtime.new_promise(target.args[1..])!
 		}
@@ -72,6 +75,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	if is_typed_array_constructor(name) {
 		return runtime.new_typed_array(name, []Expr{})!
 	}
+	if is_array_buffer_constructor(name) {
+		return runtime.new_array_buffer_like(name, []Expr{})!
+	}
 	if is_promise_constructor(name) {
 		return runtime.new_promise([]Expr{})!
 	}
@@ -91,5 +97,5 @@ fn is_global_object_array_constructor(name string) bool {
 
 fn is_constructible_global_native(name string) bool {
 	return name == 'Global.Object' || name == 'Global.Array' || name == 'Global.Error'
-		|| is_typed_array_native(name)
+		|| is_typed_array_native(name) || is_array_buffer_native(name)
 }
