@@ -21,6 +21,7 @@ mut:
 	throw_value       Value
 	promise_slots     []PromiseSlot
 	promise_all_slots []PromiseAllSlot
+	promise_any_slots []PromiseAnySlot
 	bound_functions   []BoundFunctionSlot
 	call_depth        int
 	loop_depth        int

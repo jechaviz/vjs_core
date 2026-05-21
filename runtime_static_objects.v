@@ -59,9 +59,12 @@ fn builtin_string_object() Value {
 
 fn builtin_promise_constructor() Value {
 	return function_value_with_name(function_value([], []), 'Promise').with_hidden_static_methods({
-		'all':     static_native_function('Promise', 'all')
-		'reject':  static_native_function('Promise', 'reject')
-		'resolve': static_native_function('Promise', 'resolve')
+		'all':        static_native_function('Promise', 'all')
+		'allSettled': static_native_function('Promise', 'allSettled')
+		'any':        static_native_function('Promise', 'any')
+		'race':       static_native_function('Promise', 'race')
+		'reject':     static_native_function('Promise', 'reject')
+		'resolve':    static_native_function('Promise', 'resolve')
 	})
 }
 

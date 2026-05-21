@@ -10,6 +10,9 @@ enum PromiseReactionKind {
 	finally_wait
 	forward
 	all_item
+	all_settled_item
+	race_item
+	any_item
 }
 
 struct PromiseReaction {
@@ -86,6 +89,18 @@ fn (mut runtime Runtime) call_promise_static_values(name string, values []Value)
 			source := if values.len > 0 { values[0] } else { array_value([]) }
 			return runtime.promise_all(source)!
 		}
+		'allSettled' {
+			source := if values.len > 0 { values[0] } else { array_value([]) }
+			return runtime.promise_all_settled(source)!
+		}
+		'any' {
+			source := if values.len > 0 { values[0] } else { array_value([]) }
+			return runtime.promise_any(source)!
+		}
+		'race' {
+			source := if values.len > 0 { values[0] } else { array_value([]) }
+			return runtime.promise_race(source)!
+		}
 		else {
 			return error('unsupported Promise.${name}')
 		}
@@ -153,6 +168,9 @@ fn (mut runtime Runtime) run_promise_reaction(reaction PromiseReaction, source P
 		.finally_wait { runtime.run_finally_wait(reaction, source)! }
 		.forward { runtime.settle_promise(reaction.child, source.value, source.rejected)! }
 		.all_item { runtime.run_all_item_reaction(reaction, source)! }
+		.all_settled_item { runtime.run_all_settled_item_reaction(reaction, source)! }
+		.race_item { runtime.run_race_item_reaction(reaction, source)! }
+		.any_item { runtime.run_any_item_reaction(reaction, source)! }
 	}
 }
 
@@ -335,16 +353,7 @@ fn (mut runtime Runtime) promise_all(source Value) !Value {
 }
 
 fn (mut runtime Runtime) promise_all_wait(all_index int, item_index int, source int) ! {
-	mut all := runtime.promise_all_slots[all_index]
-	all.pending++
-	child := all.child
-	runtime.promise_all_slots[all_index] = all
-	runtime.queue_promise_reaction(source, PromiseReaction{
-		kind:       .all_item
-		child:      child
-		all_index:  all_index
-		item_index: item_index
-	})!
+	runtime.promise_all_wait_kind(all_index, item_index, source, .all_item)!
 }
 
 fn (mut runtime Runtime) run_all_item_reaction(reaction PromiseReaction, source PromiseSlot) ! {
