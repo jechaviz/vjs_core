@@ -27,3 +27,16 @@ fn test_runtime_bigint_string_and_strict_equality() {
 	assert result.ok
 	assert result.value.display() == 'true:7:false:true'
 }
+
+fn test_runtime_bigint_relational_and_unary_minus() {
+	result := run('(BigInt(2) < BigInt(3)) + ":" + (BigInt(3) >= BigInt(3)) + ":" + (BigInt(4) > 3) + ":" + (BigInt(4) < Number("x")) + ":" + (-BigInt(5));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:false:-5'
+}
+
+fn test_runtime_bigint_unary_plus_rejects_number_coercion() {
+	result := run('+BigInt(1);', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('BigInt')
+}

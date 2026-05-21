@@ -17,8 +17,20 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 	value := runtime.eval_expr(expr.args[0])!
 	return match expr.value {
 		'!' { bool_value(!value.truthy()) }
-		'-' { number_value(-value.number) }
-		'+' { number_value(value.number) }
+		'-' {
+			if value.kind == .bigint {
+				bigint_value((-to_bigint_i64(value)!).str())
+			} else {
+				number_value(-value.number)
+			}
+		}
+		'+' {
+			if value.kind == .bigint {
+				error('cannot convert BigInt to number')
+			} else {
+				number_value(value.number)
+			}
+		}
 		'~' { bitwise_not_value(value)! }
 		else { error('unsupported unary operator ${expr.value}') }
 	}
@@ -116,16 +128,16 @@ fn binary_values(op string, left Value, right Value) !Value {
 			bitwise_binary_values(op, left, right)!
 		}
 		'<' {
-			bool_value(left.number < right.number)
+			relational_value('<', left, right)!
 		}
 		'<=' {
-			bool_value(left.number <= right.number)
+			relational_value('<=', left, right)!
 		}
 		'>' {
-			bool_value(left.number > right.number)
+			relational_value('>', left, right)!
 		}
 		'>=' {
-			bool_value(left.number >= right.number)
+			relational_value('>=', left, right)!
 		}
 		'in' {
 			if right.kind != .object && right.kind != .array {
@@ -152,6 +164,52 @@ fn binary_values(op string, left Value, right Value) !Value {
 			error('unsupported binary operator ${op}')
 		}
 	}
+}
+
+fn relational_value(op string, left Value, right Value) !Value {
+	if left.kind == .bigint || right.kind == .bigint {
+		return bool_value(bigint_relational(op, left, right)!)
+	}
+	return bool_value(match op {
+		'<' { left.number < right.number }
+		'<=' { left.number <= right.number }
+		'>' { left.number > right.number }
+		'>=' { left.number >= right.number }
+		else { false }
+	})
+}
+
+fn bigint_relational(op string, left Value, right Value) !bool {
+	if left.kind == .bigint && right.kind == .bigint {
+		left_int := to_bigint_i64(left)!
+		right_int := to_bigint_i64(right)!
+		return match op {
+			'<' { left_int < right_int }
+			'<=' { left_int <= right_int }
+			'>' { left_int > right_int }
+			'>=' { left_int >= right_int }
+			else { false }
+		}
+	}
+	left_number := relational_number(left)
+	right_number := relational_number(right)
+	if is_nan_number(left_number) || is_nan_number(right_number) {
+		return false
+	}
+	return match op {
+		'<' { left_number < right_number }
+		'<=' { left_number <= right_number }
+		'>' { left_number > right_number }
+		'>=' { left_number >= right_number }
+		else { false }
+	}
+}
+
+fn relational_number(value Value) f64 {
+	if value.kind == .bigint {
+		return value.text.f64()
+	}
+	return to_number(value)
 }
 
 fn instanceof_match(left Value, right Value) bool {
