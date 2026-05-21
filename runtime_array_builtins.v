@@ -329,15 +329,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return number_value(-1)
 		}
 		'flat' {
-			mut flattened := []Value{}
-			for item in base.items {
-				if item.kind == .array {
-					flattened << item.items
-				} else {
-					flattened << item
-				}
-			}
-			return array_value(flattened)
+			return runtime.array_flat(base, args)!
 		}
 		'reduce' {
 			callback := runtime.array_callback(args)!

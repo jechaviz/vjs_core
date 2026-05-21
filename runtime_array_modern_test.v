@@ -54,6 +54,13 @@ fn test_runtime_array_copy_within_mutates_receiver() {
 	assert result.value.display() == '1-3-4-4:true'
 }
 
+fn test_runtime_array_flat_depth() {
+	result := run('var a = [1, [2, [3, [4]]]]; var f1 = a.flat(); var f2 = a.flat(2); var f3 = a.flat(3); f1.join("-") + ":" + Array.isArray(f1[2]) + ":" + f2.join("-") + ":" + Array.isArray(f2[3]) + ":" + f3.join("-") + ":" + a.flat(0).join("|");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-3,4:true:1-2-3-4:true:1-2-3-4:1|2,3,4'
+}
+
 fn test_runtime_array_iteration_snapshot_helpers() {
 	result := run('var a = ["x", "y"]; Array.from(a.keys()).join("-") + ":" + Array.from(a.values()).join("-") + ":" + Array.from(a.entries()).map(pair => pair[0] + pair[1]).join("-");',
 		empty_dom(), strict_policy())
