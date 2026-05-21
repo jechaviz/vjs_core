@@ -224,6 +224,9 @@ fn (mut runtime Runtime) call_native_function(func Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !Value {
+	if is_bound_function(func) {
+		return runtime.call_bound_function_values(func, args)
+	}
 	if is_static_native_function(func.text) {
 		return runtime.call_static_native_function_values(func.text, args)
 	}
