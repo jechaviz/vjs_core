@@ -101,6 +101,9 @@ fn (mut runtime Runtime) call_promise_static_values(name string, values []Value)
 			source := if values.len > 0 { values[0] } else { array_value([]) }
 			return runtime.promise_race(source)!
 		}
+		'withResolvers' {
+			return runtime.promise_with_resolvers()
+		}
 		else {
 			return error('unsupported Promise.${name}')
 		}

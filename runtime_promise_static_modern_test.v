@@ -34,3 +34,24 @@ fn test_runtime_modern_promise_statics_are_readable_and_detachable() {
 	assert result.ok
 	assert result.value.display() == 'function:function:function:0'
 }
+
+fn test_runtime_promise_with_resolvers_resolves_later() {
+	result := run('var box = Promise.withResolvers(); var out = 0; box.promise.then(v => { out = v; }); box.resolve(7); out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
+fn test_runtime_promise_with_resolvers_rejects_later() {
+	result := run('var box = Promise.withResolvers(); var out = ""; box.promise.catch(e => { out = e; }); box.reject("bad"); out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'bad'
+}
+
+fn test_runtime_promise_with_resolvers_is_readable_and_detachable() {
+	result := run('var wr = Promise.withResolvers; var box = wr(); typeof wr + ":" + typeof box.promise + ":" + typeof box.resolve + ":" + typeof box.reject + ":" + Object.keys(Promise).length + ":" + Object.getOwnPropertyNames(Promise).includes("withResolvers");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:object:function:function:0:true'
+}
