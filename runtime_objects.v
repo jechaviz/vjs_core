@@ -477,9 +477,19 @@ fn (mut runtime Runtime) object(expr Expr) !Value {
 			runtime.merge_object_spread(mut fields, value)!
 			continue
 		}
-		fields[key] = value
+		fields[runtime.object_entry_key(expr, index)!] = value
 	}
 	return object_value(fields)
+}
+
+fn (mut runtime Runtime) object_entry_key(expr Expr, index int) !string {
+	if expr.keys[index] != '__computed__' {
+		return expr.keys[index]
+	}
+	if index >= expr.key_exprs.len {
+		return error('computed object key missing')
+	}
+	return property_key(runtime.eval_expr(expr.key_exprs[index])!)
 }
 
 fn (mut runtime Runtime) array(expr Expr) !Value {

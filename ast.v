@@ -47,16 +47,17 @@ pub enum StmtKind {
 
 pub struct Expr {
 pub:
-	kind     ExprKind
-	value    string
-	left     int = -1
-	right    int = -1
-	args     []Expr
-	keys     []string
-	body     []Stmt
-	params   []string
-	defaults []Expr
-	rest     string
+	kind      ExprKind
+	value     string
+	left      int = -1
+	right     int = -1
+	args      []Expr
+	keys      []string
+	key_exprs []Expr
+	body      []Stmt
+	params    []string
+	defaults  []Expr
+	rest      string
 }
 
 pub struct SwitchCase {

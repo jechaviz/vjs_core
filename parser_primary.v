@@ -219,6 +219,7 @@ fn (mut p Parser) parse_args() ![]Expr {
 
 fn (mut p Parser) parse_object() !Expr {
 	mut keys := []string{}
+	mut key_exprs := []Expr{}
 	mut values := []Expr{}
 	if p.match_kind(.rbrace) {
 		return Expr{
@@ -228,18 +229,28 @@ fn (mut p Parser) parse_object() !Expr {
 	for {
 		if p.match_kind(.ellipsis) {
 			keys << '__spread__'
+			key_exprs << Expr{}
 			values << p.parse_expr()!
 		} else {
-			if p.match_kind(.str) {
+			if p.match_kind(.lbracket) {
+				key_expr := p.parse_expr()!
+				p.consume(.rbracket, ']')!
+				p.consume(.colon, ':')!
+				keys << '__computed__'
+				key_exprs << key_expr
+				values << p.parse_expr()!
+			} else if p.match_kind(.str) {
 				key := p.previous().lit
 				p.consume(.colon, ':')!
 				keys << key
+				key_exprs << Expr{}
 				values << p.parse_expr()!
 			} else {
 				key := p.consume(.name, 'object key')!.lit
 				if p.check(.lparen) {
 					params := p.parse_params()!
 					keys << key
+					key_exprs << Expr{}
 					values << Expr{
 						kind:     .literal
 						value:    '__function__'
@@ -250,9 +261,11 @@ fn (mut p Parser) parse_object() !Expr {
 					}
 				} else if p.match_kind(.colon) {
 					keys << key
+					key_exprs << Expr{}
 					values << p.parse_expr()!
 				} else {
 					keys << key
+					key_exprs << Expr{}
 					values << identifier(key)
 				}
 			}
@@ -266,9 +279,10 @@ fn (mut p Parser) parse_object() !Expr {
 		}
 	}
 	return Expr{
-		kind: .object
-		keys: keys
-		args: values
+		kind:      .object
+		keys:      keys
+		key_exprs: key_exprs
+		args:      values
 	}
 }
 
