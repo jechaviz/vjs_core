@@ -220,8 +220,31 @@ fn object_set_prototype_of_values(values []Value) !Value {
 	if prototype.kind != .object && prototype.kind != .null {
 		return error('Object.setPrototypeOf prototype must be object or null')
 	}
+	return object_with_updated_prototype(target, prototype)
+}
+
+fn object_with_updated_prototype(target Value, prototype Value) Value {
 	if prototype.kind == .null {
-		return object_value_with_hidden(target.fields, target.hidden, target.text)
+		return Value{
+			kind:       .object
+			text:       target.text
+			fields:     target.fields.clone()
+			hidden:     target.hidden.clone()
+			extensible: target.extensible
+			sealed:     target.sealed
+			frozen:     target.frozen
+		}
 	}
-	return object_value_with_prototype(target.fields, target.hidden, prototype, target.text)
+	return Value{
+		kind:         .object
+		text:         target.text
+		fields:       target.fields.clone()
+		hidden:       target.hidden.clone()
+		has_proto:    true
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
+		extensible:   target.extensible
+		sealed:       target.sealed
+		frozen:       target.frozen
+	}
 }

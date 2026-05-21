@@ -20,3 +20,10 @@ fn test_runtime_object_freeze_blocks_existing_writes() {
 	assert result.ok
 	assert result.value.display() == 'true:true:false:1:true'
 }
+
+fn test_runtime_object_set_prototype_of_preserves_extensibility_flags() {
+	result := run('var proto = {p: 2}; var a = {x: 1}; Object.preventExtensions(a); Object.setPrototypeOf(a, proto); a.z = 3; var b = {y: 1}; Object.freeze(b); Object.setPrototypeOf(b, null); b.y = 9; Object.isExtensible(a) + ":" + a.p + ":" + a.z + ":" + Object.isFrozen(b) + ":" + Object.isSealed(b) + ":" + b.y + ":" + (Object.getPrototypeOf(b) === null);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'false:2:undefined:true:true:1:true'
+}
