@@ -18,6 +18,9 @@ fn (mut runtime Runtime) read_member(base Value, name string) Value {
 		.object {
 			object_property_lookup(base, name)
 		}
+		.func, .native_func {
+			object_property_lookup(base, name)
+		}
 		.array {
 			if name == 'length' {
 				number_value(base.items.len)
@@ -386,6 +389,19 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 			return undefined_value()
 		}
 		return runtime.call_object_member(target.value, base, args)!
+	}
+	if base.kind == .func || base.kind == .native_func {
+		method := object_property_lookup(base, target.value)
+		if method.kind == .func {
+			return runtime.call_user_function(method, args, base, false)!
+		}
+		if method.kind == .native_func {
+			return runtime.call_native_function(method, args)!
+		}
+		if optional_method {
+			return undefined_value()
+		}
+		return error('unsupported function static ${target.value}')
 	}
 	if base.kind == .array {
 		return runtime.call_array_member(target, base, args)!

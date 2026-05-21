@@ -17,6 +17,13 @@ fn builtin_json_object() Value {
 	}, 'JSON')
 }
 
+fn builtin_date_constructor() Value {
+	return function_value_with_name(function_value([], []), 'Date').with_hidden_static_methods({
+		'now':   static_native_function('Date', 'now')
+		'parse': static_native_function('Date', 'parse')
+	})
+}
+
 fn builtin_object_object() Value {
 	return object_value_with_hidden({}, {
 		'fromEntries': static_native_function('Object', 'fromEntries')
@@ -28,6 +35,14 @@ fn builtin_string_object() Value {
 	return object_value_with_hidden({}, {
 		'fromCharCode': static_native_function('String', 'fromCharCode')
 	}, 'String')
+}
+
+fn builtin_promise_constructor() Value {
+	return function_value_with_name(function_value([], []), 'Promise').with_hidden_static_methods({
+		'all':     static_native_function('Promise', 'all')
+		'reject':  static_native_function('Promise', 'reject')
+		'resolve': static_native_function('Promise', 'resolve')
+	})
 }
 
 fn builtin_math_object() Value {
@@ -90,4 +105,22 @@ fn number_min_value() f64 {
 
 fn static_native_function(owner string, method string) Value {
 	return native_function_value('${owner}.${method}', 0)
+}
+
+fn (value Value) with_hidden_static_methods(hidden map[string]Value) Value {
+	return Value{
+		kind:    value.kind
+		text:    value.text
+		number:  value.number
+		boolean: value.boolean
+		fields:  value.fields.clone()
+		hidden:  hidden.clone()
+		params:  value.params.clone()
+		defaults: value.defaults.clone()
+		rest:    value.rest
+		body:    value.body.clone()
+		closure: value.closure.clone()
+		methods: value.methods.clone()
+		flags:   value.flags
+	}
 }

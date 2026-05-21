@@ -92,6 +92,21 @@ fn own_property(base Value, key string) OwnProperty {
 				}
 			}
 		}
+		.func, .native_func {
+			if value := base.fields[key] {
+				return OwnProperty{
+					exists:     true
+					value:      value
+					enumerable: true
+				}
+			}
+			if value := base.hidden[key] {
+				return OwnProperty{
+					exists: true
+					value:  value
+				}
+			}
+		}
 		.array {
 			if key == 'length' {
 				return OwnProperty{
@@ -131,7 +146,7 @@ fn own_property(base Value, key string) OwnProperty {
 fn own_property_names(base Value) ![]string {
 	mut keys := object_key_names(base)!
 	match base.kind {
-		.object {
+		.object, .func, .native_func {
 			for key in base.hidden.keys() {
 				if key !in keys {
 					keys << key

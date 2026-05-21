@@ -66,20 +66,24 @@ fn (mut runtime Runtime) new_promise(args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_promise_static(name string, args []Expr) !Value {
+	return runtime.call_promise_static_values(name, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) call_promise_static_values(name string, values []Value) !Value {
 	match name {
 		'resolve' {
-			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			value := if values.len > 0 { values[0] } else { undefined_value() }
 			if value.kind == .promise {
 				return value
 			}
 			return runtime.settled_promise(value, false)
 		}
 		'reject' {
-			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			value := if values.len > 0 { values[0] } else { undefined_value() }
 			return runtime.settled_promise(value, true)
 		}
 		'all' {
-			source := if args.len > 0 { runtime.eval_expr(args[0])! } else { array_value([]) }
+			source := if values.len > 0 { values[0] } else { array_value([]) }
 			return runtime.promise_all(source)!
 		}
 		else {

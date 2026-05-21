@@ -173,6 +173,11 @@ fn object_key_names(base Value) ![]string {
 			keys.sort()
 			return keys
 		}
+		.func, .native_func {
+			mut keys := base.fields.keys()
+			keys.sort()
+			return keys
+		}
 		.array {
 			mut keys := []string{cap: base.items.len}
 			for index in 0 .. base.items.len {
@@ -199,6 +204,9 @@ fn object_key_names(base Value) ![]string {
 fn object_property_value(base Value, key string) Value {
 	match base.kind {
 		.object {
+			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
+		}
+		.func, .native_func {
 			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
 		}
 		.array {
@@ -274,6 +282,13 @@ fn call_math_values(name string, values []Value) !Value {
 fn has_own_property(base Value, key string) bool {
 	match base.kind {
 		.object {
+			if _ := base.fields[key] {
+				return true
+			}
+			_ := base.hidden[key] or { return false }
+			return true
+		}
+		.func, .native_func {
 			if _ := base.fields[key] {
 				return true
 			}

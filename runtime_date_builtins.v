@@ -14,15 +14,19 @@ fn (mut runtime Runtime) new_date(args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_date_static(name string, args []Expr) !Value {
+	return call_date_static_values(name, runtime.eval_argument_values(args)!)
+}
+
+fn call_date_static_values(name string, values []Value) !Value {
 	match name {
 		'now' {
 			return number_value(f64(time.now().unix_milli()))
 		}
 		'parse' {
-			if args.len == 0 {
+			if values.len == 0 {
 				return number_value(0)
 			}
-			return number_value(date_ms_from_value(runtime.eval_expr(args[0])!)!)
+			return number_value(date_ms_from_value(values[0])!)
 		}
 		else {
 			return error('unsupported Date.${name}')

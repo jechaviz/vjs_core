@@ -1,13 +1,17 @@
 module veloscript_core
 
 fn is_static_native_function(name string) bool {
-	return name.starts_with('Array.') || name.starts_with('JSON.') || name.starts_with('Math.')
-		|| name.starts_with('Number.') || name.starts_with('Object.') || name.starts_with('String.')
+	return name.starts_with('Array.') || name.starts_with('Date.') || name.starts_with('JSON.')
+		|| name.starts_with('Math.') || name.starts_with('Number.') || name.starts_with('Object.')
+		|| name.starts_with('Promise.') || name.starts_with('String.')
 }
 
 fn (mut runtime Runtime) call_static_native_function_values(name string, args []Value) !Value {
 	if name.starts_with('Array.') {
 		return call_array_static_values(name.all_after('Array.'), args)
+	}
+	if name.starts_with('Date.') {
+		return call_date_static_values(name.all_after('Date.'), args)
 	}
 	if name.starts_with('JSON.') {
 		return call_json_static_values(name.all_after('JSON.'), args)
@@ -20,6 +24,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 	}
 	if name.starts_with('Object.') {
 		return call_object_static_values(name.all_after('Object.'), args)
+	}
+	if name.starts_with('Promise.') {
+		return runtime.call_promise_static_values(name.all_after('Promise.'), args)
 	}
 	if name.starts_with('String.') {
 		return call_string_static_values(name.all_after('String.'), args)
