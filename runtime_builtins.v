@@ -25,6 +25,9 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 			}
 			return object_entries(runtime.eval_expr(args[0])!)!
 		}
+		'is', 'fromEntries' {
+			return call_object_static_values(name, runtime.eval_argument_values(args)!)
+		}
 		'hasOwn' {
 			return runtime.object_has_own_static(args)
 		}
@@ -49,6 +52,14 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 		else {
 			return error('unsupported Object.${name}')
 		}
+	}
+}
+
+fn call_object_static_values(name string, values []Value) !Value {
+	return match name {
+		'is' { object_is_values(values) }
+		'fromEntries' { object_from_entries_values(values) }
+		else { error('unsupported Object.${name}') }
 	}
 }
 
@@ -124,6 +135,35 @@ fn object_entries(base Value) !Value {
 		items << array_value([string_value(key), object_property_value(base, key)])
 	}
 	return array_value(items)
+}
+
+fn object_from_entries_values(values []Value) !Value {
+	if values.len == 0 {
+		return error('Object.fromEntries requires an argument')
+	}
+	mut fields := map[string]Value{}
+	for entry in iterable_items(values[0])! {
+		if entry.kind != .array || entry.items.len < 2 {
+			return error('Object.fromEntries entry must be a pair')
+		}
+		fields[entry.items[0].display()] = entry.items[1]
+	}
+	return object_value(fields)
+}
+
+fn object_is_values(values []Value) Value {
+	left := if values.len > 0 { values[0] } else { undefined_value() }
+	right := if values.len > 1 { values[1] } else { undefined_value() }
+	if left.kind != right.kind {
+		return bool_value(false)
+	}
+	if left.kind == .number {
+		if is_nan_number(left.number) && is_nan_number(right.number) {
+			return bool_value(true)
+		}
+		return bool_value(math.f64_bits(left.number) == math.f64_bits(right.number))
+	}
+	return bool_value(left.display() == right.display())
 }
 
 fn object_key_names(base Value) ![]string {

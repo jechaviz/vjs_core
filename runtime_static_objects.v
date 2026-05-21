@@ -2,6 +2,13 @@ module veloscript_core
 
 import math
 
+fn builtin_object_object() Value {
+	return object_value_with_hidden({}, {
+		'fromEntries': static_native_function('Object', 'fromEntries')
+		'is':          static_native_function('Object', 'is')
+	}, 'Object')
+}
+
 fn builtin_math_object() Value {
 	return object_value_with_hidden({}, {
 		'E':       number_value(math.e)

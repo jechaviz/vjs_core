@@ -43,6 +43,7 @@ pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
 					})
 					'window':     object_value({})
 					'globalThis': object_value({})
+					'Object':     builtin_object_object()
 					'Array':      object_value({})
 					'Math':       builtin_math_object()
 					'JSON':       object_value({})
