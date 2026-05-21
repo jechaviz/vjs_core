@@ -127,6 +127,13 @@ fn bigint_binary_values(left Value, right Value, op string) !Value {
 		'*' {
 			bigint_value((left_int * right_int).str())
 		}
+		'**' {
+			if right_int < 0 {
+				error('BigInt exponent must be non-negative')
+			} else {
+				bigint_value(pow_bigint_i64(left_int, right_int).str())
+			}
+		}
 		'/' {
 			if right_int == 0 {
 				error('BigInt division by zero')
@@ -145,6 +152,20 @@ fn bigint_binary_values(left Value, right Value, op string) !Value {
 			error('unsupported BigInt operator ${op}')
 		}
 	}
+}
+
+fn pow_bigint_i64(base i64, exponent i64) i64 {
+	mut result := i64(1)
+	mut factor := base
+	mut remaining := exponent
+	for remaining > 0 {
+		if (remaining & 1) == 1 {
+			result *= factor
+		}
+		factor *= factor
+		remaining /= 2
+	}
+	return result
 }
 
 fn to_bigint_i64(value Value) !i64 {

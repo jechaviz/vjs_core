@@ -37,7 +37,10 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 	} else if p.match_kind(.name) {
 		expr = identifier(p.previous().lit)
 	} else if p.match_kind(.lparen) {
-		expr = p.parse_expr()!
+		expr = Expr{
+			kind: .group
+			args: [p.parse_expr()!]
+		}
 		p.consume(.rparen, ')')!
 	} else {
 		return error('expected expression at ${p.peek().pos}')

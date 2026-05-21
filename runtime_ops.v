@@ -91,6 +91,13 @@ fn binary_values(op string, left Value, right Value) !Value {
 				number_value(left.number * right.number)
 			}
 		}
+		'**' {
+			if left.kind == .bigint || right.kind == .bigint {
+				bigint_binary_values(left, right, '**')!
+			} else {
+				number_value(math.pow(left.number, right.number))
+			}
+		}
 		'/' {
 			if left.kind == .bigint || right.kind == .bigint {
 				bigint_binary_values(left, right, '/')!

@@ -171,6 +171,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		.identifier {
 			runtime.lookup(expr.value)!
 		}
+		.group {
+			runtime.eval_expr(expr.args[0])!
+		}
 		.member {
 			runtime.member(expr)!
 		}

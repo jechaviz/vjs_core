@@ -25,6 +25,7 @@ pub enum TokenKind {
 	plus_assign
 	minus_assign
 	star_assign
+	star_star_assign
 	slash_assign
 	and_assign
 	or_assign
@@ -41,6 +42,7 @@ pub enum TokenKind {
 	minus
 	minus_minus
 	star
+	star_star
 	slash
 	percent
 	amp

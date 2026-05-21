@@ -110,6 +110,11 @@ pub fn lex(source string) ![]Token {
 					i += 3
 					continue
 				}
+				'**=' {
+					out << token(.star_star_assign, '**=', i)
+					i += 3
+					continue
+				}
 				else {}
 			}
 		}
@@ -178,6 +183,11 @@ pub fn lex(source string) ![]Token {
 				}
 				'--' {
 					out << token(.minus_minus, '--', i)
+					i += 2
+					continue
+				}
+				'**' {
+					out << token(.star_star, '**', i)
 					i += 2
 					continue
 				}
@@ -364,12 +374,12 @@ fn can_start_regexp(tokens []Token) bool {
 			'instanceof', 'else', 'do', 'yield', 'await']
 	}
 	return previous.kind in [.lparen, .lbrace, .lbracket, .comma, .colon, .question, .semicolon,
-		.assign, .plus_assign, .minus_assign, .star_assign, .slash_assign, .and_assign, .or_assign,
-		.nullish_assign, .amp_assign, .pipe_assign, .caret_assign, .shift_left_assign,
-		.shift_right_assign, .shift_right_unsigned_assign, .bang, .plus, .minus, .star, .slash,
-		.percent, .amp, .pipe, .caret, .tilde, .shift_left, .shift_right, .shift_right_unsigned,
-		.lt, .lte, .gte, .gt, .eq, .strict_eq, .neq, .strict_neq, .and_and, .or_or, .arrow,
-		.question_question]
+		.assign, .plus_assign, .minus_assign, .star_assign, .star_star_assign, .slash_assign,
+		.and_assign, .or_assign, .nullish_assign, .amp_assign, .pipe_assign, .caret_assign,
+		.shift_left_assign, .shift_right_assign, .shift_right_unsigned_assign, .bang, .plus, .minus,
+		.star, .star_star, .slash, .percent, .amp, .pipe, .caret, .tilde, .shift_left, .shift_right,
+		.shift_right_unsigned, .lt, .lte, .gte, .gt, .eq, .strict_eq, .neq, .strict_neq, .and_and,
+		.or_or, .arrow, .question_question]
 }
 
 fn is_name_start(ch u8) bool {

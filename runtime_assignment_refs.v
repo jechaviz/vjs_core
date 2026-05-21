@@ -29,6 +29,7 @@ fn compound_binary_operator(op string) !string {
 		'+=' { '+' }
 		'-=' { '-' }
 		'*=' { '*' }
+		'**=' { '**' }
 		'/=' { '/' }
 		'&=' { '&' }
 		'|=' { '|' }

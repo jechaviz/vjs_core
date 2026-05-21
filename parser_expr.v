@@ -73,9 +73,9 @@ fn (mut p Parser) parse_assignment() !Expr {
 		}
 	}
 	if p.check(.plus_assign) || p.check(.minus_assign) || p.check(.star_assign)
-		|| p.check(.slash_assign) || p.check(.amp_assign) || p.check(.pipe_assign)
-		|| p.check(.caret_assign) || p.check(.shift_left_assign) || p.check(.shift_right_assign)
-		|| p.check(.shift_right_unsigned_assign) {
+		|| p.check(.star_star_assign) || p.check(.slash_assign) || p.check(.amp_assign)
+		|| p.check(.pipe_assign) || p.check(.caret_assign) || p.check(.shift_left_assign)
+		|| p.check(.shift_right_assign) || p.check(.shift_right_unsigned_assign) {
 		op := p.advance().lit
 		value := p.parse_assignment()!
 		return Expr{
@@ -212,10 +212,23 @@ fn (mut p Parser) parse_additive() !Expr {
 }
 
 fn (mut p Parser) parse_multiplicative() !Expr {
-	mut expr := p.parse_unary()!
+	mut expr := p.parse_exponentiation()!
 	for p.check(.star) || p.check(.slash) || p.check(.percent) {
 		op := p.advance().lit
-		right := p.parse_unary()!
+		right := p.parse_exponentiation()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_exponentiation() !Expr {
+	mut expr := p.parse_unary()!
+	if p.check(.star_star) {
+		if expr.kind == .unary {
+			return error('unparenthesized unary expression cannot be left operand of **')
+		}
+		op := p.advance().lit
+		right := p.parse_exponentiation()!
 		expr = binary_expr(op, expr, right)
 	}
 	return expr

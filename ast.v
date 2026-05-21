@@ -6,6 +6,7 @@ pub enum ExprKind {
 	template
 	regexp
 	identifier
+	group
 	member
 	optional_member
 	index
