@@ -21,11 +21,15 @@ fn builtin_reflect_object() Value {
 	return object_value_with_hidden({}, {
 		'apply':                    static_native_function('Reflect', 'apply')
 		'construct':                static_native_function('Reflect', 'construct')
+		'defineProperty':           static_native_function('Reflect', 'defineProperty')
+		'deleteProperty':           static_native_function('Reflect', 'deleteProperty')
 		'get':                      static_native_function('Reflect', 'get')
-		'getOwnPropertyDescriptor': static_native_function('Reflect',
-			'getOwnPropertyDescriptor')
+		'getOwnPropertyDescriptor': static_native_function('Reflect', 'getOwnPropertyDescriptor')
 		'has':                      static_native_function('Reflect', 'has')
+		'isExtensible':             static_native_function('Reflect', 'isExtensible')
 		'ownKeys':                  static_native_function('Reflect', 'ownKeys')
+		'preventExtensions':        static_native_function('Reflect', 'preventExtensions')
+		'set':                      static_native_function('Reflect', 'set')
 	}, 'Reflect')
 }
 

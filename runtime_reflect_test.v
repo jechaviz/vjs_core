@@ -55,9 +55,16 @@ fn test_runtime_reflect_construct_requires_array_arguments_list() {
 	assert result.error.contains('argumentsList must be an array')
 }
 
-fn test_runtime_reflect_static_methods_are_hidden_and_detachable() {
-	result := run('var has = Reflect.has; var get = window.Reflect.get; Object.keys(Reflect).length + ":" + Object.getOwnPropertyNames(globalThis.Reflect).includes("construct") + ":" + has({a: 1}, "a") + ":" + get([1, 2], "length");',
+fn test_runtime_reflect_define_delete_extensible_and_set_seed() {
+	result := run('var o = {}; var defined = Reflect.defineProperty(o, "hidden", {value: 7}); var d = Reflect.getOwnPropertyDescriptor(o, "hidden"); var canDeleteHidden = Reflect.deleteProperty(o, "hidden"); var canDeleteMissing = Reflect.deleteProperty(o, "missing"); var extBefore = Reflect.isExtensible(o); var prevented = Reflect.preventExtensions(o); var extAfter = Reflect.isExtensible(Object.preventExtensions(o)); var setExisting = Reflect.set(o, "hidden", 8); var setNew = Reflect.set(o, "newKey", 1); defined + ":" + d.value + ":" + d.enumerable + ":" + canDeleteHidden + ":" + canDeleteMissing + ":" + extBefore + ":" + prevented + ":" + extAfter + ":" + setExisting + ":" + setNew;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '0:true:true:2'
+	assert result.value.display() == 'true:7:false:false:true:true:true:false:true:false'
+}
+
+fn test_runtime_reflect_static_methods_are_hidden_and_detachable() {
+	result := run('var has = Reflect.has; var get = window.Reflect.get; Object.keys(Reflect).length + ":" + Object.getOwnPropertyNames(globalThis.Reflect).includes("construct") + ":" + Object.getOwnPropertyNames(Reflect).includes("set") + ":" + has({a: 1}, "a") + ":" + get([1, 2], "length");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:true:true:true:2'
 }

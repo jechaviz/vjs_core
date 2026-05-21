@@ -2,6 +2,17 @@ module veloscript_core
 
 import time
 
+fn (mut runtime Runtime) call_reflect_static(name string, args []Expr) !Value {
+	values := runtime.eval_argument_values(args)!
+	return match name {
+		'defineProperty' { runtime.reflect_define_property(args, values) }
+		'deleteProperty' { runtime.reflect_delete_property(args, values) }
+		'preventExtensions' { runtime.reflect_prevent_extensions(args, values) }
+		'set' { runtime.reflect_set(args, values) }
+		else { runtime.call_reflect_static_values(name, values) }
+	}
+}
+
 fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value) !Value {
 	return match name {
 		'has' { reflect_has_values(values) }
@@ -10,7 +21,64 @@ fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value)
 		'ownKeys' { reflect_own_keys_values(values) }
 		'apply' { runtime.reflect_apply_values(values) }
 		'construct' { runtime.reflect_construct_values(values) }
+		'defineProperty' { reflect_define_property_values(values) }
+		'deleteProperty' { reflect_delete_property_values(values) }
+		'isExtensible' { object_is_extensible_values(values) }
+		'preventExtensions' { reflect_prevent_extensions_values(values) }
+		'set' { reflect_set_values(values) }
 		else { error('unsupported Reflect.${name}') }
+	}
+}
+
+fn (mut runtime Runtime) reflect_define_property(args []Expr, values []Value) !Value {
+	result := object_define_property_values(values) or { return bool_value(false) }
+	runtime.assign_reflect_target(args, result)
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) reflect_delete_property(args []Expr, values []Value) !Value {
+	if values.len < 2 || values[0].kind != .object {
+		return bool_value(false)
+	}
+	key := property_key(values[1])
+	if values[0].frozen || key in values[0].hidden {
+		return bool_value(false)
+	}
+	mut fields := values[0].fields.clone()
+	fields.delete(key)
+	runtime.assign_reflect_target(args, object_value_preserve_prototype(fields, values[0].hidden,
+		values[0]))
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) reflect_prevent_extensions(args []Expr, values []Value) !Value {
+	result := object_prevent_extensions_values(values) or { return bool_value(false) }
+	runtime.assign_reflect_target(args, result)
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) reflect_set(args []Expr, values []Value) !Value {
+	if values.len < 3 || values[0].kind != .object {
+		return bool_value(false)
+	}
+	key := property_key(values[1])
+	if !object_allows_property_write(values[0], key) {
+		return bool_value(false)
+	}
+	mut fields := values[0].fields.clone()
+	mut hidden := values[0].hidden.clone()
+	if key in hidden {
+		hidden[key] = values[2]
+	} else {
+		fields[key] = values[2]
+	}
+	runtime.assign_reflect_target(args, object_value_preserve_prototype(fields, hidden, values[0]))
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) assign_reflect_target(args []Expr, value Value) {
+	if args.len > 0 && args[0].kind == .identifier {
+		runtime.assign_name(args[0].value, value)
 	}
 }
 
@@ -55,6 +123,38 @@ fn reflect_get(base Value, key string) Value {
 
 fn reflect_get_own_property_descriptor_values(values []Value) Value {
 	return object_get_own_property_descriptor_values(values)
+}
+
+fn reflect_define_property_values(values []Value) !Value {
+	object_define_property_values(values) or { return bool_value(false) }
+	return bool_value(true)
+}
+
+fn reflect_delete_property_values(values []Value) Value {
+	if values.len < 2 || values[0].kind != .object {
+		return bool_value(false)
+	}
+	key := property_key(values[1])
+	if values[0].frozen || key in values[0].hidden {
+		return bool_value(false)
+	}
+	return bool_value(true)
+}
+
+fn reflect_prevent_extensions_values(values []Value) !Value {
+	object_prevent_extensions_values(values) or { return bool_value(false) }
+	return bool_value(true)
+}
+
+fn reflect_set_values(values []Value) !Value {
+	if values.len < 3 || values[0].kind != .object {
+		return bool_value(false)
+	}
+	key := property_key(values[1])
+	if !object_allows_property_write(values[0], key) {
+		return bool_value(false)
+	}
+	return bool_value(true)
 }
 
 fn reflect_own_keys_values(values []Value) !Value {
