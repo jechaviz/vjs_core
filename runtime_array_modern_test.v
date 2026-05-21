@@ -40,6 +40,20 @@ fn test_runtime_array_find_last_helpers_empty_and_no_match_edges() {
 	assert result.value.display() == 'undefined:-1:undefined:-1'
 }
 
+fn test_runtime_array_includes_uses_same_value_zero() {
+	result := run('[Number("x")].includes(Number("x")) + ":" + [0].includes(-0) + ":" + [1].includes("1");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:false'
+}
+
+fn test_runtime_array_includes_honors_from_index_edges() {
+	result := run('var a = [1, 2, 3, 2]; a.includes(2, 2) + ":" + a.includes(2, -2) + ":" + a.includes(1, -99) + ":" + a.includes(1, Infinity) + ":" + a.includes(1, Number("x")) + ":" + a.includes(2, "2");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:false:true:true'
+}
+
 fn test_runtime_array_copy_helpers_do_not_mutate_receiver() {
 	result := run('var a = [3, 1, 2]; var sorted = a.toSorted((x, y) => x - y); var reversed = a.toReversed(); a.join("-") + ":" + sorted.join("-") + ":" + reversed.join("-");',
 		empty_dom(), strict_policy())

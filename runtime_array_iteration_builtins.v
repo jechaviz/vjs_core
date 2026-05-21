@@ -1,5 +1,49 @@
 module veloscript_core
 
+import math
+
+fn (mut runtime Runtime) array_includes(base Value, args []Expr) !Value {
+	needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+	start := if args.len > 1 {
+		array_includes_start_index(to_number(runtime.eval_expr(args[1])!), base.items.len)
+	} else {
+		0
+	}
+	for index in start .. base.items.len {
+		if same_value_zero(base.items[index], needle) {
+			return bool_value(true)
+		}
+	}
+	return bool_value(false)
+}
+
+fn array_includes_start_index(from_number f64, length int) int {
+	if is_nan_number(from_number) || from_number == 0 {
+		return 0
+	}
+	if !is_finite_number(from_number) {
+		if from_number < 0 {
+			return 0
+		}
+		return length
+	}
+	truncated := math.trunc(from_number)
+	if truncated >= f64(length) {
+		return length
+	}
+	if truncated <= -f64(length) {
+		return 0
+	}
+	if truncated < 0 {
+		start := length + int(truncated)
+		if start < 0 {
+			return 0
+		}
+		return start
+	}
+	return int(truncated)
+}
+
 fn (mut runtime Runtime) array_reduce_right(base Value, args []Expr) !Value {
 	callback := runtime.array_callback(args)!
 	if base.items.len == 0 && args.len < 2 {
