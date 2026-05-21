@@ -71,6 +71,24 @@ fn (mut runtime Runtime) call_set_member(target Expr, base Value, args []Expr) !
 			runtime.assign_collection_receiver(target, result)
 			return bool_value(true)
 		}
+		'clear' {
+			runtime.assign_collection_receiver(target, set_value([]))
+			return undefined_value()
+		}
+		'keys', 'values' {
+			return array_value(base.items)
+		}
+		'entries' {
+			return set_entries(base.items)
+		}
+		'forEach' {
+			callback := runtime.collection_callback(args)!
+			receiver := set_value(base.items)
+			for item in base.items {
+				runtime.call_callable_value(callback, [item, item, receiver], undefined_value())!
+			}
+			return undefined_value()
+		}
 		else {
 			return error('unsupported Set.prototype.${target.value}')
 		}
@@ -112,10 +130,48 @@ fn (mut runtime Runtime) call_map_member(target Expr, base Value, args []Expr) !
 			runtime.assign_collection_receiver(target, result)
 			return bool_value(true)
 		}
+		'clear' {
+			runtime.assign_collection_receiver(target, map_value([]))
+			return undefined_value()
+		}
+		'keys' {
+			return map_keys(base.items)
+		}
+		'values' {
+			return map_values(base.items)
+		}
+		'entries' {
+			return map_entries(base.items)
+		}
+		'forEach' {
+			callback := runtime.collection_callback(args)!
+			receiver := map_value(base.items)
+			for entry in base.items {
+				if entry.kind == .array && entry.items.len >= 2 {
+					runtime.call_callable_value(callback, [
+						entry.items[1],
+						entry.items[0],
+						receiver,
+					], undefined_value())!
+				}
+			}
+			return undefined_value()
+		}
 		else {
 			return error('unsupported Map.prototype.${target.value}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) collection_callback(args []Expr) !Value {
+	if args.len == 0 {
+		return error('collection callback required')
+	}
+	callback := runtime.eval_expr(args[0])!
+	if callback.kind != .func && callback.kind != .native_func {
+		return error('collection callback must be a function')
+	}
+	return callback
 }
 
 fn (mut runtime Runtime) assign_collection_receiver(target Expr, value Value) {
@@ -156,6 +212,44 @@ fn map_entry_index(entries []Value, key Value) int {
 		}
 	}
 	return -1
+}
+
+fn set_entries(items []Value) Value {
+	mut entries := []Value{cap: items.len}
+	for item in items {
+		entries << array_value([item, item])
+	}
+	return array_value(entries)
+}
+
+fn map_keys(entries []Value) Value {
+	mut keys := []Value{cap: entries.len}
+	for entry in entries {
+		if entry.kind == .array && entry.items.len >= 2 {
+			keys << entry.items[0]
+		}
+	}
+	return array_value(keys)
+}
+
+fn map_values(entries []Value) Value {
+	mut values := []Value{cap: entries.len}
+	for entry in entries {
+		if entry.kind == .array && entry.items.len >= 2 {
+			values << entry.items[1]
+		}
+	}
+	return array_value(values)
+}
+
+fn map_entries(entries []Value) Value {
+	mut pairs := []Value{cap: entries.len}
+	for entry in entries {
+		if entry.kind == .array && entry.items.len >= 2 {
+			pairs << array_value([entry.items[0], entry.items[1]])
+		}
+	}
+	return array_value(pairs)
 }
 
 fn same_value_zero(left Value, right Value) bool {

@@ -34,3 +34,31 @@ fn test_runtime_map_iteration_returns_pairs() {
 	assert result.ok
 	assert result.value.display() == 'a1-b2'
 }
+
+fn test_runtime_map_keys_values_and_entries() {
+	result := run('var m = new Map([["a", 1], ["b", 2]]); Array.from(m.keys()).join("-") + ":" + Array.from(m.values()).join("-") + ":" + Array.from(m.entries()).map(pair => pair[0] + pair[1]).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a-b:1-2:a1-b2'
+}
+
+fn test_runtime_set_keys_values_and_entries() {
+	result := run('var s = new Set(["a", "b"]); Array.from(s.keys()).join("-") + ":" + Array.from(s.values()).join("-") + ":" + Array.from(s.entries()).map(pair => pair[0] + pair[1]).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a-b:a-b:aa-bb'
+}
+
+fn test_runtime_collection_for_each_callback_order() {
+	result := run('var setOut = ""; new Set([1, 2]).forEach((value, key) => { setOut += value + key; }); var mapOut = ""; new Map([["a", 1], ["b", 2]]).forEach((value, key) => { mapOut += key + value; }); setOut + ":" + mapOut;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '24:a1b2'
+}
+
+fn test_runtime_collection_clear_mutates_receiver() {
+	result := run('var s = new Set([1, 2]); var m = new Map([["a", 1]]); var setReturn = s.clear(); var mapReturn = m.clear(); s.size + ":" + m.size + ":" + setReturn + ":" + mapReturn;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:0:undefined:undefined'
+}
