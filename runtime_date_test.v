@@ -27,6 +27,13 @@ fn test_runtime_date_utc_static_seed() {
 	assert result.value.display() == '0:2024-02-29T23:58:57.123Z:1971-01-01T00:00:00.000Z:NaN'
 }
 
+fn test_runtime_date_to_utc_string_and_gmt_alias() {
+	result := run('var d = new Date(Date.UTC(2024, 1, 29, 23, 58, 57)); d.toUTCString() + ":" + (d.toUTCString() === d.toGMTString());',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Thu, 29 Feb 2024 23:58:57 GMT:true'
+}
+
 fn test_runtime_date_utc_time_getters() {
 	result := run('var d = new Date("2024-02-29T23:58:57.123Z"); d.getUTCDay() + ":" + d.getUTCHours() + ":" + d.getUTCMinutes() + ":" + d.getUTCSeconds() + ":" + d.getUTCMilliseconds();',
 		empty_dom(), strict_policy())

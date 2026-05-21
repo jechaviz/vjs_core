@@ -44,6 +44,7 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 		'getTime' { number_value(base.number) }
 		'valueOf' { number_value(base.number) }
 		'toISOString' { string_value(date_iso_string(base.number)) }
+		'toUTCString', 'toGMTString' { string_value(date_utc_string(base.number)) }
 		'toJSON' { string_value(date_iso_string(base.number)) }
 		'getUTCFullYear' { number_value(t.year) }
 		'getUTCMonth' { number_value(t.month - 1) }
@@ -126,6 +127,23 @@ fn date_iso_string(ms f64) string {
 	milli := t.nanosecond / 1_000_000
 	return '${pad_int(t.year, 4)}-${pad_int(t.month, 2)}-${pad_int(t.day, 2)}T${pad_int(t.hour, 2)}:${pad_int(t.minute,
 		2)}:${pad_int(t.second, 2)}.${pad_int(milli, 3)}Z'
+}
+
+fn date_utc_string(ms f64) string {
+	t := time.unix_milli(i64(ms))
+	weekday := date_weekday_name(t.day_of_week() % 7)
+	month := date_month_name(t.month)
+	return '${weekday}, ${pad_int(t.day, 2)} ${month} ${pad_int(t.year, 4)} ${pad_int(t.hour,
+		2)}:${pad_int(t.minute, 2)}:${pad_int(t.second, 2)} GMT'
+}
+
+fn date_weekday_name(index int) string {
+	return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][index]
+}
+
+fn date_month_name(index int) string {
+	return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov',
+		'Dec'][index - 1]
 }
 
 fn pad_int(value int, width int) string {
