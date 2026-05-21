@@ -9,12 +9,28 @@ fn (runtime Runtime) lookup(name string) !Value {
 	return error('undefined name ${name}')
 }
 
+fn (runtime Runtime) has_binding(name string) bool {
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if _ := runtime.scopes[offset].values[name] {
+			return true
+		}
+	}
+	return false
+}
+
 fn (mut runtime Runtime) declare(name string, value Value) {
 	if runtime.scopes.len == 0 {
 		runtime.scopes << Scope{}
 	}
 	last := runtime.scopes.len - 1
 	runtime.scopes[last].values[name] = value
+}
+
+fn (mut runtime Runtime) assign_identifier(name string, value Value) !Value {
+	if runtime.strict_mode && !runtime.has_binding(name) {
+		return error('strict mode assignment to undeclared name ${name}')
+	}
+	return runtime.assign_name(name, value)
 }
 
 fn (mut runtime Runtime) assign_name(name string, value Value) Value {

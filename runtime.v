@@ -29,6 +29,7 @@ mut:
 	call_depth             int
 	loop_depth             int
 	switch_depth           int
+	strict_mode            bool
 }
 
 pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
@@ -63,6 +64,7 @@ pub fn run(source string, dom DomSnapshot, policy RuntimePolicy) RunResult {
 }
 
 fn (mut runtime Runtime) eval_program(program Program) !Value {
+	runtime.strict_mode = has_strict_directive(program.stmts)
 	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()
 	for stmt in program.stmts {
@@ -147,6 +149,18 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			runtime.eval_block(stmt.body)!
 		}
 	}
+}
+
+fn has_strict_directive(stmts []Stmt) bool {
+	for stmt in stmts {
+		if stmt.kind != .expr || stmt.value.kind != .literal || !stmt.value.value.starts_with('__str__:') {
+			return false
+		}
+		if stmt.value.value == '__str__:use strict' {
+			return true
+		}
+	}
+	return false
 }
 
 fn (mut runtime Runtime) eval_expr(expr Expr) !Value {

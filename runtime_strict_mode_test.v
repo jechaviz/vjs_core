@@ -1,0 +1,26 @@
+module veloscript_core
+
+fn test_runtime_strict_script_rejects_undeclared_assignment() {
+	result := run('"use strict"; missing = 1;', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('undeclared name missing')
+}
+
+fn test_runtime_non_strict_assignment_keeps_existing_seed_behavior() {
+	result := run('missing = 1; missing;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1'
+}
+
+fn test_runtime_strict_function_rejects_undeclared_assignment() {
+	result := run('function f() { "use strict"; missing = 1; } f();', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('undeclared name missing')
+}
+
+fn test_runtime_strict_function_allows_declared_assignment() {
+	result := run('function f() { "use strict"; var x = 1; x = 2; return x; } f();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2'
+}

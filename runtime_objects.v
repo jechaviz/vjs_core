@@ -229,6 +229,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	saved_throwing := runtime.throwing
 	saved_throw_value := runtime.throw_value
 	saved_loop_depth := runtime.loop_depth
+	saved_strict_mode := runtime.strict_mode
 	runtime.returning = false
 	runtime.breaking = false
 	runtime.continuing = false
@@ -236,6 +237,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.return_value = undefined_value()
 	runtime.throw_value = undefined_value()
 	runtime.loop_depth = 0
+	runtime.strict_mode = runtime.strict_mode || has_strict_directive(func.body)
 	runtime.call_depth++
 	has_closure := func.closure.len > 0
 	if has_closure {
@@ -271,6 +273,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		runtime.breaking = saved_breaking
 		runtime.continuing = saved_continuing
 		runtime.loop_depth = saved_loop_depth
+		runtime.strict_mode = saved_strict_mode
 		return result
 	}
 	runtime.returning = saved_returning
@@ -280,6 +283,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.return_value = saved_return_value
 	runtime.throw_value = saved_throw_value
 	runtime.loop_depth = saved_loop_depth
+	runtime.strict_mode = saved_strict_mode
 	return result
 }
 
@@ -526,7 +530,7 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 		return runtime.assign_index(target.args[0].value, target.args[1], value)!
 	}
 	if target.kind == .identifier {
-		return runtime.assign_name(target.value, value)
+		return runtime.assign_identifier(target.value, value)!
 	}
 	return error('unsupported assignment target')
 }
