@@ -28,6 +28,13 @@ fn test_runtime_promise_any_rejects_with_aggregate_error() {
 	assert result.value.display() == 'AggregateError:a-b'
 }
 
+fn test_runtime_promise_static_empty_and_default_edges() {
+	result := run('var out = ""; Promise.resolve().then(v => { out += (v === undefined); }); Promise.reject().catch(e => { out += ":" + (e === undefined); }); Promise.all([]).then(v => { out += ":" + v.length; }); Promise.allSettled([]).then(v => { out += ":" + v.length; }); Promise.any([]).catch(e => { out += ":" + e.name + ":" + e.errors.length; }); Promise.race([]).then(() => { out += ":race"; }); out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:0:0:AggregateError:0'
+}
+
 fn test_runtime_modern_promise_statics_are_readable_and_detachable() {
 	result := run('var race = Promise.race; var any = window.Promise.any; typeof Promise.allSettled + ":" + typeof race + ":" + typeof any + ":" + Object.keys(Promise).length;',
 		empty_dom(), strict_policy())
