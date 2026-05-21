@@ -21,8 +21,15 @@ fn test_runtime_bound_function_ignores_later_call_this_arg() {
 }
 
 fn test_runtime_function_bind_member_is_readable() {
-	result := run('function id(x) { return x; } typeof id.bind + ":" + Object.keys(id).length + ":" + typeof id.bind(null);',
+	result := run('function id(x) { return x; } typeof id.bind + ":" + id.bind.name + ":" + id.bind.length + ":" + Object.keys(id).length + ":" + typeof id.bind(null);',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'function:0:function'
+	assert result.value.display() == 'function:bind:1:0:function'
+}
+
+fn test_runtime_bound_function_exposes_name_and_length() {
+	result := run('function sum(a, b, c) { return a + b + c; } var bound = sum.bind(null, 1); bound.name + ":" + bound.length + ":" + Object.keys(bound).length + ":" + Object.getOwnPropertyNames(bound).join(",");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'bound sum:2:0:length,name'
 }

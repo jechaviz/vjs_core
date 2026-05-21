@@ -14,9 +14,18 @@ fn has_function_member(name string) bool {
 
 fn function_member_value(name string) Value {
 	if has_function_member(name) {
-		return native_function_value('Function.prototype.${name}', 0)
+		return function_with_metadata(native_function_value('Function.prototype.${name}', 0), name,
+			function_member_length(name))
 	}
 	return undefined_value()
+}
+
+fn function_member_length(name string) int {
+	return match name {
+		'apply' { 2 }
+		'call', 'bind' { 1 }
+		else { 0 }
+	}
 }
 
 fn (mut runtime Runtime) call_function_member(name string, target Value, args []Expr) !Value {
@@ -55,7 +64,74 @@ fn (mut runtime Runtime) function_bind_values(target Value, values []Value) !Val
 		this_arg: this_arg
 		args:     bound_args.clone()
 	}
-	return native_function_value(bound_function_native, slot)
+	return function_with_metadata(native_function_value(bound_function_native, slot),
+		'bound ${function_display_name(target)}', bound_function_length(target, bound_args.len))
+}
+
+fn function_with_metadata(value Value, name string, length int) Value {
+	mut hidden := value.hidden.clone()
+	hidden['name'] = string_value(name)
+	hidden['length'] = number_value(length)
+	return value.with_hidden_static_methods(hidden)
+}
+
+fn bound_function_length(target Value, bound_arg_count int) int {
+	length := function_declared_length(target) - bound_arg_count
+	if length < 0 {
+		return 0
+	}
+	return length
+}
+
+fn function_declared_length(value Value) int {
+	if length := value.hidden['length'] {
+		if length.kind == .number && length.number > 0 {
+			return int(length.number)
+		}
+		return 0
+	}
+	if value.kind != .func {
+		return native_function_declared_length(value.text)
+	}
+	for index, _ in value.params {
+		if index < value.defaults.len && value.defaults[index].kind != .empty {
+			return index
+		}
+	}
+	return value.params.len
+}
+
+fn native_function_declared_length(name string) int {
+	if name.starts_with('Function.prototype.') {
+		return function_member_length(name.all_after('Function.prototype.'))
+	}
+	return 0
+}
+
+fn function_display_name(value Value) string {
+	if name := value.hidden['name'] {
+		return name.display()
+	}
+	if value.kind == .func {
+		return value.text
+	}
+	if value.kind == .native_func {
+		return native_function_display_name(value.text)
+	}
+	return ''
+}
+
+fn native_function_display_name(name string) string {
+	if name.starts_with('Function.prototype.') {
+		return name.all_after('Function.prototype.')
+	}
+	if name.starts_with('Global.') {
+		return name.all_after('Global.')
+	}
+	if index := name.last_index('.') {
+		return name[index + 1..]
+	}
+	return name
 }
 
 fn is_bound_function(func Value) bool {
