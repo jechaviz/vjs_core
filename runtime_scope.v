@@ -26,6 +26,24 @@ fn (mut runtime Runtime) declare(name string, value Value) {
 	runtime.scopes[last].values[name] = value
 }
 
+fn (mut runtime Runtime) declare_var(name string, value Value) {
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if !runtime.scopes[offset].is_block {
+			runtime.scopes[offset].values[name] = value
+			return
+		}
+	}
+	runtime.declare(name, value)
+}
+
+fn (mut runtime Runtime) declare_mode(mode string, name string, value Value) {
+	if mode == 'let' || mode == 'const' {
+		runtime.declare(name, value)
+		return
+	}
+	runtime.declare_var(name, value)
+}
+
 fn (mut runtime Runtime) assign_identifier(name string, value Value) !Value {
 	if runtime.strict_mode && !runtime.has_binding(name) {
 		return error('strict mode assignment to undeclared name ${name}')
@@ -40,6 +58,6 @@ fn (mut runtime Runtime) assign_name(name string, value Value) Value {
 			return value
 		}
 	}
-	runtime.declare(name, value)
+	runtime.declare_var(name, value)
 	return value
 }

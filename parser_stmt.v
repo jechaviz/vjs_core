@@ -59,8 +59,9 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			body: p.parse_block_after_open()!
 		}
 	}
-	if p.match_name('const') || p.match_name('let') || p.match_name('var') {
-		return p.parse_var_decl_after_keyword()
+	if p.check_name('const') || p.check_name('let') || p.check_name('var') {
+		mode := p.advance().lit
+		return p.parse_var_decl_after_keyword(mode)
 	}
 	return p.parse_expr_stmt()
 }
@@ -139,12 +140,13 @@ fn update_stmt(target Expr, op string) Stmt {
 	}
 }
 
-fn (mut p Parser) parse_var_decl_after_keyword() !Stmt {
+fn (mut p Parser) parse_var_decl_after_keyword(mode string) !Stmt {
 	if p.match_kind(.lbrace) {
 		target := p.parse_object()!
 		p.consume(.assign, '=')!
 		return Stmt{
 			kind:   .destructuring_decl
+			mode:   mode
 			target: target
 			value:  p.parse_expr()!
 		}
@@ -154,6 +156,7 @@ fn (mut p Parser) parse_var_decl_after_keyword() !Stmt {
 		p.consume(.assign, '=')!
 		return Stmt{
 			kind:   .destructuring_decl
+			mode:   mode
 			target: target
 			value:  p.parse_expr()!
 		}
@@ -162,12 +165,14 @@ fn (mut p Parser) parse_var_decl_after_keyword() !Stmt {
 	if !p.match_kind(.assign) {
 		return Stmt{
 			kind:  .var_decl
+			mode:  mode
 			name:  name
 			value: Expr{}
 		}
 	}
 	return Stmt{
 		kind:  .var_decl
+		mode:  mode
 		name:  name
 		value: p.parse_expr()!
 	}
@@ -187,7 +192,7 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 	p.consume(.lparen, '(')!
 	mut init := []Stmt{}
 	if p.check_name('const') || p.check_name('let') || p.check_name('var') {
-		p.advance()
+		mode := p.advance().lit
 		if p.check(.lbrace) || p.check(.lbracket) {
 			target := p.parse_binding_pattern()!
 			if p.check_name('in') || p.check_name('of') {
@@ -197,6 +202,7 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 			init = [
 				Stmt{
 					kind:    .destructuring_decl
+					mode:    mode
 					target:  target
 					value:   p.parse_expr()!
 					declare: true
@@ -211,6 +217,7 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 			init = [
 				Stmt{
 					kind:  .var_decl
+					mode:  mode
 					name:  name
 					value: p.parse_expr()!
 				},
@@ -287,8 +294,9 @@ fn (mut p Parser) parse_binding_pattern() !Expr {
 }
 
 fn (mut p Parser) parse_for_part() ![]Stmt {
-	if p.match_name('const') || p.match_name('let') || p.match_name('var') {
-		return [p.parse_var_decl_after_keyword()!]
+	if p.check_name('const') || p.check_name('let') || p.check_name('var') {
+		mode := p.advance().lit
+		return [p.parse_var_decl_after_keyword(mode)!]
 	}
 	return [p.parse_expr_stmt()!]
 }

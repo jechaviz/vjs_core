@@ -2,7 +2,8 @@ module veloscript_core
 
 struct Scope {
 mut:
-	values map[string]Value
+	values   map[string]Value
+	is_block bool
 }
 
 pub struct Runtime {
@@ -93,7 +94,7 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		}
 		.var_decl {
 			value := runtime.eval_expr(stmt.value)!
-			runtime.declare(stmt.name, value)
+			runtime.declare_mode(stmt.mode, stmt.name, value)
 			value
 		}
 		.destructuring_decl {

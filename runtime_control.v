@@ -1,15 +1,22 @@
 module veloscript_core
 
 fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
+	runtime.scopes << Scope{
+		is_block: true
+	}
 	runtime.hoist_functions(body)
 	mut last := undefined_value()
 	for child in body {
 		runtime.tick()!
-		last = runtime.eval_stmt(child)!
+		last = runtime.eval_stmt(child) or {
+			runtime.scopes.delete(runtime.scopes.len - 1)
+			return err
+		}
 		if runtime.returning || runtime.breaking || runtime.continuing || runtime.throwing {
 			break
 		}
 	}
+	runtime.scopes.delete(runtime.scopes.len - 1)
 	return last
 }
 
