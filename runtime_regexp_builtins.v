@@ -24,19 +24,30 @@ fn regexp_literal_value(payload string) !Value {
 }
 
 fn regexp_compiled_pattern(pattern string, flags string) !string {
-	if flags == '' {
+	compiled_flags := regexp_compiled_flags(flags)!
+	if compiled_flags == '' {
 		return pattern
 	}
-	validate_regexp_flags(flags)!
-	return '(?${flags})${pattern}'
+	return '(?${compiled_flags})${pattern}'
 }
 
 fn validate_regexp_flags(flags string) ! {
 	for flag in flags {
-		if flag !in [`i`, `m`, `s`] {
+		if flag !in [`g`, `i`, `m`, `s`] {
 			return error('unsupported RegExp flag ${flag.ascii_str()}')
 		}
 	}
+}
+
+fn regexp_compiled_flags(flags string) !string {
+	validate_regexp_flags(flags)!
+	mut compiled := ''
+	for flag in flags {
+		if flag != `g` {
+			compiled += flag.ascii_str()
+		}
+	}
+	return compiled
 }
 
 fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr) !Value {

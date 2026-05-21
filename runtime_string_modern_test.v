@@ -46,6 +46,13 @@ fn test_runtime_string_match_search_replace_regexp() {
 	assert result.value.display() == 'velo:elo:4:javascript'
 }
 
+fn test_runtime_string_match_and_replace_global_regexp() {
+	result := run('var m = "ababa".match(/a./g); m.length + ":" + m[0] + ":" + m[1] + ":" + ("ababa".match(/z/g) === null) + ":" + "ababa".replace(/a/g, "x");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:ab:ab:true:xbxbx'
+}
+
 fn test_runtime_string_match_search_replace_literals() {
 	result := run('"abcabc".match("bc")[0] + ":" + "abcabc".search("ca") + ":" + "abcabc".replace("bc", "xx");',
 		empty_dom(), strict_policy())
