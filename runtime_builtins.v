@@ -25,6 +25,9 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 			}
 			return object_entries(runtime.eval_expr(args[0])!)!
 		}
+		'groupBy' {
+			return runtime.object_group_by(args)
+		}
 		'is', 'fromEntries', 'isFrozen', 'isSealed', 'isExtensible', 'getOwnPropertyDescriptors',
 		'getOwnPropertySymbols' {
 			return call_object_static_values(name, runtime.eval_argument_values(args)!)

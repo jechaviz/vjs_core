@@ -55,6 +55,7 @@ fn builtin_object_object() Value {
 		'getOwnPropertyNames':       static_native_function('Object', 'getOwnPropertyNames')
 		'getOwnPropertySymbols':     static_native_function('Object', 'getOwnPropertySymbols')
 		'getPrototypeOf':            static_native_function('Object', 'getPrototypeOf')
+		'groupBy':                   static_native_function('Object', 'groupBy')
 		'hasOwn':                    static_native_function('Object', 'hasOwn')
 		'isExtensible':              static_native_function('Object', 'isExtensible')
 		'isFrozen':                  static_native_function('Object', 'isFrozen')
