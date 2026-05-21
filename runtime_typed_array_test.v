@@ -27,3 +27,16 @@ fn test_runtime_typed_array_instanceof_and_detached_constructor() {
 	assert result.ok
 	assert result.value.display() == 'true:1:0'
 }
+
+fn test_runtime_typed_array_slice_subarray_and_set() {
+	result := run('var a = new Uint8Array([1, 2, 3, 4]); var s = a.slice(1, 3); var u = a.subarray(-3, -1); a.set([255, 256], 1); a.join("-") + ":" + s.join("-") + ":" + (s instanceof Uint8Array) + ":" + u.join("-") + ":" + a.BYTES_PER_ELEMENT;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-255-0-4:2-3:true:2-3:1'
+}
+
+fn test_runtime_typed_array_set_rejects_out_of_bounds_source() {
+	result := run('var a = new Uint8Array(2); a.set([1, 2, 3]);', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('out of bounds')
+}

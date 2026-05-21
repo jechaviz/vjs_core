@@ -24,6 +24,10 @@ fn typed_array_value(name string, items []Value) Value {
 	}
 }
 
+fn is_typed_array_value(value Value) bool {
+	return value.kind == .array && is_typed_array_constructor(value.text)
+}
+
 fn (mut runtime Runtime) new_typed_array(name string, args []Expr) !Value {
 	return typed_array_constructor_values(name, runtime.eval_argument_values(args)!)!
 }
@@ -128,4 +132,41 @@ fn typed_array_static_owner(name string) string {
 		}
 	}
 	return ''
+}
+
+fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args []Expr) !Value {
+	return match target.value {
+		'slice', 'subarray' { runtime.typed_array_slice(base, args) }
+		'set' { runtime.typed_array_set(target, base, args) }
+		else { error('unsupported ${base.text}.prototype.${target.value}') }
+	}
+}
+
+fn (mut runtime Runtime) typed_array_slice(base Value, args []Expr) !Value {
+	start := if args.len > 0 { int(to_number(runtime.eval_expr(args[0])!)) } else { 0 }
+	end := if args.len > 1 { int(to_number(runtime.eval_expr(args[1])!)) } else { base.items.len }
+	from := clamp_index(start, base.items.len)
+	to := clamp_index(end, base.items.len)
+	if to < from {
+		return typed_array_value(base.text, [])
+	}
+	return typed_array_value(base.text, base.items[from..to])
+}
+
+fn (mut runtime Runtime) typed_array_set(target Expr, base Value, args []Expr) !Value {
+	receiver := array_receiver_name(target, 'set')!
+	if args.len == 0 {
+		return undefined_value()
+	}
+	source := iterable_items(runtime.eval_expr(args[0])!)!
+	offset := if args.len > 1 { int(to_number(runtime.eval_expr(args[1])!)) } else { 0 }
+	if offset < 0 || offset + source.len > base.items.len {
+		return error('typed array set source out of bounds')
+	}
+	mut items := base.items.clone()
+	for index, value in source {
+		items[offset + index] = typed_array_element(base.text, value)
+	}
+	runtime.assign_name(receiver, typed_array_value(base.text, items))
+	return undefined_value()
 }
