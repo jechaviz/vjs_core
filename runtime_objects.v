@@ -22,6 +22,11 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			object_property_lookup(base, name)
 		}
 		.func, .native_func {
+			if base.text == 'Global.import' && name == 'meta' {
+				return object_value({
+					'url': string_value('about:veloscript-module')
+				})
+			}
 			value := object_property_lookup(base, name)
 			if value.kind == .undefined {
 				function_member_value(name)

@@ -54,3 +54,9 @@ fn test_runtime_dynamic_import_supports_detached_call() {
 	assert result.ok
 	assert result.value.display() == '7'
 }
+
+fn test_runtime_import_meta_url_is_deterministic() {
+	result := run('import.meta.url;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'about:veloscript-module'
+}

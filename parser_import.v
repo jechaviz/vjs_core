@@ -1,5 +1,9 @@
 module veloscript_core
 
+fn (p Parser) is_import_declaration_start() bool {
+	return p.peek_next().kind in [.str, .lbrace, .star, .name]
+}
+
 fn (mut p Parser) parse_import_stmt() !Stmt {
 	if p.match_kind(.str) {
 		return empty_import_stmt()
