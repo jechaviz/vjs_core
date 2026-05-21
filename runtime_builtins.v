@@ -377,12 +377,17 @@ fn max_math_args(values []Value) f64 {
 		return math.inf(-1)
 	}
 	mut result := math_arg(values, 0)
+	if is_nan_number(result) {
+		return math.nan()
+	}
 	for index in 1 .. values.len {
 		value := math_arg(values, index)
 		if is_nan_number(value) {
 			return math.nan()
 		}
-		if value > result || is_nan_number(result) {
+		if value > result
+			|| (value == 0 && result == 0 && is_negative_zero_number(result)
+			&& !is_negative_zero_number(value)) {
 			result = value
 		}
 	}
@@ -394,12 +399,17 @@ fn min_math_args(values []Value) f64 {
 		return math.inf(1)
 	}
 	mut result := math_arg(values, 0)
+	if is_nan_number(result) {
+		return math.nan()
+	}
 	for index in 1 .. values.len {
 		value := math_arg(values, index)
 		if is_nan_number(value) {
 			return math.nan()
 		}
-		if value < result || is_nan_number(result) {
+		if value < result
+			|| (value == 0 && result == 0 && !is_negative_zero_number(result)
+			&& is_negative_zero_number(value)) {
 			result = value
 		}
 	}
@@ -423,35 +433,79 @@ fn sign_js_number(value f64) f64 {
 	return 1.0
 }
 
+fn is_negative_zero_number(value f64) bool {
+	return value == 0 && math.f64_bits(value) == u64(0x8000000000000000)
+}
+
 fn math_clz32(values []Value) f64 {
-	mut value := if values.len > 0 { to_uint32_value(values[0]) } else { u32(0) }
-	mut count := 0
-	for bit := 0; bit < 32; bit++ {
-		if (value & u32(0x80000000)) != 0 {
-			return f64(count)
-		}
-		count++
-		value <<= 1
+	value := if values.len > 0 { to_uint32_value(values[0]) } else { u32(0) }
+	return f64(clz32_u32(value))
+}
+
+fn clz32_u32(value u32) int {
+	if value == 0 {
+		return 32
 	}
-	return 32.0
+	mut count := 0
+	mut shifted := value
+	if (shifted & u32(0xffff0000)) == 0 {
+		count += 16
+		shifted <<= 16
+	}
+	if (shifted & u32(0xff000000)) == 0 {
+		count += 8
+		shifted <<= 8
+	}
+	if (shifted & u32(0xf0000000)) == 0 {
+		count += 4
+		shifted <<= 4
+	}
+	if (shifted & u32(0xc0000000)) == 0 {
+		count += 2
+		shifted <<= 2
+	}
+	if (shifted & u32(0x80000000)) == 0 {
+		count++
+	}
+	return count
 }
 
 fn math_hypot_values(values []Value) f64 {
 	if values.len == 0 {
 		return 0.0
 	}
-	mut sum := 0.0
+	mut max_abs := 0.0
+	mut scaled_sum := 0.0
+	mut has_nan := false
 	for value in values {
 		number := to_number(value)
 		if number == math.inf(1) || number == math.inf(-1) {
 			return math.inf(1)
 		}
 		if is_nan_number(number) {
-			return math.nan()
+			has_nan = true
+			continue
 		}
-		sum += number * number
+		absolute := abs_number(number)
+		if absolute == 0 {
+			continue
+		}
+		if absolute > max_abs {
+			ratio := max_abs / absolute
+			scaled_sum = scaled_sum * ratio * ratio + 1.0
+			max_abs = absolute
+		} else {
+			ratio := absolute / max_abs
+			scaled_sum += ratio * ratio
+		}
 	}
-	return math.sqrt(sum)
+	if has_nan {
+		return math.nan()
+	}
+	if max_abs == 0 {
+		return 0.0
+	}
+	return max_abs * math.sqrt(scaled_sum)
 }
 
 fn math_imul_values(values []Value) f64 {

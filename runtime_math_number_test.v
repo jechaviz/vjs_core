@@ -21,6 +21,27 @@ fn test_runtime_more_modern_math_helpers() {
 	assert result.value.display() == '3:5:31:32:-5'
 }
 
+fn test_runtime_math_edge_helpers_preserve_ecmascript_number_semantics() {
+	result := run('Object.is(Math.trunc(-0.5), -0) + ":" + Object.is(Math.sign(-0), -0) + ":" + String(Math.sign(NaN)) + ":" + Math.clz32(-1) + ":" + Math.clz32(4294967296) + ":" + Math.imul(2147483647, 2);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:NaN:0:32:-2'
+}
+
+fn test_runtime_math_max_min_nan_and_signed_zero_edges() {
+	result := run('Object.is(Math.max(-0, 0), 0) + ":" + Object.is(Math.max(0, -0), 0) + ":" + Object.is(Math.min(0, -0), -0) + ":" + Object.is(Math.min(-0, 0), -0) + ":" + String(Math.max(NaN, 1)) + ":" + String(Math.min(NaN, 1));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:true:NaN:NaN'
+}
+
+fn test_runtime_math_hypot_scales_and_prefers_infinity_over_nan() {
+	result := run('var huge = Number("1e200"); var h = Math.hypot(huge, huge); (h !== Infinity) + ":" + (h > huge) + ":" + String(Math.hypot(NaN, Infinity)) + ":" + String(Math.hypot(NaN, 3));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:Infinity:NaN'
+}
+
 fn test_runtime_number_integer_static_helpers() {
 	result := run('Number.isInteger(3) + ":" + Number.isInteger(3.2) + ":" + Number.isInteger("3") + ":" + Number.isSafeInteger(9007199254740991) + ":" + Number.isSafeInteger(9007199254740992);',
 		empty_dom(), strict_policy())
