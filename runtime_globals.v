@@ -149,6 +149,12 @@ fn number_from_text(text string) f64 {
 	if clean == '' {
 		return 0.0
 	}
+	if clean == 'Infinity' || clean == '+Infinity' {
+		return math.inf(1)
+	}
+	if clean == '-Infinity' {
+		return math.inf(-1)
+	}
 	if !is_full_number(clean) {
 		return math.nan()
 	}
@@ -235,8 +241,15 @@ fn parse_float_value(text string) f64 {
 		return math.nan()
 	}
 	mut index := 0
+	mut sign := 1.0
 	if clean[index] == `+` || clean[index] == `-` {
+		if clean[index] == `-` {
+			sign = -1.0
+		}
 		index++
+	}
+	if clean[index..].starts_with('Infinity') {
+		return sign * math.inf(1)
 	}
 	digit_start := index
 	for index < clean.len && clean[index] >= `0` && clean[index] <= `9` {
