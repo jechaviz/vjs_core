@@ -1,0 +1,22 @@
+module veloscript_core
+
+fn test_runtime_object_prototype_value_of_returns_receiver() {
+	result := run('var proto = {p: 3}; var o = Object.create(proto); o.a = 2; var v = o.valueOf(); v.a + ":" + v.p + ":" + (v === o);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:3:true'
+}
+
+fn test_runtime_object_prototype_property_is_enumerable_checks_own_enumerable_properties() {
+	result := run('var s = Symbol("s"); var proto = {p: 1}; var o = Object.create(proto); o.a = 1; o[s] = 4; Object.defineProperty(o, "h", {value: 2}); o.propertyIsEnumerable("a") + ":" + o.propertyIsEnumerable("h") + ":" + o.propertyIsEnumerable("p") + ":" + o.propertyIsEnumerable(s) + ":" + o.propertyIsEnumerable("missing");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:false:false:true:false'
+}
+
+fn test_runtime_object_prototype_is_prototype_of_uses_existing_prototype_chain() {
+	result := run('var grand = {g: 1}; var proto = Object.create(grand); proto.p = 2; var child = Object.create(proto); var empty = {}; var made = Object.create(empty); proto.isPrototypeOf(child) + ":" + grand.isPrototypeOf(child) + ":" + child.isPrototypeOf(proto) + ":" + proto.isPrototypeOf({p: 2}) + ":" + empty.isPrototypeOf(made);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:false:false:true'
+}

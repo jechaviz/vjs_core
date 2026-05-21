@@ -460,7 +460,7 @@ fn expr_contains_optional(expr Expr) bool {
 }
 
 fn has_object_builtin(name string) bool {
-	return name == 'hasOwnProperty' || name == 'toString'
+	return is_object_prototype_builtin(name)
 }
 
 fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {

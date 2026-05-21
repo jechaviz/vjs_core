@@ -105,24 +105,7 @@ fn (mut runtime Runtime) object_assign(args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_object_member(name string, base Value, args []Expr) !Value {
-	match name {
-		'hasOwnProperty' {
-			if args.len == 0 {
-				return bool_value(false)
-			}
-			key := runtime.eval_expr(args[0])!.display()
-			return bool_value(has_own_property(base, key))
-		}
-		'toString' {
-			if base.text == 'Error' {
-				return error_to_string(base)
-			}
-			return string_value(base.display())
-		}
-		else {
-			return error('unsupported Object.prototype.${name}')
-		}
-	}
+	return runtime.call_object_prototype_member(name, base, args)
 }
 
 fn object_keys(base Value) !Value {
