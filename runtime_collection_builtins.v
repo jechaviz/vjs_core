@@ -184,8 +184,9 @@ fn (mut runtime Runtime) assign_collection_receiver(target Expr, value Value) {
 }
 
 fn set_insert(mut items []Value, value Value) {
-	if set_index(items, value) < 0 {
-		items << value
+	key := canonical_collection_key(value)
+	if set_index(items, key) < 0 {
+		items << key
 	}
 }
 
@@ -199,13 +200,21 @@ fn set_index(items []Value, value Value) int {
 }
 
 fn map_upsert(mut entries []Value, key Value, value Value) {
-	index := map_entry_index(entries, key)
-	entry := array_value([key, value])
+	map_key := canonical_collection_key(key)
+	index := map_entry_index(entries, map_key)
+	entry := array_value([map_key, value])
 	if index < 0 {
 		entries << entry
 		return
 	}
 	entries[index] = entry
+}
+
+fn canonical_collection_key(value Value) Value {
+	if value.kind == .number && is_negative_zero_number(value.number) {
+		return number_value(0.0)
+	}
+	return value
 }
 
 fn map_entry_index(entries []Value, key Value) int {
