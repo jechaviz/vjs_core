@@ -48,6 +48,33 @@ fn test_runtime_regexp_constructor_and_callable_forms() {
 	assert result.value.display() == 'true:v(elo):i:g:m'
 }
 
+fn test_runtime_regexp_empty_source_and_to_string() {
+	result := run('var r = new RegExp("", "im"); r.source + ":" + r.toString() + ":" + r.test("x") + ":" + r.flags;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '(?:):/(?:)/im:true:im'
+}
+
+fn test_runtime_regexp_source_and_to_string_escape_slashes() {
+	result := run('var a = new RegExp("a/b", "i"); var b = /a\\/b/g; a.source + ":" + a.toString() + ":" + b.source + ":" + b.toString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a\\/b:/a\\/b/i:a\\/b:/a\\/b/g'
+}
+
+fn test_runtime_regexp_source_and_to_string_escape_line_terminators() {
+	result := run('var lf = new RegExp("\\n", "m"); var cr = new RegExp("\\r"); lf.source + ":" + lf.toString() + ":" + cr.source + ":" + cr.toString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '\\n:/\\n/m:\\r:/\\r/'
+}
+
+fn test_runtime_regexp_source_escapes_unicode_line_terminators() {
+	line_sep := [u8(0xe2), 0x80, 0xa8].bytestr()
+	paragraph_sep := [u8(0xe2), 0x80, 0xa9].bytestr()
+	assert regexp_source_pattern('a' + line_sep + paragraph_sep + 'b') == 'a\\u2028\\u2029b'
+}
+
 fn test_runtime_regexp_global_exec_updates_last_index_and_resets() {
 	result := run('var r = /a/g; var one = r.exec("baad"); var first = one[0] + "@" + r.lastIndex; var two = r.exec("baad"); var second = two[0] + "@" + r.lastIndex; var none = r.exec("baad"); first + ":" + second + ":" + (none === null) + "@" + r.lastIndex;',
 		empty_dom(), strict_policy())

@@ -52,6 +52,81 @@ fn regexp_compiled_pattern(pattern string, flags string) !string {
 	return '(?${compiled_flags})${pattern}'
 }
 
+fn regexp_source_pattern(pattern string) string {
+	if pattern == '' {
+		return '(?:)'
+	}
+	mut bytes := []u8{cap: pattern.len}
+	mut escaped := false
+	mut in_class := false
+	mut i := 0
+	for i < pattern.len {
+		ch := pattern[i]
+		if ch == `\n` {
+			bytes << `\\`
+			bytes << `n`
+			escaped = false
+			i++
+			continue
+		}
+		if ch == `\r` {
+			bytes << `\\`
+			bytes << `r`
+			escaped = false
+			i++
+			continue
+		}
+		if i + 2 < pattern.len && ch == 0xe2 && pattern[i + 1] == 0x80
+			&& (pattern[i + 2] == 0xa8 || pattern[i + 2] == 0xa9) {
+			bytes << `\\`
+			bytes << `u`
+			bytes << `2`
+			bytes << `0`
+			bytes << `2`
+			bytes << if pattern[i + 2] == 0xa8 { `8` } else { `9` }
+			escaped = false
+			i += 3
+			continue
+		}
+		if escaped {
+			bytes << ch
+			escaped = false
+			i++
+			continue
+		}
+		match ch {
+			`\\` {
+				bytes << ch
+				escaped = true
+			}
+			`[` {
+				bytes << ch
+				in_class = true
+			}
+			`]` {
+				bytes << ch
+				in_class = false
+			}
+			`/` {
+				if !in_class {
+					bytes << `\\`
+				}
+				bytes << ch
+			}
+			else {
+				bytes << ch
+			}
+		}
+
+		i++
+	}
+	return bytes.bytestr()
+}
+
+fn regexp_to_string(base Value) string {
+	return '/${regexp_source_pattern(base.text)}/${base.flags}'
+}
+
 fn validate_regexp_flags(flags string) ! {
 	mut seen := map[u8]bool{}
 	for flag in flags {
@@ -110,7 +185,7 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 			return array_value(items)
 		}
 		'toString' {
-			return string_value(base.display())
+			return string_value(regexp_to_string(base))
 		}
 		else {
 			return error('unsupported RegExp.prototype.${name}')
