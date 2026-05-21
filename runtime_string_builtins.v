@@ -164,6 +164,12 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 		'toUpperCase' {
 			return string_value(base.text.to_upper())
 		}
+		'isWellFormed' {
+			return bool_value(true)
+		}
+		'toWellFormed' {
+			return string_value(base.text)
+		}
 		else {
 			return error('unsupported String.prototype.${name}')
 		}

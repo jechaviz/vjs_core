@@ -143,3 +143,10 @@ fn test_runtime_string_split_limit_empty_and_undefined_separator() {
 	assert result.ok
 	assert result.value.display() == 'a-b:a-b:abc:0'
 }
+
+fn test_runtime_string_well_formed_seed() {
+	result := run('"velo".isWellFormed() + ":" + ("velo".toWellFormed() === "velo");', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true'
+}
