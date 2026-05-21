@@ -77,6 +77,10 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			end := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { base.text.len }
 			return string_value(substring_string(base.text, start, end))
 		}
+		'localeCompare' {
+			other := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			return number_value(locale_compare_string(base.text, other))
+		}
 		'split' {
 			return runtime.string_split(base, args)!
 		}
@@ -202,6 +206,25 @@ fn clamp_substring_index(value int, length int) int {
 		return length
 	}
 	return value
+}
+
+fn locale_compare_string(left string, right string) f64 {
+	if left == right {
+		return 0.0
+	}
+	limit := if left.len < right.len { left.len } else { right.len }
+	for index in 0 .. limit {
+		if left[index] < right[index] {
+			return -1.0
+		}
+		if left[index] > right[index] {
+			return 1.0
+		}
+	}
+	if left.len < right.len {
+		return -1.0
+	}
+	return 1.0
 }
 
 fn repeat_string(text string, count int) string {

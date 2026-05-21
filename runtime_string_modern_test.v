@@ -32,6 +32,13 @@ fn test_runtime_string_substring_swaps_and_clamps_indexes() {
 	assert result.value.display() == 'velo:velo:script'
 }
 
+fn test_runtime_string_locale_compare_seed() {
+	result := run('"abc".localeCompare("abc") + ":" + ("abc".localeCompare("abd") < 0) + ":" + ("abd".localeCompare("abc") > 0) + ":" + ("ab".localeCompare("abc") < 0);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:true:true:true'
+}
+
 fn test_runtime_string_trim_start_and_end_aliases() {
 	result := run('"  velo  ".trimStart() + ":" + "  velo  ".trimEnd() + ":" + "\\t ok \\n".trimLeft().trimRight();',
 		empty_dom(), strict_policy())
