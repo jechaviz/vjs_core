@@ -11,7 +11,7 @@ fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 			return regexp_global_match_array(re.find_all(base.text))
 		}
 		matched := re.find(base.text) or { return null_value() }
-		return regexp_match_array(matched)
+		return regexp_match_array(matched, base.text)
 	}
 	needle := pattern.display()
 	if string_index_of(base.text, needle, 0) < 0 {
@@ -27,7 +27,7 @@ fn (mut runtime Runtime) string_match_all(base Value, args []Expr) !Value {
 			return error('String.prototype.matchAll requires global RegExp')
 		}
 		re := compile_regexp(pattern)!
-		return regexp_match_all_array(re.find_all(base.text))
+		return regexp_match_all_array(re.find_all(base.text), base.text)
 	}
 	needle := pattern.display()
 	if needle == '' {
@@ -71,12 +71,16 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 	return string_value(replace_match(base.text, start, start + needle.len, needle, [], replacement))
 }
 
-fn regexp_match_array(matched pcre.Match) Value {
+fn regexp_match_array(matched pcre.Match, input string) Value {
 	mut items := [string_value(matched.text)]
 	for group in matched.groups {
 		items << string_value(group)
 	}
-	return array_value(items)
+	return array_value_with_fields(items, {
+		'index':  number_value(matched.start)
+		'input':  string_value(input)
+		'groups': undefined_value()
+	})
 }
 
 fn regexp_global_match_array(matches []pcre.Match) Value {
@@ -90,10 +94,10 @@ fn regexp_global_match_array(matches []pcre.Match) Value {
 	return array_value(items)
 }
 
-fn regexp_match_all_array(matches []pcre.Match) Value {
+fn regexp_match_all_array(matches []pcre.Match, input string) Value {
 	mut items := []Value{cap: matches.len}
 	for matched in matches {
-		items << regexp_match_array(matched)
+		items << regexp_match_array(matched, input)
 	}
 	return array_value(items)
 }
@@ -104,7 +108,7 @@ fn literal_match_all_array(text string, needle string) Value {
 	for cursor <= text.len {
 		index := text[cursor..].index(needle) or { break }
 		absolute := cursor + index
-		items << array_value([string_value(needle)])
+		items << literal_match_array(needle, absolute, text)
 		cursor = absolute + needle.len
 	}
 	return array_value(items)
@@ -112,10 +116,18 @@ fn literal_match_all_array(text string, needle string) Value {
 
 fn regexp_match_all_empty_string(text string) Value {
 	mut items := []Value{cap: text.len + 1}
-	for _ in 0 .. text.len + 1 {
-		items << array_value([string_value('')])
+	for index in 0 .. text.len + 1 {
+		items << literal_match_array('', index, text)
 	}
 	return array_value(items)
+}
+
+fn literal_match_array(text string, index int, input string) Value {
+	return array_value_with_fields([string_value(text)], {
+		'index':  number_value(index)
+		'input':  string_value(input)
+		'groups': undefined_value()
+	})
 }
 
 fn replace_regexp_matches(text string, matches []pcre.Match, replacement string) string {

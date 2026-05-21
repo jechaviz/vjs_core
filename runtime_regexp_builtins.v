@@ -254,11 +254,7 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 				}
 				return err
 			}
-			mut items := [string_value(matched.text)]
-			for group in matched.groups {
-				items << string_value(group)
-			}
-			return array_value(items)
+			return regexp_match_array(matched, text)
 		}
 		'toString' {
 			return string_value(regexp_to_string(base))

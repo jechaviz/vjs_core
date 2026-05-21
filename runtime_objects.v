@@ -32,7 +32,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) Value {
 			} else if base.text != '' && name == 'BYTES_PER_ELEMENT' {
 				number_value(typed_array_bytes(base.text))
 			} else {
-				undefined_value()
+				object_property_lookup(base, name)
 			}
 		}
 		.set, .map {

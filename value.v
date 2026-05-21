@@ -148,6 +148,14 @@ pub fn array_value(items []Value) Value {
 	}
 }
 
+pub fn array_value_with_fields(items []Value, fields map[string]Value) Value {
+	return Value{
+		kind:   .array
+		fields: fields.clone()
+		items:  items.clone()
+	}
+}
+
 pub fn set_value(items []Value) Value {
 	return Value{
 		kind:  .set

@@ -20,14 +20,21 @@ fn test_runtime_string_replace_expands_tokens_for_global_regexp_matches() {
 }
 
 fn test_runtime_string_match_all_returns_array_backed_iterable_with_captures() {
-	result := run('var matches = Array.from("ab12 cd34".matchAll(/([a-z]+)([0-9]+)/g)); matches.length + ":" + matches[0][0] + ":" + matches[0][1] + ":" + matches[1][2];',
+	result := run('var matches = Array.from("ab12 cd34".matchAll(/([a-z]+)([0-9]+)/g)); matches.length + ":" + matches[0][0] + ":" + matches[0][1] + ":" + matches[1][2] + ":" + matches[0].index + ":" + matches[1].input + ":" + (matches[0].groups === undefined);',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '2:ab12:ab:34'
+	assert result.value.display() == '2:ab12:ab:34:0:ab12 cd34:true'
 }
 
 fn test_runtime_string_match_all_requires_global_regexp() {
 	result := run('"ab".matchAll(/a/);', empty_dom(), strict_policy())
 	assert !result.ok
 	assert result.error.contains('global RegExp')
+}
+
+fn test_runtime_string_match_all_literal_and_original_regexp_cursor() {
+	result := run('var r = /a/g; r.exec("ba"); var before = r.lastIndex; var m = Array.from("banana".matchAll("a")); before + ":" + r.lastIndex + ":" + m.length + ":" + m[0].index + ":" + m[2].input;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:2:3:1:banana'
 }
