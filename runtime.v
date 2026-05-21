@@ -202,7 +202,11 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			runtime.array(expr)!
 		}
 		.assignment {
-			runtime.assign(expr.args[0], runtime.eval_expr(expr.args[1])!)!
+			if expr.value != '' {
+				runtime.compound_assign(expr.args[0], expr.value, expr.args[1])!
+			} else {
+				runtime.assign(expr.args[0], runtime.eval_expr(expr.args[1])!)!
+			}
 		}
 		.unary {
 			runtime.unary(expr)!

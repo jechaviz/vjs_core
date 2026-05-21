@@ -74,11 +74,21 @@ fn (mut p Parser) parse_assignment() !Expr {
 	}
 	if p.check(.plus_assign) || p.check(.minus_assign) || p.check(.star_assign)
 		|| p.check(.slash_assign) {
-		op := p.advance().lit[..1]
+		op := p.advance().lit
 		value := p.parse_assignment()!
 		return Expr{
-			kind: .assignment
-			args: [target, binary_expr(op, target, value)]
+			kind:  .assignment
+			value: op
+			args:  [target, value]
+		}
+	}
+	if p.check(.and_assign) || p.check(.or_assign) || p.check(.nullish_assign) {
+		op := p.advance().lit
+		value := p.parse_assignment()!
+		return Expr{
+			kind:  .assignment
+			value: op
+			args:  [target, value]
 		}
 	}
 	return target

@@ -17,6 +17,13 @@ fn test_lexer_reads_optional_chaining_tokens() {
 	assert tokens[6].kind == .lparen
 }
 
+fn test_lexer_reads_logical_assignment_tokens() {
+	tokens := lex('a &&= b; c ||= d; e ??= f') or { panic(err.msg()) }
+	assert tokens[1].kind == .and_assign
+	assert tokens[5].kind == .or_assign
+	assert tokens[9].kind == .nullish_assign
+}
+
 fn test_lexer_reads_regexp_literals_without_breaking_division() {
 	tokens := lex('var x = 8 / 2; /a\\/b/i.test("a/b");') or { panic(err.msg()) }
 	assert tokens[4].kind == .slash

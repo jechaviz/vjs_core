@@ -62,7 +62,11 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 	}
 
 	right := runtime.eval_expr(expr.args[1])!
-	return match expr.value {
+	return binary_values(expr.value, left, right)
+}
+
+fn binary_values(op string, left Value, right Value) !Value {
+	return match op {
 		'+' {
 			if left.kind == .str || right.kind == .str {
 				string_value(left.display() + right.display())
@@ -134,7 +138,7 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 			bool_value(!strict_equal(left, right))
 		}
 		else {
-			error('unsupported binary operator ${expr.value}')
+			error('unsupported binary operator ${op}')
 		}
 	}
 }

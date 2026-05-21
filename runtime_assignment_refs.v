@@ -1,0 +1,154 @@
+module veloscript_core
+
+struct AssignmentRef {
+	mode     string
+	name     string
+	property string
+	key      Value
+	base     Value
+	value    Value
+}
+
+fn (mut runtime Runtime) compound_assign(target Expr, op string, value_expr Expr) !Value {
+	reference := runtime.assignment_ref(target)!
+	current := reference.value
+	if is_logical_assignment(op) && !logical_assignment_writes(op, current) {
+		return current
+	}
+	value := if is_logical_assignment(op) {
+		runtime.eval_expr(value_expr)!
+	} else {
+		binary_values(op[..1], current, runtime.eval_expr(value_expr)!)!
+	}
+	runtime.write_assignment_ref(reference, value)!
+	return value
+}
+
+fn is_logical_assignment(op string) bool {
+	return op == '&&=' || op == '||=' || op == '??='
+}
+
+fn logical_assignment_writes(op string, current Value) bool {
+	return match op {
+		'&&=' { current.truthy() }
+		'||=' { !current.truthy() }
+		'??=' { current.is_nullish() }
+		else { false }
+	}
+}
+
+fn (mut runtime Runtime) assignment_ref(target Expr) !AssignmentRef {
+	if target.kind == .identifier {
+		return AssignmentRef{
+			mode:  'name'
+			name:  target.value
+			value: runtime.lookup(target.value)!
+		}
+	}
+	if target.kind == .member && target.args.len > 0 {
+		return runtime.member_assignment_ref(target)!
+	}
+	if target.kind == .index && target.args.len == 2 {
+		return runtime.index_assignment_ref(target)!
+	}
+	return error('unsupported assignment target')
+}
+
+fn (mut runtime Runtime) member_assignment_ref(target Expr) !AssignmentRef {
+	base_expr := target.args[0]
+	base := runtime.eval_expr(base_expr)!
+	name := if base_expr.kind == .identifier { base_expr.value } else { '' }
+	mode := if name == 'document' && target.value == 'title' {
+		'document_title'
+	} else if base.kind == .dom_node && target.value == 'textContent' {
+		'dom_text'
+	} else if base.kind == .object && name != '' {
+		'object_member'
+	} else {
+		'unsupported_member'
+	}
+	return AssignmentRef{
+		mode:     mode
+		name:     name
+		property: target.value
+		base:     base
+		value:    runtime.read_member(base, target.value)
+	}
+}
+
+fn (mut runtime Runtime) index_assignment_ref(target Expr) !AssignmentRef {
+	base_expr := target.args[0]
+	base := runtime.eval_expr(base_expr)!
+	key := runtime.eval_expr(target.args[1])!
+	name := if base_expr.kind == .identifier { base_expr.value } else { '' }
+	mode := if name != '' { 'index' } else { 'unsupported_index' }
+	return AssignmentRef{
+		mode:  mode
+		name:  name
+		key:   key
+		base:  base
+		value: runtime.read_index(base, key)!
+	}
+}
+
+fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Value) !Value {
+	match reference.mode {
+		'name' {
+			return runtime.assign_name(reference.name, value)
+		}
+		'document_title' {
+			runtime.ops << dom_op(.set_title, '', 'title', value.display(), 0)
+			return value
+		}
+		'object_member' {
+			mut fields := reference.base.fields.clone()
+			fields[reference.property] = value
+			runtime.assign_name(reference.name, object_value_preserve_prototype(fields,
+				reference.base.hidden, reference.base))
+			return value
+		}
+		'dom_text' {
+			runtime.ops << dom_op(.set_text, reference.base.selector, 'textContent',
+				value.display(), 0)
+			return value
+		}
+		'index' {
+			return runtime.assign_index_value(reference.name, reference.key, value)
+		}
+		else {
+			return error('unsupported assignment target')
+		}
+	}
+}
+
+fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value) !Value {
+	base := runtime.lookup(name)!
+	match base.kind {
+		.array {
+			mut items := base.items.clone()
+			index := int(key.number)
+			if index < 0 {
+				return error('negative array index')
+			}
+			for items.len < index {
+				items << undefined_value()
+			}
+			if index == items.len {
+				items << value
+			} else {
+				items[index] = value
+			}
+			runtime.assign_name(name, array_value(items))
+			return value
+		}
+		.object {
+			mut fields := base.fields.clone()
+			fields[property_key(key)] = value
+			runtime.assign_name(name, object_value_preserve_prototype(fields, base.hidden, base))
+			return value
+		}
+		else {
+			return error('unsupported index assignment')
+		}
+	}
+}

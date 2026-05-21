@@ -26,6 +26,9 @@ pub enum TokenKind {
 	minus_assign
 	star_assign
 	slash_assign
+	and_assign
+	or_assign
+	nullish_assign
 	bang
 	plus
 	plus_plus

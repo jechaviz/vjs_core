@@ -495,36 +495,8 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 }
 
 fn (mut runtime Runtime) assign_index(name string, key_expr Expr, value Value) !Value {
-	base := runtime.lookup(name)!
 	key := runtime.eval_expr(key_expr)!
-	match base.kind {
-		.array {
-			mut items := base.items.clone()
-			index := int(key.number)
-			if index < 0 {
-				return error('negative array index')
-			}
-			for items.len < index {
-				items << undefined_value()
-			}
-			if index == items.len {
-				items << value
-			} else {
-				items[index] = value
-			}
-			runtime.assign_name(name, array_value(items))
-			return value
-		}
-		.object {
-			mut fields := base.fields.clone()
-			fields[property_key(key)] = value
-			runtime.assign_name(name, object_value_preserve_prototype(fields, base.hidden, base))
-			return value
-		}
-		else {
-			return error('unsupported index assignment')
-		}
-	}
+	return runtime.assign_index_value(name, key, value)
 }
 
 fn (mut runtime Runtime) object(expr Expr) !Value {

@@ -72,6 +72,27 @@ pub fn lex(source string) ![]Token {
 			i += 3
 			continue
 		}
+		if i + 2 < source.len {
+			three := source[i..i + 3]
+			match three {
+				'&&=' {
+					out << token(.and_assign, '&&=', i)
+					i += 3
+					continue
+				}
+				'||=' {
+					out << token(.or_assign, '||=', i)
+					i += 3
+					continue
+				}
+				'??=' {
+					out << token(.nullish_assign, '??=', i)
+					i += 3
+					continue
+				}
+				else {}
+			}
+		}
 		if i + 1 < source.len {
 			two := source[i..i + 2]
 			match two {
@@ -294,9 +315,9 @@ fn can_start_regexp(tokens []Token) bool {
 			'instanceof', 'else', 'do', 'yield', 'await']
 	}
 	return previous.kind in [.lparen, .lbrace, .lbracket, .comma, .colon, .question, .semicolon,
-		.assign, .plus_assign, .minus_assign, .star_assign, .slash_assign, .bang, .plus, .minus,
-		.star, .slash, .percent, .lt, .lte, .gt, .gte, .eq, .strict_eq, .neq, .strict_neq, .and_and,
-		.or_or, .arrow, .question_question]
+		.assign, .plus_assign, .minus_assign, .star_assign, .slash_assign, .and_assign, .or_assign,
+		.nullish_assign, .bang, .plus, .minus, .star, .slash, .percent, .lt, .lte, .gte, .gt, .eq,
+		.strict_eq, .neq, .strict_neq, .and_and, .or_or, .arrow, .question_question]
 }
 
 fn is_name_start(ch u8) bool {
