@@ -28,6 +28,13 @@ fn test_runtime_math_trig_log_and_exp_helpers() {
 	assert result.value.display() == '0:1:0:0:3:2:1:0:0:0:0:0:true'
 }
 
+fn test_runtime_math_hyperbolic_and_fround_helpers() {
+	result := run('var f = Math.fround(1.337); (f > 1.336 && f < 1.338) + ":" + Object.is(Math.fround(-0), -0) + ":" + Math.sinh(0) + ":" + Math.cosh(0) + ":" + Math.tanh(Infinity) + ":" + Math.asinh(0) + ":" + String(Math.acosh(0)) + ":" + String(Math.atanh(1));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:0:1:1:0:NaN:Infinity'
+}
+
 fn test_runtime_math_edge_helpers_preserve_ecmascript_number_semantics() {
 	result := run('Object.is(Math.trunc(-0.5), -0) + ":" + Object.is(Math.sign(-0), -0) + ":" + String(Math.sign(NaN)) + ":" + Math.clz32(-1) + ":" + Math.clz32(4294967296) + ":" + Math.imul(2147483647, 2);',
 		empty_dom(), strict_policy())
