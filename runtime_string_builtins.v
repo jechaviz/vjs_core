@@ -76,6 +76,11 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			}
 			return string_value(base.text[from..to])
 		}
+		'substr' {
+			start := runtime.string_offset_number(args, 0, 0.0, false, false)!
+			count := runtime.string_offset_number(args, 1, math.inf(1), true, false)!
+			return string_value(substr_string(base.text, start, count))
+		}
 		'substring' {
 			start := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
 			end := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { base.text.len }
@@ -211,6 +216,45 @@ fn clamp_string_slice_offset(offset f64, length int) int {
 		return length
 	}
 	return int(offset)
+}
+
+fn substr_string(text string, start f64, count f64) string {
+	from := clamp_string_substr_start(start, text.len)
+	to := clamp_string_substr_end(from, count, text.len)
+	if to <= from {
+		return ''
+	}
+	return text[from..to]
+}
+
+fn clamp_string_substr_start(start f64, length int) int {
+	if is_nan_number(start) || start == 0 {
+		return 0
+	}
+	if !is_finite_number(start) {
+		return if start < 0 { 0 } else { length }
+	}
+	if start < 0 {
+		adjusted := length + int(start)
+		if adjusted < 0 {
+			return 0
+		}
+		return adjusted
+	}
+	if start >= f64(length) {
+		return length
+	}
+	return int(start)
+}
+
+fn clamp_string_substr_end(from int, count f64, length int) int {
+	if is_nan_number(count) || count <= 0 {
+		return from
+	}
+	if !is_finite_number(count) || f64(from) + count >= f64(length) {
+		return length
+	}
+	return from + int(count)
 }
 
 fn string_index_of(text string, needle string, start int) f64 {
