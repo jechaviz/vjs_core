@@ -186,13 +186,18 @@ fn object_define_properties_values(values []Value) !Value {
 
 fn object_create_values(values []Value) !Value {
 	prototype := if values.len > 0 { values[0] } else { null_value() }
+	mut result := Value{}
 	if prototype.kind == .null {
-		return object_value({})
-	}
-	if prototype.kind != .object {
+		result = object_value({})
+	} else if prototype.kind != .object {
 		return error('Object.create prototype must be object or null')
+	} else {
+		result = object_value_with_prototype({}, {}, prototype, '')
 	}
-	return object_value_with_prototype({}, {}, prototype, '')
+	if values.len > 1 && values[1].kind != .undefined {
+		result = object_define_properties_values([result, values[1]])!
+	}
+	return result
 }
 
 fn object_get_prototype_of_values(values []Value) !Value {

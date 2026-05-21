@@ -34,3 +34,24 @@ fn test_runtime_object_keys_ignore_prototype_properties() {
 	assert result.ok
 	assert result.value.display() == '0:1'
 }
+
+fn test_runtime_object_create_defines_seed_properties() {
+	result := run('var proto = {p: 1}; var o = Object.create(proto, {x: {value: 2, enumerable: true}, y: {value: 3}}); Object.getPrototypeOf(o).p + ":" + o.x + ":" + o.y + ":" + Object.keys(o).join(",") + ":" + Object.getOwnPropertyNames(o).join(",");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:2:3:x:x,y'
+}
+
+fn test_runtime_object_create_null_defines_seed_properties() {
+	result := run('var o = Object.create(null, {x: {value: 4, enumerable: true}}); (Object.getPrototypeOf(o) === null) + ":" + o.x + ":" + Object.keys(o).join(",");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:4:x'
+}
+
+fn test_runtime_object_create_undefined_properties_are_ignored() {
+	result := run('var o = Object.create({a: 1}, undefined); o.a + ":" + Object.keys(o).length;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:0'
+}
