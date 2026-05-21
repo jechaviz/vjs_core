@@ -90,6 +90,9 @@ fn (mut runtime Runtime) call_set_member(target Expr, base Value, args []Expr) !
 			return undefined_value()
 		}
 		else {
+			if is_set_composition_method(target.value) {
+				return runtime.call_set_composition_member(target.value, base, args)!
+			}
 			return error('unsupported Set.prototype.${target.value}')
 		}
 	}
