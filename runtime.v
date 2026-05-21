@@ -274,11 +274,13 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	mut body := stmt.body.clone()
 	mut methods := map[string]Value{}
 	mut static_methods := map[string]Value{}
+	mut super_constructor := Value{}
 	if stmt.target.kind != .empty {
 		parent := runtime.eval_expr(stmt.target)!
 		if parent.kind != .func {
 			return error('parent class is not a constructor')
 		}
+		super_constructor = parent
 		for name, method in parent.methods {
 			methods[name] = method
 		}
@@ -292,7 +294,11 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 			body = parent.body.clone()
 		}
 	}
-	base := runtime.scoped_function_value(params, defaults, rest, body)
+	mut closure := runtime.capture_closure()
+	if super_constructor.kind != .undefined {
+		closure['super'] = super_constructor
+	}
+	base := function_value_with_closure(params, defaults, rest, body, closure)
 	for method in stmt.methods {
 		value := runtime.scoped_function_value(method.params, method.defaults, method.rest,
 			method.body)

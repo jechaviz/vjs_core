@@ -166,6 +166,9 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	if target.kind == .identifier && target.value == 'setTimeout' {
 		return runtime.call_set_timeout(expr.args[1..])!
 	}
+	if target.kind == .identifier && target.value == 'super' {
+		return runtime.call_super_constructor(expr.args[1..])!
+	}
 	if target.kind == .identifier && is_global_builtin(target.value) {
 		return runtime.call_global_builtin(target.value, expr.args[1..])!
 	}
@@ -375,6 +378,19 @@ fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
 	delay := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
 	runtime.ops << dom_op(.timer, '', 'setTimeout', 'callback', delay)
 	return number_value(0)
+}
+
+fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
+	parent := runtime.lookup('super')!
+	if parent.kind != .func {
+		return error('super constructor missing')
+	}
+	this_value := runtime.lookup('this')!
+	result := runtime.call_user_function(parent, args, this_value, true)!
+	if !runtime.throwing {
+		runtime.assign_name('this', result)
+	}
+	return result
 }
 
 fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
