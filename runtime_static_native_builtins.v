@@ -4,7 +4,7 @@ fn is_static_native_function(name string) bool {
 	return name.starts_with('Array.') || name.starts_with('ArrayBuffer.')
 		|| name.starts_with('Date.') || name.starts_with('Global.') || name.starts_with('JSON.')
 		|| name.starts_with('Math.') || name.starts_with('BigInt.') || name.starts_with('Number.')
-		|| name.starts_with('Object.') || name.starts_with('Promise.')
+		|| name.starts_with('Object.') || name.starts_with('Map.') || name.starts_with('Promise.')
 		|| name.starts_with('Reflect.') || name.starts_with('String.')
 		|| name.starts_with('Symbol.') || is_typed_array_static_native(name)
 }
@@ -36,6 +36,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 	}
 	if name.starts_with('Object.') {
 		return call_object_static_values(name.all_after('Object.'), args)
+	}
+	if name.starts_with('Map.') {
+		return runtime.call_map_static_values(name.all_after('Map.'), args)
 	}
 	if name.starts_with('Promise.') {
 		return runtime.call_promise_static_values(name.all_after('Promise.'), args)

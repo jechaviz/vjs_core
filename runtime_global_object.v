@@ -32,7 +32,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Float32Array':       builtin_typed_array_constructor('Float32Array')
 		'Float64Array':       builtin_typed_array_constructor('Float64Array')
 		'Set':                function_value_with_name(function_value([], []), 'Set')
-		'Map':                function_value_with_name(function_value([], []), 'Map')
+		'Map':                builtin_map_constructor()
 		'Promise':            builtin_promise_constructor()
 		'Error':              global_native_function('Error')
 		'EvalError':          global_native_function('EvalError')

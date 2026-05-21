@@ -42,6 +42,19 @@ fn test_runtime_map_keys_values_and_entries() {
 	assert result.value.display() == 'a-b:1-2:a1-b2'
 }
 
+fn test_runtime_map_group_by_groups_iterables_by_callback_key() {
+	result := run('var byParity = Map.groupBy([1, 2, 3, 4], value => value % 2); var byIndex = Map.groupBy(["x", "y"], function (value, index) { return index; }); var groupBy = Map.groupBy; var detached = groupBy(["a", "bb"], value => value.length); byParity.get(1).join("-") + ":" + byParity.get(0).join("-") + ":" + byIndex.get(0)[0] + byIndex.get(1)[0] + ":" + detached.get(1).join("-") + ":" + detached.get(2).join("-") + ":" + typeof Map.groupBy + ":" + Object.getOwnPropertyNames(Map).includes("groupBy");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-3:2-4:xy:a:bb:function:true'
+}
+
+fn test_runtime_map_group_by_requires_callable_callback() {
+	result := run('Map.groupBy([1], null);', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('callback')
+}
+
 fn test_runtime_collections_canonicalize_negative_zero_keys() {
 	result := run('var s = new Set([-0]); var m = new Map([[-0, "z"]]); s.add(-0); m.set(-0, "q"); Object.is(Array.from(s)[0], 0) + ":" + Object.is(Array.from(m.keys())[0], 0) + ":" + s.has(0) + ":" + m.has(-0) + ":" + m.get(0) + ":" + s.size + ":" + m.size;',
 		empty_dom(), strict_policy())

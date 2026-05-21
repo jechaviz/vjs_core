@@ -4,6 +4,12 @@ fn is_collection_constructor(name string) bool {
 	return name == 'Set' || name == 'Map'
 }
 
+fn builtin_map_constructor() Value {
+	return function_value_with_name(function_value([], []), 'Map').with_hidden_static_methods({
+		'groupBy': static_native_function('Map', 'groupBy')
+	})
+}
+
 fn (mut runtime Runtime) new_collection(name string, args []Expr) !Value {
 	return match name {
 		'Set' { runtime.new_set(args)! }
@@ -41,6 +47,30 @@ fn (mut runtime Runtime) new_map(args []Expr) !Value {
 			return error('Map constructor entry is not a key/value pair')
 		}
 		map_upsert(mut entries, pair.items[0], pair.items[1])
+	}
+	return map_value(entries)
+}
+
+fn (mut runtime Runtime) call_map_static_values(name string, values []Value) !Value {
+	return match name {
+		'groupBy' { runtime.map_group_by_values(values) }
+		else { error('unsupported Map.${name}') }
+	}
+}
+
+fn (mut runtime Runtime) map_group_by_values(values []Value) !Value {
+	if values.len < 2 {
+		return error('Map.groupBy requires items and callback')
+	}
+	callback := values[1]
+	if callback.kind != .func && callback.kind != .native_func {
+		return error('Map.groupBy callback must be a function')
+	}
+	mut entries := []Value{}
+	for index, item in iterable_items(values[0])! {
+		key :=
+			runtime.call_callable_value(callback, [item, number_value(index)], undefined_value())!
+		map_group_append(mut entries, key, item)
 	}
 	return map_value(entries)
 }
@@ -208,6 +238,22 @@ fn map_upsert(mut entries []Value, key Value, value Value) {
 		return
 	}
 	entries[index] = entry
+}
+
+fn map_group_append(mut entries []Value, key Value, item Value) {
+	map_key := canonical_collection_key(key)
+	index := map_entry_index(entries, map_key)
+	if index < 0 {
+		entries << array_value([map_key, array_value([item])])
+		return
+	}
+	entry := entries[index]
+	if entry.kind != .array || entry.items.len < 2 {
+		return
+	}
+	mut group_items := entry.items[1].items.clone()
+	group_items << item
+	entries[index] = array_value([entry.items[0], array_value(group_items)])
 }
 
 fn canonical_collection_key(value Value) Value {
