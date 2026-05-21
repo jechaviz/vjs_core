@@ -43,7 +43,8 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 			return string_value(replace_regexp_matches(base.text, matches, replacement))
 		}
 		matched := re.find(base.text) or { return string_value(base.text) }
-		return string_value(replace_range(base.text, matched.start, matched.end, replacement))
+		return string_value(replace_match(base.text, matched.start, matched.end, matched.text,
+			matched.groups, replacement))
 	}
 	needle := pattern.display()
 	index := string_index_of(base.text, needle, 0)
@@ -51,7 +52,7 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 		return string_value(base.text)
 	}
 	start := int(index)
-	return string_value(replace_range(base.text, start, start + needle.len, replacement))
+	return string_value(replace_match(base.text, start, start + needle.len, needle, [], replacement))
 }
 
 fn regexp_match_array(matched pcre.Match) Value {
@@ -78,13 +79,50 @@ fn replace_regexp_matches(text string, matches []pcre.Match, replacement string)
 	mut cursor := 0
 	for matched in matches {
 		out.write_string(text[cursor..matched.start])
-		out.write_string(replacement)
+		out.write_string(expand_replace_replacement(replacement, matched.text, matched.groups))
 		cursor = matched.end
 	}
 	out.write_string(text[cursor..])
 	return out.str()
 }
 
-fn replace_range(text string, start int, end int, replacement string) string {
-	return text[..start] + replacement + text[end..]
+fn replace_match(text string, start int, end int, matched_text string, groups []string, replacement string) string {
+	expanded := expand_replace_replacement(replacement, matched_text, groups)
+	return text[..start] + expanded + text[end..]
+}
+
+fn expand_replace_replacement(replacement string, matched_text string, groups []string) string {
+	mut out := strings.new_builder(replacement.len + matched_text.len)
+	mut index := 0
+	for index < replacement.len {
+		if replacement[index] != `$` || index + 1 >= replacement.len {
+			out.write_string(replacement[index..index + 1])
+			index++
+			continue
+		}
+		next := replacement[index + 1]
+		match next {
+			`$` {
+				out.write_string('$')
+				index += 2
+			}
+			`&` {
+				out.write_string(matched_text)
+				index += 2
+			}
+			else {
+				if next >= `1` && next <= `9` {
+					group_index := int(next) - int(`1`)
+					if group_index < groups.len {
+						out.write_string(groups[group_index])
+						index += 2
+						continue
+					}
+				}
+				out.write_string(replacement[index..index + 1])
+				index++
+			}
+		}
+	}
+	return out.str()
 }
