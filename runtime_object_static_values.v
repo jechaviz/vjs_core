@@ -34,6 +34,9 @@ fn object_assign_values(values []Value) !Value {
 		for key in object_key_names(source)! {
 			fields[key] = object_property_value(source, key)
 		}
+		for key in enumerable_symbol_property_keys(source) {
+			fields[key] = object_property_value(source, key)
+		}
 	}
 	return object_value_preserve_prototype(fields, target.hidden, target)
 }
@@ -42,14 +45,14 @@ fn object_has_own_static_values(values []Value) Value {
 	if values.len < 2 {
 		return bool_value(false)
 	}
-	return bool_value(has_own_property(values[0], values[1].display()))
+	return bool_value(has_own_property(values[0], property_key(values[1])))
 }
 
 fn object_get_own_property_descriptor_values(values []Value) Value {
 	if values.len < 2 {
 		return undefined_value()
 	}
-	property := own_property(values[0], values[1].display())
+	property := own_property(values[0], property_key(values[1]))
 	if !property.exists {
 		return undefined_value()
 	}
@@ -70,12 +73,24 @@ fn object_get_own_property_descriptors_values(values []Value) !Value {
 			descriptors[key] = descriptor
 		}
 	}
+	for symbol in own_property_symbols(base)! {
+		key := property_key(symbol)
+		descriptor := object_get_own_property_descriptor_values([base, symbol])
+		if descriptor.kind != .undefined {
+			descriptors[key] = descriptor
+		}
+	}
 	return object_value(descriptors)
 }
 
 fn object_get_own_property_names_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.getOwnPropertyNames')!
 	return array_value(own_property_names(base)!.map(string_value(it)))
+}
+
+fn object_get_own_property_symbols_values(values []Value) !Value {
+	base := first_object_static_arg(values, 'Object.getOwnPropertySymbols')!
+	return array_value(own_property_symbols(base)!)
 }
 
 fn object_define_property_values(values []Value) !Value {
@@ -90,7 +105,7 @@ fn object_define_property_values(values []Value) !Value {
 	if descriptor.kind != .object {
 		return error('Object.defineProperty descriptor must be an object')
 	}
-	key := values[1].display()
+	key := property_key(values[1])
 	value := descriptor_value(descriptor, 'value')
 	enumerable := descriptor_value(descriptor, 'enumerable').truthy()
 	mut fields := target.fields.clone()
@@ -103,6 +118,50 @@ fn object_define_property_values(values []Value) !Value {
 		fields.delete(key)
 	}
 	return object_value_preserve_prototype(fields, hidden, target)
+}
+
+fn own_property_symbols(base Value) ![]Value {
+	match base.kind {
+		.object, .func, .native_func {
+			mut keys := []string{}
+			for key in base.fields.keys() {
+				if is_symbol_property_key(key) {
+					keys << key
+				}
+			}
+			for key in base.hidden.keys() {
+				if is_symbol_property_key(key) && key !in keys {
+					keys << key
+				}
+			}
+			keys.sort()
+			return keys.map(symbol_from_property_key(it))
+		}
+		.array, .str, .set, .map {
+			return []
+		}
+		else {
+			return error('Object.getOwnPropertySymbols target is not object coercible')
+		}
+	}
+}
+
+fn enumerable_symbol_property_keys(base Value) []string {
+	match base.kind {
+		.object, .func, .native_func {
+			mut keys := []string{}
+			for key in base.fields.keys() {
+				if is_symbol_property_key(key) {
+					keys << key
+				}
+			}
+			keys.sort()
+			return keys
+		}
+		else {
+			return []
+		}
+	}
 }
 
 fn object_define_properties_values(values []Value) !Value {

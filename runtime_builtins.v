@@ -25,7 +25,8 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 			}
 			return object_entries(runtime.eval_expr(args[0])!)!
 		}
-		'is', 'fromEntries', 'isFrozen', 'isSealed', 'isExtensible', 'getOwnPropertyDescriptors' {
+		'is', 'fromEntries', 'isFrozen', 'isSealed', 'isExtensible', 'getOwnPropertyDescriptors',
+		'getOwnPropertySymbols' {
 			return call_object_static_values(name, runtime.eval_argument_values(args)!)
 		}
 		'freeze' {
@@ -85,6 +86,7 @@ fn call_object_static_values(name string, values []Value) !Value {
 		'getOwnPropertyDescriptor' { object_get_own_property_descriptor_values(values) }
 		'getOwnPropertyDescriptors' { object_get_own_property_descriptors_values(values) }
 		'getOwnPropertyNames' { object_get_own_property_names_values(values) }
+		'getOwnPropertySymbols' { object_get_own_property_symbols_values(values) }
 		'defineProperty' { object_define_property_values(values) }
 		'defineProperties' { object_define_properties_values(values) }
 		'create' { object_create_values(values) }
@@ -180,12 +182,12 @@ fn object_is_values(values []Value) Value {
 fn object_key_names(base Value) ![]string {
 	match base.kind {
 		.object {
-			mut keys := base.fields.keys()
+			mut keys := string_property_keys(base.fields)
 			keys.sort()
 			return keys
 		}
 		.func, .native_func {
-			mut keys := base.fields.keys()
+			mut keys := string_property_keys(base.fields)
 			keys.sort()
 			return keys
 		}
@@ -210,6 +212,16 @@ fn object_key_names(base Value) ![]string {
 			return error('Object target is not object coercible')
 		}
 	}
+}
+
+fn string_property_keys(fields map[string]Value) []string {
+	mut keys := []string{cap: fields.len}
+	for key in fields.keys() {
+		if !is_symbol_property_key(key) {
+			keys << key
+		}
+	}
+	return keys
 }
 
 fn object_property_value(base Value, key string) Value {

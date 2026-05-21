@@ -45,6 +45,7 @@ fn builtin_object_object() Value {
 		'getOwnPropertyDescriptor':  static_native_function('Object', 'getOwnPropertyDescriptor')
 		'getOwnPropertyDescriptors': static_native_function('Object', 'getOwnPropertyDescriptors')
 		'getOwnPropertyNames':       static_native_function('Object', 'getOwnPropertyNames')
+		'getOwnPropertySymbols':     static_native_function('Object', 'getOwnPropertySymbols')
 		'getPrototypeOf':            static_native_function('Object', 'getPrototypeOf')
 		'hasOwn':                    static_native_function('Object', 'hasOwn')
 		'isExtensible':              static_native_function('Object', 'isExtensible')

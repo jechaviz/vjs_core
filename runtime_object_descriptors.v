@@ -18,6 +18,10 @@ fn (mut runtime Runtime) object_get_own_property_names(args []Expr) !Value {
 	return object_get_own_property_names_values(runtime.eval_argument_values(args)!)
 }
 
+fn (mut runtime Runtime) object_get_own_property_symbols(args []Expr) !Value {
+	return object_get_own_property_symbols_values(runtime.eval_argument_values(args)!)
+}
+
 fn (mut runtime Runtime) object_define_property(args []Expr) !Value {
 	result := object_define_property_values(runtime.eval_argument_values(args)!)!
 	if args[0].kind == .identifier {
@@ -111,7 +115,7 @@ fn own_property_names(base Value) ![]string {
 	match base.kind {
 		.object, .func, .native_func {
 			for key in base.hidden.keys() {
-				if key !in keys {
+				if !is_symbol_property_key(key) && key !in keys {
 					keys << key
 				}
 			}

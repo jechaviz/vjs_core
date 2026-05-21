@@ -14,14 +14,14 @@ fn reflect_has_values(values []Value) Value {
 	if values.len < 2 {
 		return bool_value(false)
 	}
-	return bool_value(has_property(values[0], values[1].display()))
+	return bool_value(has_property(values[0], property_key(values[1])))
 }
 
 fn reflect_get_values(values []Value) Value {
 	if values.len < 2 {
 		return undefined_value()
 	}
-	return reflect_get(values[0], values[1].display())
+	return reflect_get(values[0], property_key(values[1]))
 }
 
 fn reflect_get(base Value, key string) Value {
@@ -51,7 +51,9 @@ fn reflect_get(base Value, key string) Value {
 
 fn reflect_own_keys_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Reflect.ownKeys')!
-	return array_value(own_property_names(base)!.map(string_value(it)))
+	mut keys := own_property_names(base)!.map(string_value(it))
+	keys << own_property_symbols(base)!
+	return array_value(keys)
 }
 
 fn (mut runtime Runtime) reflect_apply_values(values []Value) !Value {

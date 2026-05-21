@@ -1,6 +1,7 @@
 module veloscript_core
 
 const symbol_iterator_key = 'iterator'
+const symbol_property_prefix = '__veloscript_symbol__:'
 const iterator_factory_native = '__veloscript_iterator_factory__'
 const iterator_next_native = '__veloscript_iterator_next__'
 
@@ -46,9 +47,17 @@ fn is_symbol_iterator_key(value Value) bool {
 
 fn property_key(value Value) string {
 	if value.kind == .symbol {
-		return '@@${value.text}'
+		return '${symbol_property_prefix}${value.text}'
 	}
 	return value.display()
+}
+
+fn is_symbol_property_key(key string) bool {
+	return key.starts_with(symbol_property_prefix)
+}
+
+fn symbol_from_property_key(key string) Value {
+	return symbol_value(key.all_after(symbol_property_prefix))
 }
 
 fn string_iterator_items(text string) []Value {
