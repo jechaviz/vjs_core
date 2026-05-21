@@ -9,6 +9,22 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			}
 			return string_value(base.text[index].ascii_str())
 		}
+		'charCodeAt' {
+			index := runtime.string_code_unit_index_arg(args)!
+			units := utf16_code_units(base.text)
+			if index < 0 || index >= units.len {
+				return nan_value()
+			}
+			return number_value(units[index])
+		}
+		'codePointAt' {
+			index := runtime.string_code_unit_index_arg(args)!
+			units := utf16_code_units(base.text)
+			if index < 0 || index >= units.len {
+				return undefined_value()
+			}
+			return number_value(utf16_code_point_at(units, index))
+		}
 		'at' {
 			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
 			real_index := relative_index(index, base.text.len)

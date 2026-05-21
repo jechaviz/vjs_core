@@ -59,7 +59,8 @@ fn builtin_object_object() Value {
 
 fn builtin_string_object() Value {
 	return global_native_function('String').with_hidden_static_methods({
-		'fromCharCode': static_native_function('String', 'fromCharCode')
+		'fromCharCode':  static_native_function('String', 'fromCharCode')
+		'fromCodePoint': static_native_function('String', 'fromCodePoint')
 	})
 }
 
