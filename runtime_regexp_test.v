@@ -35,10 +35,10 @@ fn test_runtime_regexp_source_flags_and_multiline_dotall() {
 }
 
 fn test_runtime_regexp_flag_properties() {
-	result := run('var a = /a.b/gims; var b = /x/; a.global + ":" + a.ignoreCase + ":" + a.multiline + ":" + a.dotAll + ":" + a.source + ":" + a.flags + ":" + b.global + ":" + b.ignoreCase + ":" + b.multiline + ":" + b.dotAll;',
+	result := run('var a = /a.b/gimsuy; var b = /x/; a.global + ":" + a.ignoreCase + ":" + a.multiline + ":" + a.dotAll + ":" + a.unicode + ":" + a.sticky + ":" + a.source + ":" + a.flags + ":" + b.global + ":" + b.ignoreCase + ":" + b.multiline + ":" + b.dotAll + ":" + b.unicode + ":" + b.sticky;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'true:true:true:true:a.b:gims:false:false:false:false'
+	assert result.value.display() == 'true:true:true:true:true:true:a.b:gimsuy:false:false:false:false:false:false'
 }
 
 fn test_runtime_regexp_constructor_and_callable_forms() {
@@ -53,6 +53,20 @@ fn test_runtime_regexp_escape_static_helper() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '\\x66oo\\.\\*\\x2dbar:\\x31abc:\\x61\\+b:function:true'
+}
+
+fn test_runtime_regexp_unicode_and_sticky_flags() {
+	result := run('var u = /./u; var ordered = new RegExp("x", "yu"); var r = /a/y; var miss = r.exec("ba") === null; var primed = /a/y; primed.exec("a"); var hit = primed.exec("ba"); u.test("x") + ":" + u.unicode + ":" + u.flags + ":" + ordered.flags + ":" + miss + ":" + hit[0] + "@" + primed.lastIndex;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:u:uy:true:a@2'
+}
+
+fn test_runtime_regexp_global_sticky_cursor() {
+	result := run('var r = /a/gy; r.exec("a"); var one = r.exec("baad"); var first = one[0] + "@" + r.lastIndex; var two = r.exec("baad"); first + ":" + two[0] + "@" + r.lastIndex;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a@2:a@3'
 }
 
 fn test_runtime_regexp_empty_source_and_to_string() {

@@ -47,7 +47,7 @@ fn regexp_constructor_values(values []Value) !Value {
 		''
 	}
 	validate_regexp_flags(flags)!
-	return regexp_value(pattern, flags)
+	return regexp_value(pattern, regexp_canonical_flags(flags))
 }
 
 fn call_regexp_static_values(name string, values []Value) !Value {
@@ -192,7 +192,7 @@ fn regexp_to_string(base Value) string {
 fn validate_regexp_flags(flags string) ! {
 	mut seen := map[u8]bool{}
 	for flag in flags {
-		if flag !in [`g`, `i`, `m`, `s`] {
+		if !is_supported_regexp_flag(flag) {
 			return error('unsupported RegExp flag ${flag.ascii_str()}')
 		}
 		if seen[flag] {
@@ -202,11 +202,25 @@ fn validate_regexp_flags(flags string) ! {
 	}
 }
 
+fn is_supported_regexp_flag(flag u8) bool {
+	return flag == `g` || flag == `i` || flag == `m` || flag == `s` || flag == `u` || flag == `y`
+}
+
+fn regexp_canonical_flags(flags string) string {
+	mut out := ''
+	for flag in 'gimsuy' {
+		if flags.contains(flag.ascii_str()) {
+			out += flag.ascii_str()
+		}
+	}
+	return out
+}
+
 fn regexp_compiled_flags(flags string) !string {
 	validate_regexp_flags(flags)!
 	mut compiled := ''
 	for flag in flags {
-		if flag != `g` {
+		if flag == `i` || flag == `m` || flag == `s` {
 			compiled += flag.ascii_str()
 		}
 	}
@@ -257,15 +271,27 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 
 fn (mut runtime Runtime) regexp_exec_match(base Value, receiver Expr, text string) !pcre.Match {
 	re := compile_regexp(base)!
-	matched := if base.flags.contains('g') {
-		re.find_from(text, regexp_last_index(base)) or {
+	uses_cursor := base.flags.contains('g') || base.flags.contains('y')
+	start := regexp_last_index(base)
+	matched := if base.flags.contains('y') {
+		sticky := re.find_from(text, start) or {
+			runtime.write_regexp_last_index(receiver, base, 0)
+			return error(regexp_no_match_error)
+		}
+		if sticky.start != start {
+			runtime.write_regexp_last_index(receiver, base, 0)
+			return error(regexp_no_match_error)
+		}
+		sticky
+	} else if base.flags.contains('g') {
+		re.find_from(text, start) or {
 			runtime.write_regexp_last_index(receiver, base, 0)
 			return error(regexp_no_match_error)
 		}
 	} else {
 		re.find(text) or { return error(regexp_no_match_error) }
 	}
-	if base.flags.contains('g') {
+	if uses_cursor {
 		runtime.write_regexp_last_index(receiver, base, matched.end)
 	}
 	return matched
