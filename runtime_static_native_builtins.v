@@ -4,6 +4,7 @@ fn is_static_native_function(name string) bool {
 	return name.starts_with('Array.') || name.starts_with('ArrayBuffer.')
 		|| name.starts_with('Date.') || name.starts_with('Global.') || name.starts_with('JSON.')
 		|| name.starts_with('Error.')
+		|| name.starts_with('Iterator.')
 		|| name.starts_with('Math.') || name.starts_with('BigInt.') || name.starts_with('Number.')
 		|| name.starts_with('Object.') || name.starts_with('Map.') || name.starts_with('Promise.')
 		|| name.starts_with('Reflect.') || name.starts_with('RegExp.')
@@ -29,6 +30,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 	}
 	if name.starts_with('JSON.') {
 		return call_json_static_values(name.all_after('JSON.'), args)
+	}
+	if name.starts_with('Iterator.') {
+		return runtime.call_iterator_static_values(name.all_after('Iterator.'), args)
 	}
 	if name.starts_with('Math.') {
 		return call_math_values(name.all_after('Math.'), args)
