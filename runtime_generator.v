@@ -2,6 +2,7 @@ module veloscript_core
 
 const generator_function_flag = 'generator'
 const generator_next_native = '__veloscript_generator_next__'
+const generator_iterator_native = '__veloscript_generator_iterator__'
 
 struct GeneratorSlot {
 mut:
@@ -32,7 +33,8 @@ fn is_generator_function(func Value) bool {
 }
 
 fn is_generator_native_function(func Value) bool {
-	return func.kind == .native_func && func.text == generator_next_native
+	return func.kind == .native_func
+		&& (func.text == generator_next_native || func.text == generator_iterator_native)
 }
 
 fn (mut runtime Runtime) call_generator_function_values(func Value, arg_values []Value, this_value Value) !Value {
@@ -45,9 +47,16 @@ fn (mut runtime Runtime) call_generator_function_values(func Value, arg_values [
 		closure:     func.closure.clone()
 		strict_mode: runtime.strict_mode || has_strict_directive(func.body)
 	}
-	return object_value_with_hidden({}, {
+	return generator_object(slot)
+}
+
+fn generator_object(slot int) Value {
+	mut hidden := {
 		'next': native_function_value(generator_next_native, slot)
-	}, 'Generator')
+	}
+	hidden[property_key(symbol_iterator_value())] = native_function_value(generator_iterator_native,
+		slot)
+	return object_value_with_hidden({}, hidden, 'Generator')
 }
 
 fn (mut runtime Runtime) generator_scopes(func Value, arg_values []Value, this_value Value) !(Scope, Scope) {
@@ -93,6 +102,9 @@ fn (mut runtime Runtime) call_generator_native_function_values(func Value, _ []V
 	slot_index := int(func.number)
 	if slot_index < 0 || slot_index >= runtime.generator_slots.len {
 		return error('invalid generator slot')
+	}
+	if func.text == generator_iterator_native {
+		return generator_object(slot_index)
 	}
 	mut slot := runtime.generator_slots[slot_index]
 	result := runtime.resume_generator_slot(mut slot)!

@@ -28,6 +28,13 @@ fn test_runtime_generator_delegates_yield_star_arrays_and_strings() {
 	assert result.value.display() == '0-1-2-a-b-3:true'
 }
 
+fn test_runtime_generator_exposes_symbol_iterator() {
+	result := run('function* gen() { yield 1; yield 2; } var it = gen(); var again = it[Symbol.iterator](); again.next().value + ":" + it.next().value + ":" + Object.keys(it).length;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:2:0'
+}
+
 fn test_runtime_generator_rejects_new() {
 	result := run('function* gen() { yield 1; } new gen();', empty_dom(), strict_policy())
 	assert !result.ok
