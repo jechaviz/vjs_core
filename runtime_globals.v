@@ -8,6 +8,7 @@ const uri_hex_digits = '0123456789ABCDEF'
 
 fn is_global_builtin(name string) bool {
 	return name in ['Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean', 'Error',
+		'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError',
 		'RegExp', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI', 'decodeURI',
 		'encodeURIComponent', 'decodeURIComponent']
 }
@@ -29,7 +30,9 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		'String' { string_value(to_js_string(value)) }
 		'Symbol' { symbol_value('detached:${value.display()}') }
 		'Boolean' { bool_value(value.truthy()) }
-		'Error' { error_object_value_from_values('Error', values) }
+		'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError' {
+			error_object_value_from_values(name, values)
+		}
 		'RegExp' { regexp_constructor_values(values)! }
 		'parseInt' { number_value(parse_int_value(value.display(), parse_int_radix_arg(values))) }
 		'parseFloat' { number_value(parse_float_value(value.display())) }

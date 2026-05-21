@@ -220,6 +220,9 @@ fn instanceof_match(left Value, right Value) bool {
 		if right.kind == .native_func && right.text == 'Global.${left.text}' {
 			return true
 		}
+		if right.kind == .native_func && right.text == 'Global.Error' && is_error_constructor(left.text) {
+			return true
+		}
 	}
 	return left.kind == .promise && right.kind == .func && right.text == 'Promise'
 }

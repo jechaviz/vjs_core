@@ -97,5 +97,8 @@ fn is_global_object_array_constructor(name string) bool {
 
 fn is_constructible_global_native(name string) bool {
 	return name == 'Global.Object' || name == 'Global.Array' || name == 'Global.Error'
-		|| name == 'Global.RegExp' || is_typed_array_native(name) || is_array_buffer_native(name)
+		|| name == 'Global.EvalError' || name == 'Global.RangeError'
+		|| name == 'Global.ReferenceError' || name == 'Global.SyntaxError'
+		|| name == 'Global.TypeError' || name == 'Global.URIError' || name == 'Global.RegExp'
+		|| is_typed_array_native(name) || is_array_buffer_native(name)
 }

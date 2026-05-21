@@ -1,7 +1,8 @@
 module veloscript_core
 
 fn is_error_constructor(name string) bool {
-	return name == 'Error'
+	return name in ['Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
+		'URIError']
 }
 
 fn (mut runtime Runtime) new_error(name string, args []Expr) !Value {

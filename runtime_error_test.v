@@ -54,3 +54,10 @@ fn test_runtime_error_constructor_cause_option_uses_has_property() {
 	assert result.ok
 	assert result.value.display() == 'root:true'
 }
+
+fn test_runtime_native_error_constructors() {
+	result := run('var e = new TypeError("bad", {cause: "root"}); var r = RangeError("wide"); e.name + ":" + e.message + ":" + e.cause + ":" + (e instanceof TypeError) + ":" + (e instanceof Error) + ":" + r.name + ":" + r.message + ":" + typeof URIError;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:bad:root:true:true:RangeError:wide:function'
+}
