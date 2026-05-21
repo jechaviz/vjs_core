@@ -27,3 +27,10 @@ fn test_runtime_number_integer_static_helpers() {
 	assert result.ok
 	assert result.value.display() == 'true:false:false:true:false'
 }
+
+fn test_runtime_parse_int_radix_and_prefixes() {
+	result := run('parseInt("ff", 16) + ":" + parseInt("010", 8) + ":" + parseInt("0x10") + ":" + parseInt("0x10", 10) + ":" + Number.parseInt("z", 36) + ":" + String(parseInt("10", 1));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '255:8:16:0:35:NaN'
+}

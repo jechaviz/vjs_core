@@ -27,7 +27,7 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		'Symbol' { symbol_value('detached:${value.display()}') }
 		'Boolean' { bool_value(value.truthy()) }
 		'Error' { error_object_value('Error', value) }
-		'parseInt' { number_value(parse_int_value(value.display())) }
+		'parseInt' { number_value(parse_int_value(value.display(), parse_int_radix_arg(values))) }
 		'parseFloat' { number_value(parse_float_value(value.display())) }
 		'isNaN' { bool_value(is_nan_number(to_number(value))) }
 		'isFinite' { bool_value(is_finite_number(to_number(value))) }
@@ -50,7 +50,7 @@ fn call_number_static_values(name string, values []Value) !Value {
 		'isFinite' { bool_value(value.kind == .number && is_finite_number(value.number)) }
 		'isInteger' { bool_value(value.kind == .number && is_integer_number(value.number)) }
 		'isSafeInteger' { bool_value(value.kind == .number && is_safe_integer_number(value.number)) }
-		'parseInt' { number_value(parse_int_value(value.display())) }
+		'parseInt' { number_value(parse_int_value(value.display(), parse_int_radix_arg(values))) }
 		'parseFloat' { number_value(parse_float_value(value.display())) }
 		else { error('unsupported Number.${name}') }
 	}
@@ -155,7 +155,7 @@ fn number_from_text(text string) f64 {
 	return clean.f64()
 }
 
-fn parse_int_value(text string) f64 {
+fn parse_int_value(text string, radix_value Value) f64 {
 	clean := text.trim_space()
 	if clean == '' {
 		return math.nan()
@@ -168,14 +168,65 @@ fn parse_int_value(text string) f64 {
 		}
 		index++
 	}
+	mut radix := parse_int_radix(radix_value)
+	infer_radix := radix == 0
+	if !infer_radix && (radix < 2 || radix > 36) {
+		return math.nan()
+	}
+	if index + 1 < clean.len && clean[index] == `0`
+		&& (clean[index + 1] == `x` || clean[index + 1] == `X`) && (infer_radix || radix == 16) {
+		index += 2
+		if infer_radix {
+			radix = 16
+		}
+	} else if infer_radix {
+		radix = 10
+	}
 	start := index
-	for index < clean.len && clean[index] >= `0` && clean[index] <= `9` {
+	mut result := 0.0
+	for index < clean.len {
+		digit := parse_int_digit_value(clean[index])
+		if digit < 0 || digit >= radix {
+			break
+		}
+		result = result * f64(radix) + f64(digit)
 		index++
 	}
 	if index == start {
 		return math.nan()
 	}
-	return sign * clean[start..index].f64()
+	return sign * result
+}
+
+fn parse_int_radix_arg(values []Value) Value {
+	if values.len < 2 {
+		return undefined_value()
+	}
+	return values[1]
+}
+
+fn parse_int_radix(value Value) int {
+	if value.kind == .undefined {
+		return 0
+	}
+	number := to_number(value)
+	if is_nan_number(number) || !is_finite_number(number) || number == 0 {
+		return 0
+	}
+	return int(math.trunc(number))
+}
+
+fn parse_int_digit_value(ch u8) int {
+	if ch >= `0` && ch <= `9` {
+		return int(ch - `0`)
+	}
+	if ch >= `a` && ch <= `z` {
+		return int(ch - `a`) + 10
+	}
+	if ch >= `A` && ch <= `Z` {
+		return int(ch - `A`) + 10
+	}
+	return -1
 }
 
 fn parse_float_value(text string) f64 {
