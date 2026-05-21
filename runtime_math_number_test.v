@@ -1,0 +1,22 @@
+module veloscript_core
+
+fn test_runtime_modern_math_helpers() {
+	result := run('Math.ceil(2.1) + ":" + Math.ceil(-2.9) + ":" + Math.floor(-2.1) + ":" + Math.trunc(-2.9) + ":" + Math.round(-2.5) + ":" + Math.sign(-7) + ":" + Math.sqrt(9) + ":" + Math.pow(2, 5);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:-2:-3:-2:-2:-1:3:32'
+}
+
+fn test_runtime_math_helpers_coerce_inputs_and_read_all_args() {
+	result := run('Math.max(1, "5", 3) + ":" + Math.min("4", 2, 8) + ":" + String(Math.max()) + ":" + String(Math.min());',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5:2:-Infinity:Infinity'
+}
+
+fn test_runtime_number_integer_static_helpers() {
+	result := run('Number.isInteger(3) + ":" + Number.isInteger(3.2) + ":" + Number.isInteger("3") + ":" + Number.isSafeInteger(9007199254740991) + ":" + Number.isSafeInteger(9007199254740992);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:false:false:true:false'
+}

@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 	match name {
 		'assign' {
@@ -210,13 +212,17 @@ fn iterable_items(base Value) ![]Value {
 
 fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
-	first := if values.len > 0 { values[0].number } else { 0.0 }
-	second := if values.len > 1 { values[1].number } else { first }
 	return match name {
-		'abs' { number_value(abs_number(first)) }
-		'max' { number_value(max_number(first, second)) }
-		'min' { number_value(min_number(first, second)) }
-		'floor' { number_value(int(first)) }
+		'abs' { number_value(abs_number(math_arg(values, 0))) }
+		'max' { number_value(max_math_args(values)) }
+		'min' { number_value(min_math_args(values)) }
+		'floor' { number_value(math.floor(math_arg(values, 0))) }
+		'ceil' { number_value(math.ceil(math_arg(values, 0))) }
+		'trunc' { number_value(math.trunc(math_arg(values, 0))) }
+		'round' { number_value(round_js_number(math_arg(values, 0))) }
+		'sign' { number_value(sign_js_number(math_arg(values, 0))) }
+		'sqrt' { number_value(math.sqrt(math_arg(values, 0))) }
+		'pow' { number_value(math.pow(math_arg(values, 0), math_arg(values, 1))) }
 		else { error('unsupported Math.${name}') }
 	}
 }
@@ -273,16 +279,60 @@ fn abs_number(value f64) f64 {
 	return value
 }
 
-fn max_number(left f64, right f64) f64 {
-	if left > right {
-		return left
+fn math_arg(values []Value, index int) f64 {
+	if index >= values.len {
+		return math.nan()
 	}
-	return right
+	return to_number(values[index])
 }
 
-fn min_number(left f64, right f64) f64 {
-	if left < right {
-		return left
+fn max_math_args(values []Value) f64 {
+	if values.len == 0 {
+		return math.inf(-1)
 	}
-	return right
+	mut result := math_arg(values, 0)
+	for index in 1 .. values.len {
+		value := math_arg(values, index)
+		if is_nan_number(value) {
+			return math.nan()
+		}
+		if value > result || is_nan_number(result) {
+			result = value
+		}
+	}
+	return result
+}
+
+fn min_math_args(values []Value) f64 {
+	if values.len == 0 {
+		return math.inf(1)
+	}
+	mut result := math_arg(values, 0)
+	for index in 1 .. values.len {
+		value := math_arg(values, index)
+		if is_nan_number(value) {
+			return math.nan()
+		}
+		if value < result || is_nan_number(result) {
+			result = value
+		}
+	}
+	return result
+}
+
+fn round_js_number(value f64) f64 {
+	if !is_finite_number(value) || value == 0 {
+		return value
+	}
+	return math.floor(value + 0.5)
+}
+
+fn sign_js_number(value f64) f64 {
+	if is_nan_number(value) || value == 0 {
+		return value
+	}
+	if value < 0 {
+		return -1.0
+	}
+	return 1.0
 }

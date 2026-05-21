@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 pub enum ValueKind {
 	undefined
 	null
@@ -287,6 +289,12 @@ pub fn (value Value) display() string {
 fn trim_number(value f64) string {
 	if value != value {
 		return 'NaN'
+	}
+	if value == math.inf(1) {
+		return 'Infinity'
+	}
+	if value == math.inf(-1) {
+		return '-Infinity'
 	}
 	if value >= -9007199254740991.0 && value <= 9007199254740991.0 && value == f64(i64(value)) {
 		return i64(value).str()

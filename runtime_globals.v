@@ -2,6 +2,8 @@ module veloscript_core
 
 import math
 
+const js_max_safe_integer = 9007199254740991.0
+
 fn is_global_builtin(name string) bool {
 	return name in ['Number', 'String', 'Boolean', 'Error', 'parseInt', 'parseFloat', 'isNaN',
 		'isFinite']
@@ -27,6 +29,8 @@ fn (mut runtime Runtime) call_number_static(name string, args []Expr) !Value {
 	return match name {
 		'isNaN' { bool_value(value.kind == .number && is_nan_number(value.number)) }
 		'isFinite' { bool_value(value.kind == .number && is_finite_number(value.number)) }
+		'isInteger' { bool_value(value.kind == .number && is_integer_number(value.number)) }
+		'isSafeInteger' { bool_value(value.kind == .number && is_safe_integer_number(value.number)) }
 		'parseInt' { number_value(parse_int_value(value.display())) }
 		'parseFloat' { number_value(parse_float_value(value.display())) }
 		else { error('unsupported Number.${name}') }
@@ -215,4 +219,12 @@ fn is_nan_number(value f64) bool {
 
 fn is_finite_number(value f64) bool {
 	return !is_nan_number(value) && value != math.inf(1) && value != math.inf(-1)
+}
+
+fn is_integer_number(value f64) bool {
+	return is_finite_number(value) && value == math.trunc(value)
+}
+
+fn is_safe_integer_number(value f64) bool {
+	return is_integer_number(value) && value >= -js_max_safe_integer && value <= js_max_safe_integer
 }
