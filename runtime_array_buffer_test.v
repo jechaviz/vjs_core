@@ -21,6 +21,20 @@ fn test_runtime_data_view_int32_endianness() {
 	assert result.value.display() == '16909060:16909060'
 }
 
+fn test_runtime_data_view_uint16_int16_endianness() {
+	result := run('var a = new DataView(new ArrayBuffer(4)); a.setUint16(0, 258); a.setInt16(2, -2, true); a.getUint16(0) + ":" + a.getUint16(0, true) + ":" + a.getInt16(2, true) + ":" + a.getUint8(2) + ":" + a.getUint8(3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '258:513:-2:254:255'
+}
+
+fn test_runtime_data_view_u16_helpers_write_bytes() {
+	mut bytes := [number_value(0), number_value(0)]
+	write_u16_bytes(mut bytes, 0, 258, false)!
+	assert bytes[0].display() == '1'
+	assert bytes[1].display() == '2'
+}
+
 fn test_runtime_data_view_constructor_offset_and_length() {
 	result := run('var v = new DataView(new ArrayBuffer(8), 2, 4); v.setUint8(3, 255); v.byteOffset + ":" + v.byteLength + ":" + v.getUint8(3);',
 		empty_dom(), strict_policy())
