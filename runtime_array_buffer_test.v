@@ -21,6 +21,33 @@ fn test_runtime_data_view_int32_endianness() {
 	assert result.value.display() == '16909060:16909060'
 }
 
+fn test_runtime_data_view_constructor_offset_and_length() {
+	result := run('var v = new DataView(new ArrayBuffer(8), 2, 4); v.setUint8(3, 255); v.byteOffset + ":" + v.byteLength + ":" + v.getUint8(3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:4:255'
+}
+
+fn test_runtime_data_view_constructor_rejects_out_of_range_view() {
+	result := run('new DataView(new ArrayBuffer(4), 3, 2);', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error == 'DataView offset out of range'
+}
+
+fn test_runtime_data_view_rejects_out_of_range_uint8_write() {
+	result := run('var v = new DataView(new ArrayBuffer(4), 1, 2); v.setUint8(2, 1);', empty_dom(),
+		strict_policy())
+	assert !result.ok
+	assert result.error == 'DataView offset out of range'
+}
+
+fn test_runtime_data_view_offsets_coerce_nan_to_zero() {
+	result := run('var v = new DataView(new ArrayBuffer(2)); v.setUint8(undefined, 7); v.getUint8(Number("x"));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
 fn test_runtime_array_buffer_is_view() {
 	result := run('var v = new DataView(new ArrayBuffer(1)); var a = new Uint8Array([1]); ArrayBuffer.isView(v) + ":" + ArrayBuffer.isView(a) + ":" + ArrayBuffer.isView(new ArrayBuffer(1));',
 		empty_dom(), strict_policy())

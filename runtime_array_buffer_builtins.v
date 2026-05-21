@@ -42,7 +42,20 @@ fn data_view_constructor_values(values []Value) !Value {
 	if values.len == 0 || !is_array_buffer_value(values[0]) {
 		return error('DataView requires an ArrayBuffer')
 	}
-	return data_view_value(values[0].items)
+	byte_offset := data_view_constructor_index(values, 1, 0)!
+	if byte_offset > values[0].items.len {
+		return error('DataView offset out of range')
+	}
+	byte_length := if values.len > 2 && values[2].kind != .undefined {
+		data_view_constructor_index(values, 2, 0)!
+	} else {
+		values[0].items.len - byte_offset
+	}
+	if byte_offset + byte_length > values[0].items.len {
+		return error('DataView offset out of range')
+	}
+	return data_view_value_with_offset(values[0].items[byte_offset..byte_offset + byte_length],
+		byte_offset)
 }
 
 fn array_buffer_value(bytes []Value) Value {
@@ -57,11 +70,16 @@ fn array_buffer_value(bytes []Value) Value {
 }
 
 fn data_view_value(bytes []Value) Value {
+	return data_view_value_with_offset(bytes, 0)
+}
+
+fn data_view_value_with_offset(bytes []Value, byte_offset int) Value {
 	return Value{
 		kind:   .object
 		text:   'DataView'
 		fields: {
 			'byteLength': number_value(bytes.len)
+			'byteOffset': number_value(byte_offset)
 		}
 		items:  bytes.clone()
 	}
@@ -125,13 +143,15 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 		}
 		'setUint8' {
 			offset := data_view_offset(mut runtime, args, 0)!
+			data_view_require_range(base.items.len, offset, 1)!
 			mut value := undefined_value()
 			if args.len > 1 {
 				value = runtime.eval_expr(args[1])!
 			}
 			mut bytes := base.items.clone()
 			bytes[offset] = number_value(to_uint8_number(to_number(value)))
-			runtime.assign_data_view_receiver(target, bytes)
+			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
+				data_view_byte_offset(base)))
 			undefined_value()
 		}
 		'getInt32' {
@@ -154,7 +174,8 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			}
 			mut bytes := base.items.clone()
 			write_i32_bytes(mut bytes, offset, value, little)!
-			runtime.assign_data_view_receiver(target, bytes)
+			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
+				data_view_byte_offset(base)))
 			undefined_value()
 		}
 		else {
@@ -163,28 +184,52 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 	}
 }
 
-fn data_view_offset(mut runtime Runtime, args []Expr, index int) !int {
-	mut offset := 0
-	if args.len > index {
-		offset = int(to_number(runtime.eval_expr(args[index])!))
+fn data_view_constructor_index(values []Value, index int, default_value int) !int {
+	if values.len <= index || values[index].kind == .undefined {
+		return default_value
 	}
-	if offset < 0 {
+	number := to_number(values[index])
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if number < 0 || !is_finite_number(number) {
 		return error('DataView offset out of range')
 	}
-	return offset
+	return int(number)
+}
+
+fn data_view_byte_offset(base Value) int {
+	value := base.fields['byteOffset'] or { return 0 }
+	return int(value.number)
+}
+
+fn data_view_offset(mut runtime Runtime, args []Expr, index int) !int {
+	if args.len <= index {
+		return 0
+	}
+	number := to_number(runtime.eval_expr(args[index])!)
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if number < 0 || !is_finite_number(number) {
+		return error('DataView offset out of range')
+	}
+	return int(number)
 }
 
 fn data_view_byte(base Value, offset int) !Value {
-	if offset < 0 || offset >= base.items.len {
-		return error('DataView offset out of range')
-	}
+	data_view_require_range(base.items.len, offset, 1)!
 	return base.items[offset]
 }
 
-fn read_i32_bytes(items []Value, offset int, little bool) !int {
-	if offset < 0 || offset + 4 > items.len {
+fn data_view_require_range(length int, offset int, byte_count int) ! {
+	if offset < 0 || offset + byte_count > length {
 		return error('DataView offset out of range')
 	}
+}
+
+fn read_i32_bytes(items []Value, offset int, little bool) !int {
+	data_view_require_range(items.len, offset, 4)!
 	bytes := [
 		u32(int(items[offset].number) & 0xff),
 		u32(int(items[offset + 1].number) & 0xff),
@@ -203,9 +248,7 @@ fn read_i32_bytes(items []Value, offset int, little bool) !int {
 }
 
 fn write_i32_bytes(mut items []Value, offset int, value int, little bool) ! {
-	if offset < 0 || offset + 4 > items.len {
-		return error('DataView offset out of range')
-	}
+	data_view_require_range(items.len, offset, 4)!
 	raw := u32(value)
 	bytes := [
 		int((raw >> 24) & 0xff),
@@ -219,8 +262,8 @@ fn write_i32_bytes(mut items []Value, offset int, value int, little bool) ! {
 	}
 }
 
-fn (mut runtime Runtime) assign_data_view_receiver(target Expr, bytes []Value) {
+fn (mut runtime Runtime) assign_data_view_receiver(target Expr, value Value) {
 	if target.args.len > 0 && target.args[0].kind == .identifier {
-		runtime.assign_name(target.args[0].value, data_view_value(bytes))
+		runtime.assign_name(target.args[0].value, value)
 	}
 }
