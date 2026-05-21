@@ -33,3 +33,24 @@ fn test_runtime_error_instanceof() {
 	assert result.ok
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_error_constructor_cause_option() {
+	result := run('var root = new Error("root"); var err = new Error("outer", {cause: root}); err.message + ":" + err.cause.message + ":" + Object.hasOwn(err, "cause") + ":" + Object.keys(err).join(",") + ":" + Object.getOwnPropertyNames(err).join(",");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'outer:root:true:message,name:cause,message,name'
+}
+
+fn test_runtime_error_call_cause_option() {
+	result := run('var err = Error("outer", {cause: "inner"}); err.message + ":" + err.cause + ":" + Object.hasOwn(err, "cause");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'outer:inner:true'
+}
+
+fn test_runtime_error_constructor_cause_option_uses_has_property() {
+	result := run('var options = Object.create({cause: "root"}); var err = new Error("outer", options); err.cause + ":" + Object.hasOwn(err, "cause");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'root:true'
+}

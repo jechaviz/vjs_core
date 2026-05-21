@@ -6,15 +6,37 @@ fn is_error_constructor(name string) bool {
 
 fn (mut runtime Runtime) new_error(name string, args []Expr) !Value {
 	message := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-	return error_object_value(name, message)
+	options := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
+	return error_object_value_with_options(name, message, options)
 }
 
 fn error_object_value(name string, message Value) Value {
+	return error_object_value_with_options(name, message, undefined_value())
+}
+
+fn error_object_value_from_values(name string, values []Value) Value {
+	message := if values.len > 0 { values[0] } else { undefined_value() }
+	options := if values.len > 1 { values[1] } else { undefined_value() }
+	return error_object_value_with_options(name, message, options)
+}
+
+fn error_object_value_with_options(name string, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
-	return object_value_with_text({
+	mut hidden := map[string]Value{}
+	if error_options_has_cause(options) {
+		hidden['cause'] = object_property_lookup(options, 'cause')
+	}
+	return object_value_with_hidden({
 		'name':    string_value(name)
 		'message': string_value(text)
-	}, name)
+	}, hidden, name)
+}
+
+fn error_options_has_cause(options Value) bool {
+	return match options.kind {
+		.object, .func, .native_func { has_property(options, 'cause') }
+		else { false }
+	}
 }
 
 fn error_to_string(base Value) Value {

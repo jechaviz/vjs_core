@@ -26,7 +26,7 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		'String' { string_value(to_js_string(value)) }
 		'Symbol' { symbol_value('detached:${value.display()}') }
 		'Boolean' { bool_value(value.truthy()) }
-		'Error' { error_object_value('Error', value) }
+		'Error' { error_object_value_from_values('Error', values) }
 		'RegExp' { regexp_constructor_values(values)! }
 		'parseInt' { number_value(parse_int_value(value.display(), parse_int_radix_arg(values))) }
 		'parseFloat' { number_value(parse_float_value(value.display())) }
