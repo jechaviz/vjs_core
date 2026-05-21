@@ -20,6 +20,9 @@ fn error_object_value(name string, message Value) Value {
 fn error_to_string(base Value) Value {
 	name := (base.fields['name'] or { string_value('Error') }).display()
 	message := (base.fields['message'] or { string_value('') }).display()
+	if name == '' {
+		return string_value(message)
+	}
 	if message == '' {
 		return string_value(name)
 	}

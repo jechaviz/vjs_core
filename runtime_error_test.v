@@ -14,6 +14,13 @@ fn test_runtime_error_call_without_new() {
 	assert result.value.display() == 'Error:boom'
 }
 
+fn test_runtime_error_to_string_omits_empty_name_separator() {
+	result := run('var err = new Error("boom"); err.name = ""; err.toString();', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == 'boom'
+}
+
 fn test_runtime_throw_new_error_catch_message() {
 	result := run('try { throw new Error("bad"); } catch (err) { err.message; }', empty_dom(),
 		strict_policy())
