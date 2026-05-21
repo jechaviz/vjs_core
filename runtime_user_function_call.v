@@ -1,0 +1,120 @@
+module veloscript_core
+
+fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_value Value, is_constructor bool) !Value {
+	arg_values := runtime.eval_argument_values(arg_exprs)!
+	return runtime.call_user_function_values(func, arg_values, this_value, is_constructor)
+}
+
+fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Value, this_value Value, is_constructor bool) !Value {
+	mut values := map[string]Value{}
+	values['this'] = this_value
+	for index, param in func.params {
+		values[param] = if index < arg_values.len {
+			arg_values[index]
+		} else {
+			undefined_value()
+		}
+	}
+	if func.rest != '' {
+		values[func.rest] = if arg_values.len > func.params.len {
+			array_value(arg_values[func.params.len..])
+		} else {
+			array_value([])
+		}
+	}
+	saved_returning := runtime.returning
+	saved_return_value := runtime.return_value
+	saved_breaking := runtime.breaking
+	saved_continuing := runtime.continuing
+	saved_throwing := runtime.throwing
+	saved_throw_value := runtime.throw_value
+	saved_loop_depth := runtime.loop_depth
+	saved_strict_mode := runtime.strict_mode
+	runtime.returning = false
+	runtime.breaking = false
+	runtime.continuing = false
+	runtime.throwing = false
+	runtime.return_value = undefined_value()
+	runtime.throw_value = undefined_value()
+	runtime.loop_depth = 0
+	runtime.strict_mode = runtime.strict_mode || has_strict_directive(func.body)
+	runtime.call_depth++
+	has_closure := func.closure.len > 0
+	if has_closure {
+		runtime.scopes << Scope{
+			values: func.closure
+		}
+	}
+	runtime.scopes << Scope{
+		values: values
+	}
+	runtime.apply_default_params(func, arg_values.len)!
+	runtime.eval_block(func.body)!
+	scope_index := runtime.scopes.len - 1
+	constructed := runtime.scopes[scope_index].values['this'] or { this_value }
+	result := if is_constructor {
+		if runtime.returning && runtime.return_value.kind == .object {
+			runtime.return_value
+		} else {
+			attach_methods(constructed, func.methods, func.text)
+		}
+	} else if runtime.returning {
+		runtime.return_value
+	} else {
+		undefined_value()
+	}
+	runtime.scopes.delete(runtime.scopes.len - 1)
+	if has_closure {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+	}
+	runtime.call_depth--
+	if runtime.throwing {
+		runtime.returning = saved_returning
+		runtime.breaking = saved_breaking
+		runtime.continuing = saved_continuing
+		runtime.loop_depth = saved_loop_depth
+		runtime.strict_mode = saved_strict_mode
+		return result
+	}
+	runtime.returning = saved_returning
+	runtime.breaking = saved_breaking
+	runtime.continuing = saved_continuing
+	runtime.throwing = saved_throwing
+	runtime.return_value = saved_return_value
+	runtime.throw_value = saved_throw_value
+	runtime.loop_depth = saved_loop_depth
+	runtime.strict_mode = saved_strict_mode
+	return result
+}
+
+fn attach_methods(value Value, methods map[string]Value, name string) Value {
+	if value.kind != .object {
+		return value
+	}
+	mut fields := value.fields.clone()
+	for method_name, method in methods {
+		fields[method_name] = method
+	}
+	return Value{
+		kind:         .object
+		text:         name
+		fields:       fields
+		hidden:       value.hidden.clone()
+		has_proto:    value.has_proto
+		proto_fields: value.proto_fields.clone()
+		proto_hidden: value.proto_hidden.clone()
+	}
+}
+
+fn (mut runtime Runtime) apply_default_params(func Value, provided int) ! {
+	scope_index := runtime.scopes.len - 1
+	for index, param in func.params {
+		if index >= func.defaults.len || func.defaults[index].kind == .empty {
+			continue
+		}
+		current := runtime.scopes[scope_index].values[param] or { undefined_value() }
+		if index >= provided || current.kind == .undefined {
+			runtime.scopes[scope_index].values[param] = runtime.eval_expr(func.defaults[index])!
+		}
+	}
+}
