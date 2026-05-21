@@ -39,6 +39,9 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		if is_collection_constructor(name) {
 			return runtime.new_collection(name, target.args[1..])!
 		}
+		if is_weak_ref_constructor(name) {
+			return runtime.new_weak_ref_like(name, target.args[1..])!
+		}
 		if is_typed_array_constructor(name) {
 			return runtime.new_typed_array(name, target.args[1..])!
 		}
@@ -74,6 +77,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	}
 	if is_collection_constructor(name) {
 		return runtime.new_collection(name, []Expr{})!
+	}
+	if is_weak_ref_constructor(name) {
+		return runtime.new_weak_ref_like(name, []Expr{})!
 	}
 	if is_typed_array_constructor(name) {
 		return runtime.new_typed_array(name, []Expr{})!

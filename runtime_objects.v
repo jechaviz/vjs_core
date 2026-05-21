@@ -277,6 +277,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return null_value()
 	}
 	if base.kind == .object {
+		if is_weak_ref_object(base) {
+			return runtime.call_weak_ref_object_member(target, base, args)!
+		}
 		if is_array_buffer_value(base) {
 			return runtime.call_array_buffer_member(target, base, args)!
 		}
@@ -440,8 +443,8 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 			} else {
 				fields[target.value] = value
 			}
-			runtime.assign_name(target.args[0].value, object_value_preserve_prototype(fields, hidden,
-				base))
+			runtime.assign_name(target.args[0].value, object_value_preserve_prototype(fields,
+				hidden, base))
 			return value
 		}
 		if target.args[0].kind == .identifier && base.kind == .proxy {

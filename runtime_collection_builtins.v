@@ -296,9 +296,13 @@ fn (runtime Runtime) ensure_strong_collection_member(base Value, name string) ! 
 }
 
 fn validate_weak_key(collection_name string, key Value) ! {
-	if key.kind !in [.object, .array, .func, .native_func, .proxy] {
+	if !is_weak_key(key) {
 		return error('${collection_name} key must be an object')
 	}
+}
+
+fn is_weak_key(key Value) bool {
+	return key.kind in [.object, .array, .func, .native_func, .proxy]
 }
 
 fn set_insert(mut items []Value, value Value) {

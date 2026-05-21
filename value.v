@@ -197,7 +197,7 @@ pub fn promise_value(slot int) Value {
 
 pub fn proxy_value(target Value, handler Value) Value {
 	return Value{
-		kind: .proxy
+		kind:   .proxy
 		hidden: {
 			proxy_target_key:  target
 			proxy_handler_key: handler
@@ -370,7 +370,11 @@ pub fn (value Value) display() string {
 			'[object Date]'
 		}
 		.object {
-			'[object Object]'
+			if value.text == 'WeakRef' || value.text == 'FinalizationRegistry' {
+				'[object ${value.text}]'
+			} else {
+				'[object Object]'
+			}
 		}
 		.array {
 			value.items.map(it.display()).join(',')
