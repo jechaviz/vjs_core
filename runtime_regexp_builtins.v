@@ -203,12 +203,13 @@ fn validate_regexp_flags(flags string) ! {
 }
 
 fn is_supported_regexp_flag(flag u8) bool {
-	return flag == `g` || flag == `i` || flag == `m` || flag == `s` || flag == `u` || flag == `y`
+	return flag == `d` || flag == `g` || flag == `i` || flag == `m` || flag == `s`
+		|| flag == `u` || flag == `y`
 }
 
 fn regexp_canonical_flags(flags string) string {
 	mut out := ''
-	for flag in 'gimsuy' {
+	for flag in 'dgimsuy' {
 		if flags.contains(flag.ascii_str()) {
 			out += flag.ascii_str()
 		}
@@ -254,7 +255,7 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 				}
 				return err
 			}
-			return regexp_match_array(matched, text)
+			return regexp_match_array(matched, text, base.flags.contains('d'))
 		}
 		'toString' {
 			return string_value(regexp_to_string(base))

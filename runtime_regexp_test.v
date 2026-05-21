@@ -35,10 +35,10 @@ fn test_runtime_regexp_source_flags_and_multiline_dotall() {
 }
 
 fn test_runtime_regexp_flag_properties() {
-	result := run('var a = /a.b/gimsuy; var b = /x/; a.global + ":" + a.ignoreCase + ":" + a.multiline + ":" + a.dotAll + ":" + a.unicode + ":" + a.sticky + ":" + a.source + ":" + a.flags + ":" + b.global + ":" + b.ignoreCase + ":" + b.multiline + ":" + b.dotAll + ":" + b.unicode + ":" + b.sticky;',
+	result := run('var a = /a.b/dgimsuy; var b = /x/; a.global + ":" + a.ignoreCase + ":" + a.multiline + ":" + a.dotAll + ":" + a.hasIndices + ":" + a.unicode + ":" + a.sticky + ":" + a.source + ":" + a.flags + ":" + b.global + ":" + b.ignoreCase + ":" + b.multiline + ":" + b.dotAll + ":" + b.hasIndices + ":" + b.unicode + ":" + b.sticky;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'true:true:true:true:true:true:a.b:gimsuy:false:false:false:false:false:false'
+	assert result.value.display() == 'true:true:true:true:true:true:true:a.b:dgimsuy:false:false:false:false:false:false:false'
 }
 
 fn test_runtime_regexp_constructor_and_callable_forms() {
@@ -108,4 +108,11 @@ fn test_runtime_regexp_global_test_updates_last_index() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == 'true:2:false:0'
+}
+
+fn test_runtime_regexp_has_indices_exec_seed() {
+	result := run('var m = /v(elo)/d.exec("velo"); m.indices[0].join("-") + ":" + m.indices[1].join("-") + ":" + (m.indices.groups === undefined) + ":" + /x/d.hasIndices + ":" + new RegExp("x", "d").flags;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0-4:1-4:true:true:d'
 }

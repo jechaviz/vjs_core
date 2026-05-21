@@ -11,7 +11,7 @@ fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 			return regexp_global_match_array(re.find_all(base.text))
 		}
 		matched := re.find(base.text) or { return null_value() }
-		return regexp_match_array(matched, base.text)
+		return regexp_match_array(matched, base.text, pattern.flags.contains('d'))
 	}
 	needle := pattern.display()
 	if string_index_of(base.text, needle, 0) < 0 {
@@ -71,16 +71,20 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 	return string_value(replace_match(base.text, start, start + needle.len, needle, [], replacement))
 }
 
-fn regexp_match_array(matched pcre.Match, input string) Value {
+fn regexp_match_array(matched pcre.Match, input string, has_indices bool) Value {
 	mut items := [string_value(matched.text)]
 	for group in matched.groups {
 		items << string_value(group)
 	}
-	return array_value_with_fields(items, {
+	mut fields := {
 		'index':  number_value(matched.start)
 		'input':  string_value(input)
 		'groups': undefined_value()
-	})
+	}
+	if has_indices {
+		fields['indices'] = regexp_match_indices(matched, input)
+	}
+	return array_value_with_fields(items, fields)
 }
 
 fn regexp_global_match_array(matches []pcre.Match) Value {
@@ -97,9 +101,28 @@ fn regexp_global_match_array(matches []pcre.Match) Value {
 fn regexp_match_all_array(matches []pcre.Match, input string) Value {
 	mut items := []Value{cap: matches.len}
 	for matched in matches {
-		items << regexp_match_array(matched, input)
+		items << regexp_match_array(matched, input, false)
 	}
 	return array_value(items)
+}
+
+fn regexp_match_indices(matched pcre.Match, input string) Value {
+	mut indices := [array_value([number_value(matched.start), number_value(matched.end)])]
+	for group in matched.groups {
+		indices << regexp_group_indices(matched, input, group)
+	}
+	return array_value_with_fields(indices, {
+		'groups': undefined_value()
+	})
+}
+
+fn regexp_group_indices(matched pcre.Match, input string, group string) Value {
+	if group == '' {
+		return undefined_value()
+	}
+	relative := input[matched.start..matched.end].index(group) or { return undefined_value() }
+	start := matched.start + relative
+	return array_value([number_value(start), number_value(start + group.len)])
 }
 
 fn literal_match_all_array(text string, needle string) Value {
