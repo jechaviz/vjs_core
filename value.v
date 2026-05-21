@@ -214,6 +214,7 @@ pub fn function_value_with_methods(base Value, methods map[string]Value) Value {
 		body:     base.body.clone()
 		closure:  base.closure
 		methods:  methods.clone()
+		flags:    base.flags
 	}
 }
 
@@ -227,6 +228,21 @@ pub fn function_value_with_name(base Value, name string) Value {
 		body:     base.body.clone()
 		closure:  base.closure
 		methods:  base.methods.clone()
+		flags:    base.flags
+	}
+}
+
+pub fn function_value_with_flags(base Value, flags string) Value {
+	return Value{
+		kind:     base.kind
+		text:     base.text
+		params:   base.params.clone()
+		defaults: base.defaults.clone()
+		rest:     base.rest
+		body:     base.body.clone()
+		closure:  base.closure
+		methods:  base.methods.clone()
+		flags:    flags
 	}
 }
 

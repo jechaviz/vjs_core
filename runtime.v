@@ -27,6 +27,7 @@ mut:
 	bound_functions        []BoundFunctionSlot
 	iterator_factory_slots []IteratorFactorySlot
 	iterator_slots         []IteratorSlot
+	generator_slots        []GeneratorSlot
 	symbol_counter         int
 	call_depth             int
 	loop_depth             int
@@ -127,6 +128,9 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		.return_stmt {
 			runtime.eval_return(stmt)!
 		}
+		.yield_stmt {
+			error('yield outside generator')
+		}
 		.break_stmt {
 			runtime.eval_break()!
 		}
@@ -174,6 +178,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		.literal {
 			if expr.value == '__function__' {
 				runtime.scoped_function_value(expr.params, expr.defaults, expr.rest, expr.body)
+			} else if expr.value == '__generator__' {
+				runtime.scoped_generator_function_value(expr.params, expr.defaults, expr.rest,
+					expr.body)
 			} else {
 				literal_value(expr.value)
 			}
@@ -245,6 +252,11 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 
 fn (runtime Runtime) scoped_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
 	return function_value_with_closure(params, defaults, rest, body, runtime.capture_closure())
+}
+
+fn (runtime Runtime) scoped_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return function_value_with_flags(function_value_with_closure(params, defaults, rest, body,
+		runtime.capture_closure()), generator_function_flag)
 }
 
 fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {

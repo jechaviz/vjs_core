@@ -35,6 +35,7 @@ pub enum StmtKind {
 	do_while_stmt
 	switch_stmt
 	return_stmt
+	yield_stmt
 	break_stmt
 	continue_stmt
 	throw_stmt

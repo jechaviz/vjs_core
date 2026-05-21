@@ -71,14 +71,13 @@ pub fn eval(request EvalRequest, policy RuntimePolicy) RunResult {
 fn contains_fallback_syntax(lower string) bool {
 	needles := [
 		' eval(',
-		' function*',
 	]
 	for needle in needles {
 		if lower.contains(needle) {
 			return true
 		}
 	}
-	for keyword in ['async', 'await', 'import', 'export', 'yield'] {
+	for keyword in ['async', 'await', 'import', 'export'] {
 		if contains_keyword(lower, keyword) {
 			return true
 		}

@@ -6,22 +6,13 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_v
 }
 
 fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Value, this_value Value, is_constructor bool) !Value {
-	mut values := map[string]Value{}
-	values['this'] = this_value
-	for index, param in func.params {
-		values[param] = if index < arg_values.len {
-			arg_values[index]
-		} else {
-			undefined_value()
+	if is_generator_function(func) {
+		if is_constructor {
+			return error('generator function is not a constructor')
 		}
+		return runtime.call_generator_function_values(func, arg_values, this_value)
 	}
-	if func.rest != '' {
-		values[func.rest] = if arg_values.len > func.params.len {
-			array_value(arg_values[func.params.len..])
-		} else {
-			array_value([])
-		}
-	}
+	values := function_call_bindings(func, arg_values, this_value)
 	saved_returning := runtime.returning
 	saved_return_value := runtime.return_value
 	saved_breaking := runtime.breaking
@@ -85,6 +76,26 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.loop_depth = saved_loop_depth
 	runtime.strict_mode = saved_strict_mode
 	return result
+}
+
+fn function_call_bindings(func Value, arg_values []Value, this_value Value) map[string]Value {
+	mut values := map[string]Value{}
+	values['this'] = this_value
+	for index, param in func.params {
+		values[param] = if index < arg_values.len {
+			arg_values[index]
+		} else {
+			undefined_value()
+		}
+	}
+	if func.rest != '' {
+		values[func.rest] = if arg_values.len > func.params.len {
+			array_value(arg_values[func.params.len..])
+		} else {
+			array_value([])
+		}
+	}
+	return values
 }
 
 fn attach_methods(value Value, methods map[string]Value, name string) Value {

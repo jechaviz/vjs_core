@@ -25,10 +25,14 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 	} else if p.match_kind(.lbracket) {
 		expr = p.parse_array()!
 	} else if p.match_name('function') {
+		mode := if p.match_kind(.star) { '__generator__' } else { '__function__' }
+		if p.check(.name) && p.check_next_kind(.lparen) {
+			p.advance()
+		}
 		params := p.parse_params()!
 		expr = Expr{
 			kind:     .literal
-			value:    '__function__'
+			value:    mode
 			params:   params.names
 			defaults: params.defaults
 			rest:     params.rest

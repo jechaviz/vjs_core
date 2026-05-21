@@ -23,7 +23,12 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 fn (mut runtime Runtime) hoist_functions(body []Stmt) {
 	for stmt in body {
 		if stmt.kind == .func_decl {
-			value := runtime.scoped_function_value(stmt.params, stmt.defaults, stmt.rest, stmt.body)
+			value := if stmt.mode == 'generator' {
+				runtime.scoped_generator_function_value(stmt.params, stmt.defaults, stmt.rest,
+					stmt.body)
+			} else {
+				runtime.scoped_function_value(stmt.params, stmt.defaults, stmt.rest, stmt.body)
+			}
 			runtime.declare(stmt.name, function_value_with_name(value, stmt.name))
 		}
 	}

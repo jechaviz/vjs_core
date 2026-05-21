@@ -44,3 +44,12 @@ fn test_plan_runs_supported_promise_seed() {
 	assert result.decision == .run
 	assert result.backend == .veloscript
 }
+
+fn test_plan_runs_supported_generator_seed() {
+	request := EvalRequest{
+		source: 'function* gen() { yield 1; } gen().next().value;'
+	}
+	result := plan(request, strict_policy())
+	assert result.decision == .run
+	assert result.backend == .veloscript
+}

@@ -1,0 +1,215 @@
+module veloscript_core
+
+const generator_function_flag = 'generator'
+const generator_next_native = '__veloscript_generator_next__'
+
+struct GeneratorSlot {
+mut:
+	body        []Stmt
+	index       int
+	param_scope Scope
+	body_scope  Scope
+	closure     map[string]Value
+	strict_mode bool
+	done        bool
+}
+
+struct GeneratorControl {
+	returning    bool
+	breaking     bool
+	continuing   bool
+	throwing     bool
+	return_value Value
+	throw_value  Value
+	loop_depth   int
+	strict_mode  bool
+}
+
+fn is_generator_function(func Value) bool {
+	return func.kind == .func && func.flags == generator_function_flag
+}
+
+fn is_generator_native_function(func Value) bool {
+	return func.kind == .native_func && func.text == generator_next_native
+}
+
+fn (mut runtime Runtime) call_generator_function_values(func Value, arg_values []Value, this_value Value) !Value {
+	param_scope, body_scope := runtime.generator_scopes(func, arg_values, this_value)!
+	slot := runtime.generator_slots.len
+	runtime.generator_slots << GeneratorSlot{
+		body:        func.body.clone()
+		param_scope: param_scope
+		body_scope:  body_scope
+		closure:     func.closure.clone()
+		strict_mode: runtime.strict_mode || has_strict_directive(func.body)
+	}
+	return object_value_with_hidden({}, {
+		'next': native_function_value(generator_next_native, slot)
+	}, 'Generator')
+}
+
+fn (mut runtime Runtime) generator_scopes(func Value, arg_values []Value, this_value Value) !(Scope, Scope) {
+	has_closure := func.closure.len > 0
+	if has_closure {
+		runtime.scopes << Scope{
+			values: func.closure.clone()
+		}
+	}
+	runtime.scopes << Scope{
+		values: function_call_bindings(func, arg_values, this_value)
+	}
+	runtime.apply_default_params(func, arg_values.len) or {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+		if has_closure {
+			runtime.scopes.delete(runtime.scopes.len - 1)
+		}
+		return err
+	}
+	runtime.scopes << Scope{
+		is_block: true
+	}
+	runtime.hoist_functions(func.body)
+	param_scope := clone_scope(runtime.scopes[runtime.scopes.len - 2])
+	body_scope := clone_scope(runtime.scopes[runtime.scopes.len - 1])
+	runtime.scopes.delete(runtime.scopes.len - 1)
+	runtime.scopes.delete(runtime.scopes.len - 1)
+	if has_closure {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+	}
+	return param_scope, body_scope
+}
+
+fn clone_scope(scope Scope) Scope {
+	return Scope{
+		values:   scope.values.clone()
+		consts:   scope.consts.clone()
+		is_block: scope.is_block
+	}
+}
+
+fn (mut runtime Runtime) call_generator_native_function_values(func Value, _ []Value) !Value {
+	slot_index := int(func.number)
+	if slot_index < 0 || slot_index >= runtime.generator_slots.len {
+		return error('invalid generator slot')
+	}
+	mut slot := runtime.generator_slots[slot_index]
+	result := runtime.resume_generator_slot(mut slot)!
+	runtime.generator_slots[slot_index] = slot
+	return result
+}
+
+fn (mut runtime Runtime) resume_generator_slot(mut slot GeneratorSlot) !Value {
+	if slot.done {
+		return iterator_result(undefined_value(), true)
+	}
+	saved := runtime.save_generator_control()
+	has_closure := slot.closure.len > 0
+	runtime.enter_generator_control(slot.strict_mode)
+	if has_closure {
+		runtime.scopes << Scope{
+			values: slot.closure.clone()
+		}
+	}
+	runtime.scopes << clone_scope(slot.param_scope)
+	runtime.scopes << clone_scope(slot.body_scope)
+	result := runtime.run_generator_body(mut slot, has_closure, saved) or {
+		runtime.leave_generator_scopes(has_closure)
+		runtime.restore_generator_control(saved, false)
+		return err
+	}
+	return result
+}
+
+fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl) !Value {
+	for slot.index < slot.body.len {
+		runtime.tick()!
+		stmt := slot.body[slot.index]
+		slot.index++
+		if stmt.kind == .yield_stmt {
+			value := if stmt.value.kind == .empty {
+				undefined_value()
+			} else {
+				runtime.eval_expr(stmt.value)!
+			}
+			runtime.persist_generator_scopes(mut slot)
+			runtime.leave_generator_scopes(has_closure)
+			runtime.restore_generator_control(saved, false)
+			return iterator_result(value, false)
+		}
+		runtime.eval_stmt(stmt)!
+		if runtime.returning {
+			value := runtime.return_value
+			slot.done = true
+			runtime.persist_generator_scopes(mut slot)
+			runtime.leave_generator_scopes(has_closure)
+			runtime.restore_generator_control(saved, false)
+			return iterator_result(value, true)
+		}
+		if runtime.throwing {
+			slot.done = true
+			runtime.persist_generator_scopes(mut slot)
+			runtime.leave_generator_scopes(has_closure)
+			runtime.restore_generator_control(saved, true)
+			return undefined_value()
+		}
+	}
+	slot.done = true
+	runtime.persist_generator_scopes(mut slot)
+	runtime.leave_generator_scopes(has_closure)
+	runtime.restore_generator_control(saved, false)
+	return iterator_result(undefined_value(), true)
+}
+
+fn (mut runtime Runtime) persist_generator_scopes(mut slot GeneratorSlot) {
+	body_index := runtime.scopes.len - 1
+	param_index := runtime.scopes.len - 2
+	slot.param_scope = clone_scope(runtime.scopes[param_index])
+	slot.body_scope = clone_scope(runtime.scopes[body_index])
+}
+
+fn (mut runtime Runtime) leave_generator_scopes(has_closure bool) {
+	runtime.scopes.delete(runtime.scopes.len - 1)
+	runtime.scopes.delete(runtime.scopes.len - 1)
+	if has_closure {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+	}
+}
+
+fn (runtime Runtime) save_generator_control() GeneratorControl {
+	return GeneratorControl{
+		returning:    runtime.returning
+		breaking:     runtime.breaking
+		continuing:   runtime.continuing
+		throwing:     runtime.throwing
+		return_value: runtime.return_value
+		throw_value:  runtime.throw_value
+		loop_depth:   runtime.loop_depth
+		strict_mode:  runtime.strict_mode
+	}
+}
+
+fn (mut runtime Runtime) enter_generator_control(strict bool) {
+	runtime.returning = false
+	runtime.breaking = false
+	runtime.continuing = false
+	runtime.throwing = false
+	runtime.return_value = undefined_value()
+	runtime.throw_value = undefined_value()
+	runtime.loop_depth = 0
+	runtime.strict_mode = strict
+	runtime.call_depth++
+}
+
+fn (mut runtime Runtime) restore_generator_control(saved GeneratorControl, keep_throwing bool) {
+	runtime.returning = saved.returning
+	runtime.breaking = saved.breaking
+	runtime.continuing = saved.continuing
+	if !keep_throwing {
+		runtime.throwing = saved.throwing
+		runtime.throw_value = saved.throw_value
+	}
+	runtime.return_value = saved.return_value
+	runtime.loop_depth = saved.loop_depth
+	runtime.strict_mode = saved.strict_mode
+	runtime.call_depth--
+}

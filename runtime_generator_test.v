@@ -1,0 +1,34 @@
+module veloscript_core
+
+fn test_runtime_generator_declaration_yields_in_order() {
+	result := run('function* gen(x) { yield x; var y = x + 1; yield y; } var it = gen(2); var a = it.next(); var b = it.next(); var c = it.next(); a.value + ":" + a.done + ":" + b.value + ":" + b.done + ":" + c.value + ":" + c.done;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:false:3:false:undefined:true'
+}
+
+fn test_runtime_generator_function_expression_supports_defaults_and_rest() {
+	result := run('var gen = function* local(x = 2, ...rest) { yield x + rest.length; }; var first = gen(undefined, "a", "b").next(); first.value + ":" + first.done;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '4:false'
+}
+
+fn test_runtime_generator_return_finishes_iteration() {
+	result := run('function* gen() { yield 1; return 9; } var it = gen(); var a = it.next(); var b = it.next(); var c = it.next(); a.value + ":" + a.done + ":" + b.value + ":" + b.done + ":" + c.value + ":" + c.done;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:false:9:true:undefined:true'
+}
+
+fn test_runtime_generator_rejects_new() {
+	result := run('function* gen() { yield 1; } new gen();', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('not a constructor')
+}
+
+fn test_runtime_yield_outside_generator_errors() {
+	result := run('yield 1;', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('yield outside generator')
+}

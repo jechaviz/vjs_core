@@ -2,10 +2,12 @@ module veloscript_core
 
 fn (mut p Parser) parse_stmt() !Stmt {
 	if p.match_name('function') {
+		mode := if p.match_kind(.star) { 'generator' } else { '' }
 		name := p.consume(.name, 'function name')!.lit
 		params := p.parse_params()!
 		return Stmt{
 			kind:     .func_decl
+			mode:     mode
 			name:     name
 			params:   params.names
 			defaults: params.defaults
@@ -18,6 +20,9 @@ fn (mut p Parser) parse_stmt() !Stmt {
 	}
 	if p.match_name('return') {
 		return p.parse_return_stmt()
+	}
+	if p.match_name('yield') {
+		return p.parse_yield_stmt()
 	}
 	if p.match_name('break') {
 		return Stmt{
@@ -64,6 +69,18 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		return p.parse_var_decl_after_keyword(mode)
 	}
 	return p.parse_expr_stmt()
+}
+
+fn (mut p Parser) parse_yield_stmt() !Stmt {
+	if p.check(.semicolon) || p.check(.rbrace) {
+		return Stmt{
+			kind: .yield_stmt
+		}
+	}
+	return Stmt{
+		kind:  .yield_stmt
+		value: p.parse_expr()!
+	}
 }
 
 fn (mut p Parser) parse_return_stmt() !Stmt {

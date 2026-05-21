@@ -266,6 +266,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if is_iterator_native_function(func) {
 		return runtime.call_iterator_native_function_values(func, args)
 	}
+	if is_generator_native_function(func) {
+		return runtime.call_generator_native_function_values(func, args)
+	}
 	if func.text == 'Global.Symbol' {
 		return runtime.symbol_constructor_values(args)
 	}
