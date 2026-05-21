@@ -55,6 +55,20 @@ fn test_runtime_date_utc_time_getters() {
 	assert result.value.display() == '4:23:58:57:123'
 }
 
+fn test_runtime_date_local_getters_alias_utc_model() {
+	result := run('var d = new Date("2024-02-29T23:58:57.123Z"); d.getFullYear() + ":" + d.getMonth() + ":" + d.getDate() + ":" + d.getDay() + ":" + d.getHours() + ":" + d.getMinutes() + ":" + d.getSeconds() + ":" + d.getMilliseconds();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2024:1:29:4:23:58:57:123'
+}
+
+fn test_runtime_date_local_getters_invalid_return_nan() {
+	result := run('var d = new Date("not a date"); String(d.getFullYear()) + ":" + String(d.getMonth()) + ":" + String(d.getDate()) + ":" + String(d.getDay()) + ":" + String(d.getHours()) + ":" + String(d.getMinutes()) + ":" + String(d.getSeconds()) + ":" + String(d.getMilliseconds());',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'NaN:NaN:NaN:NaN:NaN:NaN:NaN:NaN'
+}
+
 fn test_runtime_date_now_returns_positive_number() {
 	result := run('Date.now() > 0;', empty_dom(), strict_policy())
 	assert result.ok

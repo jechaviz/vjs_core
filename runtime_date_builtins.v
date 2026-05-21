@@ -56,8 +56,9 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 			'toISOString' {
 				error('Invalid Date')
 			}
-			'getUTCFullYear', 'getUTCMonth', 'getUTCDate', 'getUTCDay', 'getUTCHours',
-			'getUTCMinutes', 'getUTCSeconds', 'getUTCMilliseconds' {
+			'getUTCFullYear', 'getFullYear', 'getUTCMonth', 'getMonth', 'getUTCDate', 'getDate',
+			'getUTCDay', 'getDay', 'getUTCHours', 'getHours', 'getUTCMinutes', 'getMinutes',
+			'getUTCSeconds', 'getSeconds', 'getUTCMilliseconds', 'getMilliseconds' {
 				number_value(math.nan())
 			}
 			else {
@@ -71,14 +72,14 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 		'toISOString' { string_value(date_iso_string(base.number)) }
 		'toUTCString', 'toGMTString' { string_value(date_utc_string(base.number)) }
 		'toJSON' { string_value(date_iso_string(base.number)) }
-		'getUTCFullYear' { number_value(t.year) }
-		'getUTCMonth' { number_value(t.month - 1) }
-		'getUTCDate' { number_value(t.day) }
-		'getUTCDay' { number_value(t.day_of_week() % 7) }
-		'getUTCHours' { number_value(t.hour) }
-		'getUTCMinutes' { number_value(t.minute) }
-		'getUTCSeconds' { number_value(t.second) }
-		'getUTCMilliseconds' { number_value(t.nanosecond / 1_000_000) }
+		'getUTCFullYear', 'getFullYear' { number_value(t.year) }
+		'getUTCMonth', 'getMonth' { number_value(t.month - 1) }
+		'getUTCDate', 'getDate' { number_value(t.day) }
+		'getUTCDay', 'getDay' { number_value(t.day_of_week() % 7) }
+		'getUTCHours', 'getHours' { number_value(t.hour) }
+		'getUTCMinutes', 'getMinutes' { number_value(t.minute) }
+		'getUTCSeconds', 'getSeconds' { number_value(t.second) }
+		'getUTCMilliseconds', 'getMilliseconds' { number_value(t.nanosecond / 1_000_000) }
 		else { error('unsupported Date.prototype.${name}') }
 	}
 }
