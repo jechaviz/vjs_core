@@ -38,3 +38,17 @@ fn test_runtime_string_trim_start_and_end_aliases() {
 	assert result.ok
 	assert result.value.display() == 'velo  :  velo:ok'
 }
+
+fn test_runtime_string_match_search_replace_regexp() {
+	result := run('var m = "veloscript".match(/v(elo)/); m[0] + ":" + m[1] + ":" + "veloscript".search(/script/) + ":" + "veloscript".replace(/velo/, "java");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'velo:elo:4:javascript'
+}
+
+fn test_runtime_string_match_search_replace_literals() {
+	result := run('"abcabc".match("bc")[0] + ":" + "abcabc".search("ca") + ":" + "abcabc".replace("bc", "xx");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'bc:2:axxabc'
+}

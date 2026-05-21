@@ -82,6 +82,15 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			}
 			return string_value(replace_all_string(base.text, needle, replacement))
 		}
+		'match' {
+			return runtime.string_match(base, args)!
+		}
+		'search' {
+			return runtime.string_search(base, args)!
+		}
+		'replace' {
+			return runtime.string_replace(base, args)!
+		}
 		'trim' {
 			return string_value(base.text.trim_space())
 		}
