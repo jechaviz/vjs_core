@@ -14,6 +14,13 @@ fn test_runtime_object_from_entries_arrays_and_maps() {
 	assert result.value.display() == '1:2:3:4'
 }
 
+fn test_runtime_object_entries_from_entries_skip_non_enumerable_and_symbols() {
+	result := run('var s = Symbol("s"); var o = {}; o.visible = 1; Object.defineProperty(o, "hidden", {value: 2}); o[s] = 3; var entries = Object.entries(o); var copy = Object.fromEntries(entries); entries.length + ":" + entries[0][0] + ":" + entries[0][1] + ":" + copy.visible + ":" + copy.hidden + ":" + copy[s];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:visible:1:1:undefined:undefined'
+}
+
 fn test_runtime_object_modern_static_methods_are_readable() {
 	result := run('typeof Object.is + ":" + typeof Object.fromEntries + ":" + Object.keys(Object).length + ":" + Object.getOwnPropertyNames(Object).includes("is");',
 		empty_dom(), strict_policy())
