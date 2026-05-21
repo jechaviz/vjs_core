@@ -77,7 +77,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) Value {
 fn (mut runtime Runtime) index(expr Expr) !Value {
 	base := runtime.eval_expr(expr.args[0])!
 	key := runtime.eval_expr(expr.args[1])!
-	return runtime.read_index(base, key)
+	return runtime.read_index(base, key)!
 }
 
 fn (mut runtime Runtime) optional_index(expr Expr) !Value {
@@ -86,12 +86,18 @@ fn (mut runtime Runtime) optional_index(expr Expr) !Value {
 		return undefined_value()
 	}
 	key := runtime.eval_expr(expr.args[1])!
-	return runtime.read_index(base, key)
+	return runtime.read_index(base, key)!
 }
 
-fn (runtime Runtime) read_index(base Value, key Value) Value {
+fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 	return match base.kind {
 		.array {
+			if is_symbol_iterator_key(key) {
+				return runtime.iterator_factory_value(base.items)
+			}
+			if key.kind != .number {
+				return undefined_value()
+			}
 			index := int(key.number)
 			if index >= 0 && index < base.items.len {
 				base.items[index]
@@ -100,7 +106,30 @@ fn (runtime Runtime) read_index(base Value, key Value) Value {
 			}
 		}
 		.object {
-			object_property_lookup(base, key.display())
+			object_property_lookup(base, property_key(key))
+		}
+		.func, .native_func {
+			object_property_lookup(base, property_key(key))
+		}
+		.set, .map {
+			if is_symbol_iterator_key(key) {
+				return runtime.iterator_factory_value(base.items)
+			}
+			undefined_value()
+		}
+		.str {
+			if is_symbol_iterator_key(key) {
+				return runtime.iterator_factory_value(string_iterator_items(base.text))
+			}
+			if key.kind != .number {
+				return undefined_value()
+			}
+			index := int(key.number)
+			if index >= 0 && index < base.text.len {
+				string_value(base.text[index].ascii_str())
+			} else {
+				undefined_value()
+			}
 		}
 		else {
 			undefined_value()
@@ -480,7 +509,7 @@ fn (mut runtime Runtime) assign_index(name string, key_expr Expr, value Value) !
 		}
 		.object {
 			mut fields := base.fields.clone()
-			fields[key.display()] = value
+			fields[property_key(key)] = value
 			runtime.assign_name(name, object_value_preserve_prototype(fields, base.hidden, base))
 			return value
 		}

@@ -30,6 +30,7 @@ fn typeof_value(value Value) string {
 		.boolean { 'boolean' }
 		.number { 'number' }
 		.str { 'string' }
+		.symbol { 'symbol' }
 		.func, .native_func { 'function' }
 		else { 'object' }
 	}

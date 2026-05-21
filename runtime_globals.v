@@ -5,11 +5,14 @@ import math
 const js_max_safe_integer = 9007199254740991.0
 
 fn is_global_builtin(name string) bool {
-	return name in ['Object', 'Array', 'Number', 'String', 'Boolean', 'Error', 'parseInt',
+	return name in ['Object', 'Array', 'Number', 'String', 'Symbol', 'Boolean', 'Error', 'parseInt',
 		'parseFloat', 'isNaN', 'isFinite']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
+	if name == 'Symbol' {
+		return runtime.symbol_constructor_values(runtime.eval_argument_values(args)!)
+	}
 	return call_global_builtin_values(name, runtime.eval_argument_values(args)!)
 }
 
@@ -20,6 +23,7 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		'Array' { array_constructor_values(values) }
 		'Number' { number_value(to_number(value)) }
 		'String' { string_value(to_js_string(value)) }
+		'Symbol' { symbol_value('detached:${value.display()}') }
 		'Boolean' { bool_value(value.truthy()) }
 		'Error' { error_object_value('Error', value) }
 		'parseInt' { number_value(parse_int_value(value.display())) }
@@ -117,6 +121,9 @@ fn to_js_string(value Value) string {
 		}
 		.str {
 			value.text
+		}
+		.symbol {
+			value.display()
 		}
 		else {
 			value.display()

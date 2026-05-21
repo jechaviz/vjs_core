@@ -8,6 +8,7 @@ pub enum ValueKind {
 	boolean
 	number
 	str
+	symbol
 	regexp
 	date
 	object
@@ -73,6 +74,13 @@ pub fn number_value(value f64) Value {
 pub fn string_value(value string) Value {
 	return Value{
 		kind: .str
+		text: value
+	}
+}
+
+pub fn symbol_value(value string) Value {
+	return Value{
+		kind: .symbol
 		text: value
 	}
 }
@@ -249,6 +257,9 @@ pub fn (value Value) display() string {
 		}
 		.str {
 			value.text
+		}
+		.symbol {
+			'Symbol(${value.text})'
 		}
 		.regexp {
 			'/${value.text}/${value.flags}'

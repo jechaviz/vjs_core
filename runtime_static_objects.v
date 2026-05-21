@@ -57,6 +57,14 @@ fn builtin_string_object() Value {
 	})
 }
 
+fn builtin_symbol_object() Value {
+	return global_native_function('Symbol').with_hidden_static_methods({
+		'for':      static_native_function('Symbol', 'for')
+		'iterator': symbol_iterator_value()
+		'keyFor':   static_native_function('Symbol', 'keyFor')
+	})
+}
+
 fn builtin_promise_constructor() Value {
 	return function_value_with_name(function_value([], []), 'Promise').with_hidden_static_methods({
 		'all':        static_native_function('Promise', 'all')

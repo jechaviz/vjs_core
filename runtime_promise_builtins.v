@@ -245,6 +245,12 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if is_bound_function(func) {
 		return runtime.call_bound_function_values(func, args)
 	}
+	if is_iterator_native_function(func) {
+		return runtime.call_iterator_native_function_values(func, args)
+	}
+	if func.text == 'Global.Symbol' {
+		return runtime.symbol_constructor_values(args)
+	}
 	if is_static_native_function(func.text) {
 		return runtime.call_static_native_function_values(func.text, args)
 	}

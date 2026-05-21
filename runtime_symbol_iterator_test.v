@@ -1,0 +1,36 @@
+module veloscript_core
+
+fn test_runtime_symbol_iterator_is_hidden_static_symbol() {
+	result := run('typeof Symbol + ":" + typeof Symbol.iterator + ":" + Object.keys(Symbol).length + ":" + Object.getOwnPropertyNames(Symbol).includes("iterator");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:symbol:0:true'
+}
+
+fn test_runtime_array_symbol_iterator_next_results() {
+	result := run('var it = [1, 2][Symbol.iterator](); var a = it.next(); var b = it.next(); var c = it.next(); a.value + ":" + a.done + ":" + b.value + ":" + b.done + ":" + c.value + ":" + c.done;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:false:2:false:undefined:true'
+}
+
+fn test_runtime_collection_symbol_iterators() {
+	result := run('var sit = new Set(["a", "b"])[Symbol.iterator](); var mit = new Map([["x", 1]])[Symbol.iterator](); var pair = mit.next().value; sit.next().value + ":" + pair[0] + pair[1] + ":" + mit.next().done;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a:x1:true'
+}
+
+fn test_runtime_string_symbol_iterator_snapshot() {
+	result := run('var make = "ab"[Symbol.iterator]; var it = make(); it.next().value + it.next().value + ":" + it.next().done;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ab:true'
+}
+
+fn test_runtime_symbol_for_and_key_for_seed() {
+	result := run('var a = Symbol.for("shared"); var b = Symbol.for("shared"); (a === b) + ":" + Symbol.keyFor(a) + ":" + typeof Symbol("local");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:shared:symbol'
+}

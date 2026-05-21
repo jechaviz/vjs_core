@@ -10,22 +10,25 @@ pub:
 	policy RuntimePolicy
 	dom    DomSnapshot
 mut:
-	steps             int
-	ops               []DomOp
-	scopes            []Scope
-	returning         bool
-	breaking          bool
-	continuing        bool
-	throwing          bool
-	return_value      Value
-	throw_value       Value
-	promise_slots     []PromiseSlot
-	promise_all_slots []PromiseAllSlot
-	promise_any_slots []PromiseAnySlot
-	bound_functions   []BoundFunctionSlot
-	call_depth        int
-	loop_depth        int
-	switch_depth      int
+	steps                  int
+	ops                    []DomOp
+	scopes                 []Scope
+	returning              bool
+	breaking               bool
+	continuing             bool
+	throwing               bool
+	return_value           Value
+	throw_value            Value
+	promise_slots          []PromiseSlot
+	promise_all_slots      []PromiseAllSlot
+	promise_any_slots      []PromiseAnySlot
+	bound_functions        []BoundFunctionSlot
+	iterator_factory_slots []IteratorFactorySlot
+	iterator_slots         []IteratorSlot
+	symbol_counter         int
+	call_depth             int
+	loop_depth             int
+	switch_depth           int
 }
 
 pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
