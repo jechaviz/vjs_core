@@ -1,5 +1,6 @@
 module veloscript_core
 
+import math
 import strings
 
 fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr) !Value {
@@ -37,38 +38,39 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 		}
 		'indexOf' {
 			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
-			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
+			start := clamp_string_search_offset(runtime.string_offset_number(args, 1, 0.0, false,
+				false)!, base.text.len)
 			return number_value(string_index_of(base.text, needle, start))
 		}
 		'lastIndexOf' {
 			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
-			from := if args.len > 1 {
-				int(runtime.eval_expr(args[1])!.number)
-			} else {
-				base.text.len
-			}
+			from := clamp_string_search_offset(runtime.string_offset_number(args, 1, math.inf(1),
+				true, true)!, base.text.len)
 			return number_value(string_last_index_of(base.text, needle, from))
 		}
 		'includes' {
 			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
-			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
+			start := clamp_string_search_offset(runtime.string_offset_number(args, 1, 0.0, false,
+				false)!, base.text.len)
 			return bool_value(string_index_of(base.text, needle, start) >= 0)
 		}
 		'startsWith' {
 			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
-			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
+			start := clamp_string_search_offset(runtime.string_offset_number(args, 1, 0.0, false,
+				false)!, base.text.len)
 			return bool_value(string_starts_with(base.text, needle, start))
 		}
 		'endsWith' {
 			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
-			end := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { base.text.len }
+			end := clamp_string_search_offset(runtime.string_offset_number(args, 1,
+				f64(base.text.len), true, false)!, base.text.len)
 			return bool_value(string_ends_with(base.text, needle, end))
 		}
 		'slice' {
-			start := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
-			end := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { base.text.len }
-			from := clamp_index(start, base.text.len)
-			to := clamp_index(end, base.text.len)
+			start := runtime.string_offset_number(args, 0, 0.0, false, false)!
+			end := runtime.string_offset_number(args, 1, f64(base.text.len), true, false)!
+			from := clamp_string_slice_offset(start, base.text.len)
+			to := clamp_string_slice_offset(end, base.text.len)
 			if to < from {
 				return string_value('')
 			}
@@ -158,6 +160,57 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return error('unsupported String.prototype.${name}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) string_offset_number(args []Expr, index int, default_value f64, undefined_uses_default bool, nan_uses_default bool) !f64 {
+	if args.len <= index {
+		return default_value
+	}
+	value := runtime.eval_expr(args[index])!
+	if undefined_uses_default && value.kind == .undefined {
+		return default_value
+	}
+	number := to_number(value)
+	if is_nan_number(number) {
+		return if nan_uses_default { default_value } else { 0.0 }
+	}
+	if number == 0 {
+		return 0.0
+	}
+	if !is_finite_number(number) {
+		return number
+	}
+	return math.trunc(number)
+}
+
+fn clamp_string_search_offset(offset f64, length int) int {
+	if is_nan_number(offset) || offset <= 0 {
+		return 0
+	}
+	if !is_finite_number(offset) || offset >= f64(length) {
+		return length
+	}
+	return int(offset)
+}
+
+fn clamp_string_slice_offset(offset f64, length int) int {
+	if is_nan_number(offset) || offset == 0 {
+		return 0
+	}
+	if !is_finite_number(offset) {
+		return if offset < 0 { 0 } else { length }
+	}
+	if offset < 0 {
+		adjusted := length + int(offset)
+		if adjusted < 0 {
+			return 0
+		}
+		return adjusted
+	}
+	if offset > f64(length) {
+		return length
+	}
+	return int(offset)
 }
 
 fn string_index_of(text string, needle string, start int) f64 {
