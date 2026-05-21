@@ -78,8 +78,7 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return string_value(substring_string(base.text, start, end))
 		}
 		'split' {
-			sep := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
-			return array_value(base.text.split(sep).map(string_value(it)))
+			return runtime.string_split(base, args)!
 		}
 		'repeat' {
 			count := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }

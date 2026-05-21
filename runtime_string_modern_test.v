@@ -66,3 +66,10 @@ fn test_runtime_string_concat_value_of_and_to_string() {
 	assert result.ok
 	assert result.value.display() == 'veloscript1:x:y'
 }
+
+fn test_runtime_string_split_limit_empty_and_undefined_separator() {
+	result := run('"a,b,c".split(",", 2).join("-") + ":" + "abc".split("", 2).join("-") + ":" + "abc".split(undefined).join("-") + ":" + "abc".split("b", 0).length;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a-b:a-b:abc:0'
+}

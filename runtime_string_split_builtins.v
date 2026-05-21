@@ -1,0 +1,73 @@
+module veloscript_core
+
+fn (mut runtime Runtime) string_split(base Value, args []Expr) !Value {
+	limit := if args.len > 1 {
+		split_limit(runtime.eval_expr(args[1])!)
+	} else {
+		-1
+	}
+	if limit == 0 {
+		return array_value([])
+	}
+	if args.len == 0 {
+		return array_value([string_value(base.text)])
+	}
+	separator := runtime.eval_expr(args[0])!
+	if separator.kind == .undefined {
+		return array_value([string_value(base.text)])
+	}
+	return array_value(split_string_parts(base.text, separator.display(), limit).map(string_value(it)))
+}
+
+fn split_limit(value Value) int {
+	if value.kind == .undefined {
+		return -1
+	}
+	number := to_number(value)
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if !is_finite_number(number) || number < 0 {
+		return -1
+	}
+	return int(number)
+}
+
+fn split_string_parts(text string, separator string, limit int) []string {
+	if limit == 0 {
+		return []
+	}
+	if separator == '' {
+		return split_string_chars(text, limit)
+	}
+	mut parts := []string{}
+	mut offset := 0
+	for {
+		index := text[offset..].index(separator) or {
+			parts << text[offset..]
+			return parts
+		}
+		absolute := offset + index
+		parts << text[offset..absolute]
+		if split_limit_reached(parts.len, limit) {
+			return parts
+		}
+		offset = absolute + separator.len
+	}
+	return parts
+}
+
+fn split_string_chars(text string, limit int) []string {
+	mut parts := []string{cap: text.len}
+	for index in 0 .. text.len {
+		parts << text[index].ascii_str()
+		if split_limit_reached(parts.len, limit) {
+			return parts
+		}
+	}
+	return parts
+}
+
+fn split_limit_reached(length int, limit int) bool {
+	return limit >= 0 && length >= limit
+}
