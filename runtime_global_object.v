@@ -39,7 +39,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'FinalizationRegistry': builtin_weak_ref_constructor('FinalizationRegistry')
 		'Promise':              builtin_promise_constructor()
 		'Proxy':                builtin_proxy_constructor()
-		'Error':                global_native_function('Error')
+		'Error':                builtin_error_constructor()
 		'EvalError':            global_native_function('EvalError')
 		'RangeError':           global_native_function('RangeError')
 		'ReferenceError':       global_native_function('ReferenceError')

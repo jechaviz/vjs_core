@@ -5,6 +5,27 @@ fn is_error_constructor(name string) bool {
 		'URIError']
 }
 
+fn builtin_error_constructor() Value {
+	return global_native_function('Error').with_hidden_static_methods({
+		'isError': static_native_function('Error', 'isError')
+	})
+}
+
+fn call_error_static_values(name string, values []Value) !Value {
+	return match name {
+		'isError' { bool_value(values.len > 0 && is_error_object_value(values[0])) }
+		else { error('unsupported Error.${name}') }
+	}
+}
+
+fn is_error_object_value(value Value) bool {
+	return value.kind == .object && is_error_object_name(value.text)
+}
+
+fn is_error_object_name(name string) bool {
+	return is_error_constructor(name) || name == 'AggregateError'
+}
+
 fn (mut runtime Runtime) new_error(name string, args []Expr) !Value {
 	message := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
 	options := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }

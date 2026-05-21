@@ -61,3 +61,17 @@ fn test_runtime_native_error_constructors() {
 	assert result.ok
 	assert result.value.display() == 'TypeError:bad:root:true:true:RangeError:wide:function'
 }
+
+fn test_runtime_error_is_error_static() {
+	result := run('var e = new Error("boom"); var t = new TypeError("bad"); var fake = {name: "Error", message: "fake"}; var detached = Error.isError; detached(e) + ":" + Error.isError(t) + ":" + Error.isError(fake) + ":" + Error.isError("bad") + ":" + typeof Error.isError + ":" + Object.getOwnPropertyNames(Error).includes("isError");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:false:false:function:true'
+}
+
+fn test_runtime_error_is_error_aggregate_error() {
+	result := run('var ok = ""; Promise.any([Promise.reject("a")]).catch(err => { ok = Error.isError(err) + ":" + err.name + ":" + err.errors[0]; }); ok;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:AggregateError:a'
+}
