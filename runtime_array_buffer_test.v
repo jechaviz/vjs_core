@@ -7,6 +7,20 @@ fn test_runtime_array_buffer_byte_length_and_slice() {
 	assert result.value.display() == '4:2:true'
 }
 
+fn test_runtime_array_buffer_transfer_resizes_and_detaches_receiver_seed() {
+	result := run('var b = new ArrayBuffer(3); var moved = b.transfer(5); moved.byteLength + ":" + b.byteLength + ":" + new DataView(moved).getUint8(4) + ":" + (moved instanceof ArrayBuffer);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5:0:0:true'
+}
+
+fn test_runtime_array_buffer_transfer_to_fixed_length_truncates() {
+	result := run('var b = new ArrayBuffer(4); var moved = b.transferToFixedLength(2); moved.byteLength + ":" + b.byteLength;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:0'
+}
+
 fn test_runtime_data_view_uint8_reads_and_writes() {
 	result := run('var v = new DataView(new ArrayBuffer(2)); v.setUint8(0, 257); v.setUint8(1, -1); v.getUint8(0) + ":" + v.getUint8(1) + ":" + v.byteLength;',
 		empty_dom(), strict_policy())

@@ -131,9 +131,38 @@ fn (mut runtime Runtime) call_array_buffer_member(target Expr, base Value, args 
 				array_buffer_value(base.items[from..to])
 			}
 		}
+		'transfer', 'transferToFixedLength' {
+			runtime.array_buffer_transfer(target, base, args)!
+		}
 		else {
 			error('unsupported ArrayBuffer.prototype.${target.value}')
 		}
+	}
+}
+
+fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []Expr) !Value {
+	new_length := if args.len > 0 {
+		value := runtime.eval_expr(args[0])!
+		if value.kind == .undefined { base.items.len } else { int(to_number(value)) }
+	} else {
+		base.items.len
+	}
+	if new_length < 0 {
+		return error('ArrayBuffer transfer length must be non-negative')
+	}
+	mut bytes := []Value{cap: new_length}
+	limit := if new_length < base.items.len { new_length } else { base.items.len }
+	bytes << base.items[..limit]
+	for _ in limit .. new_length {
+		bytes << number_value(0)
+	}
+	runtime.assign_array_buffer_receiver(target, array_buffer_value([]))
+	return array_buffer_value(bytes)
+}
+
+fn (mut runtime Runtime) assign_array_buffer_receiver(target Expr, value Value) {
+	if target.args.len > 0 && target.args[0].kind == .identifier {
+		runtime.assign_name(target.args[0].value, value)
 	}
 }
 
