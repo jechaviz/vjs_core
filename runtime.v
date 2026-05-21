@@ -3,6 +3,7 @@ module veloscript_core
 struct Scope {
 mut:
 	values   map[string]Value
+	consts   map[string]bool
 	is_block bool
 }
 

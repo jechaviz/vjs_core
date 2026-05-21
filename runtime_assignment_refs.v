@@ -115,7 +115,7 @@ fn (mut runtime Runtime) index_assignment_ref(target Expr) !AssignmentRef {
 fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Value) !Value {
 	match reference.mode {
 		'name' {
-			return runtime.assign_name(reference.name, value)
+			return runtime.assign_identifier(reference.name, value)!
 		}
 		'document_title' {
 			runtime.ops << dom_op(.set_title, '', 'title', value.display(), 0)

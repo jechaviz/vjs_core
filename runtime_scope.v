@@ -18,18 +18,35 @@ fn (runtime Runtime) has_binding(name string) bool {
 	return false
 }
 
+fn (runtime Runtime) binding_is_const(name string) bool {
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if _ := runtime.scopes[offset].values[name] {
+			return runtime.scopes[offset].consts[name] or { false }
+		}
+	}
+	return false
+}
+
 fn (mut runtime Runtime) declare(name string, value Value) {
 	if runtime.scopes.len == 0 {
 		runtime.scopes << Scope{}
 	}
 	last := runtime.scopes.len - 1
 	runtime.scopes[last].values[name] = value
+	runtime.scopes[last].consts.delete(name)
+}
+
+fn (mut runtime Runtime) declare_const(name string, value Value) {
+	runtime.declare(name, value)
+	last := runtime.scopes.len - 1
+	runtime.scopes[last].consts[name] = true
 }
 
 fn (mut runtime Runtime) declare_var(name string, value Value) {
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if !runtime.scopes[offset].is_block {
 			runtime.scopes[offset].values[name] = value
+			runtime.scopes[offset].consts.delete(name)
 			return
 		}
 	}
@@ -37,7 +54,11 @@ fn (mut runtime Runtime) declare_var(name string, value Value) {
 }
 
 fn (mut runtime Runtime) declare_mode(mode string, name string, value Value) {
-	if mode == 'let' || mode == 'const' {
+	if mode == 'const' {
+		runtime.declare_const(name, value)
+		return
+	}
+	if mode == 'let' {
 		runtime.declare(name, value)
 		return
 	}
@@ -45,6 +66,9 @@ fn (mut runtime Runtime) declare_mode(mode string, name string, value Value) {
 }
 
 fn (mut runtime Runtime) assign_identifier(name string, value Value) !Value {
+	if runtime.binding_is_const(name) {
+		return error('assignment to const name ${name}')
+	}
 	if runtime.strict_mode && !runtime.has_binding(name) {
 		return error('strict mode assignment to undeclared name ${name}')
 	}
