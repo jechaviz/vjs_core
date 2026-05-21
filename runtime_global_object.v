@@ -31,6 +31,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Promise':      builtin_promise_constructor()
 		'Error':        global_native_function('Error')
 		'Date':         builtin_date_constructor()
+		'RegExp':       global_native_function('RegExp')
 		'parseInt':     global_native_function('parseInt')
 		'parseFloat':   global_native_function('parseFloat')
 		'isNaN':        global_native_function('isNaN')

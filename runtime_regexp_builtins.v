@@ -23,6 +23,25 @@ fn regexp_literal_value(payload string) !Value {
 	return regexp_value(pattern, flags)
 }
 
+fn regexp_constructor_values(values []Value) !Value {
+	pattern := if values.len == 0 || values[0].kind == .undefined {
+		''
+	} else if values[0].kind == .regexp {
+		values[0].text
+	} else {
+		to_js_string(values[0])
+	}
+	flags := if values.len > 1 && values[1].kind != .undefined {
+		to_js_string(values[1])
+	} else if values.len > 0 && values[0].kind == .regexp {
+		values[0].flags
+	} else {
+		''
+	}
+	validate_regexp_flags(flags)!
+	return regexp_value(pattern, flags)
+}
+
 fn regexp_compiled_pattern(pattern string, flags string) !string {
 	compiled_flags := regexp_compiled_flags(flags)!
 	if compiled_flags == '' {
@@ -32,10 +51,15 @@ fn regexp_compiled_pattern(pattern string, flags string) !string {
 }
 
 fn validate_regexp_flags(flags string) ! {
+	mut seen := map[u8]bool{}
 	for flag in flags {
 		if flag !in [`g`, `i`, `m`, `s`] {
 			return error('unsupported RegExp flag ${flag.ascii_str()}')
 		}
+		if seen[flag] {
+			return error('duplicate RegExp flag ${flag.ascii_str()}')
+		}
+		seen[flag] = true
 	}
 }
 

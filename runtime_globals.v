@@ -6,7 +6,7 @@ const js_max_safe_integer = 9007199254740991.0
 
 fn is_global_builtin(name string) bool {
 	return name in ['Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean', 'Error',
-		'parseInt', 'parseFloat', 'isNaN', 'isFinite']
+		'RegExp', 'parseInt', 'parseFloat', 'isNaN', 'isFinite']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -27,6 +27,7 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		'Symbol' { symbol_value('detached:${value.display()}') }
 		'Boolean' { bool_value(value.truthy()) }
 		'Error' { error_object_value('Error', value) }
+		'RegExp' { regexp_constructor_values(values)! }
 		'parseInt' { number_value(parse_int_value(value.display(), parse_int_radix_arg(values))) }
 		'parseFloat' { number_value(parse_float_value(value.display())) }
 		'isNaN' { bool_value(is_nan_number(to_number(value))) }
