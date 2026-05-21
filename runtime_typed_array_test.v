@@ -49,6 +49,13 @@ fn test_runtime_typed_array_copy_by_value_methods() {
 	assert result.value.display() == '3-1-2:1-2-3:3-2-1:2-1-3:3-1-2:true'
 }
 
+fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
+	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:0:1:2:true'
+}
+
 fn test_runtime_typed_array_set_rejects_out_of_bounds_source() {
 	result := run('var a = new Uint8Array(2); a.set([1, 2, 3]);', empty_dom(), strict_policy())
 	assert !result.ok

@@ -71,6 +71,12 @@ fn typed_array_from_values(name string, values []Value) Value {
 
 fn typed_array_element(name string, value Value) Value {
 	number := to_number(value)
+	if name == 'Float32Array' {
+		return number_value(f64(f32(number)))
+	}
+	if name == 'Float64Array' {
+		return number_value(number)
+	}
 	if is_nan_number(number) {
 		return number_value(0)
 	}
@@ -81,8 +87,6 @@ fn typed_array_element(name string, value Value) Value {
 		'Uint16Array' { number_value(to_uint16_number(number)) }
 		'Int32Array' { number_value(f64(to_int32_value(number_value(number)))) }
 		'Uint32Array' { number_value(f64(to_uint32_value(number_value(number)))) }
-		'Float32Array' { number_value(f64(f32(number))) }
-		'Float64Array' { number_value(number) }
 		else { number_value(number) }
 	}
 }
@@ -274,6 +278,11 @@ fn (mut runtime Runtime) typed_array_sort_should_swap(left Value, right Value, c
 		result := runtime.call_user_function_values(comparator, [left, right], undefined_value(),
 			false)!
 		return result.number > 0
+	}
+	left_nan := is_nan_number(left.number)
+	right_nan := is_nan_number(right.number)
+	if left_nan || right_nan {
+		return left_nan && !right_nan
 	}
 	return left.number > right.number
 }
