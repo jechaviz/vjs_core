@@ -73,7 +73,9 @@ fn (mut p Parser) parse_assignment() !Expr {
 		}
 	}
 	if p.check(.plus_assign) || p.check(.minus_assign) || p.check(.star_assign)
-		|| p.check(.slash_assign) {
+		|| p.check(.slash_assign) || p.check(.amp_assign) || p.check(.pipe_assign)
+		|| p.check(.caret_assign) || p.check(.shift_left_assign) || p.check(.shift_right_assign)
+		|| p.check(.shift_right_unsigned_assign) {
 		op := p.advance().lit
 		value := p.parse_assignment()!
 		return Expr{
@@ -129,8 +131,38 @@ fn (mut p Parser) parse_logical_or() !Expr {
 }
 
 fn (mut p Parser) parse_logical_and() !Expr {
-	mut expr := p.parse_equality()!
+	mut expr := p.parse_bitwise_or()!
 	for p.check(.and_and) {
+		op := p.advance().lit
+		right := p.parse_bitwise_or()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_bitwise_or() !Expr {
+	mut expr := p.parse_bitwise_xor()!
+	for p.check(.pipe) {
+		op := p.advance().lit
+		right := p.parse_bitwise_xor()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_bitwise_xor() !Expr {
+	mut expr := p.parse_bitwise_and()!
+	for p.check(.caret) {
+		op := p.advance().lit
+		right := p.parse_bitwise_and()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_bitwise_and() !Expr {
+	mut expr := p.parse_equality()!
+	for p.check(.amp) {
 		op := p.advance().lit
 		right := p.parse_equality()!
 		expr = binary_expr(op, expr, right)
@@ -149,9 +181,19 @@ fn (mut p Parser) parse_equality() !Expr {
 }
 
 fn (mut p Parser) parse_comparison() !Expr {
-	mut expr := p.parse_additive()!
+	mut expr := p.parse_shift()!
 	for p.check(.lt) || p.check(.lte) || p.check(.gt) || p.check(.gte) || p.check_name('in')
 		|| p.check_name('instanceof') {
+		op := p.advance().lit
+		right := p.parse_shift()!
+		expr = binary_expr(op, expr, right)
+	}
+	return expr
+}
+
+fn (mut p Parser) parse_shift() !Expr {
+	mut expr := p.parse_additive()!
+	for p.check(.shift_left) || p.check(.shift_right) || p.check(.shift_right_unsigned) {
 		op := p.advance().lit
 		right := p.parse_additive()!
 		expr = binary_expr(op, expr, right)
@@ -204,7 +246,7 @@ fn (mut p Parser) parse_unary() !Expr {
 			args:  [p.parse_unary()!]
 		}
 	}
-	if p.check(.bang) || p.check(.minus) || p.check(.plus) {
+	if p.check(.bang) || p.check(.minus) || p.check(.plus) || p.check(.tilde) {
 		op := p.advance().lit
 		return Expr{
 			kind:  .unary

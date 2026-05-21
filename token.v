@@ -29,6 +29,12 @@ pub enum TokenKind {
 	and_assign
 	or_assign
 	nullish_assign
+	amp_assign
+	pipe_assign
+	caret_assign
+	shift_left_assign
+	shift_right_assign
+	shift_right_unsigned_assign
 	bang
 	plus
 	plus_plus
@@ -37,6 +43,13 @@ pub enum TokenKind {
 	star
 	slash
 	percent
+	amp
+	pipe
+	caret
+	tilde
+	shift_left
+	shift_right
+	shift_right_unsigned
 	lt
 	lte
 	gt

@@ -19,6 +19,7 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 		'!' { bool_value(!value.truthy()) }
 		'-' { number_value(-value.number) }
 		'+' { number_value(value.number) }
+		'~' { bitwise_not_value(value)! }
 		else { error('unsupported unary operator ${expr.value}') }
 	}
 }
@@ -103,6 +104,9 @@ fn binary_values(op string, left Value, right Value) !Value {
 			} else {
 				number_value(math.fmod(left.number, right.number))
 			}
+		}
+		'&', '|', '^', '<<', '>>', '>>>' {
+			bitwise_binary_values(op, left, right)!
 		}
 		'<' {
 			bool_value(left.number < right.number)

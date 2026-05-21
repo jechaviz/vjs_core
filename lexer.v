@@ -72,6 +72,11 @@ pub fn lex(source string) ![]Token {
 			i += 3
 			continue
 		}
+		if i + 3 < source.len && source[i..i + 4] == '>>>=' {
+			out << token(.shift_right_unsigned_assign, '>>>=', i)
+			i += 4
+			continue
+		}
 		if i + 2 < source.len {
 			three := source[i..i + 3]
 			match three {
@@ -87,6 +92,21 @@ pub fn lex(source string) ![]Token {
 				}
 				'??=' {
 					out << token(.nullish_assign, '??=', i)
+					i += 3
+					continue
+				}
+				'<<=' {
+					out << token(.shift_left_assign, '<<=', i)
+					i += 3
+					continue
+				}
+				'>>=' {
+					out << token(.shift_right_assign, '>>=', i)
+					i += 3
+					continue
+				}
+				'>>>' {
+					out << token(.shift_right_unsigned, '>>>', i)
 					i += 3
 					continue
 				}
@@ -118,6 +138,16 @@ pub fn lex(source string) ![]Token {
 				}
 				'>=' {
 					out << token(.gte, '>=', i)
+					i += 2
+					continue
+				}
+				'<<' {
+					out << token(.shift_left, '<<', i)
+					i += 2
+					continue
+				}
+				'>>' {
+					out << token(.shift_right, '>>', i)
 					i += 2
 					continue
 				}
@@ -171,6 +201,21 @@ pub fn lex(source string) ![]Token {
 					i += 2
 					continue
 				}
+				'&=' {
+					out << token(.amp_assign, '&=', i)
+					i += 2
+					continue
+				}
+				'|=' {
+					out << token(.pipe_assign, '|=', i)
+					i += 2
+					continue
+				}
+				'^=' {
+					out << token(.caret_assign, '^=', i)
+					i += 2
+					continue
+				}
 				else {}
 			}
 		}
@@ -205,6 +250,10 @@ pub fn lex(source string) ![]Token {
 			`*` { out << token(.star, '*', i) }
 			`/` { out << token(.slash, '/', i) }
 			`%` { out << token(.percent, '%', i) }
+			`&` { out << token(.amp, '&', i) }
+			`|` { out << token(.pipe, '|', i) }
+			`^` { out << token(.caret, '^', i) }
+			`~` { out << token(.tilde, '~', i) }
 			`<` { out << token(.lt, '<', i) }
 			`>` { out << token(.gt, '>', i) }
 			else { return error('unsupported character `${ch.ascii_str()}` at ${i}') }
@@ -316,8 +365,11 @@ fn can_start_regexp(tokens []Token) bool {
 	}
 	return previous.kind in [.lparen, .lbrace, .lbracket, .comma, .colon, .question, .semicolon,
 		.assign, .plus_assign, .minus_assign, .star_assign, .slash_assign, .and_assign, .or_assign,
-		.nullish_assign, .bang, .plus, .minus, .star, .slash, .percent, .lt, .lte, .gte, .gt, .eq,
-		.strict_eq, .neq, .strict_neq, .and_and, .or_or, .arrow, .question_question]
+		.nullish_assign, .amp_assign, .pipe_assign, .caret_assign, .shift_left_assign,
+		.shift_right_assign, .shift_right_unsigned_assign, .bang, .plus, .minus, .star, .slash,
+		.percent, .amp, .pipe, .caret, .tilde, .shift_left, .shift_right, .shift_right_unsigned,
+		.lt, .lte, .gte, .gt, .eq, .strict_eq, .neq, .strict_neq, .and_and, .or_or, .arrow,
+		.question_question]
 }
 
 fn is_name_start(ch u8) bool {

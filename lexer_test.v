@@ -24,6 +24,22 @@ fn test_lexer_reads_logical_assignment_tokens() {
 	assert tokens[9].kind == .nullish_assign
 }
 
+fn test_lexer_reads_bitwise_tokens() {
+	tokens := lex('a & b | c ^ ~d; x <<= 1; y >>= 2; z >>>= 3; q >>> 1; r << 2; s >> 3') or {
+		panic(err.msg())
+	}
+	assert tokens[1].kind == .amp
+	assert tokens[3].kind == .pipe
+	assert tokens[5].kind == .caret
+	assert tokens[6].kind == .tilde
+	assert tokens[10].kind == .shift_left_assign
+	assert tokens[14].kind == .shift_right_assign
+	assert tokens[18].kind == .shift_right_unsigned_assign
+	assert tokens[22].kind == .shift_right_unsigned
+	assert tokens[26].kind == .shift_left
+	assert tokens[30].kind == .shift_right
+}
+
 fn test_lexer_reads_regexp_literals_without_breaking_division() {
 	tokens := lex('var x = 8 / 2; /a\\/b/i.test("a/b");') or { panic(err.msg()) }
 	assert tokens[4].kind == .slash

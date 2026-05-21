@@ -18,10 +18,26 @@ fn (mut runtime Runtime) compound_assign(target Expr, op string, value_expr Expr
 	value := if is_logical_assignment(op) {
 		runtime.eval_expr(value_expr)!
 	} else {
-		binary_values(op[..1], current, runtime.eval_expr(value_expr)!)!
+		binary_values(compound_binary_operator(op)!, current, runtime.eval_expr(value_expr)!)!
 	}
 	runtime.write_assignment_ref(reference, value)!
 	return value
+}
+
+fn compound_binary_operator(op string) !string {
+	return match op {
+		'+=' { '+' }
+		'-=' { '-' }
+		'*=' { '*' }
+		'/=' { '/' }
+		'&=' { '&' }
+		'|=' { '|' }
+		'^=' { '^' }
+		'<<=' { '<<' }
+		'>>=' { '>>' }
+		'>>>=' { '>>>' }
+		else { error('unsupported compound assignment operator ${op}') }
+	}
 }
 
 fn is_logical_assignment(op string) bool {
