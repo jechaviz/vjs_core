@@ -20,3 +20,24 @@ fn test_runtime_global_objects_keep_builtins_non_enumerable() {
 	assert result.ok
 	assert result.value.display() == '0:0:true:true'
 }
+
+fn test_runtime_global_functions_are_readable_non_enumerable() {
+	result := run('typeof parseInt + ":" + typeof globalThis.parseFloat + ":" + typeof window.isNaN + ":" + Object.keys(globalThis).includes("parseInt") + ":" + Object.getOwnPropertyNames(globalThis).includes("parseInt");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:function:function:false:true'
+}
+
+fn test_runtime_global_functions_support_detached_calls() {
+	result := run('var p = parseInt; var f = globalThis.parseFloat; var n = window.isNaN; var finite = isFinite; p("42px") + ":" + f("3.5x") + ":" + n(Number("x")) + ":" + finite("5");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '42:3.5:true:true'
+}
+
+fn test_runtime_global_constructors_support_detached_calls() {
+	result := run('var n = globalThis.Number; var s = window.String; var b = Boolean; var e = globalThis.Error; n("42") + ":" + s(7) + ":" + b("") + ":" + e("boom").message + ":" + typeof Number + ":" + typeof globalThis.Boolean + ":" + (e("boom") instanceof Error);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '42:7:false:boom:function:function:true'
+}

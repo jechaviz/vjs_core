@@ -99,9 +99,7 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 			bool_value(has_property(right, left.display()))
 		}
 		'instanceof' {
-			bool_value((left.kind == .object && right.kind == .func && left.text != ''
-				&& left.text == right.text)
-				|| (left.kind == .promise && right.kind == .func && right.text == 'Promise'))
+			bool_value(instanceof_match(left, right))
 		}
 		'==' {
 			bool_value(loose_equal(left, right))
@@ -119,6 +117,18 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 			error('unsupported binary operator ${expr.value}')
 		}
 	}
+}
+
+fn instanceof_match(left Value, right Value) bool {
+	if left.kind == .object && left.text != '' {
+		if right.kind == .func && left.text == right.text {
+			return true
+		}
+		if right.kind == .native_func && right.text == 'Global.${left.text}' {
+			return true
+		}
+	}
+	return left.kind == .promise && right.kind == .func && right.text == 'Promise'
 }
 
 fn strict_equal(left Value, right Value) bool {

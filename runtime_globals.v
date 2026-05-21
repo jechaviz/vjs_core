@@ -10,7 +10,11 @@ fn is_global_builtin(name string) bool {
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
-	value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+	return call_global_builtin_values(name, runtime.eval_argument_values(args)!)
+}
+
+fn call_global_builtin_values(name string, values []Value) !Value {
+	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return match name {
 		'Number' { number_value(to_number(value)) }
 		'String' { string_value(to_js_string(value)) }
@@ -22,6 +26,10 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 		'isFinite' { bool_value(is_finite_number(to_number(value))) }
 		else { error('unsupported global ${name}') }
 	}
+}
+
+fn global_native_function(name string) Value {
+	return native_function_value('Global.${name}', 0)
 }
 
 fn (mut runtime Runtime) call_number_static(name string, args []Expr) !Value {

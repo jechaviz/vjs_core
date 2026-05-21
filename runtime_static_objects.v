@@ -32,9 +32,9 @@ fn builtin_object_object() Value {
 }
 
 fn builtin_string_object() Value {
-	return object_value_with_hidden({}, {
+	return global_native_function('String').with_hidden_static_methods({
 		'fromCharCode': static_native_function('String', 'fromCharCode')
-	}, 'String')
+	})
 }
 
 fn builtin_promise_constructor() Value {
@@ -69,7 +69,7 @@ fn builtin_math_object() Value {
 }
 
 fn builtin_number_object() Value {
-	return object_value_with_hidden({}, {
+	return global_native_function('Number').with_hidden_static_methods({
 		'EPSILON':           number_value(math.epsilon)
 		'MAX_SAFE_INTEGER':  number_value(js_max_safe_integer)
 		'MAX_VALUE':         number_value(math.max_f64)
@@ -84,7 +84,7 @@ fn builtin_number_object() Value {
 		'isSafeInteger':     static_native_function('Number', 'isSafeInteger')
 		'parseFloat':        static_native_function('Number', 'parseFloat')
 		'parseInt':          static_native_function('Number', 'parseInt')
-	}, 'Number')
+	})
 }
 
 fn nan_value() Value {
@@ -109,18 +109,23 @@ fn static_native_function(owner string, method string) Value {
 
 fn (value Value) with_hidden_static_methods(hidden map[string]Value) Value {
 	return Value{
-		kind:    value.kind
-		text:    value.text
-		number:  value.number
-		boolean: value.boolean
-		fields:  value.fields.clone()
-		hidden:  hidden.clone()
-		params:  value.params.clone()
-		defaults: value.defaults.clone()
-		rest:    value.rest
-		body:    value.body.clone()
-		closure: value.closure.clone()
-		methods: value.methods.clone()
-		flags:   value.flags
+		kind:         value.kind
+		text:         value.text
+		number:       value.number
+		boolean:      value.boolean
+		fields:       value.fields.clone()
+		hidden:       hidden.clone()
+		has_proto:    value.has_proto
+		proto_fields: value.proto_fields.clone()
+		proto_hidden: value.proto_hidden.clone()
+		items:        value.items.clone()
+		params:       value.params.clone()
+		defaults:     value.defaults.clone()
+		rest:         value.rest
+		body:         value.body.clone()
+		closure:      value.closure.clone()
+		methods:      value.methods.clone()
+		selector:     value.selector
+		flags:        value.flags
 	}
 }
