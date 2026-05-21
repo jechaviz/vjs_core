@@ -20,7 +20,7 @@ fn test_plan_denies_host_capabilities_without_fallback() {
 
 fn test_plan_requests_fallback_for_unsupported_compat_syntax() {
 	request := EvalRequest{
-		source: 'import "demo";'
+		source: 'var value = eval("1");'
 	}
 	result := plan(request, strict_policy())
 	assert result.decision == .fallback

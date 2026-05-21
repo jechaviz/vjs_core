@@ -33,6 +33,8 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Float64Array':       builtin_typed_array_constructor('Float64Array')
 		'Set':                function_value_with_name(function_value([], []), 'Set')
 		'Map':                builtin_map_constructor()
+		'WeakSet':            function_value_with_name(function_value([], []), 'WeakSet')
+		'WeakMap':            function_value_with_name(function_value([], []), 'WeakMap')
 		'Promise':            builtin_promise_constructor()
 		'Proxy':              builtin_proxy_constructor()
 		'Error':              global_native_function('Error')

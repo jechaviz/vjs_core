@@ -301,6 +301,9 @@ fn iterable_items(base Value) ![]Value {
 			return base.items.clone()
 		}
 		.set, .map {
+			if base.text == 'WeakSet' || base.text == 'WeakMap' {
+				return error('value is not iterable')
+			}
 			return base.items.clone()
 		}
 		.str {

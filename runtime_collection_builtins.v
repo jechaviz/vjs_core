@@ -1,7 +1,7 @@
 module veloscript_core
 
 fn is_collection_constructor(name string) bool {
-	return name == 'Set' || name == 'Map'
+	return name == 'Set' || name == 'Map' || name == 'WeakSet' || name == 'WeakMap'
 }
 
 fn builtin_map_constructor() Value {
@@ -14,6 +14,8 @@ fn (mut runtime Runtime) new_collection(name string, args []Expr) !Value {
 	return match name {
 		'Set' { runtime.new_set(args)! }
 		'Map' { runtime.new_map(args)! }
+		'WeakSet' { runtime.new_weak_set(args)! }
+		'WeakMap' { runtime.new_weak_map(args)! }
 		else { error('unsupported collection ${name}') }
 	}
 }
@@ -51,6 +53,41 @@ fn (mut runtime Runtime) new_map(args []Expr) !Value {
 	return map_value(entries)
 }
 
+fn (mut runtime Runtime) new_weak_set(args []Expr) !Value {
+	if args.len == 0 {
+		return weak_set_value([])
+	}
+	source := runtime.eval_expr(args[0])!
+	if source.kind == .undefined || source.kind == .null {
+		return weak_set_value([])
+	}
+	mut items := []Value{}
+	for item in iterable_items(source)! {
+		validate_weak_key('WeakSet', item)!
+		set_insert(mut items, item)
+	}
+	return weak_set_value(items)
+}
+
+fn (mut runtime Runtime) new_weak_map(args []Expr) !Value {
+	if args.len == 0 {
+		return weak_map_value([])
+	}
+	source := runtime.eval_expr(args[0])!
+	if source.kind == .undefined || source.kind == .null {
+		return weak_map_value([])
+	}
+	mut entries := []Value{}
+	for pair in iterable_items(source)! {
+		if pair.kind != .array || pair.items.len < 2 {
+			return error('WeakMap constructor entry is not a key/value pair')
+		}
+		validate_weak_key('WeakMap', pair.items[0])!
+		map_upsert(mut entries, pair.items[0], pair.items[1])
+	}
+	return weak_map_value(entries)
+}
+
 fn (mut runtime Runtime) call_map_static_values(name string, values []Value) !Value {
 	return match name {
 		'groupBy' { runtime.map_group_by_values(values) }
@@ -79,39 +116,46 @@ fn (mut runtime Runtime) call_set_member(target Expr, base Value, args []Expr) !
 	match target.value {
 		'add' {
 			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			runtime.validate_weak_collection_key(base, value)!
 			mut items := base.items.clone()
 			set_insert(mut items, value)
-			result := set_value(items)
+			result := set_value_like(base, items)
 			runtime.assign_collection_receiver(target, result)
 			return result
 		}
 		'has' {
 			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			runtime.validate_weak_collection_key(base, value)!
 			return bool_value(set_index(base.items, value) >= 0)
 		}
 		'delete' {
 			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			runtime.validate_weak_collection_key(base, value)!
 			mut items := base.items.clone()
 			index := set_index(items, value)
 			if index < 0 {
 				return bool_value(false)
 			}
 			items.delete(index)
-			result := set_value(items)
+			result := set_value_like(base, items)
 			runtime.assign_collection_receiver(target, result)
 			return bool_value(true)
 		}
 		'clear' {
-			runtime.assign_collection_receiver(target, set_value([]))
+			runtime.ensure_strong_collection_member(base, target.value)!
+			runtime.assign_collection_receiver(target, set_value_like(base, []))
 			return undefined_value()
 		}
 		'keys', 'values' {
+			runtime.ensure_strong_collection_member(base, target.value)!
 			return array_value(base.items)
 		}
 		'entries' {
+			runtime.ensure_strong_collection_member(base, target.value)!
 			return set_entries(base.items)
 		}
 		'forEach' {
+			runtime.ensure_strong_collection_member(base, target.value)!
 			callback := runtime.collection_callback(args)!
 			receiver := set_value(base.items)
 			for item in base.items {
@@ -120,6 +164,7 @@ fn (mut runtime Runtime) call_set_member(target Expr, base Value, args []Expr) !
 			return undefined_value()
 		}
 		else {
+			runtime.ensure_strong_collection_member(base, target.value)!
 			if is_set_composition_method(target.value) {
 				return runtime.call_set_composition_member(target.value, base, args)!
 			}
@@ -133,14 +178,16 @@ fn (mut runtime Runtime) call_map_member(target Expr, base Value, args []Expr) !
 		'set' {
 			key := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
 			value := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
+			runtime.validate_weak_collection_key(base, key)!
 			mut entries := base.items.clone()
 			map_upsert(mut entries, key, value)
-			result := map_value(entries)
+			result := map_value_like(base, entries)
 			runtime.assign_collection_receiver(target, result)
 			return result
 		}
 		'get' {
 			key := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			runtime.validate_weak_collection_key(base, key)!
 			index := map_entry_index(base.items, key)
 			if index < 0 {
 				return undefined_value()
@@ -149,34 +196,41 @@ fn (mut runtime Runtime) call_map_member(target Expr, base Value, args []Expr) !
 		}
 		'has' {
 			key := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			runtime.validate_weak_collection_key(base, key)!
 			return bool_value(map_entry_index(base.items, key) >= 0)
 		}
 		'delete' {
 			key := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			runtime.validate_weak_collection_key(base, key)!
 			mut entries := base.items.clone()
 			index := map_entry_index(entries, key)
 			if index < 0 {
 				return bool_value(false)
 			}
 			entries.delete(index)
-			result := map_value(entries)
+			result := map_value_like(base, entries)
 			runtime.assign_collection_receiver(target, result)
 			return bool_value(true)
 		}
 		'clear' {
-			runtime.assign_collection_receiver(target, map_value([]))
+			runtime.ensure_strong_collection_member(base, target.value)!
+			runtime.assign_collection_receiver(target, map_value_like(base, []))
 			return undefined_value()
 		}
 		'keys' {
+			runtime.ensure_strong_collection_member(base, target.value)!
 			return map_keys(base.items)
 		}
 		'values' {
+			runtime.ensure_strong_collection_member(base, target.value)!
 			return map_values(base.items)
 		}
 		'entries' {
+			runtime.ensure_strong_collection_member(base, target.value)!
 			return map_entries(base.items)
 		}
 		'forEach' {
+			runtime.ensure_strong_collection_member(base, target.value)!
 			callback := runtime.collection_callback(args)!
 			receiver := map_value(base.items)
 			for entry in base.items {
@@ -191,6 +245,7 @@ fn (mut runtime Runtime) call_map_member(target Expr, base Value, args []Expr) !
 			return undefined_value()
 		}
 		else {
+			runtime.ensure_strong_collection_member(base, target.value)!
 			return error('unsupported Map.prototype.${target.value}')
 		}
 	}
@@ -210,6 +265,39 @@ fn (mut runtime Runtime) collection_callback(args []Expr) !Value {
 fn (mut runtime Runtime) assign_collection_receiver(target Expr, value Value) {
 	if target.args.len > 0 && target.args[0].kind == .identifier {
 		runtime.assign_name(target.args[0].value, value)
+	}
+}
+
+fn set_value_like(base Value, items []Value) Value {
+	if base.text == 'WeakSet' {
+		return weak_set_value(items)
+	}
+	return set_value(items)
+}
+
+fn map_value_like(base Value, entries []Value) Value {
+	if base.text == 'WeakMap' {
+		return weak_map_value(entries)
+	}
+	return map_value(entries)
+}
+
+fn (runtime Runtime) validate_weak_collection_key(base Value, key Value) ! {
+	if base.text != 'WeakMap' && base.text != 'WeakSet' {
+		return
+	}
+	validate_weak_key(base.text, key)!
+}
+
+fn (runtime Runtime) ensure_strong_collection_member(base Value, name string) ! {
+	if base.text == 'WeakMap' || base.text == 'WeakSet' {
+		return error('unsupported ${base.text}.prototype.${name}')
+	}
+}
+
+fn validate_weak_key(collection_name string, key Value) ! {
+	if key.kind !in [.object, .array, .func, .native_func, .proxy] {
+		return error('${collection_name} key must be an object')
 	}
 }
 

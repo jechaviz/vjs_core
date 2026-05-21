@@ -164,9 +164,25 @@ pub fn set_value(items []Value) Value {
 	}
 }
 
+pub fn weak_set_value(items []Value) Value {
+	return Value{
+		kind:  .set
+		text:  'WeakSet'
+		items: items.clone()
+	}
+}
+
 pub fn map_value(entries []Value) Value {
 	return Value{
 		kind:  .map
+		items: entries.clone()
+	}
+}
+
+pub fn weak_map_value(entries []Value) Value {
+	return Value{
+		kind:  .map
+		text:  'WeakMap'
 		items: entries.clone()
 	}
 }
@@ -360,10 +376,18 @@ pub fn (value Value) display() string {
 			value.items.map(it.display()).join(',')
 		}
 		.set {
-			'[object Set]'
+			if value.text == 'WeakSet' {
+				'[object WeakSet]'
+			} else {
+				'[object Set]'
+			}
 		}
 		.map {
-			'[object Map]'
+			if value.text == 'WeakMap' {
+				'[object WeakMap]'
+			} else {
+				'[object Map]'
+			}
 		}
 		.promise {
 			'[object Promise]'

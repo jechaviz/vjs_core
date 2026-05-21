@@ -44,7 +44,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			}
 		}
 		.set, .map {
-			if name == 'size' {
+			if name == 'size' && base.text != 'WeakSet' && base.text != 'WeakMap' {
 				number_value(base.items.len)
 			} else {
 				undefined_value()
@@ -135,7 +135,7 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 			object_property_lookup(base, property_key(key))
 		}
 		.set, .map {
-			if is_symbol_iterator_key(key) {
+			if is_symbol_iterator_key(key) && base.text != 'WeakSet' && base.text != 'WeakMap' {
 				return runtime.iterator_factory_value(base.items)
 			}
 			undefined_value()
