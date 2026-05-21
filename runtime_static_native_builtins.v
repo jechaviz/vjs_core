@@ -5,8 +5,9 @@ fn is_static_native_function(name string) bool {
 		|| name.starts_with('Date.') || name.starts_with('Global.') || name.starts_with('JSON.')
 		|| name.starts_with('Math.') || name.starts_with('BigInt.') || name.starts_with('Number.')
 		|| name.starts_with('Object.') || name.starts_with('Map.') || name.starts_with('Promise.')
-		|| name.starts_with('Reflect.') || name.starts_with('String.')
-		|| name.starts_with('Symbol.') || is_typed_array_static_native(name)
+		|| name.starts_with('Reflect.') || name.starts_with('RegExp.')
+		|| name.starts_with('String.') || name.starts_with('Symbol.')
+		|| is_typed_array_static_native(name)
 }
 
 fn (mut runtime Runtime) call_static_native_function_values(name string, args []Value) !Value {
@@ -49,6 +50,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 	}
 	if name.starts_with('Reflect.') {
 		return runtime.call_reflect_static_values(name.all_after('Reflect.'), args)
+	}
+	if name.starts_with('RegExp.') {
+		return call_regexp_static_values(name.all_after('RegExp.'), args)
 	}
 	if name.starts_with('String.') {
 		return call_string_static_values(name.all_after('String.'), args)

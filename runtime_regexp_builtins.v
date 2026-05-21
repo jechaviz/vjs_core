@@ -4,6 +4,12 @@ import regex.pcre
 
 const regexp_no_match_error = 'RegExp no match'
 
+fn builtin_regexp_constructor() Value {
+	return global_native_function('RegExp').with_hidden_static_methods({
+		'escape': static_native_function('RegExp', 'escape')
+	})
+}
+
 fn encode_regexp_literal(pattern string, flags string) string {
 	return '${pattern.len}:${pattern}${flags}'
 }
@@ -42,6 +48,62 @@ fn regexp_constructor_values(values []Value) !Value {
 	}
 	validate_regexp_flags(flags)!
 	return regexp_value(pattern, flags)
+}
+
+fn call_regexp_static_values(name string, values []Value) !Value {
+	if name == 'escape' {
+		text := if values.len > 0 { to_js_string(values[0]) } else { 'undefined' }
+		return string_value(regexp_escape_pattern(text))
+	}
+	return error('unsupported RegExp.${name}')
+}
+
+fn regexp_escape_pattern(text string) string {
+	mut out := ''
+	for index, ch in text {
+		if index == 0 && is_regexp_escape_alnum(ch) {
+			out += regexp_hex_escape(ch)
+		} else if is_regexp_escape_syntax(ch) {
+			out += '\\' + ch.ascii_str()
+		} else if is_regexp_escape_punctuator(ch) || ch == ` ` || ch < 0x20 || ch == 0x7f {
+			out += regexp_control_escape(ch)
+		} else {
+			out += ch.ascii_str()
+		}
+	}
+	return out
+}
+
+fn is_regexp_escape_alnum(ch u8) bool {
+	return (ch >= `0` && ch <= `9`) || (ch >= `A` && ch <= `Z`) || (ch >= `a` && ch <= `z`)
+}
+
+fn is_regexp_escape_syntax(ch u8) bool {
+	return ch == `^` || ch == `$` || ch == `\\` || ch == `.` || ch == `*` || ch == `+` || ch == `?`
+		|| ch == `(` || ch == `)` || ch == `[` || ch == `]` || ch == `{` || ch == `}` || ch == `|`
+		|| ch == `/`
+}
+
+fn is_regexp_escape_punctuator(ch u8) bool {
+	return ch == `,` || ch == `-` || ch == `=` || ch == `<` || ch == `>` || ch == `#` || ch == `&`
+		|| ch == `!` || ch == `%` || ch == `:` || ch == `;` || ch == `@` || ch == `~` || ch == `'`
+		|| ch == `"` || ch == 0x60
+}
+
+fn regexp_control_escape(ch u8) string {
+	return match int(ch) {
+		0x0c { '\\f' }
+		0x0a { '\\n' }
+		0x0d { '\\r' }
+		0x09 { '\\t' }
+		0x0b { '\\v' }
+		else { regexp_hex_escape(ch) }
+	}
+}
+
+fn regexp_hex_escape(ch u8) string {
+	hex := '0123456789abcdef'
+	return '\\x' + hex[(ch >> 4) & 0xf].ascii_str() + hex[ch & 0xf].ascii_str()
 }
 
 fn regexp_compiled_pattern(pattern string, flags string) !string {

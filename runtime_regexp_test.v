@@ -48,6 +48,13 @@ fn test_runtime_regexp_constructor_and_callable_forms() {
 	assert result.value.display() == 'true:v(elo):i:g:m'
 }
 
+fn test_runtime_regexp_escape_static_helper() {
+	result := run('var escape = RegExp.escape; RegExp.escape("foo.*-bar") + ":" + escape("1abc") + ":" + RegExp.escape("a+b") + ":" + typeof RegExp.escape + ":" + Object.getOwnPropertyNames(RegExp).includes("escape");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '\\x66oo\\.\\*\\x2dbar:\\x31abc:\\x61\\+b:function:true'
+}
+
 fn test_runtime_regexp_empty_source_and_to_string() {
 	result := run('var r = new RegExp("", "im"); r.source + ":" + r.toString() + ":" + r.test("x") + ":" + r.flags;',
 		empty_dom(), strict_policy())

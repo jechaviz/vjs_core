@@ -42,7 +42,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'TypeError':          global_native_function('TypeError')
 		'URIError':           global_native_function('URIError')
 		'Date':               builtin_date_constructor()
-		'RegExp':             global_native_function('RegExp')
+		'RegExp':             builtin_regexp_constructor()
 		'parseInt':           global_native_function('parseInt')
 		'parseFloat':         global_native_function('parseFloat')
 		'isNaN':              global_native_function('isNaN')
