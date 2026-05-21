@@ -180,7 +180,7 @@ fn (mut parser JsonParser) consume_digits() {
 
 fn stringify_json_value(value Value) Value {
 	if value.kind == .undefined || value.kind == .func || value.kind == .native_func
-		|| value.kind == .symbol {
+		|| value.kind == .symbol || value.kind == .bigint {
 		return undefined_value()
 	}
 	return string_value(json_encode(value, false))
@@ -188,7 +188,7 @@ fn stringify_json_value(value Value) Value {
 
 fn json_encode(value Value, in_array bool) string {
 	return match value.kind {
-		.undefined, .func, .native_func, .symbol, .regexp, .dom_node, .class_list {
+		.undefined, .func, .native_func, .symbol, .bigint, .regexp, .dom_node, .class_list {
 			if in_array {
 				'null'
 			} else {
@@ -233,7 +233,7 @@ fn json_object(value Value) string {
 	for key in keys {
 		item := value.fields[key]
 		if item.kind == .undefined || item.kind == .func || item.kind == .native_func
-			|| item.kind == .symbol {
+			|| item.kind == .symbol || item.kind == .bigint {
 			continue
 		}
 		parts << '${json_quote(key)}:${json_encode(item, false)}'
