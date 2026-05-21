@@ -52,3 +52,17 @@ fn test_runtime_string_match_search_replace_literals() {
 	assert result.ok
 	assert result.value.display() == 'bc:2:axxabc'
 }
+
+fn test_runtime_string_last_index_of() {
+	result := run('"ababa".lastIndexOf("ba") + ":" + "ababa".lastIndexOf("ba", 2) + ":" + "ababa".lastIndexOf("z");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:1:-1'
+}
+
+fn test_runtime_string_concat_value_of_and_to_string() {
+	result := run('"velo".concat("script", 1) + ":" + "x".valueOf() + ":" + "y".toString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'veloscript1:x:y'
+}

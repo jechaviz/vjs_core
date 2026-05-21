@@ -22,6 +22,15 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
 			return number_value(string_index_of(base.text, needle, start))
 		}
+		'lastIndexOf' {
+			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			from := if args.len > 1 {
+				int(runtime.eval_expr(args[1])!.number)
+			} else {
+				base.text.len
+			}
+			return number_value(string_last_index_of(base.text, needle, from))
+		}
 		'includes' {
 			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
 			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
@@ -91,6 +100,16 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 		'replace' {
 			return runtime.string_replace(base, args)!
 		}
+		'concat' {
+			mut text := base.text
+			for value in runtime.eval_argument_values(args)! {
+				text += value.display()
+			}
+			return string_value(text)
+		}
+		'toString', 'valueOf' {
+			return string_value(base.text)
+		}
 		'trim' {
 			return string_value(base.text.trim_space())
 		}
@@ -119,6 +138,26 @@ fn string_index_of(text string, needle string, start int) f64 {
 	}
 	index := text[from..].index(needle) or { return -1.0 }
 	return f64(from + index)
+}
+
+fn string_last_index_of(text string, needle string, from int) f64 {
+	mut end := clamp_index(from, text.len)
+	if needle == '' {
+		return end
+	}
+	if needle.len > text.len {
+		return -1.0
+	}
+	for end >= 0 {
+		if end + needle.len <= text.len && text[end..end + needle.len] == needle {
+			return f64(end)
+		}
+		if end == 0 {
+			break
+		}
+		end--
+	}
+	return -1.0
 }
 
 fn string_starts_with(text string, needle string, start int) bool {
