@@ -63,6 +63,9 @@ fn object_value_preserve_prototype(fields map[string]Value, hidden map[string]Va
 		has_proto:    base.has_proto
 		proto_fields: base.proto_fields.clone()
 		proto_hidden: base.proto_hidden.clone()
+		extensible:   base.extensible
+		sealed:       base.sealed
+		frozen:       base.frozen
 	}
 }
 

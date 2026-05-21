@@ -25,8 +25,17 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 			}
 			return object_entries(runtime.eval_expr(args[0])!)!
 		}
-		'is', 'fromEntries' {
+		'is', 'fromEntries', 'isFrozen', 'isSealed', 'isExtensible' {
 			return call_object_static_values(name, runtime.eval_argument_values(args)!)
+		}
+		'freeze' {
+			return runtime.object_freeze(args)
+		}
+		'seal' {
+			return runtime.object_seal(args)
+		}
+		'preventExtensions' {
+			return runtime.object_prevent_extensions(args)
 		}
 		'hasOwn' {
 			return runtime.object_has_own_static(args)
@@ -64,6 +73,12 @@ fn call_object_static_values(name string, values []Value) !Value {
 		'is' { object_is_values(values) }
 		'fromEntries' { object_from_entries_values(values) }
 		'hasOwn' { object_has_own_static_values(values) }
+		'freeze' { object_freeze_values(values) }
+		'seal' { object_seal_values(values) }
+		'preventExtensions' { object_prevent_extensions_values(values) }
+		'isFrozen' { object_is_frozen_values(values) }
+		'isSealed' { object_is_sealed_values(values) }
+		'isExtensible' { object_is_extensible_values(values) }
 		'getOwnPropertyDescriptor' { object_get_own_property_descriptor_values(values) }
 		'getOwnPropertyNames' { object_get_own_property_names_values(values) }
 		'defineProperty' { object_define_property_values(values) }

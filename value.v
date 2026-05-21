@@ -34,6 +34,9 @@ pub:
 	has_proto    bool
 	proto_fields map[string]Value
 	proto_hidden map[string]Value
+	extensible   bool = true
+	sealed       bool
+	frozen       bool
 	items        []Value
 	closure      map[string]Value
 	params       []string

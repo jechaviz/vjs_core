@@ -474,6 +474,9 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 			return value
 		}
 		if target.args[0].kind == .identifier && base.kind == .object {
+			if !object_allows_property_write(base, target.value) {
+				return value
+			}
 			mut fields := base.fields.clone()
 			fields[target.value] = value
 			runtime.assign_name(target.args[0].value, object_value_preserve_prototype(fields,
