@@ -238,6 +238,25 @@ fn is_uri_reserved_or_hash_byte(ch u8) bool {
 }
 
 fn (mut runtime Runtime) call_number_static(name string, args []Expr) !Value {
+	if args_match_plain_arity(args, 1)
+		&& name in ['isNaN', 'isFinite', 'isInteger', 'isSafeInteger'] {
+		value := runtime.eval_expr(args[0])!
+		match name {
+			'isNaN' {
+				return bool_value(value.kind == .number && is_nan_number(value.number))
+			}
+			'isFinite' {
+				return bool_value(value.kind == .number && is_finite_number(value.number))
+			}
+			'isInteger' {
+				return bool_value(value.kind == .number && is_integer_number(value.number))
+			}
+			'isSafeInteger' {
+				return bool_value(value.kind == .number && is_safe_integer_number(value.number))
+			}
+			else {}
+		}
+	}
 	return call_number_static_values(name, runtime.eval_argument_values(args)!)
 }
 

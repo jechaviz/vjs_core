@@ -74,7 +74,8 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 		}
 		.regexp {
 			value := runtime.object_get_property_value(base, name)!
-			if value.kind != .undefined || stored_own_property_exists(base, name) || name == 'lastIndex' {
+			if value.kind != .undefined || stored_own_property_exists(base, name)
+				|| name == 'lastIndex' {
 				return value
 			}
 			match name {
@@ -543,6 +544,18 @@ fn (mut runtime Runtime) eval_argument_values(args []Expr) ![]Value {
 		}
 	}
 	return values
+}
+
+fn args_match_plain_arity(args []Expr, arity int) bool {
+	if args.len != arity {
+		return false
+	}
+	for arg in args {
+		if arg.kind == .spread {
+			return false
+		}
+	}
+	return true
 }
 
 fn (mut runtime Runtime) merge_object_spread(mut fields map[string]Value, value Value) ! {

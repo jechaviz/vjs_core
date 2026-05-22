@@ -3,6 +3,26 @@ module veloscript_core
 import math
 
 fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
+	if args_match_plain_arity(args, 1) && name in ['abs', 'floor', 'ceil', 'trunc'] {
+		value := runtime.eval_expr(args[0])!
+		match name {
+			'abs' { return number_value(abs_number(to_number(value))) }
+			'floor' { return number_value(math.floor(to_number(value))) }
+			'ceil' { return number_value(math.ceil(to_number(value))) }
+			'trunc' { return number_value(math.trunc(to_number(value))) }
+			else {}
+		}
+	}
+	if args_match_plain_arity(args, 2) && name in ['max', 'min', 'pow'] {
+		left := runtime.eval_expr(args[0])!
+		right := runtime.eval_expr(args[1])!
+		match name {
+			'max' { return number_value(max_two_math_args(left, right)) }
+			'min' { return number_value(min_two_math_args(left, right)) }
+			'pow' { return number_value(math.pow(to_number(left), to_number(right))) }
+			else {}
+		}
+	}
 	values := runtime.eval_argument_values(args)!
 	return call_math_values(name, values)
 }
@@ -84,6 +104,20 @@ fn max_math_args(values []Value) f64 {
 	return result
 }
 
+fn max_two_math_args(left Value, right Value) f64 {
+	left_number := to_number(left)
+	right_number := to_number(right)
+	if is_nan_number(left_number) || is_nan_number(right_number) {
+		return math.nan()
+	}
+	if right_number > left_number
+		|| (right_number == 0 && left_number == 0 && is_negative_zero_number(left_number)
+		&& !is_negative_zero_number(right_number)) {
+		return right_number
+	}
+	return left_number
+}
+
 fn min_math_args(values []Value) f64 {
 	if values.len == 0 {
 		return math.inf(1)
@@ -104,6 +138,20 @@ fn min_math_args(values []Value) f64 {
 		}
 	}
 	return result
+}
+
+fn min_two_math_args(left Value, right Value) f64 {
+	left_number := to_number(left)
+	right_number := to_number(right)
+	if is_nan_number(left_number) || is_nan_number(right_number) {
+		return math.nan()
+	}
+	if right_number < left_number
+		|| (right_number == 0 && left_number == 0 && !is_negative_zero_number(left_number)
+		&& is_negative_zero_number(right_number)) {
+		return right_number
+	}
+	return left_number
 }
 
 fn round_js_number(value f64) f64 {
