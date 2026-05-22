@@ -19,6 +19,13 @@ fn test_runtime_array_from_mapper_and_this_arg() {
 	assert result.value.display() == '11-13-15'
 }
 
+fn test_runtime_array_from_array_like_object_seed() {
+	result := run('var base = {"0": "v", "1": "s", length: 2}; var mapped = Array.from({"0": 2, length: 1}, function (value, index) { return value * 3 + index; }); var sparse = Array.from({"1": "x", length: 3}); Array.from(base).join("") + ":" + mapped[0] + ":" + sparse.length + ":" + (sparse[0] === undefined) + ":" + sparse[1];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'vs:6:3:true:x'
+}
+
 fn test_runtime_array_callback_helpers_bind_this_arg() {
 	result := run('var ctx = {base: 10, min: 3, hit: 2}; var each = ""; var mapped = [1, 2].map(function (value, index, array) { return this.base + value + index + array.length; }, ctx).join("-"); var flat = [1, 2].flatMap(function (value) { return [this.base + value]; }, ctx).join("-"); var filtered = [1, 3, 4].filter(function (value) { return value >= this.min; }, ctx).join("-"); [1, 2].forEach(function (value, index) { each += this.base + value + index + "|"; }, ctx); var some = [1, 2, 3].some(function (value) { return value === this.hit; }, ctx); var every = [11, 12].every(function (value) { return value > this.base; }, ctx); var found = [1, 2, 3].find(function (value) { return value === this.hit; }, ctx); var foundIndex = [1, 2, 3].findIndex(function (value) { return value === this.hit; }, ctx); var foundLast = [1, 2, 3, 2].findLast(function (value) { return value === this.hit; }, ctx); var foundLastIndex = [1, 2, 3, 2].findLastIndex(function (value) { return value === this.hit; }, ctx); mapped + ":" + flat + ":" + filtered + ":" + each + ":" + some + ":" + every + ":" + found + ":" + foundIndex + ":" + foundLast + ":" + foundLastIndex;',
 		empty_dom(), strict_policy())

@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 fn (mut runtime Runtime) call_array_static(name string, args []Expr) !Value {
 	return runtime.call_array_static_values(name, runtime.eval_argument_values(args)!)
 }
@@ -31,7 +33,7 @@ fn (mut runtime Runtime) array_from_values(values []Value) !Value {
 	if values.len == 0 {
 		return array_value([])
 	}
-	items := iterable_items(values[0])!
+	items := array_from_source_items(values[0])!
 	if values.len < 2 || values[1].kind == .undefined {
 		return array_value(items)
 	}
@@ -50,8 +52,7 @@ fn (mut runtime Runtime) array_from_values(values []Value) !Value {
 fn (mut runtime Runtime) array_from_async_values(values []Value) !Value {
 	slot := runtime.add_pending_promise_slot()
 	result := runtime.array_from_async_collect(values) or {
-		runtime.settle_promise(slot, error_object_value('TypeError', string_value(err.msg())),
-			true)!
+		runtime.settle_promise(slot, error_object_value('TypeError', string_value(err.msg())), true)!
 		return promise_value(slot)
 	}
 	if runtime.throwing {
@@ -69,7 +70,7 @@ fn (mut runtime Runtime) array_from_async_collect(values []Value) !Value {
 	if values.len == 0 {
 		return array_value([])
 	}
-	items := iterable_items(values[0])!
+	items := array_from_source_items(values[0])!
 	has_mapper := values.len > 1 && values[1].kind != .undefined
 	mapper := if has_mapper { values[1] } else { undefined_value() }
 	if has_mapper && !is_callable(mapper) {
@@ -99,6 +100,38 @@ fn (mut runtime Runtime) array_from_async_collect(values []Value) !Value {
 	return array_value(out)
 }
 
+fn array_from_source_items(source Value) ![]Value {
+	items := iterable_items(source) or {
+		if is_array_like_source(source) {
+			return array_like_items(source)
+		}
+		return err
+	}
+	return items
+}
+
+fn is_array_like_source(source Value) bool {
+	return source.kind == .object || source.kind == .proxy || source.kind == .func
+		|| source.kind == .native_func
+}
+
+fn array_like_items(source Value) []Value {
+	length := array_like_length(source)
+	mut items := []Value{cap: length}
+	for index in 0 .. length {
+		items << object_property_value(source, index.str())
+	}
+	return items
+}
+
+fn array_like_length(source Value) int {
+	number := to_number(object_property_value(source, 'length'))
+	if is_nan_number(number) || number <= 0 || !is_finite_number(number) {
+		return 0
+	}
+	return int(math.trunc(number))
+}
+
 fn array_constructor_values(values []Value) Value {
 	if values.len == 1 && values[0].kind == .number && is_array_length(values[0].number) {
 		mut items := []Value{cap: int(values[0].number)}
@@ -116,8 +149,7 @@ fn is_array_length(value f64) bool {
 
 fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {
 	if is_typed_array_value(base)
-		&& target.value in ['slice', 'subarray', 'set', 'setFromBase64', 'setFromHex',
-		'toBase64', 'toHex', 'toReversed', 'toSorted', 'with'] {
+		&& target.value in ['slice', 'subarray', 'set', 'setFromBase64', 'setFromHex', 'toBase64', 'toHex', 'toReversed', 'toSorted', 'with'] {
 		return runtime.call_typed_array_member(target, base, args)!
 	}
 	match target.value {
