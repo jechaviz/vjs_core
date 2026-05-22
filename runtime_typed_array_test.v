@@ -21,6 +21,19 @@ fn test_runtime_typed_array_from_and_of_statics() {
 	assert result.value.display() == '0-5:1-2.5:function'
 }
 
+fn test_runtime_uint8_array_hex_static_and_member_helpers() {
+	result := run('var bytes = Uint8Array.fromHex("0aff"); var target = new Uint8Array(3); var report = target.setFromHex("0102ff"); bytes.toHex() + ":" + bytes.join("-") + ":" + report.read + ":" + report.written + ":" + target.toHex() + ":" + typeof Uint8Array.fromHex;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0aff:10-255:6:3:0102ff:function'
+}
+
+fn test_runtime_uint8_array_from_hex_rejects_invalid_input() {
+	result := run('Uint8Array.fromHex("0xzz");', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('invalid hex digit')
+}
+
 fn test_runtime_typed_array_numeric_family_coercion() {
 	result := run('var i8 = new Int8Array([128, -1]); var u16 = new Uint16Array([-1, 65536]); var i16 = new Int16Array([32768, -1]); var u32 = new Uint32Array([-1]); var f16 = new Float16Array([1.337]); var f32 = new Float32Array([1.337]); i8.join("-") + ":" + u16.join("-") + ":" + i16.join("-") + ":" + u32[0] + ":" + (f16[0] > 1.336 && f16[0] < 1.338) + ":" + (f32[0] > 1.336 && f32[0] < 1.338) + ":" + Float16Array.BYTES_PER_ELEMENT + ":" + Float32Array.BYTES_PER_ELEMENT;',
 		empty_dom(), strict_policy())

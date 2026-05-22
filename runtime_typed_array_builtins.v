@@ -12,11 +12,15 @@ fn is_typed_array_native(name string) bool {
 }
 
 fn builtin_typed_array_constructor(name string) Value {
-	return global_native_function(name).with_hidden_static_methods({
+	mut hidden := {
 		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
 		'from':              static_native_function(name, 'from')
 		'of':                static_native_function(name, 'of')
-	})
+	}
+	if name == 'Uint8Array' {
+		hidden['fromHex'] = static_native_function(name, 'fromHex')
+	}
+	return global_native_function(name).with_hidden_static_methods(hidden)
 }
 
 fn typed_array_value(name string, items []Value) Value {
@@ -165,6 +169,16 @@ fn call_typed_array_static_values(name string, values []Value) !Value {
 		'of' {
 			typed_array_from_values(owner, values)
 		}
+		'fromHex' {
+			if owner != 'Uint8Array' {
+				return error('unsupported ${owner}.${method}')
+			}
+			mut text := ''
+			if values.len > 0 {
+				text = to_js_string(values[0])
+			}
+			uint8_array_from_hex_value(text)!
+		}
 		else {
 			error('unsupported ${owner}.${method}')
 		}
@@ -184,11 +198,27 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 	return match target.value {
 		'slice', 'subarray' { runtime.typed_array_slice(base, args) }
 		'set' { runtime.typed_array_set(target, base, args) }
+		'setFromHex' { runtime.typed_array_set_from_hex(target, base, args) }
+		'toHex' { typed_array_to_hex(base) }
 		'toReversed' { typed_array_to_reversed(base) }
 		'toSorted' { runtime.typed_array_to_sorted(base, args) }
 		'with' { runtime.typed_array_with_value(base, args) }
 		else { error('unsupported ${base.text}.prototype.${target.value}') }
 	}
+}
+
+fn typed_array_to_hex(base Value) !Value {
+	if base.text != 'Uint8Array' {
+		return error('unsupported ${base.text}.prototype.toHex')
+	}
+	return uint8_array_to_hex_value(base)
+}
+
+fn (mut runtime Runtime) typed_array_set_from_hex(target Expr, base Value, args []Expr) !Value {
+	if base.text != 'Uint8Array' {
+		return error('unsupported ${base.text}.prototype.setFromHex')
+	}
+	return runtime.uint8_array_set_from_hex(target, base, args)
 }
 
 fn (mut runtime Runtime) typed_array_slice(base Value, args []Expr) !Value {
@@ -218,6 +248,12 @@ fn (mut runtime Runtime) typed_array_set(target Expr, base Value, args []Expr) !
 	}
 	runtime.assign_name(receiver, typed_array_value(base.text, items))
 	return undefined_value()
+}
+
+fn (mut runtime Runtime) assign_typed_array_receiver(target Expr, value Value) {
+	if target.args.len > 0 && target.args[0].kind == .identifier {
+		runtime.assign_name(target.args[0].value, value)
+	}
 }
 
 fn typed_array_to_reversed(base Value) Value {

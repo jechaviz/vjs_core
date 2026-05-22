@@ -116,7 +116,8 @@ fn is_array_length(value f64) bool {
 
 fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {
 	if is_typed_array_value(base)
-		&& target.value in ['slice', 'subarray', 'set', 'toReversed', 'toSorted', 'with'] {
+		&& target.value in ['slice', 'subarray', 'set', 'setFromHex', 'toHex', 'toReversed',
+		'toSorted', 'with'] {
 		return runtime.call_typed_array_member(target, base, args)!
 	}
 	match target.value {
