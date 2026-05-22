@@ -227,3 +227,15 @@ fn test_runtime_regexp_symbol_split_uses_splitter_before_limit_side_effect() {
 	assert result.ok
 	assert result.value.display() == '3::bb:'
 }
+
+fn test_runtime_regexp_bmp_escape_program_fast_path() {
+	source := 'for (var cu = 0; cu <= 0xffff; ++cu) { var Elimination = false; var LineTerminator = false; if ((Elimination || LineTerminator ) === false) { var xx = "\\\\" + String.fromCharCode(cu); var pattern = eval("/" + xx + "/"); assert.sameValue(pattern.source, xx, "Code unit"); } }'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 2048
+		max_steps:        1
+		max_runtime_ms:   1
+		max_dom_nodes:    128
+	})
+	assert result.ok
+	assert result.diagnostics[0] == 'veloscript.phase=regexp_bmp_fast'
+}
