@@ -2,9 +2,9 @@ module veloscript_core
 
 fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 	mut values := builtin_global_values(dom)
-	values['window'] = object_value_with_hidden({}, values, 'Window')
-	mut global_hidden := values.clone()
-	values['globalThis'] = object_value_with_hidden({}, global_hidden, 'globalThis')
+	global := object_value_with_hidden({}, values, 'Window')
+	values['window'] = global
+	values['globalThis'] = global
 	return values
 }
 
@@ -68,6 +68,8 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'decodeURI':            global_native_function('decodeURI')
 		'encodeURIComponent':   global_native_function('encodeURIComponent')
 		'decodeURIComponent':   global_native_function('decodeURIComponent')
+		'escape':               global_native_function('escape')
+		'unescape':             global_native_function('unescape')
 		'import':               global_native_function('import')
 		'eval':                 global_native_function('eval')
 		'undefined':            undefined_value()
