@@ -3,7 +3,7 @@ module veloscript_core
 import math
 
 fn is_array_buffer_constructor(name string) bool {
-	return name == 'ArrayBuffer' || name == 'DataView'
+	return name == 'ArrayBuffer' || name == 'SharedArrayBuffer' || name == 'DataView'
 }
 
 fn is_array_buffer_native(name string) bool {
@@ -23,6 +23,7 @@ fn builtin_data_view_constructor() Value {
 fn (mut runtime Runtime) new_array_buffer_like(name string, args []Expr) !Value {
 	return match name {
 		'ArrayBuffer' { array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
+		'SharedArrayBuffer' { shared_array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
 		'DataView' { data_view_constructor_values(runtime.eval_argument_values(args)!) }
 		else { error('unsupported binary constructor ${name}') }
 	}
@@ -115,7 +116,7 @@ fn data_view_value_with_offset(bytes []Value, byte_offset int) Value {
 }
 
 fn is_array_buffer_value(value Value) bool {
-	return value.kind == .object && value.text == 'ArrayBuffer'
+	return value.kind == .object && (value.text == 'ArrayBuffer' || value.text == 'SharedArrayBuffer')
 }
 
 fn is_data_view_value(value Value) bool {

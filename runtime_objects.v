@@ -251,6 +251,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args[0].kind == .identifier && target.args[0].value == 'Reflect' {
 		return runtime.call_reflect_static(target.value, args)!
 	}
+	if target.args[0].kind == .identifier && target.args[0].value == 'Atomics' {
+		return runtime.call_atomics_static(target.value, args)!
+	}
 	base := runtime.eval_expr(target.args[0])!
 	if base.is_nullish() && (target.kind == .optional_member || optional_method
 		|| expr_contains_optional(target.args[0])) {

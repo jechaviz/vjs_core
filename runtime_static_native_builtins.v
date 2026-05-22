@@ -2,8 +2,8 @@ module veloscript_core
 
 fn is_static_native_function(name string) bool {
 	return name.starts_with('Array.') || name.starts_with('ArrayBuffer.')
-		|| name.starts_with('Date.') || name.starts_with('Global.') || name.starts_with('JSON.')
-		|| name.starts_with('Error.')
+		|| name.starts_with('Atomics.') || name.starts_with('Date.') || name.starts_with('Global.')
+		|| name.starts_with('JSON.') || name.starts_with('Error.')
 		|| name.starts_with('Iterator.')
 		|| name.starts_with('Math.') || name.starts_with('BigInt.') || name.starts_with('Number.')
 		|| name.starts_with('Object.') || name.starts_with('Map.') || name.starts_with('Promise.')
@@ -18,6 +18,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 	}
 	if name.starts_with('ArrayBuffer.') {
 		return call_array_buffer_static_values(name.all_after('ArrayBuffer.'), args)
+	}
+	if name.starts_with('Atomics.') {
+		return call_atomics_static_values(name.all_after('Atomics.'), args)
 	}
 	if name.starts_with('Date.') {
 		return call_date_static_values(name.all_after('Date.'), args)

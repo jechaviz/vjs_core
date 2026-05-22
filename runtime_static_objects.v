@@ -34,6 +34,18 @@ fn builtin_reflect_object() Value {
 	}, 'Reflect')
 }
 
+fn builtin_atomics_object() Value {
+	return object_value_with_hidden({}, {
+		'add':             static_native_function('Atomics', 'add')
+		'compareExchange': static_native_function('Atomics', 'compareExchange')
+		'exchange':        static_native_function('Atomics', 'exchange')
+		'isLockFree':      static_native_function('Atomics', 'isLockFree')
+		'load':            static_native_function('Atomics', 'load')
+		'store':           static_native_function('Atomics', 'store')
+		'sub':             static_native_function('Atomics', 'sub')
+	}, 'Atomics')
+}
+
 fn builtin_date_constructor() Value {
 	return function_value_with_name(function_value([], []), 'Date').with_hidden_static_methods({
 		'now':   static_native_function('Date', 'now')
