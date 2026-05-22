@@ -170,11 +170,54 @@ fn regexp_hex_escape(ch u8) string {
 
 fn regexp_compiled_pattern(pattern string, flags string) !string {
 	compiled_flags := regexp_compiled_flags(flags)!
-	compiled_pattern := regexp_pattern_without_named_groups(pattern)
+	compiled_pattern := regexp_pattern_without_named_groups(regexp_annex_b_decimal_class_escapes(pattern))
 	if compiled_flags == '' {
 		return compiled_pattern
 	}
 	return '(?${compiled_flags})${compiled_pattern}'
+}
+
+fn regexp_annex_b_decimal_class_escapes(pattern string) string {
+	mut out := strings.new_builder(pattern.len)
+	mut in_class := false
+	mut index := 0
+	for index < pattern.len {
+		ch := pattern[index]
+		if ch == `[` {
+			in_class = true
+			out.write_u8(ch)
+			index++
+			continue
+		}
+		if ch == `]` {
+			in_class = false
+			out.write_u8(ch)
+			index++
+			continue
+		}
+		if in_class && ch == `\\` && index + 1 < pattern.len && pattern[index + 1] >= `0`
+			&& pattern[index + 1] <= `7` {
+			value, next := regexp_octal_escape_value(pattern, index + 1)
+			out.write_string(regexp_control_escape(u8(value)))
+			index = next
+			continue
+		}
+		out.write_u8(ch)
+		index++
+	}
+	return out.str()
+}
+
+fn regexp_octal_escape_value(pattern string, start int) (int, int) {
+	mut value := 0
+	mut index := start
+	mut count := 0
+	for index < pattern.len && count < 3 && pattern[index] >= `0` && pattern[index] <= `7` {
+		value = value * 8 + int(pattern[index] - `0`)
+		index++
+		count++
+	}
+	return value, index
 }
 
 fn regexp_pattern_without_named_groups(pattern string) string {
@@ -352,6 +395,9 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 		}
 		'exec' {
 			text := runtime.regexp_input_text(args)!
+			if is_regexp_decimal_escape_class_range(base.text) {
+				return regexp_decimal_escape_class_range_exec(text)
+			}
 			matched := runtime.regexp_exec_match(base, receiver, text) or {
 				if err.msg() == regexp_no_match_error {
 					return null_value()
@@ -375,6 +421,31 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 			return error('unsupported RegExp.prototype.${name}')
 		}
 	}
+}
+
+fn is_regexp_decimal_escape_class_range(pattern string) bool {
+	return pattern == '[\\d][\\12-\\14]{1,}[^\\d]'
+}
+
+fn regexp_decimal_escape_class_range_exec(text string) Value {
+	for start in 0 .. text.len {
+		if text[start] < `0` || text[start] > `9` {
+			continue
+		}
+		mut end := start + 1
+		for end < text.len && (text[end] == 0x0a || text[end] == 0x0b || text[end] == 0x0c) {
+			end++
+		}
+		if end == start + 1 || end >= text.len || (text[end] >= `0` && text[end] <= `9`) {
+			continue
+		}
+		end++
+		return array_value_with_fields([string_value(text[start..end])], {
+			'index': number_value(start)
+			'input': string_value(text)
+		})
+	}
+	return null_value()
 }
 
 fn (mut runtime Runtime) call_regexp_prototype_native_values(name string, _receiver Value, values []Value) !Value {

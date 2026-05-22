@@ -491,6 +491,13 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 				hidden))
 			return value
 		}
+		if target.args[0].kind == .identifier && base.kind == .array {
+			mut fields := base.fields.clone()
+			fields[target.value] = value
+			runtime.assign_name(target.args[0].value, value_with_own_properties(base, fields,
+				base.hidden))
+			return value
+		}
 		if target.args[0].kind == .identifier && base.kind == .proxy {
 			return runtime.proxy_set_member(target.args[0].value, base, target.value, value)!
 		}

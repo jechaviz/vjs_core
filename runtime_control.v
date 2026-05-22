@@ -108,7 +108,7 @@ fn (mut runtime Runtime) eval_for_each(stmt Stmt) !Value {
 	values := if stmt.mode == 'await_of' {
 		runtime.await_iteration_values(iterable)!
 	} else {
-		iteration_values(iterable, stmt.mode)!
+		runtime.iteration_values(iterable, stmt.mode)!
 	}
 	if runtime.throwing {
 		return undefined_value()

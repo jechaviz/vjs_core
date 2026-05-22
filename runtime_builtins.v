@@ -288,14 +288,31 @@ fn object_property_value(base Value, key string) Value {
 	return undefined_value()
 }
 
-fn iteration_values(base Value, mode string) ![]Value {
+fn (mut runtime Runtime) iteration_values(base Value, mode string) ![]Value {
 	if mode == 'in' {
 		return object_keys(base)!.items
 	}
 	if mode == 'of' {
-		return iterable_items(base)!
+		return runtime.iterable_items_value(base)
 	}
 	return error('unsupported iteration mode ${mode}')
+}
+
+fn (mut runtime Runtime) iterable_items_value(base Value) ![]Value {
+	if base.kind == .object || base.kind == .func || base.kind == .native_func {
+		iterator_method := object_property_lookup(base, property_key(symbol_iterator_value()))
+		if is_callable(iterator_method) {
+			iterator := runtime.call_callable_value(iterator_method, [], base)!
+			if runtime.throwing {
+				return []
+			}
+			if iterator.kind != .object {
+				return error('iterator is not an object')
+			}
+			return runtime.iterator_object_items(iterator)
+		}
+	}
+	return iterable_items(base)
 }
 
 fn iterable_items(base Value) ![]Value {
