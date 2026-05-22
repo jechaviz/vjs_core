@@ -69,6 +69,13 @@ fn test_runtime_date_local_getters_invalid_return_nan() {
 	assert result.value.display() == 'NaN:NaN:NaN:NaN:NaN:NaN:NaN:NaN'
 }
 
+fn test_runtime_date_timezone_offset_uses_utc_model_seed() {
+	result := run('new Date("2024-02-29T23:58:57.123Z").getTimezoneOffset() + ":" + String(new Date("bad").getTimezoneOffset());',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:NaN'
+}
+
 fn test_runtime_date_now_returns_positive_number() {
 	result := run('Date.now() > 0;', empty_dom(), strict_policy())
 	assert result.ok

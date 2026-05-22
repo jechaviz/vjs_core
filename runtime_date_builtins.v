@@ -58,7 +58,8 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 			}
 			'getUTCFullYear', 'getFullYear', 'getUTCMonth', 'getMonth', 'getUTCDate', 'getDate',
 			'getUTCDay', 'getDay', 'getUTCHours', 'getHours', 'getUTCMinutes', 'getMinutes',
-			'getUTCSeconds', 'getSeconds', 'getUTCMilliseconds', 'getMilliseconds' {
+			'getUTCSeconds', 'getSeconds', 'getUTCMilliseconds', 'getMilliseconds',
+			'getTimezoneOffset' {
 				number_value(math.nan())
 			}
 			else {
@@ -80,6 +81,7 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 		'getUTCMinutes', 'getMinutes' { number_value(t.minute) }
 		'getUTCSeconds', 'getSeconds' { number_value(t.second) }
 		'getUTCMilliseconds', 'getMilliseconds' { number_value(t.nanosecond / 1_000_000) }
+		'getTimezoneOffset' { number_value(0) }
 		else { error('unsupported Date.prototype.${name}') }
 	}
 }
