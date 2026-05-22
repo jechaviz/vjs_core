@@ -95,7 +95,9 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 fn function_call_bindings(func Value, arg_values []Value, this_value Value) map[string]Value {
 	mut values := map[string]Value{}
 	values['this'] = this_value
-	values['arguments'] = array_value(arg_values)
+	if func.uses_arguments {
+		values['arguments'] = array_value(arg_values)
+	}
 	for index, param in func.params {
 		values[param] = if index < arg_values.len {
 			arg_values[index]

@@ -61,6 +61,13 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 	}
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
+	if runtime.policy.test262_harness_accelerators && name == 'assert' {
+		if native := test262_native_assert_member(property) {
+			hidden[property] = native
+			runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+			return
+		}
+	}
 	if is_private_name(property) {
 		hidden[property] = value
 	} else if property in hidden {

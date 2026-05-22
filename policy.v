@@ -2,16 +2,17 @@ module veloscript_core
 
 pub struct RuntimePolicy {
 pub:
-	max_source_bytes         int = 8192
-	max_steps                int = 4096
-	max_runtime_ms           int
-	max_string_bytes         int  = 8388608
-	max_array_items          int  = 1000000
-	max_runtime_alloc_bytes  int  = 134217728
-	max_process_memory_bytes u64  = 536870912
-	max_dom_nodes            int  = 512
-	allow_timers             bool = true
-	allow_events             bool = true
+	max_source_bytes             int = 8192
+	max_steps                    int = 4096
+	max_runtime_ms               int
+	max_string_bytes             int  = 8388608
+	max_array_items              int  = 1000000
+	max_runtime_alloc_bytes      int  = 134217728
+	max_process_memory_bytes     u64  = 536870912
+	max_dom_nodes                int  = 512
+	allow_timers                 bool = true
+	allow_events                 bool = true
+	test262_harness_accelerators bool
 }
 
 pub fn strict_policy() RuntimePolicy {

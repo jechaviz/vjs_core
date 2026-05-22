@@ -416,6 +416,22 @@ fn test_runtime_prefix_update_and_arguments_object_seed() {
 	assert result.value.display() == '1:3'
 }
 
+fn test_runtime_arguments_object_is_lazy_but_available_to_defaults() {
+	result := run('function count(a = arguments.length) { return a; } count(undefined, 2, 3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3'
+}
+
+fn test_runtime_test262_harness_accelerators_replace_assert_hot_path() {
+	source := 'function assert(value) { throw new Test262Error("slow"); } assert.sameValue = function(a, b) { throw new Test262Error("slow same"); }; assert.notSameValue = function(a, b) { throw new Test262Error("slow not"); }; assert(true); assert.sameValue(NaN, NaN); var caught = ""; try { assert.notSameValue(1, 1); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+	})
+	assert result.ok
+	assert result.value.display() == 'Test262Error'
+}
+
 fn test_runtime_user_constructor_instances_match_instanceof_seed() {
 	result := run('function E(message) { if (!(this instanceof E)) return new E(message); this.message = message; } var e = new E("ok"); (e instanceof E) + ":" + e.message;',
 		empty_dom(), strict_policy())

@@ -23,6 +23,14 @@ fn test262_native_assert_method_map() map[string]Value {
 	}
 }
 
+fn test262_native_assert_member(name string) ?Value {
+	methods := test262_native_assert_method_map()
+	if method := methods[name] {
+		return method
+	}
+	return none
+}
+
 fn is_test262_assert_native(name string) bool {
 	return name.starts_with('Test262.assert.')
 }

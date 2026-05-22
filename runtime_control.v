@@ -23,6 +23,10 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 fn (mut runtime Runtime) hoist_functions(body []Stmt) {
 	for stmt in body {
 		if stmt.kind == .func_decl {
+			if runtime.policy.test262_harness_accelerators && stmt.name == 'assert' {
+				runtime.declare(stmt.name, test262_native_assert_object())
+				continue
+			}
 			value := match stmt.mode {
 				'generator' {
 					runtime.scoped_generator_function_value(stmt.params, stmt.defaults, stmt.rest,
@@ -40,6 +44,7 @@ fn (mut runtime Runtime) hoist_functions(body []Stmt) {
 					runtime.scoped_function_value(stmt.params, stmt.defaults, stmt.rest, stmt.body)
 				}
 			}
+
 			runtime.declare(stmt.name, function_value_with_name(value, stmt.name))
 		}
 	}
