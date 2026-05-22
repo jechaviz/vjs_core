@@ -49,7 +49,7 @@ fn (mut runtime Runtime) string_search(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { string_value('undefined') }
-	replacement := if args.len > 1 { runtime.eval_expr(args[1])!.display() } else { 'undefined' }
+	replacement := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
 	if pattern.kind == .regexp {
 		re := compile_regexp(pattern)!
 		group_names := regexp_capture_group_names(pattern.text)
@@ -58,11 +58,12 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 			if matches.len == 0 {
 				return string_value(base.text)
 			}
-			return string_value(replace_regexp_matches(base.text, matches, replacement, group_names))
+			return string_value(runtime.replace_regexp_matches(base.text, matches, replacement,
+				group_names)!)
 		}
 		matched := re.find(base.text) or { return string_value(base.text) }
-		return string_value(replace_match(base.text, matched.start, matched.end, matched.text,
-			matched.groups, group_names, replacement))
+		return string_value(runtime.replace_match(base.text, matched.start, matched.end,
+			matched.text, matched.groups, group_names, replacement)!)
 	}
 	needle := pattern.display()
 	index := string_index_of(base.text, needle, 0)
@@ -70,8 +71,8 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 		return string_value(base.text)
 	}
 	start := int(index)
-	return string_value(replace_match(base.text, start, start + needle.len, needle, [], [],
-		replacement))
+	return string_value(runtime.replace_match(base.text, start, start + needle.len, needle, [], [],
+		replacement)!)
 }
 
 fn regexp_match_array(matched pcre.Match, input string, has_indices bool, pattern string) Value {
@@ -242,22 +243,65 @@ fn literal_match_array(text string, index int, input string) Value {
 	})
 }
 
-fn replace_regexp_matches(text string, matches []pcre.Match, replacement string, group_names []string) string {
-	mut out := strings.new_builder(text.len + replacement.len * matches.len)
+fn (mut runtime Runtime) replace_regexp_matches(text string, matches []pcre.Match, replacement Value, group_names []string) !string {
+	mut out := strings.new_builder(text.len)
 	mut cursor := 0
 	for matched in matches {
 		out.write_string(text[cursor..matched.start])
-		out.write_string(expand_replace_replacement(replacement, matched.text, matched.groups,
-			group_names))
+		out.write_string(runtime.replace_match_fragment(text, matched.text, matched.groups,
+			group_names, matched.start, replacement)!)
 		cursor = matched.end
 	}
 	out.write_string(text[cursor..])
 	return out.str()
 }
 
-fn replace_match(text string, start int, end int, matched_text string, groups []string, group_names []string, replacement string) string {
-	expanded := expand_replace_replacement(replacement, matched_text, groups, group_names)
+fn (mut runtime Runtime) replace_match(text string, start int, end int, matched_text string, groups []string, group_names []string, replacement Value) !string {
+	expanded := runtime.replace_match_fragment(text, matched_text, groups, group_names, start,
+		replacement)!
 	return text[..start] + expanded + text[end..]
+}
+
+fn (mut runtime Runtime) replace_all_string_matches(text string, needle string, replacement Value) !string {
+	if needle == '' {
+		return text
+	}
+	mut out := strings.new_builder(text.len)
+	mut offset := 0
+	for offset < text.len {
+		index := text[offset..].index(needle) or {
+			out.write_string(text[offset..])
+			return out.str()
+		}
+		absolute := offset + index
+		out.write_string(text[offset..absolute])
+		out.write_string(runtime.replace_match_fragment(text, needle, [], [], absolute, replacement)!)
+		offset = absolute + needle.len
+	}
+	return out.str()
+}
+
+fn (mut runtime Runtime) replace_match_fragment(input string, matched_text string, groups []string, group_names []string, start int, replacement Value) !string {
+	if is_callable(replacement) {
+		return runtime.call_replace_callback(replacement, matched_text, groups, group_names, start,
+			input)!
+	}
+	return expand_replace_replacement(to_js_string(replacement), matched_text, groups, group_names)
+}
+
+fn (mut runtime Runtime) call_replace_callback(replacement Value, matched_text string, groups []string, group_names []string, start int, input string) !string {
+	mut values := []Value{cap: groups.len + 4}
+	values << string_value(matched_text)
+	for group in groups {
+		values << string_value(group)
+	}
+	values << number_value(start)
+	values << string_value(input)
+	named := regexp_named_groups(groups, group_names)
+	if named.kind != .undefined {
+		values << named
+	}
+	return to_js_string(runtime.call_callable_value(replacement, values, undefined_value())!)
 }
 
 fn expand_replace_replacement(replacement string, matched_text string, groups []string, group_names []string) string {

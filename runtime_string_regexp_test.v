@@ -19,6 +19,13 @@ fn test_runtime_string_replace_expands_tokens_for_global_regexp_matches() {
 	assert result.value.display() == 'ba-ab dc-cd'
 }
 
+fn test_runtime_string_replace_supports_callable_replacements_seed() {
+	result := run('var literal = "aba".replace("b", (m, offset, input) => m + offset + input.length); var regex = "a1 b2".replace(/([a-z])([0-9])/g, function (m, l, d, offset, input) { return d + l + offset + input.length; }); var named = "a1".replace(/(?<letter>[a-z])(?<digit>[0-9])/, function (m, l, d, offset, input, groups) { return groups.digit + groups.letter + ":" + input; }); var tokens = "ab".replace(/(a)(b)/, () => "$2$1"); literal + ":" + regex + ":" + named + ":" + tokens;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ab13a:1a05 2b35:1a:a1:$2$1'
+}
+
 fn test_runtime_string_match_all_returns_array_backed_iterable_with_captures() {
 	result := run('var matches = Array.from("ab12 cd34".matchAll(/([a-z]+)([0-9]+)/g)); matches.length + ":" + matches[0][0] + ":" + matches[0][1] + ":" + matches[1][2] + ":" + matches[0].index + ":" + matches[1].input + ":" + (matches[0].groups === undefined);',
 		empty_dom(), strict_policy())

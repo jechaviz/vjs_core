@@ -39,6 +39,13 @@ fn test_runtime_string_replace_all() {
 	assert result.value.display() == 'x-b-x'
 }
 
+fn test_runtime_string_replace_all_supports_callable_replacements_seed() {
+	result := run('var literal = "aba".replaceAll("a", (m, offset, input) => m + offset + input.length); var regex = "a1 b2".replaceAll(/([a-z])([0-9])/g, function (m, l, d, offset, input) { return d + l + offset + input.length; }); literal + ":" + regex;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a03ba23:1a05 2b35'
+}
+
 fn test_runtime_string_substring_swaps_and_clamps_indexes() {
 	result := run('"veloscript".substring(4, 0) + ":" + "veloscript".substring(-4, 4) + ":" + "veloscript".substring(4);',
 		empty_dom(), strict_policy())

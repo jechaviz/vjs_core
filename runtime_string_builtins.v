@@ -125,9 +125,9 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 				string_value('undefined')
 			}
 			replacement := if args.len > 1 {
-				runtime.eval_expr(args[1])!.display()
+				runtime.eval_expr(args[1])!
 			} else {
-				'undefined'
+				undefined_value()
 			}
 			if pattern.kind == .regexp {
 				if !pattern.flags.contains('g') {
@@ -138,10 +138,11 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 				if matches.len == 0 {
 					return string_value(base.text)
 				}
-				return string_value(replace_regexp_matches(base.text, matches, replacement,
-					regexp_capture_group_names(pattern.text)))
+				return string_value(runtime.replace_regexp_matches(base.text, matches, replacement,
+					regexp_capture_group_names(pattern.text))!)
 			}
-			return string_value(replace_all_string(base.text, pattern.display(), replacement))
+			return string_value(runtime.replace_all_string_matches(base.text, pattern.display(),
+				replacement)!)
 		}
 		'match' {
 			return runtime.string_match(base, args)!
@@ -477,22 +478,4 @@ fn is_ecmascript_string_whitespace(ch rune) bool {
 			code >= 0x2000 && code <= 0x200a
 		}
 	}
-}
-
-fn replace_all_string(text string, needle string, replacement string) string {
-	if needle == '' {
-		return text
-	}
-	mut out := ''
-	mut offset := 0
-	for offset < text.len {
-		index := text[offset..].index(needle) or {
-			out += text[offset..]
-			return out
-		}
-		absolute := offset + index
-		out += text[offset..absolute] + replacement
-		offset = absolute + needle.len
-	}
-	return out
 }
