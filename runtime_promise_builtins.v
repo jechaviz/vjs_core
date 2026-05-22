@@ -291,9 +291,6 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if is_test262_assert_native(func.text) {
 		return runtime.call_test262_assert_native(func.text, args)
 	}
-	if func.text == 'Test262.nativeStringSubstr' {
-		return runtime.call_test262_native_string_substr(args)
-	}
 	if func.text == 'Test262.createRealm' {
 		return object_value({
 			'global': object_value({

@@ -88,13 +88,6 @@ fn test_runtime_test262_native_assert_same_value_seed() {
 	assert result.value.display() == 'false:Test262Error'
 }
 
-fn test_runtime_test262_native_string_substr_reference() {
-	source := '$262.nativeStringSubstr("abcdef", -4, 2) + ":" + ($262.nativeStringSubstr("\\ud834\\udf06", 1, 1) === "\\udf06") + ":" + ($262.nativeStringSubstr("abc", Infinity, 1) === "") + ":" + ($262.nativeStringSubstr("abc", 1, NaN) === "");'
-	result := run(source, empty_dom(), strict_policy())
-	assert result.ok
-	assert result.value.display() == 'cd:true:true:true'
-}
-
 fn test_runtime_string_locale_compare_seed() {
 	result := run('"abc".localeCompare("abc") + ":" + ("abc".localeCompare("abd") < 0) + ":" + ("abd".localeCompare("abc") > 0) + ":" + ("ab".localeCompare("abc") < 0);',
 		empty_dom(), strict_policy())
