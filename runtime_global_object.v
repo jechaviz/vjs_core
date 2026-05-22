@@ -43,6 +43,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Iterator':             builtin_iterator_constructor()
 		'DisposableStack':      builtin_disposable_stack_constructor()
 		'Error':                builtin_error_constructor()
+		'AggregateError':       global_native_function('AggregateError')
 		'EvalError':            global_native_function('EvalError')
 		'RangeError':           global_native_function('RangeError')
 		'ReferenceError':       global_native_function('ReferenceError')

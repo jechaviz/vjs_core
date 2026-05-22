@@ -205,9 +205,6 @@ fn promise_settlement_object(value Value, rejected bool) Value {
 }
 
 fn aggregate_error_value(errors []Value) Value {
-	return object_value_with_text({
-		'name':    string_value('AggregateError')
-		'message': string_value('All promises were rejected')
-		'errors':  array_value(errors)
-	}, 'AggregateError')
+	return aggregate_error_object_value(errors, string_value('All promises were rejected'),
+		undefined_value())
 }

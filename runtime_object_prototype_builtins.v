@@ -37,7 +37,7 @@ fn (mut runtime Runtime) object_is_prototype_of_member(base Value, args []Expr) 
 }
 
 fn object_prototype_to_string(base Value) Value {
-	if base.text == 'Error' {
+	if is_error_object_name(base.text) {
 		return error_to_string(base)
 	}
 	return string_value(base.display())
