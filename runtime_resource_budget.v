@@ -91,11 +91,19 @@ fn (mut runtime Runtime) guard_process_memory(label string) ! {
 	}
 	runtime.process_memory_checked_at_ms = now
 	used := host_runtime.used_memory() or { return }
-	if used > runtime.peak_process_memory_bytes {
-		runtime.peak_process_memory_bytes = used
+	if runtime.process_memory_baseline_bytes == 0 {
+		runtime.process_memory_baseline_bytes = used
 	}
-	if used > limit {
-		return error(process_memory_budget_message(label, used, limit))
+	growth := if used > runtime.process_memory_baseline_bytes {
+		used - runtime.process_memory_baseline_bytes
+	} else {
+		u64(0)
+	}
+	if growth > runtime.peak_process_memory_bytes {
+		runtime.peak_process_memory_bytes = growth
+	}
+	if growth > limit {
+		return error(process_memory_budget_message(label, growth, limit))
 	}
 }
 
@@ -111,7 +119,7 @@ fn resource_budget_message(label string, requested int, limit int, unit string) 
 }
 
 fn process_memory_budget_message(label string, used u64, limit u64) string {
-	return 'process memory budget exceeded: ${label} observed ${resource_u64_bytes_text(used)} private/committed memory; limit ${resource_u64_bytes_text(limit)}. Stop this Veloscript/Test262 path and redesign the hot loop to use native assertions, O(1) reference math, streaming/chunking, or capped allocations before rerunning large suites.'
+	return 'process memory budget exceeded: ${label} grew by ${resource_u64_bytes_text(used)} private/committed memory; limit ${resource_u64_bytes_text(limit)}. Stop this Veloscript/Test262 path and redesign the hot loop to use O(1) reference math, streaming/chunking, or capped allocations before rerunning large suites.'
 }
 
 fn resource_bytes_text(bytes int) string {

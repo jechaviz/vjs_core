@@ -14,38 +14,39 @@ pub:
 	policy RuntimePolicy
 	dom    DomSnapshot
 mut:
-	steps                        int
-	allocated_bytes              int
-	peak_process_memory_bytes    u64
-	process_memory_checked_at_ms i64
-	started_at_ms                i64
-	ops                          []DomOp
-	scopes                       []Scope
-	returning                    bool
-	breaking                     bool
-	continuing                   bool
-	throwing                     bool
-	return_value                 Value
-	throw_value                  Value
-	promise_slots                []PromiseSlot
-	promise_all_slots            []PromiseAllSlot
-	promise_any_slots            []PromiseAnySlot
-	bound_functions              []BoundFunctionSlot
-	iterator_factory_slots       []IteratorFactorySlot
-	iterator_slots               []IteratorSlot
-	generator_slots              []GeneratorSlot
-	generator_collecting         bool
-	generator_collected          []Value
-	modules                      map[string]string
-	module_cache                 map[string]Value
-	current_module_url           string
-	strict_modules               bool
-	symbol_counter               int
-	call_depth                   int
-	async_depth                  int
-	loop_depth                   int
-	switch_depth                 int
-	strict_mode                  bool
+	steps                         int
+	allocated_bytes               int
+	peak_process_memory_bytes     u64
+	process_memory_baseline_bytes u64
+	process_memory_checked_at_ms  i64
+	started_at_ms                 i64
+	ops                           []DomOp
+	scopes                        []Scope
+	returning                     bool
+	breaking                      bool
+	continuing                    bool
+	throwing                      bool
+	return_value                  Value
+	throw_value                   Value
+	promise_slots                 []PromiseSlot
+	promise_all_slots             []PromiseAllSlot
+	promise_any_slots             []PromiseAnySlot
+	bound_functions               []BoundFunctionSlot
+	iterator_factory_slots        []IteratorFactorySlot
+	iterator_slots                []IteratorSlot
+	generator_slots               []GeneratorSlot
+	generator_collecting          bool
+	generator_collected           []Value
+	modules                       map[string]string
+	module_cache                  map[string]Value
+	current_module_url            string
+	strict_modules                bool
+	symbol_counter                int
+	call_depth                    int
+	async_depth                   int
+	loop_depth                    int
+	switch_depth                  int
+	strict_mode                   bool
 }
 
 pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {

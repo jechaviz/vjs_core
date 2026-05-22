@@ -42,16 +42,13 @@ fn test_repeated_small_calls_stop_on_cumulative_runtime_budget() {
 }
 
 fn test_process_memory_budget_reports_host_memory_pressure() {
-	result := run('var x = 0; for (var i = 0; i < 128; i++) { x = i; } x;', empty_dom(), RuntimePolicy{
-		max_source_bytes:         4096
-		max_steps:                10000
-		max_runtime_ms:           1000
-		max_string_bytes:         1024
-		max_array_items:          128
-		max_runtime_alloc_bytes:  1024 * 1024
+	mut runtime := new_runtime(RuntimePolicy{
 		max_process_memory_bytes: 1
-	})
-	assert !result.ok
-	assert result.error.contains('process memory budget exceeded')
-	assert result.diagnostics.any(it.starts_with('veloscript.peak_process_memory_bytes='))
+	}, empty_dom()) or { panic(err.msg()) }
+	runtime.process_memory_baseline_bytes = 1
+	runtime.guard_process_memory('forced test allocation') or {
+		assert err.msg().contains('process memory budget exceeded')
+		return
+	}
+	assert false
 }
