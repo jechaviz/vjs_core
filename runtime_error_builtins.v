@@ -2,7 +2,7 @@ module veloscript_core
 
 fn is_error_constructor(name string) bool {
 	return name in ['Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError',
-		'SyntaxError', 'TypeError', 'URIError']
+		'SyntaxError', 'TypeError', 'URIError', 'SuppressedError']
 }
 
 fn builtin_error_constructor() Value {
@@ -29,6 +29,9 @@ fn is_error_object_name(name string) bool {
 fn (mut runtime Runtime) new_error(name string, args []Expr) !Value {
 	if name == 'AggregateError' {
 		return aggregate_error_object_value_from_values(runtime.eval_argument_values(args)!)!
+	}
+	if name == 'SuppressedError' {
+		return suppressed_error_object_value_from_values(runtime.eval_argument_values(args)!)
 	}
 	message := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
 	options := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
@@ -75,6 +78,18 @@ fn aggregate_error_object_value(errors []Value, message Value, options Value) Va
 		hidden['cause'] = object_property_lookup(options, 'cause')
 	}
 	return object_value_with_hidden(fields, hidden, 'AggregateError')
+}
+
+fn suppressed_error_object_value_from_values(values []Value) Value {
+	error_value := if values.len > 0 { values[0] } else { undefined_value() }
+	suppressed := if values.len > 1 { values[1] } else { undefined_value() }
+	message := if values.len > 2 { values[2] } else { undefined_value() }
+	return object_value_with_text({
+		'name':       string_value('SuppressedError')
+		'message':    if message.kind == .undefined { string_value('') } else { string_value(message.display()) }
+		'error':      error_value
+		'suppressed': suppressed
+	}, 'SuppressedError')
 }
 
 fn error_options_has_cause(options Value) bool {

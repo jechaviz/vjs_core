@@ -75,3 +75,17 @@ fn test_runtime_error_is_error_aggregate_error() {
 	assert result.ok
 	assert result.value.display() == 'true:AggregateError:a'
 }
+
+fn test_runtime_suppressed_error_constructor() {
+	result := run('var root = new Error("root"); var err = new SuppressedError(root, "hidden", "outer"); err.name + ":" + err.message + ":" + err.error.message + ":" + err.suppressed + ":" + Error.isError(err);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'SuppressedError:outer:root:hidden:true'
+}
+
+fn test_runtime_suppressed_error_call_and_instanceof() {
+	result := run('var err = SuppressedError("e", "s", "m"); typeof SuppressedError + ":" + err.toString() + ":" + (err instanceof SuppressedError) + ":" + (err instanceof Error);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:SuppressedError: m:true:true'
+}

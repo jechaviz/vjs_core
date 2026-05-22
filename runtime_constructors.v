@@ -118,6 +118,6 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.AggregateError' || name == 'Global.EvalError'
 		|| name == 'Global.RangeError' || name == 'Global.ReferenceError'
 		|| name == 'Global.SyntaxError' || name == 'Global.TypeError' || name == 'Global.URIError'
-		|| name == 'Global.RegExp' || name == 'Global.Proxy' || is_typed_array_native(name)
-		|| is_array_buffer_native(name)
+		|| name == 'Global.SuppressedError' || name == 'Global.RegExp' || name == 'Global.Proxy'
+		|| is_typed_array_native(name) || is_array_buffer_native(name)
 }

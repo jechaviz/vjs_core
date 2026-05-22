@@ -9,8 +9,8 @@ const uri_hex_digits = '0123456789ABCDEF'
 fn is_global_builtin(name string) bool {
 	return name in ['Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean', 'Error',
 		'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
-		'URIError', 'RegExp', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI',
-		'decodeURI', 'encodeURIComponent', 'decodeURIComponent', 'Proxy', 'import']
+		'URIError', 'SuppressedError', 'RegExp', 'parseInt', 'parseFloat', 'isNaN', 'isFinite',
+		'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent', 'Proxy', 'import']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -57,6 +57,9 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		}
 		'AggregateError' {
 			aggregate_error_object_value_from_values(values)!
+		}
+		'SuppressedError' {
+			suppressed_error_object_value_from_values(values)
 		}
 		'RegExp' {
 			regexp_constructor_values(values)!

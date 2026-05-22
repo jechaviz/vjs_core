@@ -54,6 +54,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'SyntaxError':          global_native_function('SyntaxError')
 		'TypeError':            global_native_function('TypeError')
 		'URIError':             global_native_function('URIError')
+		'SuppressedError':      global_native_function('SuppressedError')
 		'Date':                 builtin_date_constructor()
 		'RegExp':               builtin_regexp_constructor()
 		'parseInt':             global_native_function('parseInt')
