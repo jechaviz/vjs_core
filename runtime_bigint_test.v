@@ -35,6 +35,19 @@ fn test_runtime_bigint_relational_and_unary_minus() {
 	assert result.value.display() == 'true:true:true:false:-5'
 }
 
+fn test_runtime_bigint_bitwise_seed() {
+	result := run('(BigInt(6) & BigInt(3)) + ":" + (BigInt(4) | BigInt(1)) + ":" + (BigInt(6) ^ BigInt(1)) + ":" + (BigInt(5) << BigInt(1)) + ":" + (BigInt(8) >> BigInt(1)) + ":" + ~BigInt(0);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:5:7:10:4:-1'
+}
+
+fn test_runtime_bigint_unsigned_shift_rejects_seed() {
+	result := run('BigInt(1) >>> BigInt(0);', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('BigInt')
+}
+
 fn test_runtime_bigint_unary_plus_rejects_number_coercion() {
 	result := run('+BigInt(1);', empty_dom(), strict_policy())
 	assert !result.ok

@@ -6,14 +6,14 @@ const js_uint32_modulus = 4294967296.0
 
 fn bitwise_not_value(value Value) !Value {
 	if value.kind == .bigint {
-		return error('BigInt bitwise operators are not yet supported')
+		return bigint_value((~to_bigint_i64(value)!).str())
 	}
 	return number_value(f64(~to_int32_value(value)))
 }
 
 fn bitwise_binary_values(op string, left Value, right Value) !Value {
 	if left.kind == .bigint || right.kind == .bigint {
-		return error('BigInt bitwise operators are not yet supported')
+		return bigint_bitwise_binary_values(op, left, right)!
 	}
 	left_i := to_int32_value(left)
 	right_i := to_int32_value(right)
@@ -27,6 +27,45 @@ fn bitwise_binary_values(op string, left Value, right Value) !Value {
 		'>>>' { number_value(f64(to_uint32_value(left) >> count)) }
 		else { error('unsupported bitwise operator ${op}') }
 	}
+}
+
+fn bigint_bitwise_binary_values(op string, left Value, right Value) !Value {
+	if left.kind != .bigint || right.kind != .bigint {
+		return error('cannot mix BigInt with non-BigInt')
+	}
+	if op == '>>>' {
+		return error('BigInt does not support unsigned right shift')
+	}
+	left_i := to_bigint_i64(left)!
+	right_i := to_bigint_i64(right)!
+	return match op {
+		'&' { bigint_value((left_i & right_i).str()) }
+		'|' { bigint_value((left_i | right_i).str()) }
+		'^' { bigint_value((left_i ^ right_i).str()) }
+		'<<' { bigint_value(bigint_shift_left(left_i, right_i).str()) }
+		'>>' { bigint_value(bigint_shift_right(left_i, right_i).str()) }
+		else { error('unsupported BigInt bitwise operator ${op}') }
+	}
+}
+
+fn bigint_shift_left(value i64, count i64) i64 {
+	if count < 0 {
+		return bigint_shift_right(value, -count)
+	}
+	if count >= 63 {
+		return 0
+	}
+	return value * i64(u64(1) << int(count))
+}
+
+fn bigint_shift_right(value i64, count i64) i64 {
+	if count < 0 {
+		return bigint_shift_left(value, -count)
+	}
+	if count >= 63 {
+		return if value < 0 { i64(-1) } else { i64(0) }
+	}
+	return value >> int(count)
 }
 
 fn to_int32_value(value Value) i32 {
