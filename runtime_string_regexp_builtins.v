@@ -27,7 +27,8 @@ fn (mut runtime Runtime) string_match_all(base Value, args []Expr) !Value {
 			return error('String.prototype.matchAll requires global RegExp')
 		}
 		re := compile_regexp(pattern)!
-		return regexp_match_all_array(re.find_all(base.text), base.text, pattern.text)
+		return regexp_match_all_array(re.find_all(base.text), base.text, pattern.text,
+			pattern.flags.contains('d'))
 	}
 	needle := pattern.display()
 	if needle == '' {
@@ -101,10 +102,10 @@ fn regexp_global_match_array(matches []pcre.Match) Value {
 	return array_value(items)
 }
 
-fn regexp_match_all_array(matches []pcre.Match, input string, pattern string) Value {
+fn regexp_match_all_array(matches []pcre.Match, input string, pattern string, has_indices bool) Value {
 	mut items := []Value{cap: matches.len}
 	for matched in matches {
-		items << regexp_match_array(matched, input, false, pattern)
+		items << regexp_match_array(matched, input, has_indices, pattern)
 	}
 	return array_value(items)
 }

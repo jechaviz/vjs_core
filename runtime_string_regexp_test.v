@@ -33,6 +33,13 @@ fn test_runtime_regexp_named_groups_and_indices_seed() {
 	assert result.value.display() == 'velo:42:js:0-4:6-8'
 }
 
+fn test_runtime_string_match_all_preserves_has_indices_seed() {
+	result := run('var matches = Array.from("a1 b2".matchAll(/(?<letter>[a-z])(?<digit>[0-9])/dg)); matches.length + ":" + matches[0].indices[0].join("-") + ":" + matches[0].indices[2].join("-") + ":" + matches[1].indices[0].join("-") + ":" + matches[0].indices.groups.letter.join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:0-2:1-2:3-5:0-1'
+}
+
 fn test_runtime_string_replace_named_capture_token_seed() {
 	result := run('"a1 b2".replace(/(?<letter>[a-z])(?<digit>[0-9])/g, "$<digit>$<letter>");',
 		empty_dom(), strict_policy())
