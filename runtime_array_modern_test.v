@@ -187,6 +187,13 @@ fn test_runtime_array_join_and_to_string_nullish_slots() {
 	assert result.value.display() == '1|||4:1,2,,3:1,2'
 }
 
+fn test_runtime_array_to_locale_string_invokes_element_methods() {
+	result := run('var a = [{toLocaleString: function () { return this.x; }, x: "A"}, null, undefined, {toLocaleString: function () { return "B"; }}]; a.toLocaleString() + ":" + [1, [2, undefined], 3].toLocaleString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'A,,,B:1,2,,3'
+}
+
 fn test_runtime_array_flat_depth() {
 	result := run('var a = [1, [2, [3, [4]]]]; var f1 = a.flat(); var f2 = a.flat(2); var f3 = a.flat(3); f1.join("-") + ":" + Array.isArray(f1[2]) + ":" + f2.join("-") + ":" + Array.isArray(f2[3]) + ":" + f3.join("-") + ":" + a.flat(0).join("|");',
 		empty_dom(), strict_policy())

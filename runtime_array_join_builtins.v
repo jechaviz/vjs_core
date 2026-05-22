@@ -34,3 +34,31 @@ fn array_join_item_text(value Value) string {
 		}
 	}
 }
+
+fn (mut runtime Runtime) array_to_locale_string(items []Value) !string {
+	if items.len == 0 {
+		return ''
+	}
+	mut out := ''
+	for index, item in items {
+		if index > 0 {
+			out += ','
+		}
+		if item.is_nullish() {
+			continue
+		}
+		if item.kind == .array {
+			out += runtime.array_to_locale_string(item.items)!
+			continue
+		}
+		method := object_property_lookup(item, 'toLocaleString')
+		if is_callable(method) {
+			out += runtime.call_callable_value(method, [], item)!.display()
+		} else if method.kind == .undefined {
+			out += item.display()
+		} else {
+			return error('Array.toLocaleString element method must be callable')
+		}
+	}
+	return out
+}

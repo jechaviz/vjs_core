@@ -275,8 +275,11 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			}
 			return string_value(array_join_text(base.items, sep))
 		}
-		'toString', 'toLocaleString' {
+		'toString' {
 			return string_value(array_join_text(base.items, ','))
+		}
+		'toLocaleString' {
+			return string_value(runtime.array_to_locale_string(base.items)!)
 		}
 		'at' {
 			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
