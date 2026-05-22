@@ -235,6 +235,9 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'copyWithin' { runtime.typed_array_copy_within(target, base, args) }
 		'reverse' { runtime.typed_array_reverse(target, base) }
 		'sort' { runtime.typed_array_sort(target, base, args) }
+		'includes' { runtime.array_includes(base, args) }
+		'indexOf' { runtime.array_index_of(base, args) }
+		'lastIndexOf' { runtime.array_last_index_of(base, args) }
 		else { error('unsupported ${base.text}.prototype.${target.value}') }
 	}
 }

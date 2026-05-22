@@ -249,6 +249,9 @@ fn strict_equal(left Value, right Value) bool {
 	if left.kind != right.kind {
 		return false
 	}
+	if left.kind == .number {
+		return left.number == right.number
+	}
 	if left.kind == .promise || left.kind == .native_func {
 		return left.text == right.text && left.number == right.number
 	}
