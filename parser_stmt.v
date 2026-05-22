@@ -1,6 +1,11 @@
 module veloscript_core
 
 fn (mut p Parser) parse_stmt() !Stmt {
+	if p.match_kind(.semicolon) {
+		return Stmt{
+			kind: .block
+		}
+	}
 	if p.check_name('async') && p.check_next_name('function') {
 		p.advance()
 		p.advance()

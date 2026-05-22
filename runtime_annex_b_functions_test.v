@@ -69,3 +69,10 @@ fn test_runtime_annex_b_simple_catch_allows_block_function_var_binding() {
 	assert result.ok, result.error
 	assert result.value.display() == 'function:9'
 }
+
+fn test_runtime_annex_b_if_function_with_empty_else_statement() {
+	source := 'eval("if (true) function f() { return 5; } else ; typeof f + \\":\\" + f();");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:5'
+}
