@@ -94,3 +94,94 @@ fn test262_same_value(left Value, right Value) bool {
 fn test262_negative_zero(value f64) bool {
 	return value == 0 && 1.0 / value == math.inf(-1)
 }
+
+fn (mut runtime Runtime) call_test262_native_string_substr(args []Value) !Value {
+	text := test262_string_arg(args, 0, 'string') or {
+		return runtime.throw_js_error('Test262Error', err.msg())
+	}
+	start_value := test262_arg(args, 1)
+	if start_value.kind != .number {
+		return runtime.throw_js_error('Test262Error',
+			'expected number start for native StringSubstr')
+	}
+	length_value := test262_arg(args, 2)
+	if length_value.kind != .undefined && length_value.kind != .number {
+		return runtime.throw_js_error('Test262Error',
+			'expected number or undefined length for native StringSubstr')
+	}
+	size := string_utf16_len_fast(text)
+	start := test262_substr_start_index(start_value.number, size)
+	length := if length_value.kind == .undefined {
+		size
+	} else {
+		test262_substr_length(length_value.number, size)
+	}
+	end := if start + length > size { size } else { start + length }
+	return runtime.guarded_string_value(test262_substring_utf16(text, start, end),
+		'Test262.nativeStringSubstr')
+}
+
+fn test262_arg(args []Value, index int) Value {
+	if index >= args.len {
+		return undefined_value()
+	}
+	return args[index]
+}
+
+fn test262_string_arg(args []Value, index int, name string) !string {
+	value := test262_arg(args, index)
+	if value.kind != .str {
+		return error('expected string ${name} for native StringSubstr')
+	}
+	return value.text
+}
+
+fn test262_to_integer_or_infinity(number f64) f64 {
+	if is_nan_number(number) {
+		return 0.0
+	}
+	if number == 0 || !is_finite_number(number) {
+		return number
+	}
+	return math.trunc(number)
+}
+
+fn test262_substr_start_index(number f64, size int) int {
+	integer := test262_to_integer_or_infinity(number)
+	if integer == math.inf(-1) {
+		return 0
+	}
+	if integer < 0 {
+		adjusted := f64(size) + integer
+		if adjusted <= 0 {
+			return 0
+		}
+		return int(adjusted)
+	}
+	if integer >= f64(size) {
+		return size
+	}
+	return int(integer)
+}
+
+fn test262_substr_length(number f64, size int) int {
+	integer := test262_to_integer_or_infinity(number)
+	if integer <= 0 || integer == math.inf(-1) {
+		return 0
+	}
+	if integer >= f64(size) || integer == math.inf(1) {
+		return size
+	}
+	return int(integer)
+}
+
+fn test262_substring_utf16(text string, start int, end int) string {
+	if end <= start {
+		return ''
+	}
+	if is_ascii_text(text) {
+		return text[start..end]
+	}
+	units := utf16_code_units(text)
+	return string_from_utf16_units(units[start..end])
+}
