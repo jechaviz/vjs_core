@@ -1,10 +1,16 @@
 module veloscript_core
 
 fn test_runtime_object_has_own_static() {
-	result := run('Object.hasOwn({a: 1}, "a") + ":" + Object.hasOwn({a: 1}, "z");', empty_dom(),
-		strict_policy())
+	result := run('var proto = {p: 1}; var o = Object.create(proto); o.x = 2; var p = new Proxy(Object.create({x: 1}), {}); Object.hasOwn("hi", "0") + ":" + Object.hasOwn(o, "x") + ":" + Object.hasOwn(o, "p") + ":" + Object.hasOwn(p, "x") + ":" + Object.hasOwn({a: 1}, "z");',
+		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'true:false'
+	assert result.value.display() == 'true:true:false:false:false'
+}
+
+fn test_runtime_object_has_own_static_rejects_nullish_target() {
+	result := run('Object.hasOwn(null, "x");', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('Object.hasOwn target')
 }
 
 fn test_runtime_object_get_own_property_descriptor() {

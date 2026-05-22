@@ -41,11 +41,12 @@ fn object_assign_values(values []Value) !Value {
 	return object_value_preserve_prototype(fields, target.hidden, target)
 }
 
-fn object_has_own_static_values(values []Value) Value {
-	if values.len < 2 {
-		return bool_value(false)
+fn object_has_own_static_values(values []Value) !Value {
+	if values.len == 0 || values[0].is_nullish() {
+		return error('Object.hasOwn target is not object coercible')
 	}
-	return bool_value(has_own_property(values[0], property_key(values[1])))
+	key := if values.len > 1 { values[1] } else { undefined_value() }
+	return bool_value(has_own_property(values[0], property_key(key)))
 }
 
 fn object_get_own_property_descriptor_values(values []Value) Value {

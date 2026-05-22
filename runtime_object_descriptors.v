@@ -9,7 +9,13 @@ struct OwnProperty {
 }
 
 fn (mut runtime Runtime) object_has_own_static(args []Expr) !Value {
-	return object_has_own_static_values(runtime.eval_argument_values(args)!)
+	values := runtime.eval_argument_values(args)!
+	if values.len >= 1 && values[0].kind == .proxy {
+		key := if values.len > 1 { values[1] } else { undefined_value() }
+		descriptor := runtime.proxy_get_own_property_descriptor(values[0], property_key(key))!
+		return bool_value(descriptor.kind != .undefined)
+	}
+	return object_has_own_static_values(values)
 }
 
 fn (mut runtime Runtime) object_get_own_property_descriptor(args []Expr) !Value {
