@@ -130,6 +130,15 @@ pub fn object_value_with_hidden(fields map[string]Value, hidden map[string]Value
 	}
 }
 
+fn object_value_with_hidden_uncloned(fields map[string]Value, hidden map[string]Value, text string) Value {
+	return Value{
+		kind:   .object
+		text:   text
+		fields: fields
+		hidden: hidden
+	}
+}
+
 pub fn object_value_with_prototype(fields map[string]Value, hidden map[string]Value, prototype Value, text string) Value {
 	return Value{
 		kind:         .object
