@@ -26,6 +26,9 @@ fn symbol_description_text(value Value) string {
 	if value.text == symbol_async_iterator_key {
 		return 'Symbol.asyncIterator'
 	}
+	if value.text == symbol_to_string_tag_key {
+		return 'Symbol.toStringTag'
+	}
 	if value.text == symbol_dispose_key {
 		return 'Symbol.dispose'
 	}

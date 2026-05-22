@@ -40,6 +40,10 @@ fn object_prototype_to_string(base Value) Value {
 	if is_error_object_name(base.text) {
 		return error_to_string(base)
 	}
+	tag := object_property_lookup(base, property_key(symbol_to_string_tag_value()))
+	if tag.kind == .str {
+		return string_value('[object ${tag.text}]')
+	}
 	return string_value(base.display())
 }
 

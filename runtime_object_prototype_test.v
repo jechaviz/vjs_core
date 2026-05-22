@@ -20,3 +20,10 @@ fn test_runtime_object_prototype_is_prototype_of_uses_existing_prototype_chain()
 	assert result.ok
 	assert result.value.display() == 'true:true:false:false:true'
 }
+
+fn test_runtime_symbol_to_string_tag_customizes_object_to_string() {
+	result := run('var tag = Symbol.toStringTag; var o = {}; o[tag] = "Velo"; o.toString() + ":" + tag.description + ":" + Object.getOwnPropertyNames(Symbol).includes("toStringTag");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '[object Velo]:Symbol.toStringTag:true'
+}

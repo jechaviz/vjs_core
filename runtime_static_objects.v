@@ -98,6 +98,7 @@ fn builtin_symbol_object() Value {
 		'for':      static_native_function('Symbol', 'for')
 		'iterator': symbol_iterator_value()
 		'keyFor':   static_native_function('Symbol', 'keyFor')
+		'toStringTag': symbol_to_string_tag_value()
 	})
 }
 
