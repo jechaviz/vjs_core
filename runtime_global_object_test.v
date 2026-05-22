@@ -21,6 +21,13 @@ fn test_runtime_global_objects_keep_builtins_non_enumerable() {
 	assert result.value.display() == '0:0:true:true'
 }
 
+fn test_runtime_top_level_this_is_global_object() {
+	result := run('typeof this.unescape + ":" + typeof this["escape"] + ":" + Object.getOwnPropertyDescriptor(this, "unescape").enumerable;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:function:false'
+}
+
 fn test_runtime_global_functions_are_readable_non_enumerable() {
 	result := run('typeof parseInt + ":" + typeof globalThis.parseFloat + ":" + typeof window.isNaN + ":" + Object.keys(globalThis).includes("parseInt") + ":" + Object.getOwnPropertyNames(globalThis).includes("parseInt");',
 		empty_dom(), strict_policy())

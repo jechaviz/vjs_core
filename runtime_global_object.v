@@ -5,6 +5,7 @@ fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 	global := object_value_with_hidden({}, values, 'Window')
 	values['window'] = global
 	values['globalThis'] = global
+	values['this'] = global
 	return values
 }
 
