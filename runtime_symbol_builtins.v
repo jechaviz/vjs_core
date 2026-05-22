@@ -35,6 +35,15 @@ fn symbol_description_text(value Value) string {
 	if value.text == symbol_match_key {
 		return 'Symbol.match'
 	}
+	if value.text == symbol_match_all_key {
+		return 'Symbol.matchAll'
+	}
+	if value.text == symbol_replace_key {
+		return 'Symbol.replace'
+	}
+	if value.text == symbol_search_key {
+		return 'Symbol.search'
+	}
 	if value.text == symbol_split_key {
 		return 'Symbol.split'
 	}

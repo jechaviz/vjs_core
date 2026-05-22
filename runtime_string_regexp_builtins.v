@@ -5,10 +5,14 @@ import strings
 
 fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { regexp_value('', '') }
+	custom := runtime.call_string_symbol_method(pattern, symbol_match_value(), [base])!
+	if custom.handled {
+		return custom.value
+	}
 	if pattern.kind == .regexp {
-		custom := regexp_annex_b_custom_exec_value(pattern, base.text)
-		if custom.handled {
-			return custom.value
+		regexp_custom := regexp_annex_b_custom_exec_value(pattern, base.text)
+		if regexp_custom.handled {
+			return regexp_custom.value
 		}
 		re := compile_regexp(pattern)!
 		if pattern.flags.contains('g') {
@@ -26,6 +30,12 @@ fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) string_match_all(base Value, args []Expr) !Value {
 	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { regexp_value('', 'g') }
+	custom := runtime.call_string_symbol_method(pattern, symbol_match_all_value(), [
+		base,
+	])!
+	if custom.handled {
+		return custom.value
+	}
 	if pattern.kind == .regexp {
 		if !pattern.flags.contains('g') {
 			return error('String.prototype.matchAll requires global RegExp')
@@ -43,6 +53,10 @@ fn (mut runtime Runtime) string_match_all(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) string_search(base Value, args []Expr) !Value {
 	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { regexp_value('', '') }
+	custom := runtime.call_string_symbol_method(pattern, symbol_search_value(), [base])!
+	if custom.handled {
+		return custom.value
+	}
 	if pattern.kind == .regexp {
 		re := compile_regexp(pattern)!
 		matched := re.find(base.text) or { return number_value(-1) }
@@ -54,6 +68,13 @@ fn (mut runtime Runtime) string_search(base Value, args []Expr) !Value {
 fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { string_value('undefined') }
 	replacement := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
+	custom := runtime.call_string_symbol_method(pattern, symbol_replace_value(), [
+		base,
+		replacement,
+	])!
+	if custom.handled {
+		return custom.value
+	}
 	if pattern.kind == .regexp {
 		re := compile_regexp(pattern)!
 		group_names := regexp_capture_group_names(pattern.text)

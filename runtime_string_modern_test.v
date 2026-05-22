@@ -151,6 +151,13 @@ fn test_runtime_string_split_limit_empty_and_undefined_separator() {
 	assert result.value.display() == 'a-b:a-b:abc:0'
 }
 
+fn test_runtime_string_symbol_methods_call_custom_matchers() {
+	source := 'var x = $262.IsHTMLDDA; var gets = 0; Object.defineProperty(x, Symbol.match, {get: function(){ gets += 1; return x; }}); var m = "".match(x); Object.defineProperty(x, Symbol.split, {get: function(){ gets += 1; return x; }}); var s = "".split(x); Object.defineProperty(x, Symbol.replace, {get: function(){ gets += 1; return x; }}); var r = "".replace(x, ""); Object.defineProperty(x, Symbol.search, {get: function(){ gets += 1; return x; }}); var q = "".search(x); (m === null) + ":" + (s === null) + ":" + (r === null) + ":" + (q === null) + ":" + gets;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:true:4'
+}
+
 fn test_runtime_string_well_formed_seed() {
 	result := run('"velo".isWellFormed() + ":" + ("velo".toWellFormed() === "velo");', empty_dom(),
 		strict_policy())

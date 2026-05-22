@@ -5,6 +5,9 @@ const symbol_async_iterator_key = 'asyncIterator'
 const symbol_has_instance_key = 'hasInstance'
 const symbol_is_concat_spreadable_key = 'isConcatSpreadable'
 const symbol_match_key = 'match'
+const symbol_match_all_key = 'matchAll'
+const symbol_replace_key = 'replace'
+const symbol_search_key = 'search'
 const symbol_split_key = 'split'
 const symbol_to_string_tag_key = 'toStringTag'
 const symbol_dispose_key = 'dispose'
@@ -53,6 +56,18 @@ fn symbol_is_concat_spreadable_value() Value {
 
 fn symbol_match_value() Value {
 	return symbol_value(symbol_match_key)
+}
+
+fn symbol_match_all_value() Value {
+	return symbol_value(symbol_match_all_key)
+}
+
+fn symbol_replace_value() Value {
+	return symbol_value(symbol_replace_key)
+}
+
+fn symbol_search_value() Value {
+	return symbol_value(symbol_search_key)
 }
 
 fn symbol_split_value() Value {
@@ -153,14 +168,15 @@ fn (mut runtime Runtime) iterator_factory_value(items []Value) Value {
 }
 
 fn is_iterator_native_function(func Value) bool {
-	return func.kind == .native_func
-		&& (func.text == iterator_factory_native || func.text == iterator_next_native
-		|| func.text == iterator_identity_native || func.text == iterator_map_native
-		|| func.text == iterator_filter_native || func.text == iterator_take_native
-		|| func.text == iterator_drop_native || func.text == iterator_flat_map_native
-		|| func.text == iterator_some_native || func.text == iterator_every_native
-		|| func.text == iterator_find_native || func.text == iterator_reduce_native
-		|| func.text == iterator_for_each_native || func.text == iterator_to_array_native)
+	return func.kind == .native_func && (func.text == iterator_factory_native
+		|| func.text == iterator_next_native || func.text == iterator_identity_native
+		|| func.text == iterator_map_native || func.text == iterator_filter_native
+		|| func.text == iterator_take_native || func.text == iterator_drop_native
+		|| func.text == iterator_flat_map_native || func.text == iterator_some_native
+		|| func.text == iterator_every_native || func.text == iterator_find_native
+		|| func.text == iterator_reduce_native
+		|| func.text == iterator_for_each_native
+		|| func.text == iterator_to_array_native)
 }
 
 fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args []Value) !Value {
@@ -241,8 +257,8 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 		'take':    native_function_value(iterator_take_native, slot)
 		'toArray': native_function_value(iterator_to_array_native, slot)
 	}
-	hidden[property_key(symbol_iterator_value())] = native_function_value(iterator_identity_native,
-		slot)
+	hidden[property_key(symbol_iterator_value())] =
+		native_function_value(iterator_identity_native, slot)
 	return object_value_with_hidden({}, hidden, 'Iterator')
 }
 
@@ -314,14 +330,26 @@ fn (mut runtime Runtime) call_iterator_filter(func Value, values []Value) !Value
 fn (mut runtime Runtime) call_iterator_take(func Value, values []Value) !Value {
 	count := if values.len > 0 { int(to_number(values[0])) } else { 0 }
 	items := runtime.iterator_remaining_items(int(func.number))!
-	limit := if count < 0 { 0 } else if count > items.len { items.len } else { count }
+	limit := if count < 0 {
+		0
+	} else if count > items.len {
+		items.len
+	} else {
+		count
+	}
 	return runtime.iterator_object_from_items(items[..limit])
 }
 
 fn (mut runtime Runtime) call_iterator_drop(func Value, values []Value) !Value {
 	count := if values.len > 0 { int(to_number(values[0])) } else { 0 }
 	items := runtime.iterator_remaining_items(int(func.number))!
-	from := if count < 0 { 0 } else if count > items.len { items.len } else { count }
+	from := if count < 0 {
+		0
+	} else if count > items.len {
+		items.len
+	} else {
+		count
+	}
 	return runtime.iterator_object_from_items(items[from..])
 }
 

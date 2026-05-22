@@ -132,6 +132,13 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			} else {
 				undefined_value()
 			}
+			custom := runtime.call_string_symbol_method(pattern, symbol_replace_value(), [
+				base,
+				replacement,
+			])!
+			if custom.handled {
+				return custom.value
+			}
 			if pattern.kind == .regexp {
 				if !pattern.flags.contains('g') {
 					return error('String.prototype.replaceAll requires global RegExp')

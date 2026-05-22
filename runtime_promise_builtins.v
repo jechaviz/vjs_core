@@ -286,12 +286,12 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.eval_source_text(args[0].text)
 	}
 	if func.text == 'Test262.IsHTMLDDA' {
-		return undefined_value()
+		return null_value()
 	}
 	if func.text == 'Test262.createRealm' {
 		return object_value({
 			'global': object_value({
-				'RegExp':   other_realm_regexp_constructor()
+				'RegExp':    other_realm_regexp_constructor()
 				'TypeError': global_native_function('TypeError')
 			})
 		})
