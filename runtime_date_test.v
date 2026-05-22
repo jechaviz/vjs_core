@@ -48,6 +48,13 @@ fn test_runtime_date_to_date_string_seed() {
 	assert result.value.display() == 'Thu Feb 29 2024:Invalid Date'
 }
 
+fn test_runtime_date_string_method_aliases_seed() {
+	result := run('var d = new Date(Date.UTC(2024, 1, 29, 23, 58, 57, 123)); d.toTimeString() + ":" + d.toLocaleString() + ":" + d.toLocaleDateString() + ":" + d.toLocaleTimeString() + ":" + new Date("bad").toTimeString() + ":" + new Date("bad").toLocaleString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '23:58:57 GMT+0000:Thu, 29 Feb 2024 23:58:57 GMT:Thu Feb 29 2024:23:58:57 GMT+0000:Invalid Date:Invalid Date'
+}
+
 fn test_runtime_date_parse_invalid_returns_nan() {
 	result := run('var d = new Date("not a date"); String(Date.parse("not a date")) + ":" + String(Date.parse()) + ":" + d.toString() + ":" + String(d.getUTCFullYear()) + ":" + String(d.valueOf());',
 		empty_dom(), strict_policy())
