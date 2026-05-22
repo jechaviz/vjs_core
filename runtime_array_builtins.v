@@ -444,7 +444,7 @@ fn (mut runtime Runtime) array_callback(args []Expr) !Value {
 		return error('array callback required')
 	}
 	callback := runtime.eval_expr(args[0])!
-	if callback.kind != .func {
+	if !is_callable(callback) {
 		return error('array callback must be a function')
 	}
 	return callback

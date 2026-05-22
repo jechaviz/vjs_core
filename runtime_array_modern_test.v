@@ -33,6 +33,13 @@ fn test_runtime_array_callback_helpers_bind_this_arg() {
 	assert result.value.display() == '13-15:11-12:3-4:11|13|:true:true:2:1:2:3'
 }
 
+fn test_runtime_array_callbacks_accept_native_functions_seed() {
+	result := run('[1, 2.5, 3].filter(Number.isInteger).join("-") + ":" + [1, 2, 3].map(String).join("");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-3:123'
+}
+
 fn test_runtime_array_from_detached_mapper() {
 	result := run('var from = Array.from; from("ab", function (value, index) { return value + index; }).join("-");',
 		empty_dom(), strict_policy())

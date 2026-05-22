@@ -125,9 +125,9 @@ fn (mut runtime Runtime) array_callback_context(args []Expr) !(Value, Value) {
 }
 
 fn (mut runtime Runtime) call_array_callback(callback Value, this_arg Value, item Value, index int, array_arg Value) !Value {
-	return runtime.call_user_function_values(callback, [
+	return runtime.call_callable_value(callback, [
 		item,
 		number_value(index),
 		array_arg,
-	], this_arg, false)
+	], this_arg)
 }
