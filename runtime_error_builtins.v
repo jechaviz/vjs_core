@@ -51,6 +51,7 @@ fn error_object_value_from_values(name string, values []Value) !Value {
 fn error_object_value_with_options(name string, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
 	mut hidden := map[string]Value{}
+	hidden['constructor'] = global_native_function(name)
 	if error_options_has_cause(options) {
 		hidden['cause'] = object_property_lookup(options, 'cause')
 	}

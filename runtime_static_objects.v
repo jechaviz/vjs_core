@@ -56,9 +56,10 @@ fn builtin_atomics_object() Value {
 
 fn builtin_date_constructor() Value {
 	return function_value_with_name(function_value([], []), 'Date').with_hidden_static_methods({
-		'now':   static_native_function('Date', 'now')
-		'parse': static_native_function('Date', 'parse')
-		'UTC':   static_native_function('Date', 'UTC')
+		'now':       static_native_function('Date', 'now')
+		'parse':     static_native_function('Date', 'parse')
+		'UTC':       static_native_function('Date', 'UTC')
+		'prototype': builtin_date_prototype_object()
 	})
 }
 
@@ -96,6 +97,7 @@ fn builtin_string_object() Value {
 		'fromCharCode':  static_native_function('String', 'fromCharCode')
 		'fromCodePoint': static_native_function('String', 'fromCodePoint')
 		'raw':           static_native_function('String', 'raw')
+		'prototype':     builtin_string_prototype_object()
 	})
 }
 

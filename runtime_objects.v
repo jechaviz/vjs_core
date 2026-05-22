@@ -63,8 +63,11 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			if name == 'length' {
 				number_value(base.text.len)
 			} else {
-				undefined_value()
+				string_prototype_member_value(name)
 			}
+		}
+		.date {
+			date_prototype_member_value(name)
 		}
 		.symbol {
 			symbol_member_value(name, base)
@@ -370,6 +373,14 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return runtime.call_regexp_member(target.value, base, args, target.args[0])!
 	}
 	if base.kind == .date {
+		if target.value == 'setYear' {
+			values := runtime.eval_argument_values(args)!
+			result := date_set_year_value(base, values)
+			if target.args[0].kind == .identifier {
+				runtime.assign_name(target.args[0].value, date_value(result.number))
+			}
+			return result
+		}
 		return runtime.call_date_member(target.value, base, args)!
 	}
 	if base.kind == .dom_node && target.value == 'addEventListener' {

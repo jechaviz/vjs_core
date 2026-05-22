@@ -4,6 +4,9 @@ import math
 import strings
 
 fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr) !Value {
+	if is_string_html_method(name) {
+		return string_html_value(name, base.text, runtime.eval_argument_values(args)!)
+	}
 	match name {
 		'charAt' {
 			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }

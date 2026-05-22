@@ -1,0 +1,50 @@
+module veloscript_core
+
+fn string_html_method_names() []string {
+	return ['anchor', 'big', 'blink', 'bold', 'fixed', 'fontcolor', 'fontsize', 'italics',
+		'link', 'small', 'strike', 'sub', 'sup']
+}
+
+fn string_html_method_length(name string) int {
+	return match name {
+		'anchor', 'fontcolor', 'fontsize', 'link' { 1 }
+		else { 0 }
+	}
+}
+
+fn is_string_html_method(name string) bool {
+	return name in string_html_method_names()
+}
+
+fn (mut runtime Runtime) call_string_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		runtime.throwing = true
+		runtime.throw_value = error_object_value('TypeError', string_value('String.prototype.${name} receiver is not object coercible'))
+		return undefined_value()
+	}
+	return string_html_value(name, to_js_string(receiver), values)
+}
+
+fn string_html_value(name string, text string, values []Value) !Value {
+	return match name {
+		'anchor' { string_value('<a name="${html_attr_value(values)}">${text}</a>') }
+		'big' { string_value('<big>${text}</big>') }
+		'blink' { string_value('<blink>${text}</blink>') }
+		'bold' { string_value('<b>${text}</b>') }
+		'fixed' { string_value('<tt>${text}</tt>') }
+		'fontcolor' { string_value('<font color="${html_attr_value(values)}">${text}</font>') }
+		'fontsize' { string_value('<font size="${html_attr_value(values)}">${text}</font>') }
+		'italics' { string_value('<i>${text}</i>') }
+		'link' { string_value('<a href="${html_attr_value(values)}">${text}</a>') }
+		'small' { string_value('<small>${text}</small>') }
+		'strike' { string_value('<strike>${text}</strike>') }
+		'sub' { string_value('<sub>${text}</sub>') }
+		'sup' { string_value('<sup>${text}</sup>') }
+		else { error('unsupported String.prototype.${name}') }
+	}
+}
+
+fn html_attr_value(values []Value) string {
+	value := if values.len > 0 { to_js_string(values[0]) } else { 'undefined' }
+	return value.replace('"', '&quot;')
+}

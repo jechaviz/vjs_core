@@ -42,6 +42,9 @@ fn call_date_static_values(name string, values []Value) !Value {
 }
 
 fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr) !Value {
+	if name == 'getYear' {
+		return date_get_year_value(base)
+	}
 	if name == 'getTime' || name == 'valueOf' {
 		return number_value(base.number)
 	}
@@ -60,7 +63,7 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 			'getUTCFullYear', 'getFullYear', 'getUTCMonth', 'getMonth', 'getUTCDate', 'getDate',
 			'getUTCDay', 'getDay', 'getUTCHours', 'getHours', 'getUTCMinutes', 'getMinutes',
 			'getUTCSeconds', 'getSeconds', 'getUTCMilliseconds', 'getMilliseconds',
-			'getTimezoneOffset' {
+			'getTimezoneOffset', 'getYear' {
 				number_value(math.nan())
 			}
 			else {
@@ -80,6 +83,7 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 		'toLocaleTimeString' { string_value(date_time_string(base.number)) }
 		'toJSON' { string_value(date_iso_string(base.number)) }
 		'getUTCFullYear', 'getFullYear' { number_value(t.year) }
+		'getYear' { number_value(t.year - 1900) }
 		'getUTCMonth', 'getMonth' { number_value(t.month - 1) }
 		'getUTCDate', 'getDate' { number_value(t.day) }
 		'getUTCDay', 'getDay' { number_value(t.day_of_week() % 7) }
@@ -90,6 +94,49 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 		'getTimezoneOffset' { number_value(0) }
 		else { error('unsupported Date.prototype.${name}') }
 	}
+}
+
+fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	if receiver.kind != .date {
+		runtime.throwing = true
+		runtime.throw_value = error_object_value('TypeError', string_value('Date.prototype.${name} receiver is not a Date'))
+		return undefined_value()
+	}
+	return match name {
+		'getYear' { date_get_year_value(receiver) }
+		'setYear' { date_set_year_value(receiver, values) }
+		'toGMTString' { string_value(date_utc_string(receiver.number)) }
+		else { error('unsupported Date.prototype.${name}') }
+	}
+}
+
+fn date_get_year_value(base Value) Value {
+	if is_nan_number(base.number) {
+		return number_value(math.nan())
+	}
+	return number_value(utc_year_from_ms(base.number) - 1900)
+}
+
+fn date_set_year_value(base Value, values []Value) Value {
+	year_number := if values.len > 0 { to_number(values[0]) } else { math.nan() }
+	if is_nan_number(year_number) {
+		return number_value(math.nan())
+	}
+	mut year := int(math.trunc(year_number))
+	if year >= 0 && year <= 99 {
+		year += 1900
+	}
+	t := if is_nan_number(base.number) { time.unix_milli(0) } else { time.unix_milli(i64(base.number)) }
+	ms := date_utc_ms_from_values([
+		number_value(year),
+		number_value(t.month - 1),
+		number_value(t.day),
+		number_value(t.hour),
+		number_value(t.minute),
+		number_value(t.second),
+		number_value(t.nanosecond / 1_000_000),
+	])
+	return number_value(ms)
 }
 
 fn date_ms_from_value(value Value) !f64 {
@@ -184,6 +231,31 @@ fn date_time_string(ms f64) string {
 
 fn date_weekday_name(index int) string {
 	return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][index]
+}
+
+fn utc_year_from_ms(ms f64) int {
+	mut day := int(math.floor(ms / 86_400_000.0))
+	mut year := 1970
+	if day >= 0 {
+		for day >= days_in_year(year) {
+			day -= days_in_year(year)
+			year++
+		}
+		return year
+	}
+	for day < 0 {
+		year--
+		day += days_in_year(year)
+	}
+	return year
+}
+
+fn days_in_year(year int) int {
+	return if is_leap_year(year) { 366 } else { 365 }
+}
+
+fn is_leap_year(year int) bool {
+	return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
 }
 
 fn date_month_name(index int) string {

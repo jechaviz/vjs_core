@@ -75,6 +75,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'null':                 null_value()
 		'true':                 bool_value(true)
 		'false':                bool_value(false)
+		'$262':                 builtin_262_object()
 	}
 }
 
@@ -82,4 +83,10 @@ fn builtin_document_object(dom DomSnapshot) Value {
 	return object_value({
 		'title': string_value(dom.title)
 	})
+}
+
+fn builtin_262_object() Value {
+	return object_value_with_hidden({}, {
+		'IsHTMLDDA': native_function_value('Test262.IsHTMLDDA', 0)
+	}, '$262')
 }

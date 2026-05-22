@@ -396,6 +396,12 @@ fn read_string(source string, start int) !(string, int) {
 		if ch == `\\` && i + 1 < source.len {
 			i++
 			escaped := source[i]
+			if escaped == `x` && i + 2 < source.len {
+				bytes << u8(hex_escape_digit_value(source[i + 1]) * 16 +
+					hex_escape_digit_value(source[i + 2]))
+				i += 3
+				continue
+			}
 			bytes << match escaped {
 				`n` { `\n` }
 				`t` { `\t` }
@@ -410,6 +416,19 @@ fn read_string(source string, start int) !(string, int) {
 		i++
 	}
 	return error('unterminated string at ${start}')
+}
+
+fn hex_escape_digit_value(ch u8) int {
+	if ch >= `0` && ch <= `9` {
+		return int(ch - `0`)
+	}
+	if ch >= `a` && ch <= `f` {
+		return int(ch - `a`) + 10
+	}
+	if ch >= `A` && ch <= `F` {
+		return int(ch - `A`) + 10
+	}
+	return 0
 }
 
 fn read_template(source string, start int) !(string, int) {

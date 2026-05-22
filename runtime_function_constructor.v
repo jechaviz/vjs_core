@@ -6,9 +6,9 @@ fn function_constructor_value(values []Value) !Value {
 	}
 	mut param_parts := []string{cap: max_int(values.len - 1, 0)}
 	for value in values[..values.len - 1] {
-		param_parts << to_js_string(value)
+		param_parts << normalize_dynamic_function_text(to_js_string(value))
 	}
-	body := normalized_function_constructor_body(to_js_string(values[values.len - 1]))
+	body := normalized_function_constructor_body(normalize_dynamic_function_text(to_js_string(values[values.len - 1])))
 	source := 'function anonymous(${param_parts.join(',')}) { ${body} }'
 	program := parse(source)!
 	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl {
@@ -17,6 +17,10 @@ fn function_constructor_value(values []Value) !Value {
 	stmt := program.stmts[0]
 	return function_value_with_name(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, {}), 'anonymous')
+}
+
+fn normalize_dynamic_function_text(text string) string {
+	return text.replace('<!--', '').replace('-->', '')
 }
 
 fn normalized_function_constructor_body(body string) string {
