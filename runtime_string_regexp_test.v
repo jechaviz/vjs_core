@@ -40,6 +40,19 @@ fn test_runtime_string_replace_named_capture_token_seed() {
 	assert result.value.display() == '1a 2b'
 }
 
+fn test_runtime_string_replace_all_regexp_seed() {
+	result := run('"a1 b2".replaceAll(/(?<letter>[a-z])(?<digit>[0-9])/g, "$<digit>$<letter>");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1a 2b'
+}
+
+fn test_runtime_string_replace_all_requires_global_regexp_seed() {
+	result := run('"aa".replaceAll(/a/, "x");', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('global RegExp')
+}
+
 fn test_runtime_string_match_all_requires_global_regexp() {
 	result := run('"ab".matchAll(/a/);', empty_dom(), strict_policy())
 	assert !result.ok

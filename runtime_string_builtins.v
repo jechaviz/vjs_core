@@ -119,13 +119,29 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return string_value(pad_string(base.text, target_len, filler, false))
 		}
 		'replaceAll' {
-			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			pattern := if args.len > 0 {
+				runtime.eval_expr(args[0])!
+			} else {
+				string_value('undefined')
+			}
 			replacement := if args.len > 1 {
 				runtime.eval_expr(args[1])!.display()
 			} else {
 				'undefined'
 			}
-			return string_value(replace_all_string(base.text, needle, replacement))
+			if pattern.kind == .regexp {
+				if !pattern.flags.contains('g') {
+					return error('String.prototype.replaceAll requires global RegExp')
+				}
+				re := compile_regexp(pattern)!
+				matches := re.find_all(base.text)
+				if matches.len == 0 {
+					return string_value(base.text)
+				}
+				return string_value(replace_regexp_matches(base.text, matches, replacement,
+					regexp_capture_group_names(pattern.text)))
+			}
+			return string_value(replace_all_string(base.text, pattern.display(), replacement))
 		}
 		'match' {
 			return runtime.string_match(base, args)!
