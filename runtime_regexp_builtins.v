@@ -200,16 +200,19 @@ fn validate_regexp_flags(flags string) ! {
 		}
 		seen[flag] = true
 	}
+	if (seen[`u`] or { false }) && (seen[`v`] or { false }) {
+		return error('RegExp flags u and v are mutually exclusive')
+	}
 }
 
 fn is_supported_regexp_flag(flag u8) bool {
 	return flag == `d` || flag == `g` || flag == `i` || flag == `m` || flag == `s`
-		|| flag == `u` || flag == `y`
+		|| flag == `u` || flag == `v` || flag == `y`
 }
 
 fn regexp_canonical_flags(flags string) string {
 	mut out := ''
-	for flag in 'dgimsuy' {
+	for flag in 'dgimsuvy' {
 		if flags.contains(flag.ascii_str()) {
 			out += flag.ascii_str()
 		}

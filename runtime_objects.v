@@ -68,6 +68,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				'dotAll' { bool_value(base.flags.contains('s')) }
 				'hasIndices' { bool_value(base.flags.contains('d')) }
 				'unicode' { bool_value(base.flags.contains('u')) }
+				'unicodeSets' { bool_value(base.flags.contains('v')) }
 				'sticky' { bool_value(base.flags.contains('y')) }
 				'source' { string_value(regexp_source_pattern(base.text)) }
 				'flags' { string_value(base.flags) }

@@ -62,6 +62,19 @@ fn test_runtime_regexp_unicode_and_sticky_flags() {
 	assert result.value.display() == 'true:true:u:uy:true:a@2'
 }
 
+fn test_runtime_regexp_unicode_sets_flag_seed() {
+	result := run('var v = /a/v; var ordered = new RegExp("x", "yv"); v.test("a") + ":" + v.unicodeSets + ":" + v.unicode + ":" + v.flags + ":" + ordered.flags;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:false:v:vy'
+}
+
+fn test_runtime_regexp_rejects_unicode_and_unicode_sets_together() {
+	result := run('new RegExp("x", "uv");', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('mutually exclusive')
+}
+
 fn test_runtime_regexp_global_sticky_cursor() {
 	result := run('var r = /a/gy; r.exec("a"); var one = r.exec("baad"); var first = one[0] + "@" + r.lastIndex; var two = r.exec("baad"); first + ":" + two[0] + "@" + r.lastIndex;',
 		empty_dom(), strict_policy())
