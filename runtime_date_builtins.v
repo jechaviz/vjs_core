@@ -47,7 +47,7 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 	}
 	if is_nan_number(base.number) {
 		return match name {
-			'toString', 'toUTCString', 'toGMTString' {
+			'toString', 'toDateString', 'toUTCString', 'toGMTString' {
 				string_value('Invalid Date')
 			}
 			'toJSON' {
@@ -70,6 +70,7 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 	t := time.unix_milli(i64(base.number))
 	return match name {
 		'toString' { string_value(date_utc_string(base.number)) }
+		'toDateString' { string_value(date_date_string(base.number)) }
 		'toISOString' { string_value(date_iso_string(base.number)) }
 		'toUTCString', 'toGMTString' { string_value(date_utc_string(base.number)) }
 		'toJSON' { string_value(date_iso_string(base.number)) }
@@ -163,6 +164,12 @@ fn date_utc_string(ms f64) string {
 	month := date_month_name(t.month)
 	return '${weekday}, ${pad_int(t.day, 2)} ${month} ${pad_int(t.year, 4)} ${pad_int(t.hour, 2)}:${pad_int(t.minute,
 		2)}:${pad_int(t.second, 2)} GMT'
+}
+
+fn date_date_string(ms f64) string {
+	t := time.unix_milli(i64(ms))
+	return '${date_weekday_name(t.day_of_week() % 7)} ${date_month_name(t.month)} ${pad_int(t.day,
+		2)} ${pad_int(t.year, 4)}'
 }
 
 fn date_weekday_name(index int) string {
