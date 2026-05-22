@@ -20,3 +20,17 @@ fn test_runtime_disposable_stack_use_symbol_dispose() {
 	assert result.ok
 	assert result.value.display() == 'true:x'
 }
+
+fn test_runtime_async_disposable_stack_defer_adopt_and_dispose_async() {
+	result := run('var out = ""; var stack = new AsyncDisposableStack(); stack.defer(() => { out += "a"; }); stack.adopt("b", value => { out += value; }); stack.disposeAsync().then(() => { out += ":" + stack.disposed; }); out + ":" + typeof AsyncDisposableStack;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ba:true:function'
+}
+
+fn test_runtime_async_disposable_stack_use_symbol_async_dispose() {
+	result := run('var out = ""; var item = {}; item[Symbol.asyncDispose] = () => { out += "x"; }; var stack = new AsyncDisposableStack(); var same = stack.use(item); stack.disposeAsync().then(() => { out += stack.disposed; }); (same === item) + ":" + out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:xtrue'
+}

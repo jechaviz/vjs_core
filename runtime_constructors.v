@@ -55,7 +55,7 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 			return runtime.new_proxy(target.args[1..])!
 		}
 		if is_disposable_stack_constructor(name) {
-			return runtime.new_disposable_stack(target.args[1..])!
+			return runtime.new_disposable_stack(name, target.args[1..])!
 		}
 	}
 	func := runtime.eval_expr(target.args[0])!
@@ -97,7 +97,7 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 		return error('Proxy requires target and handler')
 	}
 	if is_disposable_stack_constructor(name) {
-		return runtime.new_disposable_stack([]Expr{})!
+		return runtime.new_disposable_stack(name, []Expr{})!
 	}
 	func := runtime.lookup(name)!
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
