@@ -431,7 +431,7 @@ fn (mut runtime Runtime) tick() ! {
 	if runtime.steps > runtime.policy.max_steps {
 		return error('step limit exceeded')
 	}
-	if runtime.policy.max_runtime_ms > 0
+	if runtime.policy.max_runtime_ms > 0 && runtime.steps % 1024 == 0
 		&& time.now().unix_milli() - runtime.started_at_ms > i64(runtime.policy.max_runtime_ms) {
 		return error('runtime time limit exceeded')
 	}
