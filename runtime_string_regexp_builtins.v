@@ -11,7 +11,7 @@ fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 			return regexp_global_match_array(re.find_all(base.text))
 		}
 		matched := re.find(base.text) or { return null_value() }
-		return regexp_match_array(matched, base.text, pattern.flags.contains('d'))
+		return regexp_match_array(matched, base.text, pattern.flags.contains('d'), pattern.text)
 	}
 	needle := pattern.display()
 	if string_index_of(base.text, needle, 0) < 0 {
@@ -27,7 +27,7 @@ fn (mut runtime Runtime) string_match_all(base Value, args []Expr) !Value {
 			return error('String.prototype.matchAll requires global RegExp')
 		}
 		re := compile_regexp(pattern)!
-		return regexp_match_all_array(re.find_all(base.text), base.text)
+		return regexp_match_all_array(re.find_all(base.text), base.text, pattern.text)
 	}
 	needle := pattern.display()
 	if needle == '' {
@@ -71,18 +71,19 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 	return string_value(replace_match(base.text, start, start + needle.len, needle, [], replacement))
 }
 
-fn regexp_match_array(matched pcre.Match, input string, has_indices bool) Value {
+fn regexp_match_array(matched pcre.Match, input string, has_indices bool, pattern string) Value {
 	mut items := [string_value(matched.text)]
 	for group in matched.groups {
 		items << string_value(group)
 	}
+	group_names := regexp_capture_group_names(pattern)
 	mut fields := {
 		'index':  number_value(matched.start)
 		'input':  string_value(input)
-		'groups': undefined_value()
+		'groups': regexp_named_groups(matched.groups, group_names)
 	}
 	if has_indices {
-		fields['indices'] = regexp_match_indices(matched, input)
+		fields['indices'] = regexp_match_indices(matched, input, group_names)
 	}
 	return array_value_with_fields(items, fields)
 }
@@ -98,22 +99,54 @@ fn regexp_global_match_array(matches []pcre.Match) Value {
 	return array_value(items)
 }
 
-fn regexp_match_all_array(matches []pcre.Match, input string) Value {
+fn regexp_match_all_array(matches []pcre.Match, input string, pattern string) Value {
 	mut items := []Value{cap: matches.len}
 	for matched in matches {
-		items << regexp_match_array(matched, input, false)
+		items << regexp_match_array(matched, input, false, pattern)
 	}
 	return array_value(items)
 }
 
-fn regexp_match_indices(matched pcre.Match, input string) Value {
+fn regexp_match_indices(matched pcre.Match, input string, group_names []string) Value {
 	mut indices := [array_value([number_value(matched.start), number_value(matched.end)])]
 	for group in matched.groups {
 		indices << regexp_group_indices(matched, input, group)
 	}
 	return array_value_with_fields(indices, {
-		'groups': undefined_value()
+		'groups': regexp_named_group_indices(matched, input, group_names)
 	})
+}
+
+fn regexp_named_groups(groups []string, names []string) Value {
+	if names.all(it == '') {
+		return undefined_value()
+	}
+	mut fields := map[string]Value{}
+	for index, name in names {
+		if name == '' {
+			continue
+		}
+		fields[name] = if index < groups.len { string_value(groups[index]) } else { undefined_value() }
+	}
+	return object_value(fields)
+}
+
+fn regexp_named_group_indices(matched pcre.Match, input string, names []string) Value {
+	if names.all(it == '') {
+		return undefined_value()
+	}
+	mut fields := map[string]Value{}
+	for index, name in names {
+		if name == '' {
+			continue
+		}
+		fields[name] = if index < matched.groups.len {
+			regexp_group_indices(matched, input, matched.groups[index])
+		} else {
+			undefined_value()
+		}
+	}
+	return object_value(fields)
 }
 
 fn regexp_group_indices(matched pcre.Match, input string, group string) Value {
@@ -123,6 +156,53 @@ fn regexp_group_indices(matched pcre.Match, input string, group string) Value {
 	relative := input[matched.start..matched.end].index(group) or { return undefined_value() }
 	start := matched.start + relative
 	return array_value([number_value(start), number_value(start + group.len)])
+}
+
+fn regexp_capture_group_names(pattern string) []string {
+	mut names := []string{}
+	mut in_class := false
+	mut index := 0
+	for index < pattern.len {
+		ch := pattern[index]
+		if ch == `\\` {
+			index += 2
+			continue
+		}
+		if ch == `[` {
+			in_class = true
+		} else if ch == `]` {
+			in_class = false
+		} else if ch == `(` && !in_class {
+			name, next := regexp_capture_group_name(pattern, index)
+			if next > index {
+				names << name
+				index = next
+				continue
+			}
+		}
+		index++
+	}
+	return names
+}
+
+fn regexp_capture_group_name(pattern string, start int) (string, int) {
+	if start + 1 >= pattern.len || pattern[start + 1] != `?` {
+		return '', start + 1
+	}
+	if start + 2 >= pattern.len || pattern[start + 2] != `<` {
+		return '', start
+	}
+	if start + 3 < pattern.len && (pattern[start + 3] == `=` || pattern[start + 3] == `!`) {
+		return '', start
+	}
+	mut end := start + 3
+	for end < pattern.len && pattern[end] != `>` {
+		end++
+	}
+	if end >= pattern.len {
+		return '', start
+	}
+	return pattern[start + 3..end], end + 1
 }
 
 fn literal_match_all_array(text string, needle string) Value {

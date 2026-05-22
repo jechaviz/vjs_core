@@ -1,6 +1,7 @@
 module veloscript_core
 
 import regex.pcre
+import strings
 
 const regexp_no_match_error = 'RegExp no match'
 
@@ -108,10 +109,54 @@ fn regexp_hex_escape(ch u8) string {
 
 fn regexp_compiled_pattern(pattern string, flags string) !string {
 	compiled_flags := regexp_compiled_flags(flags)!
+	compiled_pattern := regexp_pattern_without_named_groups(pattern)
 	if compiled_flags == '' {
-		return pattern
+		return compiled_pattern
 	}
-	return '(?${compiled_flags})${pattern}'
+	return '(?${compiled_flags})${compiled_pattern}'
+}
+
+fn regexp_pattern_without_named_groups(pattern string) string {
+	mut out := strings.new_builder(pattern.len)
+	mut in_class := false
+	mut index := 0
+	for index < pattern.len {
+		ch := pattern[index]
+		if ch == `\\` {
+			next := if index + 1 < pattern.len { index + 2 } else { index + 1 }
+			out.write_string(pattern[index..next])
+			index = next
+			continue
+		}
+		if ch == `[` {
+			in_class = true
+		} else if ch == `]` {
+			in_class = false
+		}
+		if ch == `(` && !in_class && regexp_has_named_group_prefix(pattern, index) {
+			out.write_u8(`(`)
+			index = regexp_named_group_body_start(pattern, index)
+			continue
+		}
+		out.write_u8(ch)
+		index++
+	}
+	return out.str()
+}
+
+fn regexp_has_named_group_prefix(pattern string, start int) bool {
+	if start + 3 >= pattern.len || pattern[start + 1] != `?` || pattern[start + 2] != `<` {
+		return false
+	}
+	return pattern[start + 3] != `=` && pattern[start + 3] != `!`
+}
+
+fn regexp_named_group_body_start(pattern string, start int) int {
+	mut index := start + 3
+	for index < pattern.len && pattern[index] != `>` {
+		index++
+	}
+	return if index < pattern.len { index + 1 } else { start + 1 }
 }
 
 fn regexp_source_pattern(pattern string) string {
@@ -258,7 +303,7 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 				}
 				return err
 			}
-			return regexp_match_array(matched, text, base.flags.contains('d'))
+			return regexp_match_array(matched, text, base.flags.contains('d'), base.text)
 		}
 		'toString' {
 			return string_value(regexp_to_string(base))

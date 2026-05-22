@@ -26,6 +26,13 @@ fn test_runtime_string_match_all_returns_array_backed_iterable_with_captures() {
 	assert result.value.display() == '2:ab12:ab:34:0:ab12 cd34:true'
 }
 
+fn test_runtime_regexp_named_groups_and_indices_seed() {
+	result := run('var match = /(?<word>velo)([0-9]+)(?<tail>js)/d.exec("velo42js"); match.groups.word + ":" + match[2] + ":" + match.groups.tail + ":" + match.indices.groups.word.join("-") + ":" + match.indices.groups.tail.join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'velo:42:js:0-4:6-8'
+}
+
 fn test_runtime_string_match_all_requires_global_regexp() {
 	result := run('"ab".matchAll(/a/);', empty_dom(), strict_policy())
 	assert !result.ok
