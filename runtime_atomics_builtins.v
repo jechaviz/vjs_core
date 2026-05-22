@@ -21,6 +21,9 @@ fn atomics_static_values(name string, values []Value) !(Value, Value) {
 		'store' { atomics_store(values)! }
 		'add' { atomics_binary_update(values, '+')! }
 		'sub' { atomics_binary_update(values, '-')! }
+		'and' { atomics_binary_update(values, '&')! }
+		'or' { atomics_binary_update(values, '|')! }
+		'xor' { atomics_binary_update(values, '^')! }
 		'exchange' { atomics_exchange(values)! }
 		'compareExchange' { atomics_compare_exchange(values)! }
 		else { error('unsupported Atomics.${name}') }
@@ -28,7 +31,7 @@ fn atomics_static_values(name string, values []Value) !(Value, Value) {
 }
 
 fn atomics_writes(name string) bool {
-	return name in ['add', 'compareExchange', 'exchange', 'store', 'sub']
+	return name in ['add', 'and', 'compareExchange', 'exchange', 'or', 'store', 'sub', 'xor']
 }
 
 fn atomics_is_lock_free(values []Value) Value {
@@ -51,13 +54,13 @@ fn atomics_binary_update(values []Value, op string) !(Value, Value) {
 	array, index := atomics_array_index(values)!
 	old := array.items[index]
 	delta := atomics_value_arg(values, 2)!
-	next_number := if op == '+' {
-		to_number(old) + to_number(delta)
-	} else {
-		to_number(old) - to_number(delta)
+	next := match op {
+		'+' { number_value(to_number(old) + to_number(delta)) }
+		'-' { number_value(to_number(old) - to_number(delta)) }
+		'&', '|', '^' { bitwise_binary_values(op, old, delta)! }
+		else { return error('unsupported Atomics update ${op}') }
 	}
-	updated := typed_array_with_item(array, index, typed_array_element(array.text,
-		number_value(next_number))!)
+	updated := typed_array_with_item(array, index, typed_array_element(array.text, next)!)
 	return old, updated
 }
 

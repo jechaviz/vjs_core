@@ -20,3 +20,10 @@ fn test_runtime_atomics_exchange_compare_exchange_and_lock_free() {
 	assert result.ok
 	assert result.value.display() == '3:7:7:11:true:0'
 }
+
+fn test_runtime_atomics_bitwise_updates_seed() {
+	result := run('var a = new Int32Array([12]); var oldAnd = Atomics.and(a, 0, 10); var afterAnd = a[0]; var oldOr = Atomics.or(a, 0, 2); var afterOr = a[0]; var oldXor = Atomics.xor(a, 0, 15); oldAnd + ":" + afterAnd + ":" + oldOr + ":" + afterOr + ":" + oldXor + ":" + a[0];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '12:8:8:10:10:5'
+}
