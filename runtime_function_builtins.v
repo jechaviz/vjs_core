@@ -9,7 +9,7 @@ struct BoundFunctionSlot {
 }
 
 fn has_function_member(name string) bool {
-	return name == 'call' || name == 'apply' || name == 'bind'
+	return name == 'call' || name == 'apply' || name == 'bind' || name == 'toString'
 }
 
 fn function_member_value(name string) Value {
@@ -24,6 +24,7 @@ fn function_member_length(name string) int {
 	return match name {
 		'apply' { 2 }
 		'call', 'bind' { 1 }
+		'toString' { 0 }
 		else { 0 }
 	}
 }
@@ -34,8 +35,34 @@ fn (mut runtime Runtime) call_function_member(name string, target Value, args []
 		'call' { runtime.function_call_values(target, values) }
 		'apply' { runtime.function_apply_values(target, values) }
 		'bind' { runtime.function_bind_values(target, values) }
+		'toString' { function_to_string_value(target) }
 		else { error('unsupported Function.prototype.${name}') }
 	}
+}
+
+fn function_to_string_value(target Value) Value {
+	return string_value(function_source_text(target))
+}
+
+fn function_source_text(target Value) string {
+	if target.kind == .native_func {
+		name := if is_bound_function(target) { '' } else { function_display_name(target) }
+		return 'function ${name}() { [native code] }'
+	}
+	if target.kind != .func {
+		return 'function () { [native code] }'
+	}
+	name := function_display_name(target)
+	params := function_source_params(target)
+	return 'function ${name}(${params}) { ... }'
+}
+
+fn function_source_params(target Value) string {
+	mut params := target.params.clone()
+	if target.rest != '' {
+		params << '...' + target.rest
+	}
+	return params.join(', ')
 }
 
 fn (mut runtime Runtime) function_call_values(target Value, values []Value) !Value {

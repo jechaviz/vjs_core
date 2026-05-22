@@ -34,3 +34,10 @@ fn test_runtime_function_call_apply_members_are_readable() {
 	assert result.ok
 	assert result.value.display() == 'function:function:0:undefined'
 }
+
+fn test_runtime_function_to_string_seed() {
+	result := run('function add(a,b){return a+b;} typeof add.toString() + ":" + add.toString().includes("function add") + ":" + Math.max.toString().includes("[native code]") + ":" + add.toString.length;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'string:true:true:0'
+}
