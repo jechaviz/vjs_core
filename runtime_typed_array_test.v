@@ -54,6 +54,13 @@ fn test_runtime_typed_array_numeric_family_coercion() {
 	assert result.value.display() == '-128--1:65535-0:-32768--1:4294967295:true:true:2:4'
 }
 
+fn test_runtime_bigint64_typed_array_family() {
+	result := run('var signed = new BigInt64Array([BigInt("-1"), BigInt("9223372036854775808")]); var unsigned = BigUint64Array.of(BigInt("-1")); signed[0] + ":" + signed[1] + ":" + unsigned[0] + ":" + BigInt64Array.BYTES_PER_ELEMENT + ":" + typeof BigUint64Array.from;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '-1:-9223372036854775808:18446744073709551615:8:function'
+}
+
 fn test_runtime_typed_array_instanceof_and_detached_constructor() {
 	result := run('var U = Uint8Array; var a = new U([1]); (a instanceof Uint8Array) + ":" + Array.from(a).join("-") + ":" + Object.keys(Uint8Array).length;',
 		empty_dom(), strict_policy())

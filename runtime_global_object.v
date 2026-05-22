@@ -29,6 +29,8 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Uint16Array':          builtin_typed_array_constructor('Uint16Array')
 		'Int32Array':           builtin_typed_array_constructor('Int32Array')
 		'Uint32Array':          builtin_typed_array_constructor('Uint32Array')
+		'BigInt64Array':        builtin_typed_array_constructor('BigInt64Array')
+		'BigUint64Array':       builtin_typed_array_constructor('BigUint64Array')
 		'Float16Array':         builtin_typed_array_constructor('Float16Array')
 		'Float32Array':         builtin_typed_array_constructor('Float32Array')
 		'Float64Array':         builtin_typed_array_constructor('Float64Array')

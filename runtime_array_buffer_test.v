@@ -93,6 +93,20 @@ fn test_runtime_data_view_float64_reads_and_writes() {
 	assert result.value.display() == 'true:128:1.5:63:248'
 }
 
+fn test_runtime_data_view_bigint64_reads_and_writes() {
+	result := run('var v = new DataView(new ArrayBuffer(8)); v.setBigInt64(0, BigInt("-1")); v.getBigInt64(0) + ":" + v.getBigUint64(0) + ":" + v.getUint8(0) + ":" + v.getUint8(7);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '-1:18446744073709551615:255:255'
+}
+
+fn test_runtime_data_view_biguint64_little_endian() {
+	result := run('var v = new DataView(new ArrayBuffer(8)); v.setBigUint64(0, BigInt("72623859790382856"), true); v.getBigUint64(0, true) + ":" + v.getBigUint64(0) + ":" + v.getUint8(0) + ":" + v.getUint8(7);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '72623859790382856:578437695752307201:8:1'
+}
+
 fn test_runtime_data_view_float64_rejects_out_of_range() {
 	result := run('var v = new DataView(new ArrayBuffer(8)); v.getFloat64(1);', empty_dom(),
 		strict_policy())

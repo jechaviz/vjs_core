@@ -308,6 +308,16 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 1)!
 			number_value(f16_value_from_bits(u16(read_u16_bytes(base.items, offset, little)!)))
 		}
+		'getBigInt64' {
+			offset := data_view_offset(mut runtime, args, 0)!
+			little := data_view_little_endian(mut runtime, args, 1)!
+			bigint_from_signed_u64(read_u64_bytes(base.items, offset, little)!)
+		}
+		'getBigUint64' {
+			offset := data_view_offset(mut runtime, args, 0)!
+			little := data_view_little_endian(mut runtime, args, 1)!
+			bigint_value(read_u64_bytes(base.items, offset, little)!.str())
+		}
 		'setInt32' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			value := data_view_value_arg(mut runtime, args, 1)!
@@ -344,6 +354,26 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_u16_bytes(mut bytes, offset, int(f16_bits_from_f64(value)), little)!
+			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
+				data_view_byte_offset(base)))
+			undefined_value()
+		}
+		'setBigInt64' {
+			offset := data_view_offset(mut runtime, args, 0)!
+			value := data_view_value_arg(mut runtime, args, 1)!
+			little := data_view_little_endian(mut runtime, args, 2)!
+			mut bytes := base.items.clone()
+			write_u64_bytes(mut bytes, offset, bigint_to_u64_wrapped(value)!, little)!
+			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
+				data_view_byte_offset(base)))
+			undefined_value()
+		}
+		'setBigUint64' {
+			offset := data_view_offset(mut runtime, args, 0)!
+			value := data_view_value_arg(mut runtime, args, 1)!
+			little := data_view_little_endian(mut runtime, args, 2)!
+			mut bytes := base.items.clone()
+			write_u64_bytes(mut bytes, offset, bigint_to_u64_wrapped(value)!, little)!
 			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
 				data_view_byte_offset(base)))
 			undefined_value()

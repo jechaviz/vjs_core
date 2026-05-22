@@ -1,7 +1,8 @@
 module veloscript_core
 
 const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array',
-	'Int32Array', 'Uint32Array', 'Float16Array', 'Float32Array', 'Float64Array']
+	'Int32Array', 'Uint32Array', 'BigInt64Array', 'BigUint64Array', 'Float16Array',
+	'Float32Array', 'Float64Array']
 
 fn is_typed_array_constructor(name string) bool {
 	return name in typed_array_constructor_names
@@ -9,6 +10,10 @@ fn is_typed_array_constructor(name string) bool {
 
 fn is_typed_array_native(name string) bool {
 	return name.starts_with('Global.') && is_typed_array_constructor(name.all_after('Global.'))
+}
+
+fn is_bigint_typed_array_constructor(name string) bool {
+	return name == 'BigInt64Array' || name == 'BigUint64Array'
 }
 
 fn builtin_typed_array_constructor(name string) Value {
@@ -45,15 +50,15 @@ fn typed_array_constructor_values(name string, values []Value) !Value {
 		return typed_array_value(name, [])
 	}
 	if values[0].kind == .number {
-		return typed_array_with_length(name, int(values[0].number))
+		return typed_array_with_length(name, int(values[0].number))!
 	}
 	return typed_array_from_iterable(name, values[0])
 }
 
-fn typed_array_with_length(name string, length int) Value {
+fn typed_array_with_length(name string, length int) !Value {
 	mut items := []Value{cap: length}
 	for _ in 0 .. length {
-		items << typed_array_element(name, undefined_value())
+		items << typed_array_element(name, undefined_value())!
 	}
 	return typed_array_value(name, items)
 }
@@ -61,20 +66,30 @@ fn typed_array_with_length(name string, length int) Value {
 fn typed_array_from_iterable(name string, source Value) !Value {
 	mut items := []Value{}
 	for item in iterable_items(source)! {
-		items << typed_array_element(name, item)
+		items << typed_array_element(name, item)!
 	}
 	return typed_array_value(name, items)
 }
 
-fn typed_array_from_values(name string, values []Value) Value {
+fn typed_array_from_values(name string, values []Value) !Value {
 	mut items := []Value{cap: values.len}
 	for value in values {
-		items << typed_array_element(name, value)
+		items << typed_array_element(name, value)!
 	}
 	return typed_array_value(name, items)
 }
 
-fn typed_array_element(name string, value Value) Value {
+fn typed_array_element(name string, value Value) !Value {
+	if is_bigint_typed_array_constructor(name) {
+		if value.kind == .undefined {
+			return bigint_value('0')
+		}
+		raw := bigint_to_u64_wrapped(value)!
+		if name == 'BigUint64Array' {
+			return bigint_value(raw.str())
+		}
+		return bigint_from_signed_u64(raw)
+	}
 	number := to_number(value)
 	if name == 'Float32Array' {
 		return number_value(f64(f32(number)))
@@ -142,7 +157,7 @@ fn typed_array_bytes(name string) int {
 		'Int8Array', 'Uint8Array' { 1 }
 		'Int16Array', 'Uint16Array', 'Float16Array' { 2 }
 		'Int32Array', 'Uint32Array', 'Float32Array' { 4 }
-		'Float64Array' { 8 }
+		'BigInt64Array', 'BigUint64Array', 'Float64Array' { 8 }
 		else { 0 }
 	}
 }
@@ -168,7 +183,7 @@ fn call_typed_array_static_values(name string, values []Value) !Value {
 			}
 		}
 		'of' {
-			typed_array_from_values(owner, values)
+			typed_array_from_values(owner, values)!
 		}
 		'fromHex' {
 			if owner != 'Uint8Array' {
@@ -271,7 +286,7 @@ fn (mut runtime Runtime) typed_array_set(target Expr, base Value, args []Expr) !
 	}
 	mut items := base.items.clone()
 	for index, value in source {
-		items[offset + index] = typed_array_element(base.text, value)
+		items[offset + index] = typed_array_element(base.text, value)!
 	}
 	runtime.assign_name(receiver, typed_array_value(base.text, items))
 	return undefined_value()
@@ -316,7 +331,7 @@ fn (mut runtime Runtime) typed_array_with_value(base Value, args []Expr) !Value 
 		return error('typed array with index out of range')
 	}
 	mut items := base.items.clone()
-	items[index] = typed_array_element(base.text, runtime.eval_expr(args[1])!)
+	items[index] = typed_array_element(base.text, runtime.eval_expr(args[1])!)!
 	return typed_array_value(base.text, items)
 }
 
