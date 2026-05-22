@@ -1,7 +1,11 @@
 module veloscript_core
 
+import runtime as host_runtime
+import time
+
 const runtime_value_estimated_bytes = 64
 const runtime_activation_estimated_bytes = 384
+const runtime_process_memory_sample_ms = 100
 
 fn (mut runtime Runtime) guarded_string_value(text string, label string) !Value {
 	runtime.guard_string_bytes(text.len, label)!
@@ -58,6 +62,7 @@ fn (mut runtime Runtime) guard_function_activation(arg_count int, closure_count 
 }
 
 fn (mut runtime Runtime) reserve_runtime_bytes(bytes int, label string) ! {
+	runtime.guard_process_memory(label)!
 	if bytes <= 0 || runtime.policy.max_runtime_alloc_bytes <= 0 {
 		if bytes > 0 {
 			runtime.allocated_bytes += bytes
@@ -74,6 +79,26 @@ fn (mut runtime Runtime) reserve_runtime_bytes(bytes int, label string) ! {
 	runtime.allocated_bytes += bytes
 }
 
+fn (mut runtime Runtime) guard_process_memory(label string) ! {
+	limit := runtime.policy.max_process_memory_bytes
+	if limit == 0 {
+		return
+	}
+	now := time.now().unix_milli()
+	if runtime.process_memory_checked_at_ms > 0
+		&& now - runtime.process_memory_checked_at_ms < runtime_process_memory_sample_ms {
+		return
+	}
+	runtime.process_memory_checked_at_ms = now
+	used := host_runtime.used_memory() or { return }
+	if used > runtime.peak_process_memory_bytes {
+		runtime.peak_process_memory_bytes = used
+	}
+	if used > limit {
+		return error(process_memory_budget_message(label, used, limit))
+	}
+}
+
 fn (runtime Runtime) active_string_budget_limit() int {
 	if runtime.policy.max_string_bytes > 0 {
 		return runtime.policy.max_string_bytes
@@ -85,7 +110,15 @@ fn resource_budget_message(label string, requested int, limit int, unit string) 
 	return 'resource budget exceeded: ${label} would reserve ${resource_bytes_text(requested)} ${unit}; limit ${resource_bytes_text(limit)}. Redesign this Veloscript path to stream, chunk, cap, or reuse data instead of materializing an unbounded result.'
 }
 
+fn process_memory_budget_message(label string, used u64, limit u64) string {
+	return 'process memory budget exceeded: ${label} observed ${resource_u64_bytes_text(used)} private/committed memory; limit ${resource_u64_bytes_text(limit)}. Stop this Veloscript/Test262 path and redesign the hot loop to use native assertions, O(1) reference math, streaming/chunking, or capped allocations before rerunning large suites.'
+}
+
 fn resource_bytes_text(bytes int) string {
+	return resource_u64_bytes_text(u64(bytes))
+}
+
+fn resource_u64_bytes_text(bytes u64) string {
 	if bytes >= 1073741824 {
 		return '${bytes / 1073741824}GiB'
 	}

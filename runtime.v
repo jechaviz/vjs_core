@@ -14,36 +14,38 @@ pub:
 	policy RuntimePolicy
 	dom    DomSnapshot
 mut:
-	steps                  int
-	allocated_bytes        int
-	started_at_ms          i64
-	ops                    []DomOp
-	scopes                 []Scope
-	returning              bool
-	breaking               bool
-	continuing             bool
-	throwing               bool
-	return_value           Value
-	throw_value            Value
-	promise_slots          []PromiseSlot
-	promise_all_slots      []PromiseAllSlot
-	promise_any_slots      []PromiseAnySlot
-	bound_functions        []BoundFunctionSlot
-	iterator_factory_slots []IteratorFactorySlot
-	iterator_slots         []IteratorSlot
-	generator_slots        []GeneratorSlot
-	generator_collecting   bool
-	generator_collected    []Value
-	modules                map[string]string
-	module_cache           map[string]Value
-	current_module_url     string
-	strict_modules         bool
-	symbol_counter         int
-	call_depth             int
-	async_depth            int
-	loop_depth             int
-	switch_depth           int
-	strict_mode            bool
+	steps                        int
+	allocated_bytes              int
+	peak_process_memory_bytes    u64
+	process_memory_checked_at_ms i64
+	started_at_ms                i64
+	ops                          []DomOp
+	scopes                       []Scope
+	returning                    bool
+	breaking                     bool
+	continuing                   bool
+	throwing                     bool
+	return_value                 Value
+	throw_value                  Value
+	promise_slots                []PromiseSlot
+	promise_all_slots            []PromiseAllSlot
+	promise_any_slots            []PromiseAnySlot
+	bound_functions              []BoundFunctionSlot
+	iterator_factory_slots       []IteratorFactorySlot
+	iterator_slots               []IteratorSlot
+	generator_slots              []GeneratorSlot
+	generator_collecting         bool
+	generator_collected          []Value
+	modules                      map[string]string
+	module_cache                 map[string]Value
+	current_module_url           string
+	strict_modules               bool
+	symbol_counter               int
+	call_depth                   int
+	async_depth                  int
+	loop_depth                   int
+	switch_depth                 int
+	strict_mode                  bool
 }
 
 pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
@@ -442,6 +444,9 @@ fn (mut runtime Runtime) tick() ! {
 		&& time.now().unix_milli() - runtime.started_at_ms > i64(runtime.policy.max_runtime_ms) {
 		return error('runtime time limit exceeded')
 	}
+	if runtime.steps % 64 == 0 {
+		runtime.guard_process_memory('runtime step ${runtime.steps}')!
+	}
 }
 
 fn (runtime Runtime) diagnostics(phase string) []string {
@@ -455,6 +460,8 @@ fn (runtime Runtime) diagnostics(phase string) []string {
 		'veloscript.max_string_bytes=${runtime.policy.max_string_bytes}',
 		'veloscript.max_array_items=${runtime.policy.max_array_items}',
 		'veloscript.max_runtime_alloc_bytes=${runtime.policy.max_runtime_alloc_bytes}',
+		'veloscript.peak_process_memory_bytes=${runtime.peak_process_memory_bytes}',
+		'veloscript.max_process_memory_bytes=${runtime.policy.max_process_memory_bytes}',
 		'veloscript.dom_nodes=${runtime.dom.nodes.len}',
 	]
 }
