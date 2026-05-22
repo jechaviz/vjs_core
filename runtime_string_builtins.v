@@ -174,10 +174,10 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 		'trimEnd', 'trimRight' {
 			return string_value(trim_string_end(base.text))
 		}
-		'toLowerCase' {
+		'toLowerCase', 'toLocaleLowerCase' {
 			return string_value(base.text.to_lower())
 		}
-		'toUpperCase' {
+		'toUpperCase', 'toLocaleUpperCase' {
 			return string_value(base.text.to_upper())
 		}
 		'isWellFormed' {

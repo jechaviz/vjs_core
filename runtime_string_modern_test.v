@@ -150,3 +150,10 @@ fn test_runtime_string_well_formed_seed() {
 	assert result.ok
 	assert result.value.display() == 'true:true'
 }
+
+fn test_runtime_string_locale_case_aliases_seed() {
+	result := run('"Velo".toLocaleLowerCase() + ":" + "velo".toLocaleUpperCase() + ":" + "MiXeD".toLocaleLowerCase("en-US") + ":" + "MiXeD".toLocaleUpperCase(undefined);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'velo:VELO:mixed:MIXED'
+}
