@@ -82,6 +82,25 @@ fn (mut runtime Runtime) eval_while(stmt Stmt) !Value {
 }
 
 fn (mut runtime Runtime) eval_for(stmt Stmt) !Value {
+	lexical_names := lexical_declared_names(stmt.init)
+	if lexical_names.len > 0 {
+		runtime.scopes << Scope{
+			is_block: true
+		}
+		for name in lexical_names {
+			runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
+		}
+		result := runtime.eval_for_body(stmt) or {
+			runtime.scopes.delete(runtime.scopes.len - 1)
+			return err
+		}
+		runtime.scopes.delete(runtime.scopes.len - 1)
+		return result
+	}
+	return runtime.eval_for_body(stmt)
+}
+
+fn (mut runtime Runtime) eval_for_body(stmt Stmt) !Value {
 	mut last := undefined_value()
 	for init in stmt.init {
 		runtime.tick()!

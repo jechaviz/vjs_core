@@ -28,6 +28,13 @@ fn test_runtime_annex_b_direct_eval_skips_lexical_collision() {
 	assert result.value.display() == '123:123'
 }
 
+fn test_runtime_annex_b_direct_eval_skips_for_lexical_collision() {
+	source := 'var seen = ""; (function() { eval("for (let f; ; ) {{ function f() { return 7; } } break; } try { f; } catch (e) { seen = e.name + \\":\\" + typeof f; }"); }()); seen;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ReferenceError:undefined'
+}
+
 fn test_runtime_undefined_identifier_throws_reference_error() {
 	source := 'var name = ""; try { missingBinding; } catch (e) { name = e.name; } name + ":" + typeof missingBinding;'
 	result := run(source, empty_dom(), strict_policy())

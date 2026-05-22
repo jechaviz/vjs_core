@@ -31,6 +31,18 @@ fn lexical_declared_names(body []Stmt) []string {
 			.class_decl {
 				names << stmt.name
 			}
+			.for_stmt {
+				names << lexical_declared_names(stmt.init)
+			}
+			.for_each_stmt {
+				if stmt.declare && stmt.mode != 'var' {
+					if stmt.target.kind == .empty {
+						names << stmt.name
+					} else {
+						names << binding_pattern_bound_names(stmt.target)
+					}
+				}
+			}
 			else {}
 		}
 	}

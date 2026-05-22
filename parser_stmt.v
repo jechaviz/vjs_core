@@ -279,13 +279,13 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 			if p.check_name('in') || p.check_name('of') {
 				return p.parse_for_each_after_binding(name)
 			}
-			p.consume(.assign, '=')!
+			value := if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
 			init = [
 				Stmt{
 					kind:  .var_decl
 					mode:  mode
 					name:  name
-					value: p.parse_expr()!
+					value: value
 				},
 			]
 		}
