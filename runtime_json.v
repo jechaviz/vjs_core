@@ -317,7 +317,7 @@ fn json_stringify_context(replacer Value, space Value) JsonStringifyContext {
 fn json_replacer_key(value Value) ?string {
 	return match value.kind {
 		.str { value.text }
-		.number { value.text }
+		.number { value.display() }
 		else { none }
 	}
 }
@@ -385,7 +385,7 @@ fn json_encode(value Value, in_array bool, context JsonStringifyContext, depth i
 		}
 		.number {
 			if is_finite_number(value.number) {
-				value.text
+				value.display()
 			} else {
 				'null'
 			}

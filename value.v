@@ -73,7 +73,6 @@ pub fn number_value(value f64) Value {
 	return Value{
 		kind:   .number
 		number: value
-		text:   trim_number(value)
 	}
 }
 
@@ -379,7 +378,11 @@ pub fn (value Value) display() string {
 			}
 		}
 		.number {
-			value.text
+			if value.text != '' {
+				value.text
+			} else {
+				trim_number(value.number)
+			}
 		}
 		.bigint {
 			value.text
