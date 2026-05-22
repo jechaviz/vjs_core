@@ -19,15 +19,65 @@ fn bigint_constructor_value(value Value) !Value {
 	}
 	if value.kind == .str {
 		clean := value.text.trim_space()
-		if clean == '' || !is_bigint_text(clean) {
+		if clean == '' {
 			return error('invalid BigInt literal')
 		}
-		return bigint_value(normalize_bigint_text(clean))
+		return bigint_value(bigint_literal_text(clean)!)
 	}
 	if value.kind == .boolean {
 		return bigint_value(if value.boolean { '1' } else { '0' })
 	}
 	return error('cannot convert value to BigInt')
+}
+
+fn bigint_literal_text(text string) !string {
+	if has_bigint_base_prefix(text) {
+		return parse_prefixed_bigint_text(text)!
+	}
+	if !is_bigint_text(text) {
+		return error('invalid BigInt literal')
+	}
+	return normalize_bigint_text(text)
+}
+
+fn has_bigint_base_prefix(text string) bool {
+	return text.len >= 2 && text[0] == `0`
+		&& (text[1] == `x` || text[1] == `X` || text[1] == `b` || text[1] == `B`
+		|| text[1] == `o` || text[1] == `O`)
+}
+
+fn parse_prefixed_bigint_text(text string) !string {
+	if text.len < 3 {
+		return error('invalid BigInt literal')
+	}
+	radix := match text[1] {
+		`x`, `X` { 16 }
+		`b`, `B` { 2 }
+		`o`, `O` { 8 }
+		else { return error('invalid BigInt literal') }
+	}
+	mut value := i64(0)
+	for index := 2; index < text.len; index++ {
+		digit := bigint_digit_value(text[index])
+		if digit < 0 || digit >= radix {
+			return error('invalid BigInt literal')
+		}
+		value = value * i64(radix) + i64(digit)
+	}
+	return value.str()
+}
+
+fn bigint_digit_value(ch u8) int {
+	if ch >= `0` && ch <= `9` {
+		return int(ch - `0`)
+	}
+	if ch >= `a` && ch <= `z` {
+		return int(ch - `a`) + 10
+	}
+	if ch >= `A` && ch <= `Z` {
+		return int(ch - `A`) + 10
+	}
+	return -1
 }
 
 fn is_bigint_text(text string) bool {

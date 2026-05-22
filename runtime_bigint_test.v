@@ -35,6 +35,13 @@ fn test_runtime_bigint_prototype_methods_seed() {
 	assert result.value.display() == 'ff:-10:7'
 }
 
+fn test_runtime_bigint_string_prefixes_seed() {
+	result := run('BigInt("0x10") + ":" + BigInt("0b101") + ":" + BigInt("0o10") + ":" + BigInt("0010");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '16:5:8:10'
+}
+
 fn test_runtime_bigint_relational_and_unary_minus() {
 	result := run('(BigInt(2) < BigInt(3)) + ":" + (BigInt(3) >= BigInt(3)) + ":" + (BigInt(4) > 3) + ":" + (BigInt(4) < Number("x")) + ":" + (-BigInt(5));',
 		empty_dom(), strict_policy())
