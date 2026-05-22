@@ -307,6 +307,20 @@ fn (mut p Parser) parse_unary() !Expr {
 			args:  [p.parse_unary()!]
 		}
 	}
+	if p.match_kind(.plus_plus) {
+		return Expr{
+			kind:  .assignment
+			value: '+='
+			args:  [p.parse_unary()!, literal('1')]
+		}
+	}
+	if p.match_kind(.minus_minus) {
+		return Expr{
+			kind:  .assignment
+			value: '-='
+			args:  [p.parse_unary()!, literal('1')]
+		}
+	}
 	if p.check(.bang) || p.check(.minus) || p.check(.plus) || p.check(.tilde) {
 		op := p.advance().lit
 		return Expr{

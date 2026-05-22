@@ -1,8 +1,8 @@
 module veloscript_core
 
 const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array',
-	'Int32Array', 'Uint32Array', 'BigInt64Array', 'BigUint64Array', 'Float16Array', 'Float32Array',
-	'Float64Array']
+	'Int32Array', 'Uint32Array', 'Uint8ClampedArray', 'BigInt64Array', 'BigUint64Array',
+	'Float16Array', 'Float32Array', 'Float64Array']
 
 fn is_typed_array_constructor(name string) bool {
 	return name in typed_array_constructor_names
@@ -30,10 +30,15 @@ fn builtin_typed_array_constructor(name string) Value {
 }
 
 fn typed_array_value(name string, items []Value) Value {
+	return typed_array_value_with_hidden(name, items, {})
+}
+
+fn typed_array_value_with_hidden(name string, items []Value, hidden map[string]Value) Value {
 	return Value{
-		kind:  .array
-		text:  name
-		items: items.clone()
+		kind:   .array
+		text:   name
+		items:  items.clone()
+		hidden: hidden.clone()
 	}
 }
 
@@ -49,10 +54,36 @@ fn typed_array_constructor_values(name string, values []Value) !Value {
 	if values.len == 0 {
 		return typed_array_value(name, [])
 	}
+	if is_array_buffer_value(values[0]) {
+		return typed_array_from_buffer(name, values)
+	}
 	if values[0].kind == .number {
 		return typed_array_with_length(name, int(values[0].number))!
 	}
 	return typed_array_from_iterable(name, values[0])
+}
+
+fn typed_array_from_buffer(name string, values []Value) !Value {
+	buffer := values[0]
+	bytes_per_element := typed_array_bytes(name)
+	byte_offset := if values.len > 1 { int(to_number(values[1])) } else { 0 }
+	if byte_offset < 0 || byte_offset > buffer.items.len {
+		return error('TypedArray byteOffset out of range')
+	}
+	length := if values.len > 2 && values[2].kind != .undefined {
+		int(to_number(values[2]))
+	} else if bytes_per_element <= 0 {
+		0
+	} else {
+		(buffer.items.len - byte_offset) / bytes_per_element
+	}
+	mut result := typed_array_with_length(name, length)!
+	if values.len > 2 && values[2].kind != .undefined {
+		result = typed_array_value_with_hidden(name, result.items, {
+			'fixedLength': bool_value(true)
+		})
+	}
+	return result
 }
 
 fn typed_array_with_length(name string, length int) !Value {
@@ -90,6 +121,9 @@ fn typed_array_element(name string, value Value) !Value {
 		}
 		return bigint_from_signed_u64(raw)
 	}
+	if value.kind == .undefined {
+		return number_value(0)
+	}
 	number := to_number(value)
 	if name == 'Float32Array' {
 		return number_value(f64(f32(number)))
@@ -105,7 +139,7 @@ fn typed_array_element(name string, value Value) !Value {
 	}
 	return match name {
 		'Int8Array' { number_value(to_int8_typed_number(number)) }
-		'Uint8Array' { number_value(to_uint8_number(number)) }
+		'Uint8Array', 'Uint8ClampedArray' { number_value(to_uint8_number(number)) }
 		'Int16Array' { number_value(to_int16_typed_number(number)) }
 		'Uint16Array' { number_value(to_uint16_number(number)) }
 		'Int32Array' { number_value(f64(to_int32_value(number_value(number)))) }
@@ -154,7 +188,7 @@ fn to_uint16_number(value f64) f64 {
 
 fn typed_array_bytes(name string) int {
 	return match name {
-		'Int8Array', 'Uint8Array' { 1 }
+		'Int8Array', 'Uint8Array', 'Uint8ClampedArray' { 1 }
 		'Int16Array', 'Uint16Array', 'Float16Array' { 2 }
 		'Int32Array', 'Uint32Array', 'Float32Array' { 4 }
 		'BigInt64Array', 'BigUint64Array', 'Float64Array' { 8 }

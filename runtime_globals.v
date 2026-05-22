@@ -7,10 +7,11 @@ const js_max_safe_integer = 9007199254740991.0
 const uri_hex_digits = '0123456789ABCDEF'
 
 fn is_global_builtin(name string) bool {
-	return name in ['Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean', 'Error',
-		'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
-		'URIError', 'SuppressedError', 'RegExp', 'parseInt', 'parseFloat', 'isNaN', 'isFinite',
-		'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent', 'Proxy', 'import']
+	return name in ['Function', 'Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean',
+		'Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError',
+		'TypeError', 'URIError', 'SuppressedError', 'RegExp', 'parseInt', 'parseFloat', 'isNaN',
+		'isFinite', 'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent', 'Proxy',
+		'import']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -33,6 +34,9 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 	return match name {
 		'Object' {
 			object_constructor_value(value)
+		}
+		'Function' {
+			function_constructor_value(values)!
 		}
 		'Array' {
 			array_constructor_values(values)

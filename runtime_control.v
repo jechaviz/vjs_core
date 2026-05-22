@@ -219,15 +219,15 @@ fn (mut runtime Runtime) eval_throw(stmt Stmt) !Value {
 
 fn (mut runtime Runtime) eval_try(stmt Stmt) !Value {
 	mut last := runtime.eval_block(stmt.body)!
-	if runtime.throwing && stmt.else_body.len > 0 {
+	if runtime.throwing && stmt.mode == 'catch' {
 		thrown := runtime.throw_value
 		runtime.throwing = false
 		runtime.throw_value = undefined_value()
-		runtime.scopes << Scope{
-			values: {
-				stmt.name: thrown
-			}
+		mut catch_scope := Scope{}
+		if stmt.name != '' {
+			catch_scope.values[stmt.name] = thrown
 		}
+		runtime.scopes << catch_scope
 		last = runtime.eval_block(stmt.else_body)!
 		runtime.scopes.delete(runtime.scopes.len - 1)
 	}

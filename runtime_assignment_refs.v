@@ -122,10 +122,18 @@ fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Val
 			return value
 		}
 		'object_member' {
+			if !object_allows_property_write(reference.base, reference.property) {
+				return value
+			}
 			mut fields := reference.base.fields.clone()
-			fields[reference.property] = value
+			mut hidden := reference.base.hidden.clone()
+			if reference.property in hidden {
+				hidden[reference.property] = value
+			} else {
+				fields[reference.property] = value
+			}
 			runtime.assign_name(reference.name, value_with_own_properties(reference.base, fields,
-				reference.base.hidden))
+				hidden))
 			return value
 		}
 		'proxy_member' {
@@ -167,13 +175,22 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			} else {
 				items[index] = value
 			}
-			runtime.assign_name(name, array_value(items))
+			runtime.assign_name(name, array_value_preserve_metadata(base, items))
 			return value
 		}
-		.object {
+		.object, .func, .native_func {
+			key_text := property_key(key)
+			if !object_allows_property_write(base, key_text) {
+				return value
+			}
 			mut fields := base.fields.clone()
-			fields[property_key(key)] = value
-			runtime.assign_name(name, object_value_preserve_prototype(fields, base.hidden, base))
+			mut hidden := base.hidden.clone()
+			if key_text in hidden {
+				hidden[key_text] = value
+			} else {
+				fields[key_text] = value
+			}
+			runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
 			return value
 		}
 		else {

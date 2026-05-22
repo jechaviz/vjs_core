@@ -44,7 +44,12 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			} else if base.text != '' && name == 'BYTES_PER_ELEMENT' {
 				number_value(typed_array_bytes(base.text))
 			} else {
-				object_property_lookup(base, name)
+				value := object_property_lookup(base, name)
+				if value.kind == .undefined {
+					array_prototype_member_value(name)
+				} else {
+					value
+				}
 			}
 		}
 		.set, .map {
@@ -456,6 +461,8 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 			mut hidden := base.hidden.clone()
 			if is_private_name(target.value) {
 				hidden[target.value] = value
+			} else if target.value in hidden {
+				hidden[target.value] = value
 			} else {
 				fields[target.value] = value
 			}
@@ -473,6 +480,9 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 	}
 	if target.kind == .index && target.args.len == 2 && target.args[0].kind == .identifier {
 		return runtime.assign_index(target.args[0].value, target.args[1], value)!
+	}
+	if runtime.can_assign_nested_member(target) {
+		return runtime.assign_nested_member(target, value)!
 	}
 	if target.kind == .identifier {
 		return runtime.assign_identifier(target.value, value)!

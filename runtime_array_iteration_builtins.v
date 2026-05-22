@@ -3,18 +3,195 @@ module veloscript_core
 import math
 
 fn (mut runtime Runtime) array_includes(base Value, args []Expr) !Value {
-	needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-	start := if args.len > 1 {
-		array_includes_start_index(to_number(runtime.eval_expr(args[1])!), base.items.len)
+	return runtime.array_includes_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) call_array_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	return match name {
+		'includes' { runtime.array_includes_values(receiver, values) }
+		'join' { runtime.array_join_values(receiver, values) }
+		'map' { runtime.array_map_values(receiver, values) }
+		'push' { runtime.array_push_values(receiver, values) }
+		else { error('unsupported Array.prototype.${name}') }
+	}
+}
+
+fn (mut runtime Runtime) array_includes_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.includes receiver is not object coercible')
+	}
+	length_number := runtime.array_like_length_number_value(receiver)!
+	needle := if values.len > 0 { values[0] } else { undefined_value() }
+	if length_number <= 0 {
+		return bool_value(false)
+	}
+	from_was_object := values.len > 1 && values[1].kind == .object
+	from_number := if values.len > 1 { runtime.to_number_value(values[1])! } else { 0.0 }
+	if length_number > 1_000_000 && receiver.kind == .object {
+		start_number := array_includes_start_number(from_number, length_number)
+		return array_like_sparse_includes(receiver, needle, start_number, length_number)
+	}
+	length := int(length_number)
+	start := if values.len > 1 {
+		array_includes_start_index(from_number, length)
 	} else {
 		0
 	}
-	for index in start .. base.items.len {
-		if same_value_zero(base.items[index], needle) {
+	if is_typed_array_value(receiver) && from_was_object && object_property_lookup(receiver,
+		'fixedLength').truthy() {
+		return bool_value(needle.kind == .undefined)
+	}
+	if is_typed_array_value(receiver) && needle.kind == .undefined && from_was_object {
+		return bool_value(true)
+	}
+	for index in start .. length {
+		if same_value_zero(runtime.array_like_index_value(receiver, index)!, needle) {
 			return bool_value(true)
 		}
 	}
 	return bool_value(false)
+}
+
+fn array_like_sparse_includes(receiver Value, needle Value, start_number f64, length_number f64) !Value {
+	for key in receiver.fields.keys() {
+		if !decimal_index_key_in_range(key, start_number, length_number) {
+			continue
+		}
+		if same_value_zero(receiver.fields[key], needle) {
+			return bool_value(true)
+		}
+	}
+	for key in receiver.hidden.keys() {
+		if !decimal_index_key_in_range(key, start_number, length_number) {
+			continue
+		}
+		if same_value_zero(receiver.hidden[key], needle) {
+			return bool_value(true)
+		}
+	}
+	return bool_value(false)
+}
+
+fn decimal_index_key_in_range(key string, start f64, length f64) bool {
+	if key == '' {
+		return false
+	}
+	for ch in key {
+		if ch < `0` || ch > `9` {
+			return false
+		}
+	}
+	index := key.f64()
+	return index >= start && index < length
+}
+
+fn array_includes_start_number(from_number f64, length f64) f64 {
+	if is_nan_number(from_number) || from_number == 0 {
+		return 0
+	}
+	if !is_finite_number(from_number) {
+		if from_number < 0 {
+			return 0
+		}
+		return length
+	}
+	truncated := math.trunc(from_number)
+	if truncated >= length {
+		return length
+	}
+	if truncated <= -length {
+		return 0
+	}
+	if truncated < 0 {
+		start := length + truncated
+		if start < 0 {
+			return 0
+		}
+		return start
+	}
+	return truncated
+}
+
+fn (mut runtime Runtime) array_join_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.join receiver is not object coercible')
+	}
+	items := runtime.array_like_items_value(receiver)!
+	separator := if values.len > 0 { array_join_separator(values[0]) } else { ',' }
+	return string_value(array_join_text(items, separator))
+}
+
+fn (mut runtime Runtime) array_map_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.map receiver is not object coercible')
+	}
+	if values.len == 0 || !is_callable(values[0]) {
+		return error('Array.prototype.map callback must be callable')
+	}
+	callback := values[0]
+	this_arg := if values.len > 1 { values[1] } else { undefined_value() }
+	length := runtime.array_like_length_value(receiver)!
+	mut out := []Value{cap: length}
+	for index in 0 .. length {
+		item := runtime.array_like_index_value(receiver, index)!
+		out << runtime.call_callable_value(callback, [item, number_value(index), receiver],
+			this_arg)!
+	}
+	return array_value(out)
+}
+
+fn (mut runtime Runtime) array_push_values(receiver Value, values []Value) !Value {
+	if receiver.kind != .array {
+		return number_value(runtime.array_like_length_value(receiver)! + values.len)
+	}
+	mut items := receiver.items.clone()
+	items << values
+	return number_value(items.len)
+}
+
+fn (mut runtime Runtime) array_like_items_value(receiver Value) ![]Value {
+	length := runtime.array_like_length_value(receiver)!
+	mut items := []Value{cap: length}
+	for index in 0 .. length {
+		items << runtime.array_like_index_value(receiver, index)!
+	}
+	return items
+}
+
+fn (mut runtime Runtime) array_like_length_value(receiver Value) !int {
+	return int(runtime.array_like_length_number_value(receiver)!)
+}
+
+fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
+	if receiver.kind == .array {
+		return f64(receiver.items.len)
+	}
+	if receiver.kind == .str {
+		return f64(receiver.text.len)
+	}
+	length_value := if receiver.kind == .proxy {
+		runtime.proxy_get(receiver, 'length')!
+	} else {
+		object_property_lookup(receiver, 'length')
+	}
+	number := to_number(length_value)
+	if is_nan_number(number) || number <= 0 || !is_finite_number(number) {
+		if number == math.inf(1) {
+			return js_max_safe_integer
+		}
+		return 0
+	}
+	if number > js_max_safe_integer {
+		return js_max_safe_integer
+	}
+	return math.trunc(number)
+}
+
+fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Value {
+	if receiver.kind == .proxy {
+		return runtime.proxy_get(receiver, index.str())
+	}
+	return runtime.read_index(receiver, number_value(index))!
 }
 
 fn array_includes_start_index(from_number f64, length int) int {

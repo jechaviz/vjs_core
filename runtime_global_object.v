@@ -11,6 +11,7 @@ fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 fn builtin_global_values(dom DomSnapshot) map[string]Value {
 	return {
 		'document':             builtin_document_object(dom)
+		'Function':             builtin_function_object()
 		'Object':               builtin_object_object()
 		'Array':                builtin_array_object()
 		'Math':                 builtin_math_object()
@@ -27,6 +28,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'DataView':             builtin_data_view_constructor()
 		'Int8Array':            builtin_typed_array_constructor('Int8Array')
 		'Uint8Array':           builtin_typed_array_constructor('Uint8Array')
+		'Uint8ClampedArray':    builtin_typed_array_constructor('Uint8ClampedArray')
 		'Int16Array':           builtin_typed_array_constructor('Int16Array')
 		'Uint16Array':          builtin_typed_array_constructor('Uint16Array')
 		'Int32Array':           builtin_typed_array_constructor('Int32Array')

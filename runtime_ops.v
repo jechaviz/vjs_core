@@ -12,7 +12,7 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 		return undefined_value()
 	}
 	if expr.value == 'delete' {
-		return bool_value(true)
+		return runtime.delete_target(expr.args[0])
 	}
 	if expr.value == 'await' {
 		return runtime.await_value(runtime.eval_expr(expr.args[0])!)!
@@ -24,14 +24,14 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 			if value.kind == .bigint {
 				bigint_value((-to_bigint_i64(value)!).str())
 			} else {
-				number_value(-value.number)
+				number_value(-to_number(value))
 			}
 		}
 		'+' {
 			if value.kind == .bigint {
 				error('cannot convert BigInt to number')
 			} else {
-				number_value(value.number)
+				number_value(to_number(value))
 			}
 		}
 		'~' { bitwise_not_value(value)! }
@@ -102,35 +102,35 @@ fn binary_values(op string, left Value, right Value) !Value {
 			if left.kind == .bigint || right.kind == .bigint {
 				bigint_binary_values(left, right, '-')!
 			} else {
-				number_value(left.number - right.number)
+				number_value(to_number(left) - to_number(right))
 			}
 		}
 		'*' {
 			if left.kind == .bigint || right.kind == .bigint {
 				bigint_binary_values(left, right, '*')!
 			} else {
-				number_value(left.number * right.number)
+				number_value(to_number(left) * to_number(right))
 			}
 		}
 		'**' {
 			if left.kind == .bigint || right.kind == .bigint {
 				bigint_binary_values(left, right, '**')!
 			} else {
-				number_value(math.pow(left.number, right.number))
+				number_value(math.pow(to_number(left), to_number(right)))
 			}
 		}
 		'/' {
 			if left.kind == .bigint || right.kind == .bigint {
 				bigint_binary_values(left, right, '/')!
 			} else {
-				number_value(left.number / right.number)
+				number_value(to_number(left) / to_number(right))
 			}
 		}
 		'%' {
 			if left.kind == .bigint || right.kind == .bigint {
 				bigint_binary_values(left, right, '%')!
 			} else {
-				number_value(math.fmod(left.number, right.number))
+				number_value(math.fmod(to_number(left), to_number(right)))
 			}
 		}
 		'&', '|', '^', '<<', '>>', '>>>' {
@@ -181,10 +181,10 @@ fn relational_value(op string, left Value, right Value) !Value {
 		return bool_value(bigint_relational(op, left, right)!)
 	}
 	return bool_value(match op {
-		'<' { left.number < right.number }
-		'<=' { left.number <= right.number }
-		'>' { left.number > right.number }
-		'>=' { left.number >= right.number }
+		'<' { to_number(left) < to_number(right) }
+		'<=' { to_number(left) <= to_number(right) }
+		'>' { to_number(left) > to_number(right) }
+		'>=' { to_number(left) >= to_number(right) }
 		else { false }
 	})
 }

@@ -132,7 +132,7 @@ fn (mut p Parser) parse_if_stmt() !Stmt {
 	p.consume(.lparen, '(')!
 	condition := p.parse_expr()!
 	p.consume(.rparen, ')')!
-	body := p.parse_block()!
+	body := p.parse_stmt_body()!
 	else_body := if p.match_name('else') { p.parse_else_body()! } else { []Stmt{} }
 	return Stmt{
 		kind:      .if_stmt
@@ -212,19 +212,29 @@ fn (mut p Parser) parse_var_decl_after_keyword(mode string) !Stmt {
 		}
 	}
 	name := p.consume(.name, 'variable name')!.lit
-	if !p.match_kind(.assign) {
-		return Stmt{
+	mut decls := [
+		Stmt{
 			kind:  .var_decl
 			mode:  mode
 			name:  name
-			value: Expr{}
+			value: if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
+		},
+	]
+	for p.match_kind(.comma) {
+		next_name := p.consume(.name, 'variable name')!.lit
+		decls << Stmt{
+			kind:  .var_decl
+			mode:  mode
+			name:  next_name
+			value: if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
 		}
 	}
+	if decls.len == 1 {
+		return decls[0]
+	}
 	return Stmt{
-		kind:  .var_decl
-		mode:  mode
-		name:  name
-		value: p.parse_expr()!
+		kind: .block
+		body: decls
 	}
 }
 
@@ -232,10 +242,16 @@ fn (mut p Parser) parse_else_body() ![]Stmt {
 	if p.match_name('if') {
 		return [p.parse_if_stmt()!]
 	}
+	return p.parse_stmt_body()
+}
+
+fn (mut p Parser) parse_stmt_body() ![]Stmt {
 	if p.match_kind(.lbrace) {
 		return p.parse_block_after_open()
 	}
-	return [p.parse_stmt()!]
+	stmt := p.parse_stmt()!
+	p.match_kind(.semicolon)
+	return [stmt]
 }
 
 fn (mut p Parser) parse_for_stmt() !Stmt {
@@ -439,21 +455,25 @@ fn (mut p Parser) parse_try_stmt() !Stmt {
 	mut catch_name := ''
 	mut catch_body := []Stmt{}
 	mut finally_body := []Stmt{}
+	mut has_catch := false
 	if p.match_name('catch') {
-		p.consume(.lparen, '(')!
-		catch_name = p.consume(.name, 'catch binding')!.lit
-		p.consume(.rparen, ')')!
+		has_catch = true
+		if p.match_kind(.lparen) {
+			catch_name = p.consume(.name, 'catch binding')!.lit
+			p.consume(.rparen, ')')!
+		}
 		catch_body = p.parse_block()!
 	}
 	if p.match_name('finally') {
 		finally_body = p.parse_block()!
 	}
-	if catch_body.len == 0 && finally_body.len == 0 {
+	if !has_catch && finally_body.len == 0 {
 		return error('expected catch or finally after try at ${p.peek().pos}')
 	}
 	return Stmt{
 		kind:      .try_stmt
 		name:      catch_name
+		mode:      if has_catch { 'catch' } else { '' }
 		body:      body
 		else_body: catch_body
 		post:      finally_body

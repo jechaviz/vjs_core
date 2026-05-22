@@ -8,6 +8,7 @@ fn builtin_array_object() Value {
 		'fromAsync': static_native_function('Array', 'fromAsync')
 		'isArray':   static_native_function('Array', 'isArray')
 		'of':        static_native_function('Array', 'of')
+		'prototype': builtin_array_prototype_object()
 	})
 }
 
@@ -86,6 +87,7 @@ fn builtin_object_object() Value {
 		'seal':                      static_native_function('Object', 'seal')
 		'setPrototypeOf':            static_native_function('Object', 'setPrototypeOf')
 		'values':                    static_native_function('Object', 'values')
+		'prototype':                 builtin_object_prototype_object()
 	})
 }
 

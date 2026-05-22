@@ -18,7 +18,7 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	if func.kind != .func {
 		return error('new target is not a function')
 	}
-	return runtime.call_user_function(func, []Expr{}, object_value({}), true)
+	return runtime.call_user_function(func, []Expr{}, constructor_this_value(func), true)
 }
 
 fn (mut runtime Runtime) new_call_target(target Expr) !Value {
@@ -65,7 +65,7 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 	if func.kind != .func {
 		return error('new target is not a function')
 	}
-	return runtime.call_user_function(func, target.args[1..], object_value({}), true)
+	return runtime.call_user_function(func, target.args[1..], constructor_this_value(func), true)
 }
 
 fn (mut runtime Runtime) new_identifier_target(name string) !Value {
@@ -106,7 +106,11 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	if func.kind != .func {
 		return error('new target is not a function')
 	}
-	return runtime.call_user_function(func, []Expr{}, object_value({}), true)
+	return runtime.call_user_function(func, []Expr{}, constructor_this_value(func), true)
+}
+
+fn constructor_this_value(func Value) Value {
+	return object_value_with_text({}, function_display_name(func))
 }
 
 fn is_global_object_array_constructor(name string) bool {
@@ -119,5 +123,5 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.RangeError' || name == 'Global.ReferenceError'
 		|| name == 'Global.SyntaxError' || name == 'Global.TypeError' || name == 'Global.URIError'
 		|| name == 'Global.SuppressedError' || name == 'Global.RegExp' || name == 'Global.Proxy'
-		|| is_typed_array_native(name) || is_array_buffer_native(name)
+		|| name == 'Global.Function' || is_typed_array_native(name) || is_array_buffer_native(name)
 }

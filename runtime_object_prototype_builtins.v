@@ -11,29 +11,49 @@ fn (mut runtime Runtime) call_object_prototype_member(name string, base Value, a
 	}
 }
 
-fn (mut runtime Runtime) object_has_own_property_member(base Value, args []Expr) !Value {
-	if args.len == 0 {
-		return bool_value(false)
+fn (mut runtime Runtime) call_object_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	return match name {
+		'hasOwnProperty' { object_has_own_property_values(receiver, values) }
+		'propertyIsEnumerable' { object_property_is_enumerable_values(receiver, values) }
+		'isPrototypeOf' { object_is_prototype_of_values(receiver, values) }
+		'valueOf' { receiver }
+		'toString', 'toLocaleString' { object_prototype_to_string(receiver) }
+		else { error('unsupported Object.prototype.${name}') }
 	}
-	key := property_key(runtime.eval_expr(args[0])!)
-	return bool_value(has_own_property(base, key))
+}
+
+fn (mut runtime Runtime) object_has_own_property_member(base Value, args []Expr) !Value {
+	return object_has_own_property_values(base, runtime.eval_argument_values(args)!)
 }
 
 fn (mut runtime Runtime) object_property_is_enumerable_member(base Value, args []Expr) !Value {
-	if args.len == 0 {
-		return bool_value(false)
-	}
-	key := property_key(runtime.eval_expr(args[0])!)
-	property := own_property(base, key)
-	return bool_value(property.exists && property.enumerable)
+	return object_property_is_enumerable_values(base, runtime.eval_argument_values(args)!)
 }
 
 fn (mut runtime Runtime) object_is_prototype_of_member(base Value, args []Expr) !Value {
-	if args.len == 0 {
+	return object_is_prototype_of_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn object_has_own_property_values(base Value, values []Value) Value {
+	if values.len == 0 {
 		return bool_value(false)
 	}
-	value := runtime.eval_expr(args[0])!
-	return bool_value(object_prototype_chain_contains(base, value))
+	return bool_value(has_own_property(base, property_key(values[0])))
+}
+
+fn object_property_is_enumerable_values(base Value, values []Value) Value {
+	if values.len == 0 {
+		return bool_value(false)
+	}
+	property := own_property(base, property_key(values[0]))
+	return bool_value(property.exists && property.enumerable)
+}
+
+fn object_is_prototype_of_values(base Value, values []Value) Value {
+	if values.len == 0 {
+		return bool_value(false)
+	}
+	return bool_value(object_prototype_chain_contains(base, values[0]))
 }
 
 fn object_prototype_to_string(base Value) Value {

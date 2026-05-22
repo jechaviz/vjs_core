@@ -96,6 +96,13 @@ fn test_runtime_if_false_skips_block() {
 	assert result.value.display() == 'undefined'
 }
 
+fn test_runtime_if_accepts_single_statement_bodies_seed() {
+	result := run('function pick(x) { if (x) return 1; else return 2; } pick(false) + ":" + pick(true);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:1'
+}
+
 fn test_runtime_if_else_runs_false_branch() {
 	result := run('var x = ""; if (false) { x = "yes"; } else { x = "no"; } x;', empty_dom(),
 		strict_policy())
@@ -115,6 +122,20 @@ fn test_runtime_for_loop_updates_state() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '6'
+}
+
+fn test_runtime_var_declaration_accepts_comma_list_seed() {
+	result := run('function f() { var a, b = 2, c; a = 1; c = 3; return a + b + c; } f();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6'
+}
+
+fn test_runtime_assigns_nested_function_prototype_member_seed() {
+	result := run('function F() {} F.prototype.label = "ok"; F.prototype.label + ":" + Object.keys(F).length;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ok:0'
 }
 
 fn test_runtime_calls_user_function() {
@@ -361,4 +382,39 @@ fn test_runtime_array_for_each_callback_can_mutate_outer_state() {
 		strict_policy())
 	assert result.ok
 	assert result.value.display() == '6'
+}
+
+fn test_runtime_function_prototype_call_bind_supports_array_prototype_values_seed() {
+	result := run('var obj = {length: 1}; obj[0] = "x"; var includes = Function.prototype.call.bind(Array.prototype.includes); includes(obj, "x");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_optional_catch_binding_accepts_empty_catch_seed() {
+	result := run('var ok = "no"; try { throw 1; } catch { ok = "yes"; } ok;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == 'yes'
+}
+
+fn test_runtime_prefix_update_and_arguments_object_seed() {
+	result := run('function count() { var i = 0; ++i; return i + ":" + arguments.length; } count(1, 2, 3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:3'
+}
+
+fn test_runtime_user_constructor_instances_match_instanceof_seed() {
+	result := run('function E(message) { if (!(this instanceof E)) return new E(message); this.message = message; } var e = new E("ok"); (e instanceof E) + ":" + e.message;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:ok'
+}
+
+fn test_runtime_array_includes_handles_sparse_tolength_boundary_seed() {
+	result := run('var obj = {"9007199254740990": "c", length: 9007199254740991}; Array.prototype.includes.call(obj, "c", 9007199254740990);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
 }

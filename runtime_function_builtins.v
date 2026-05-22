@@ -181,7 +181,7 @@ fn (mut runtime Runtime) call_callable_value(target Value, args []Value, this_ar
 		return runtime.call_user_function_values(target, args, this_arg, false)
 	}
 	if target.kind == .native_func {
-		return runtime.call_native_function_values(target, args)
+		return runtime.call_native_function_values_with_this(target, args, this_arg)
 	}
 	return error('target is not callable')
 }

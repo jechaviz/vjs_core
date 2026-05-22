@@ -256,7 +256,8 @@ fn (mut runtime Runtime) call_native_function(func Value, args []Expr) !Value {
 	if func.text.starts_with('Atomics.') {
 		return runtime.call_atomics_static(func.text.all_after('Atomics.'), args)
 	}
-	return runtime.call_native_function_values(func, runtime.eval_argument_values(args)!)
+	return runtime.call_native_function_values_with_this(func, runtime.eval_argument_values(args)!,
+		undefined_value())
 }
 
 fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !Value {
@@ -271,6 +272,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	}
 	if func.text == 'Global.Symbol' {
 		return runtime.symbol_constructor_values(args)
+	}
+	if func.text == 'Global.Function' {
+		return function_constructor_value(args)
 	}
 	if func.text == 'Global.import' {
 		source := if args.len > 0 { args[0].display() } else { '' }

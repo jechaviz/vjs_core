@@ -157,6 +157,23 @@ pub fn array_value_with_fields(items []Value, fields map[string]Value) Value {
 	}
 }
 
+pub fn array_value_preserve_metadata(base Value, items []Value) Value {
+	return Value{
+		kind:         .array
+		text:         base.text
+		fields:       base.fields.clone()
+		hidden:       base.hidden.clone()
+		has_proto:    base.has_proto
+		proto_fields: base.proto_fields.clone()
+		proto_hidden: base.proto_hidden.clone()
+		extensible:   base.extensible
+		sealed:       base.sealed
+		frozen:       base.frozen
+		items:        items.clone()
+		flags:        base.flags
+	}
+}
+
 pub fn set_value(items []Value) Value {
 	return Value{
 		kind:  .set
@@ -374,7 +391,10 @@ pub fn (value Value) display() string {
 			'[object Date]'
 		}
 		.object {
-			if value.text == 'WeakRef' || value.text == 'FinalizationRegistry' {
+			message := value.fields['message'] or { undefined_value() }
+			if value.text != '' && message.kind == .str {
+				'${value.text}: ${message.text}'
+			} else if value.text == 'WeakRef' || value.text == 'FinalizationRegistry' {
 				'[object ${value.text}]'
 			} else {
 				'[object Object]'

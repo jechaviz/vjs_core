@@ -92,7 +92,7 @@ fn own_property(base Value, key string) OwnProperty {
 				return OwnProperty{
 					exists:       true
 					value:        value
-					writable:     true
+					writable:     function_metadata_writable(base, key)
 					enumerable:   true
 					configurable: true
 				}
@@ -101,7 +101,7 @@ fn own_property(base Value, key string) OwnProperty {
 				return OwnProperty{
 					exists:       true
 					value:        value
-					writable:     true
+					writable:     function_metadata_writable(base, key)
 					configurable: true
 				}
 			}

@@ -85,6 +85,9 @@ fn object_extensibility_value(base Value, extensible bool, sealed bool, frozen b
 }
 
 fn object_allows_property_write(base Value, key string) bool {
+	if !function_metadata_writable(base, key) {
+		return false
+	}
 	if base.frozen {
 		return false
 	}
@@ -92,4 +95,8 @@ fn object_allows_property_write(base Value, key string) bool {
 		return true
 	}
 	return key in base.fields || key in base.hidden
+}
+
+fn function_metadata_writable(base Value, key string) bool {
+	return !(base.kind in [.func, .native_func] && key in ['length', 'name'])
 }

@@ -1,0 +1,23 @@
+module veloscript_core
+
+fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args []Value, this_arg Value) !Value {
+	if is_function_prototype_native(func.text) {
+		name := func.text.all_after('Function.prototype.')
+		return match name {
+			'call' { runtime.function_call_values(this_arg, args) }
+			'apply' { runtime.function_apply_values(this_arg, args) }
+			'bind' { runtime.function_bind_values(this_arg, args) }
+			'toString' { function_to_string_value(this_arg) }
+			else { error('unsupported Function.prototype.${name}') }
+		}
+	}
+	if is_array_prototype_native(func.text) {
+		return runtime.call_array_prototype_native_values(func.text.all_after('Array.prototype.'),
+			this_arg, args)
+	}
+	if is_object_prototype_native(func.text) {
+		return runtime.call_object_prototype_native_values(func.text.all_after('Object.prototype.'),
+			this_arg, args)
+	}
+	return runtime.call_native_function_values(func, args)
+}
