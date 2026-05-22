@@ -403,9 +403,17 @@ fn literal_value(value string) Value {
 		return string_value(value.all_after('__str__:'))
 	}
 	if value.len > 0 && value[0].is_digit() {
-		return number_value(value.replace('_', '').f64())
+		return number_value(number_literal_value(value))
 	}
 	return string_value(value)
+}
+
+fn number_literal_value(value string) f64 {
+	clean := value.replace('_', '')
+	if prefixed := number_from_prefixed_text(clean) {
+		return prefixed
+	}
+	return clean.f64()
 }
 
 fn (mut runtime Runtime) tick() ! {

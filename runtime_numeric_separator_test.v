@@ -6,6 +6,12 @@ fn test_runtime_numeric_separators_in_decimal_literals() {
 	assert result.value.display() == '3000.525'
 }
 
+fn test_runtime_prefixed_numeric_literals_with_separators() {
+	result := run('0b1010 + 0o10 + 0x10 + 0b1010_0101;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '199'
+}
+
 fn test_runtime_numeric_separators_reject_invalid_forms() {
 	result := run('1__0;', empty_dom(), strict_policy())
 	assert !result.ok

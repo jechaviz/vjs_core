@@ -44,6 +44,11 @@ pub fn lex(source string) ![]Token {
 		}
 		if ch >= `0` && ch <= `9` {
 			start := i
+			if ch == `0` && i + 1 < source.len && is_numeric_prefix(source[i + 1]) {
+				i = read_prefixed_number(source, i)!
+				out << token(.number, source[start..i], start)
+				continue
+			}
 			i = read_decimal_digits(source, i)!
 			if i < source.len && source[i] == `.` {
 				i++
@@ -269,6 +274,71 @@ pub fn lex(source string) ![]Token {
 	}
 	out << token(.eof, '', source.len)
 	return out
+}
+
+fn is_numeric_prefix(ch u8) bool {
+	return ch in [`b`, `B`, `o`, `O`, `x`, `X`]
+}
+
+fn read_prefixed_number(source string, start int) !int {
+	prefix := source[start + 1]
+	radix := match prefix {
+		`b`, `B` { 2 }
+		`o`, `O` { 8 }
+		`x`, `X` { 16 }
+		else { 10 }
+	}
+	digits_start := start + 2
+	i := read_radix_digits(source, digits_start, radix)!
+	if i == digits_start {
+		return error('invalid numeric literal at ${digits_start}')
+	}
+	if i < source.len && (source[i] == `_` || is_name_part(source[i])
+		|| (source[i] >= `0` && source[i] <= `9`)) {
+		return error('invalid numeric literal at ${i}')
+	}
+	return i
+}
+
+fn read_radix_digits(source string, start int, radix int) !int {
+	mut i := start
+	mut previous_separator := false
+	for i < source.len {
+		ch := source[i]
+		if radix_digit_value(ch) >= 0 && radix_digit_value(ch) < radix {
+			previous_separator = false
+			i++
+			continue
+		}
+		if ch == `_` {
+			if i == start || previous_separator || i + 1 >= source.len
+				|| radix_digit_value(source[i + 1]) < 0
+				|| radix_digit_value(source[i + 1]) >= radix {
+				return error('invalid numeric separator at ${i}')
+			}
+			previous_separator = true
+			i++
+			continue
+		}
+		break
+	}
+	if previous_separator {
+		return error('invalid numeric separator at ${i - 1}')
+	}
+	return i
+}
+
+fn radix_digit_value(ch u8) int {
+	if ch >= `0` && ch <= `9` {
+		return int(ch - `0`)
+	}
+	if ch >= `a` && ch <= `f` {
+		return int(ch - `a`) + 10
+	}
+	if ch >= `A` && ch <= `F` {
+		return int(ch - `A`) + 10
+	}
+	return -1
 }
 
 fn read_decimal_digits(source string, start int) !int {

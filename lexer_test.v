@@ -52,10 +52,28 @@ fn test_lexer_reads_numeric_separator_tokens() {
 	assert tokens[3].lit == '1_000.5_25'
 }
 
+fn test_lexer_reads_prefixed_numeric_literal_tokens() {
+	tokens := lex('0b1010_0101 + 0o755 + 0xFF_A0;') or { panic(err.msg()) }
+	assert tokens[0].kind == .number
+	assert tokens[0].lit == '0b1010_0101'
+	assert tokens[2].lit == '0o755'
+	assert tokens[4].lit == '0xFF_A0'
+}
+
 fn test_lexer_rejects_invalid_numeric_separators() {
-	for source in ['1__0', '1_', '1_.2', '1._2'] {
+	for source in ['1__0', '1_', '1_.2', '1._2', '0b_1', '0x1_'] {
 		lex(source) or {
 			assert err.msg().contains('invalid numeric separator')
+			continue
+		}
+		assert false
+	}
+}
+
+fn test_lexer_rejects_invalid_prefixed_numeric_literals() {
+	for source in ['0b102', '0o8', '0xg'] {
+		lex(source) or {
+			assert err.msg().contains('invalid numeric literal')
 			continue
 		}
 		assert false
