@@ -132,6 +132,16 @@ fn array_like_length(source Value) int {
 	return int(math.trunc(number))
 }
 
+fn array_argument_list_items(source Value) ![]Value {
+	if source.kind == .array {
+		return source.items.clone()
+	}
+	if is_array_like_source(source) {
+		return array_like_items(source)
+	}
+	return error('argumentsList must be array-like')
+}
+
 fn array_constructor_values(values []Value) Value {
 	if values.len == 1 && values[0].kind == .number && is_array_length(values[0].number) {
 		mut items := []Value{cap: int(values[0].number)}

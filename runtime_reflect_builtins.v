@@ -203,11 +203,10 @@ fn (mut runtime Runtime) reflect_apply_values(values []Value) !Value {
 	if values.len < 3 {
 		return error('Reflect.apply requires target, thisArg, and argumentsList')
 	}
-	args := values[2]
-	if args.kind != .array {
-		return error('Reflect.apply argumentsList must be an array')
+	args := array_argument_list_items(values[2]) or {
+		return error('Reflect.apply argumentsList must be array-like')
 	}
-	return runtime.call_callable_value(values[0], args.items, values[1])
+	return runtime.call_callable_value(values[0], args, values[1])
 }
 
 fn (mut runtime Runtime) reflect_construct_values(values []Value) !Value {
@@ -215,9 +214,8 @@ fn (mut runtime Runtime) reflect_construct_values(values []Value) !Value {
 		return error('Reflect.construct requires target and argumentsList')
 	}
 	target := values[0]
-	args := values[1]
-	if args.kind != .array {
-		return error('Reflect.construct argumentsList must be an array')
+	args := array_argument_list_items(values[1]) or {
+		return error('Reflect.construct argumentsList must be array-like')
 	}
 	new_target := if values.len > 2 { values[2] } else { target }
 	if !reflect_is_constructor(target) {
@@ -226,7 +224,7 @@ fn (mut runtime Runtime) reflect_construct_values(values []Value) !Value {
 	if !reflect_is_constructor(new_target) {
 		return error('Reflect.construct newTarget is not a constructor')
 	}
-	return runtime.reflect_construct_target(target, args.items, new_target)
+	return runtime.reflect_construct_target(target, args, new_target)
 }
 
 fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, new_target Value) !Value {

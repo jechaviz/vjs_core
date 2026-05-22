@@ -35,11 +35,25 @@ fn test_runtime_reflect_apply_supports_user_functions_and_this_arg() {
 	assert result.value.display() == '7'
 }
 
+fn test_runtime_reflect_apply_supports_array_like_arguments_seed() {
+	result := run('function join(a, b) { return this.prefix + a + b; } var args = {length: 2}; args[0] = "x"; args[1] = "y"; Reflect.apply(join, {prefix: ">"}, args);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '>xy'
+}
+
 fn test_runtime_reflect_construct_supports_user_functions_and_new_target() {
 	result := run('function Box(x, y) { this.total = x + y; } function Other() {} var b = Reflect.construct(Box, [2, 5]); var o = Reflect.construct(Box, [3, 4], Other); b.total + ":" + (b instanceof Box) + ":" + o.total + ":" + (o instanceof Other) + ":" + (o instanceof Box);',
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '7:true:7:true:false'
+}
+
+fn test_runtime_reflect_construct_supports_array_like_arguments_seed() {
+	result := run('function Box(x, y) { this.total = x + y; } var args = {length: 2}; args[0] = 4; args[1] = 6; var b = Reflect.construct(Box, args); b.total + ":" + (b instanceof Box);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '10:true'
 }
 
 fn test_runtime_reflect_construct_supports_existing_native_constructors() {
@@ -52,7 +66,7 @@ fn test_runtime_reflect_construct_supports_existing_native_constructors() {
 fn test_runtime_reflect_construct_requires_array_arguments_list() {
 	result := run('function Box() {} Reflect.construct(Box, "bad");', empty_dom(), strict_policy())
 	assert !result.ok
-	assert result.error.contains('argumentsList must be an array')
+	assert result.error.contains('argumentsList must be array-like')
 }
 
 fn test_runtime_reflect_define_delete_extensible_and_set_seed() {
