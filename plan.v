@@ -58,7 +58,10 @@ pub fn plan(request EvalRequest, policy RuntimePolicy) EvalPlan {
 }
 
 pub fn eval(request EvalRequest, policy RuntimePolicy) RunResult {
-	eval_plan_result := plan(request, policy)
+	return eval_with_plan(request, policy, plan(request, policy))
+}
+
+pub fn eval_with_plan(request EvalRequest, policy RuntimePolicy, eval_plan_result EvalPlan) RunResult {
 	if eval_plan_result.decision == .deny {
 		return error_result(eval_plan_result.reason, eval_plan_result.diagnostics)
 	}
