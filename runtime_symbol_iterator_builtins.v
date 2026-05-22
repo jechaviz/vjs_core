@@ -8,6 +8,13 @@ const iterator_identity_native = '__veloscript_iterator_identity__'
 const iterator_map_native = '__veloscript_iterator_map__'
 const iterator_filter_native = '__veloscript_iterator_filter__'
 const iterator_take_native = '__veloscript_iterator_take__'
+const iterator_drop_native = '__veloscript_iterator_drop__'
+const iterator_flat_map_native = '__veloscript_iterator_flat_map__'
+const iterator_some_native = '__veloscript_iterator_some__'
+const iterator_every_native = '__veloscript_iterator_every__'
+const iterator_find_native = '__veloscript_iterator_find__'
+const iterator_reduce_native = '__veloscript_iterator_reduce__'
+const iterator_for_each_native = '__veloscript_iterator_for_each__'
 const iterator_to_array_native = '__veloscript_iterator_to_array__'
 
 struct IteratorFactorySlot {
@@ -106,7 +113,10 @@ fn is_iterator_native_function(func Value) bool {
 		&& (func.text == iterator_factory_native || func.text == iterator_next_native
 		|| func.text == iterator_identity_native || func.text == iterator_map_native
 		|| func.text == iterator_filter_native || func.text == iterator_take_native
-		|| func.text == iterator_to_array_native)
+		|| func.text == iterator_drop_native || func.text == iterator_flat_map_native
+		|| func.text == iterator_some_native || func.text == iterator_every_native
+		|| func.text == iterator_find_native || func.text == iterator_reduce_native
+		|| func.text == iterator_for_each_native || func.text == iterator_to_array_native)
 }
 
 fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args []Value) !Value {
@@ -128,6 +138,27 @@ fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args [
 	}
 	if func.text == iterator_take_native {
 		return runtime.call_iterator_take(func, args)
+	}
+	if func.text == iterator_drop_native {
+		return runtime.call_iterator_drop(func, args)
+	}
+	if func.text == iterator_flat_map_native {
+		return runtime.call_iterator_flat_map(func, args)
+	}
+	if func.text == iterator_some_native {
+		return runtime.call_iterator_some(func, args)
+	}
+	if func.text == iterator_every_native {
+		return runtime.call_iterator_every(func, args)
+	}
+	if func.text == iterator_find_native {
+		return runtime.call_iterator_find(func, args)
+	}
+	if func.text == iterator_reduce_native {
+		return runtime.call_iterator_reduce(func, args)
+	}
+	if func.text == iterator_for_each_native {
+		return runtime.call_iterator_for_each(func, args)
 	}
 	if func.text == iterator_to_array_native {
 		return runtime.call_iterator_to_array(func)
@@ -153,9 +184,16 @@ fn (mut runtime Runtime) iterator_object_from_items(items []Value) Value {
 
 fn (mut runtime Runtime) iterator_object(slot int) Value {
 	mut hidden := {
+		'drop':    native_function_value(iterator_drop_native, slot)
+		'every':   native_function_value(iterator_every_native, slot)
 		'filter':  native_function_value(iterator_filter_native, slot)
+		'find':    native_function_value(iterator_find_native, slot)
+		'flatMap': native_function_value(iterator_flat_map_native, slot)
+		'forEach': native_function_value(iterator_for_each_native, slot)
 		'map':     native_function_value(iterator_map_native, slot)
 		'next':    native_function_value(iterator_next_native, slot)
+		'reduce':  native_function_value(iterator_reduce_native, slot)
+		'some':    native_function_value(iterator_some_native, slot)
 		'take':    native_function_value(iterator_take_native, slot)
 		'toArray': native_function_value(iterator_to_array_native, slot)
 	}
@@ -210,6 +248,100 @@ fn (mut runtime Runtime) call_iterator_take(func Value, values []Value) !Value {
 	items := runtime.iterator_remaining_items(int(func.number))!
 	limit := if count < 0 { 0 } else if count > items.len { items.len } else { count }
 	return runtime.iterator_object_from_items(items[..limit])
+}
+
+fn (mut runtime Runtime) call_iterator_drop(func Value, values []Value) !Value {
+	count := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+	items := runtime.iterator_remaining_items(int(func.number))!
+	from := if count < 0 { 0 } else if count > items.len { items.len } else { count }
+	return runtime.iterator_object_from_items(items[from..])
+}
+
+fn (mut runtime Runtime) call_iterator_flat_map(func Value, values []Value) !Value {
+	if values.len == 0 || !is_callable(values[0]) {
+		return error('Iterator.prototype.flatMap callback must be a function')
+	}
+	items := runtime.iterator_remaining_items(int(func.number))!
+	mut flattened := []Value{}
+	for index, item in items {
+		mapped := runtime.call_callable_value(values[0], [item, number_value(index)],
+			undefined_value())!
+		flattened << iterable_items(mapped)!
+	}
+	return runtime.iterator_object_from_items(flattened)
+}
+
+fn (mut runtime Runtime) call_iterator_some(func Value, values []Value) !Value {
+	if values.len == 0 || !is_callable(values[0]) {
+		return error('Iterator.prototype.some callback must be a function')
+	}
+	items := runtime.iterator_remaining_items(int(func.number))!
+	for index, item in items {
+		if runtime.call_callable_value(values[0], [item, number_value(index)], undefined_value())!.truthy() {
+			return bool_value(true)
+		}
+	}
+	return bool_value(false)
+}
+
+fn (mut runtime Runtime) call_iterator_every(func Value, values []Value) !Value {
+	if values.len == 0 || !is_callable(values[0]) {
+		return error('Iterator.prototype.every callback must be a function')
+	}
+	items := runtime.iterator_remaining_items(int(func.number))!
+	for index, item in items {
+		if !runtime.call_callable_value(values[0], [item, number_value(index)], undefined_value())!.truthy() {
+			return bool_value(false)
+		}
+	}
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) call_iterator_find(func Value, values []Value) !Value {
+	if values.len == 0 || !is_callable(values[0]) {
+		return error('Iterator.prototype.find callback must be a function')
+	}
+	items := runtime.iterator_remaining_items(int(func.number))!
+	for index, item in items {
+		if runtime.call_callable_value(values[0], [item, number_value(index)], undefined_value())!.truthy() {
+			return item
+		}
+	}
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) call_iterator_reduce(func Value, values []Value) !Value {
+	if values.len == 0 || !is_callable(values[0]) {
+		return error('Iterator.prototype.reduce callback must be a function')
+	}
+	items := runtime.iterator_remaining_items(int(func.number))!
+	if items.len == 0 && values.len < 2 {
+		return error('Iterator.prototype.reduce of empty iterator with no initial value')
+	}
+	mut index := 0
+	mut acc := if values.len > 1 {
+		values[1]
+	} else {
+		index = 1
+		items[0]
+	}
+	for index < items.len {
+		acc = runtime.call_callable_value(values[0], [acc, items[index], number_value(index)],
+			undefined_value())!
+		index++
+	}
+	return acc
+}
+
+fn (mut runtime Runtime) call_iterator_for_each(func Value, values []Value) !Value {
+	if values.len == 0 || !is_callable(values[0]) {
+		return error('Iterator.prototype.forEach callback must be a function')
+	}
+	items := runtime.iterator_remaining_items(int(func.number))!
+	for index, item in items {
+		runtime.call_callable_value(values[0], [item, number_value(index)], undefined_value())!
+	}
+	return undefined_value()
 }
 
 fn (mut runtime Runtime) call_iterator_to_array(func Value) !Value {

@@ -27,3 +27,24 @@ fn test_runtime_iterator_helpers_consume_remaining_values() {
 	assert result.ok
 	assert result.value.display() == 'a:b0-c1:true'
 }
+
+fn test_runtime_iterator_drop_flat_map_and_reduce_helpers() {
+	result := run('Iterator.from([1, 2, 3]).drop(1).flatMap(x => [x, x * 10]).reduce((sum, value) => sum + value, 0);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '55'
+}
+
+fn test_runtime_iterator_predicate_helpers() {
+	result := run('Iterator.from([1, 2, 3]).some(x => x === 2) + ":" + Iterator.from([2, 4]).every(x => x % 2 === 0) + ":" + Iterator.from(["a", "bb", "c"]).find(x => x.length === 2);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:bb'
+}
+
+fn test_runtime_iterator_for_each_helper() {
+	result := run('var out = ""; Iterator.from(["a", "b"]).forEach((value, index) => { out += value + index; }); out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a0b1'
+}
