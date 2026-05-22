@@ -9,6 +9,7 @@ fn (mut runtime Runtime) call_reflect_static(name string, args []Expr) !Value {
 		'deleteProperty' { runtime.reflect_delete_property(args, values) }
 		'preventExtensions' { runtime.reflect_prevent_extensions(args, values) }
 		'set' { runtime.reflect_set(args, values) }
+		'setPrototypeOf' { runtime.reflect_set_prototype_of(args, values) }
 		else { runtime.call_reflect_static_values(name, values) }
 	}
 }
@@ -18,6 +19,7 @@ fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value)
 		'has' { runtime.reflect_has_values(values)! }
 		'get' { runtime.reflect_get_values(values)! }
 		'getOwnPropertyDescriptor' { runtime.reflect_get_own_property_descriptor_values(values)! }
+		'getPrototypeOf' { object_get_prototype_of_values(values)! }
 		'ownKeys' { runtime.reflect_own_keys_values(values)! }
 		'apply' { runtime.reflect_apply_values(values) }
 		'construct' { runtime.reflect_construct_values(values) }
@@ -26,6 +28,7 @@ fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value)
 		'isExtensible' { object_is_extensible_values(values) }
 		'preventExtensions' { reflect_prevent_extensions_values(values) }
 		'set' { runtime.reflect_set_values(values)! }
+		'setPrototypeOf' { reflect_set_prototype_of_values(values) }
 		else { error('unsupported Reflect.${name}') }
 	}
 }
@@ -60,6 +63,12 @@ fn (mut runtime Runtime) reflect_delete_property(args []Expr, values []Value) !V
 
 fn (mut runtime Runtime) reflect_prevent_extensions(args []Expr, values []Value) !Value {
 	result := object_prevent_extensions_values(values) or { return bool_value(false) }
+	runtime.assign_reflect_target(args, result)
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) reflect_set_prototype_of(args []Expr, values []Value) !Value {
+	result := object_set_prototype_of_values(values) or { return bool_value(false) }
 	runtime.assign_reflect_target(args, result)
 	return bool_value(true)
 }
@@ -171,6 +180,11 @@ fn (mut runtime Runtime) reflect_delete_property_values(values []Value) !Value {
 
 fn reflect_prevent_extensions_values(values []Value) !Value {
 	object_prevent_extensions_values(values) or { return bool_value(false) }
+	return bool_value(true)
+}
+
+fn reflect_set_prototype_of_values(values []Value) Value {
+	object_set_prototype_of_values(values) or { return bool_value(false) }
 	return bool_value(true)
 }
 

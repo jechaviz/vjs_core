@@ -76,9 +76,16 @@ fn test_runtime_reflect_define_delete_extensible_and_set_seed() {
 	assert result.value.display() == 'true:7:false:false:true:true:true:false:true:false'
 }
 
-fn test_runtime_reflect_static_methods_are_hidden_and_detachable() {
-	result := run('var has = Reflect.has; var get = window.Reflect.get; Object.keys(Reflect).length + ":" + Object.getOwnPropertyNames(globalThis.Reflect).includes("construct") + ":" + Object.getOwnPropertyNames(Reflect).includes("set") + ":" + has({a: 1}, "a") + ":" + get([1, 2], "length");',
+fn test_runtime_reflect_get_and_set_prototype_of_seed() {
+	result := run('var proto = {p: 4}; var o = {}; var set = Reflect.setPrototypeOf(o, proto); var got = Reflect.getPrototypeOf(o); var inherited = o.p; var nullSet = Reflect.setPrototypeOf(o, null); set + ":" + got.p + ":" + inherited + ":" + nullSet + ":" + (Reflect.getPrototypeOf(o) === null);',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '0:true:true:true:2'
+	assert result.value.display() == 'true:4:4:true:true'
+}
+
+fn test_runtime_reflect_static_methods_are_hidden_and_detachable() {
+	result := run('var has = Reflect.has; var get = window.Reflect.get; Object.keys(Reflect).length + ":" + Object.getOwnPropertyNames(globalThis.Reflect).includes("construct") + ":" + Object.getOwnPropertyNames(Reflect).includes("getPrototypeOf") + ":" + Object.getOwnPropertyNames(Reflect).includes("setPrototypeOf") + ":" + has({a: 1}, "a") + ":" + get([1, 2], "length");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:true:true:true:true:2'
 }

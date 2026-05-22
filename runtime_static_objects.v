@@ -28,11 +28,13 @@ fn builtin_reflect_object() Value {
 		'deleteProperty':           static_native_function('Reflect', 'deleteProperty')
 		'get':                      static_native_function('Reflect', 'get')
 		'getOwnPropertyDescriptor': static_native_function('Reflect', 'getOwnPropertyDescriptor')
+		'getPrototypeOf':           static_native_function('Reflect', 'getPrototypeOf')
 		'has':                      static_native_function('Reflect', 'has')
 		'isExtensible':             static_native_function('Reflect', 'isExtensible')
 		'ownKeys':                  static_native_function('Reflect', 'ownKeys')
 		'preventExtensions':        static_native_function('Reflect', 'preventExtensions')
 		'set':                      static_native_function('Reflect', 'set')
+		'setPrototypeOf':           static_native_function('Reflect', 'setPrototypeOf')
 	}, 'Reflect')
 }
 
