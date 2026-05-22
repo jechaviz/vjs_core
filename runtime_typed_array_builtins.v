@@ -235,6 +235,8 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'copyWithin' { runtime.typed_array_copy_within(target, base, args) }
 		'reverse' { runtime.typed_array_reverse(target, base) }
 		'sort' { runtime.typed_array_sort(target, base, args) }
+		'map' { runtime.typed_array_map(base, args) }
+		'filter' { runtime.typed_array_filter(base, args) }
 		'includes' { runtime.array_includes(base, args) }
 		'indexOf' { runtime.array_index_of(base, args) }
 		'lastIndexOf' { runtime.array_last_index_of(base, args) }
@@ -279,6 +281,27 @@ fn (mut runtime Runtime) typed_array_slice(base Value, args []Expr) !Value {
 		return typed_array_value(base.text, [])
 	}
 	return typed_array_value(base.text, base.items[from..to])
+}
+
+fn (mut runtime Runtime) typed_array_map(base Value, args []Expr) !Value {
+	callback, this_arg := runtime.array_callback_context(args)!
+	mut mapped := []Value{cap: base.items.len}
+	for index, item in base.items {
+		value := runtime.call_array_callback(callback, this_arg, item, index, base)!
+		mapped << typed_array_element(base.text, value)!
+	}
+	return typed_array_value(base.text, mapped)
+}
+
+fn (mut runtime Runtime) typed_array_filter(base Value, args []Expr) !Value {
+	callback, this_arg := runtime.array_callback_context(args)!
+	mut filtered := []Value{}
+	for index, item in base.items {
+		if runtime.call_array_callback(callback, this_arg, item, index, base)!.truthy() {
+			filtered << item
+		}
+	}
+	return typed_array_value(base.text, filtered)
 }
 
 fn (mut runtime Runtime) typed_array_set(target Expr, base Value, args []Expr) !Value {
