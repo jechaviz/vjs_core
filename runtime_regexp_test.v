@@ -123,6 +123,13 @@ fn test_runtime_regexp_global_test_updates_last_index() {
 	assert result.value.display() == 'true:2:false:0'
 }
 
+fn test_runtime_regexp_exec_and_test_default_to_undefined_input_seed() {
+	result := run('var hit = /undefined/.exec(); var r = /d/g; r.exec(); /undefined/.test() + ":" + (/x/.exec() === null) + ":" + hit[0] + ":" + r.lastIndex;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:undefined:3'
+}
+
 fn test_runtime_regexp_has_indices_exec_seed() {
 	result := run('var m = /v(elo)/d.exec("velo"); m.indices[0].join("-") + ":" + m.indices[1].join("-") + ":" + (m.indices.groups === undefined) + ":" + /x/d.hasIndices + ":" + new RegExp("x", "d").flags;',
 		empty_dom(), strict_policy())

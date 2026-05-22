@@ -279,10 +279,7 @@ fn regexp_compiled_flags(flags string) !string {
 fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr, receiver Expr) !Value {
 	match name {
 		'test' {
-			if args.len == 0 {
-				return bool_value(false)
-			}
-			text := runtime.eval_expr(args[0])!.display()
+			text := runtime.regexp_input_text(args)!
 			if _ := runtime.regexp_exec_match(base, receiver, text) {
 				return bool_value(true)
 			} else {
@@ -293,10 +290,7 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 			}
 		}
 		'exec' {
-			if args.len == 0 {
-				return null_value()
-			}
-			text := runtime.eval_expr(args[0])!.display()
+			text := runtime.regexp_input_text(args)!
 			matched := runtime.regexp_exec_match(base, receiver, text) or {
 				if err.msg() == regexp_no_match_error {
 					return null_value()
@@ -312,6 +306,13 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 			return error('unsupported RegExp.prototype.${name}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) regexp_input_text(args []Expr) !string {
+	if args.len == 0 {
+		return 'undefined'
+	}
+	return runtime.eval_expr(args[0])!.display()
 }
 
 fn (mut runtime Runtime) regexp_exec_match(base Value, receiver Expr, text string) !pcre.Match {
