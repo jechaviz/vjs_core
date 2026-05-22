@@ -76,3 +76,10 @@ fn test_runtime_symbol_descriptors_and_assign() {
 	assert result.ok
 	assert result.value.display() == '5:5:true'
 }
+
+fn test_runtime_symbol_has_instance_customizes_instanceof() {
+	result := run('function C() {} Object.defineProperty(C, Symbol.hasInstance, {value: value => value.flag}); var yes = {flag: true}; var no = {flag: false}; (yes instanceof C) + ":" + (no instanceof C) + ":" + typeof C + ":" + Symbol.hasInstance.description;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:false:function:Symbol.hasInstance'
+}

@@ -98,7 +98,7 @@ fn object_define_property_values(values []Value) !Value {
 		return error('Object.defineProperty requires target, key, and descriptor')
 	}
 	target := values[0]
-	if target.kind != .object {
+	if target.kind !in [.object, .func, .native_func] {
 		return error('Object.defineProperty target is not object coercible')
 	}
 	descriptor := values[2]
@@ -117,7 +117,7 @@ fn object_define_property_values(values []Value) !Value {
 		hidden[key] = value
 		fields.delete(key)
 	}
-	return object_value_preserve_prototype(fields, hidden, target)
+	return value_with_own_properties(target, fields, hidden)
 }
 
 fn own_property_symbols(base Value) ![]Value {

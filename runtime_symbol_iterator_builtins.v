@@ -2,6 +2,7 @@ module veloscript_core
 
 const symbol_iterator_key = 'iterator'
 const symbol_async_iterator_key = 'asyncIterator'
+const symbol_has_instance_key = 'hasInstance'
 const symbol_to_string_tag_key = 'toStringTag'
 const symbol_dispose_key = 'dispose'
 const symbol_async_dispose_key = 'asyncDispose'
@@ -37,6 +38,10 @@ fn symbol_iterator_value() Value {
 
 fn symbol_async_iterator_value() Value {
 	return symbol_value(symbol_async_iterator_key)
+}
+
+fn symbol_has_instance_value() Value {
+	return symbol_value(symbol_has_instance_key)
 }
 
 fn symbol_to_string_tag_value() Value {

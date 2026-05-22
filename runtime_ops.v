@@ -81,6 +81,9 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 	if expr.value == 'in' && right.kind == .proxy {
 		return runtime.proxy_in_operator(left, right)!
 	}
+	if expr.value == 'instanceof' {
+		return runtime.instanceof_value(left, right)!
+	}
 	return binary_values(expr.value, left, right)
 }
 
@@ -232,6 +235,14 @@ fn instanceof_match(left Value, right Value) bool {
 		}
 	}
 	return left.kind == .promise && right.kind == .func && right.text == 'Promise'
+}
+
+fn (mut runtime Runtime) instanceof_value(left Value, right Value) !Value {
+	method := object_property_lookup(right, property_key(symbol_has_instance_value()))
+	if is_callable(method) {
+		return bool_value(runtime.call_callable_value(method, [left], right)!.truthy())
+	}
+	return bool_value(instanceof_match(left, right))
 }
 
 fn strict_equal(left Value, right Value) bool {

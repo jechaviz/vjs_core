@@ -96,6 +96,7 @@ fn builtin_symbol_object() Value {
 		'asyncDispose': symbol_async_dispose_value()
 		'dispose':      symbol_dispose_value()
 		'for':      static_native_function('Symbol', 'for')
+		'hasInstance': symbol_has_instance_value()
 		'iterator': symbol_iterator_value()
 		'keyFor':   static_native_function('Symbol', 'keyFor')
 		'toStringTag': symbol_to_string_tag_value()
