@@ -174,7 +174,8 @@ fn regexp_hex_escape(ch u8) string {
 
 fn regexp_compiled_pattern(pattern string, flags string) !string {
 	compiled_flags := regexp_compiled_flags(flags)!
-	compiled_pattern := regexp_pattern_without_named_groups(regexp_annex_b_decimal_class_escapes(pattern))
+	annex_pattern := regexp_annex_b_identity_escapes(pattern, flags)
+	compiled_pattern := regexp_pattern_without_named_groups(regexp_annex_b_decimal_class_escapes(annex_pattern))
 	if compiled_flags == '' {
 		return compiled_pattern
 	}

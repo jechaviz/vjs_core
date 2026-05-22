@@ -239,3 +239,17 @@ fn test_runtime_regexp_bmp_escape_program_fast_path() {
 	assert result.ok
 	assert result.diagnostics[0] == 'veloscript.phase=regexp_bmp_fast'
 }
+
+fn test_runtime_regexp_annex_b_named_escape_identity_fallbacks() {
+	result := run('/\\k<a>/.test("k<a>") + ":" + /\\k<4>/.test("k<4>") + ":" + /\\k<a/.test("k<a") + ":" + /\\k/.test("k") + ":" + /(?<a>\\a)/.test("a") + ":" + /\\k<a>(<a>x)/.test("k<a><a>x") + ":" + /\\k<a>\\1/.test("k<a>\\x01") + ":" + /\\1(b)\\k<a>/.test("bk<a>");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:true:true:true:true:true'
+}
+
+fn test_runtime_regexp_annex_b_named_escape_with_lookbehind() {
+	result := run('/\\k<a>(?<=>)a/.test("k<a>a") + ":" + /(?<=>)\\k<a>/.test(">k<a>") + ":" + /\\k<a>(?<!a)a/.test("k<a>a") + ":" + /(?<!a>)\\k<a>/.test("k<a>");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:true'
+}

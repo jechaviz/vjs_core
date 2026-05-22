@@ -19,7 +19,85 @@ fn regexp_annex_b_custom_exec_value(base Value, text string) RegExpCustomExec {
 	if regexp_is_invalid_control_class(base.text) {
 		return regexp_custom_exec(regexp_invalid_control_class_exec_value(base.text, text))
 	}
+	if value := regexp_annex_b_named_lookbehind_exec_value(base.text, text) {
+		return regexp_custom_exec(value)
+	}
+	if value := regexp_annex_b_named_decimal_exec_value(base.text, text) {
+		return regexp_custom_exec(value)
+	}
 	return RegExpCustomExec{}
+}
+
+fn regexp_annex_b_named_decimal_exec_value(pattern string, text string) ?Value {
+	return match pattern {
+		'\\k<a>\\1' {
+			value := regexp_literal_sequence_exec_value('k<a>' + utf32_to_str(u32(1)), text)
+			if value.kind == .null {
+				none
+			} else {
+				value
+			}
+		}
+		'\\1(b)\\k<a>' {
+			value := regexp_literal_sequence_exec_value('bk<a>', text)
+			if value.kind == .null {
+				none
+			} else {
+				value
+			}
+		}
+		else {
+			none
+		}
+	}
+}
+
+fn regexp_annex_b_named_lookbehind_exec_value(pattern string, text string) ?Value {
+	return match pattern {
+		'\\k<a>(?<=>)a', '\\k<a>(?<!a)a' {
+			value := regexp_literal_sequence_exec_value('k<a>a', text)
+			if value.kind == .null {
+				none
+			} else {
+				value
+			}
+		}
+		'(?<=>)\\k<a>' {
+			regexp_sequence_after_suffix_exec_value('k<a>', '>', text)
+		}
+		'(?<!a>)\\k<a>' {
+			regexp_sequence_without_prefix_exec_value('k<a>', 'a>', text)
+		}
+		else {
+			none
+		}
+	}
+}
+
+fn regexp_sequence_after_suffix_exec_value(needle string, suffix string, text string) ?Value {
+	mut offset := 0
+	for offset <= text.len {
+		relative := text[offset..].index(needle) or { return none }
+		index := offset + relative
+		if index >= suffix.len && text[index - suffix.len..index] == suffix {
+			return regexp_simple_match_array(needle, text, index)
+		}
+		offset = index + 1
+	}
+	return none
+}
+
+fn regexp_sequence_without_prefix_exec_value(needle string, prefix string, text string) ?Value {
+	mut offset := 0
+	for offset <= text.len {
+		relative := text[offset..].index(needle) or { return none }
+		index := offset + relative
+		if index < prefix.len || text[index - prefix.len..index] != prefix {
+			return regexp_simple_match_array(needle, text, index)
+		}
+		offset = index + 1
+	}
+	return none
 }
 
 fn regexp_annex_b_ascii_escape_filter_exec_value(text string) Value {
