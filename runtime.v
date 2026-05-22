@@ -224,6 +224,8 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			} else if expr.value == '__async_generator__' {
 				runtime.scoped_async_generator_function_value(expr.params, expr.defaults, expr.rest,
 					expr.body)
+			} else if expr.value.starts_with('__class_expr__:') {
+				runtime.class_expression_value(expr.value.all_after('__class_expr__:'))
 			} else {
 				literal_value(expr.value)
 			}

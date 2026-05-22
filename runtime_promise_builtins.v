@@ -291,8 +291,8 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Test262.createRealm' {
 		return object_value({
 			'global': object_value({
-				'RegExp': function_with_metadata(native_function_value('OtherRealm.RegExp', 0),
-					'RegExp', 1)
+				'RegExp':   other_realm_regexp_constructor()
+				'TypeError': global_native_function('TypeError')
 			})
 		})
 	}
@@ -302,6 +302,12 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 			return runtime.settled_promise(string_value(err.msg()), true)
 		}
 		return runtime.settled_promise(namespace, false)
+	}
+	if func.text == 'OtherRealm.RegExp' {
+		return other_realm_regexp_value(args)!
+	}
+	if func.text == 'Velo.RegExpSubclass' {
+		return regexp_subclass_value(args)!
 	}
 	if is_typed_array_native(func.text) {
 		return typed_array_constructor_values(func.text.all_after('Global.'), args)

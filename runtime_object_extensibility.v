@@ -88,6 +88,9 @@ fn object_allows_property_write(base Value, key string) bool {
 	if !function_metadata_writable(base, key) {
 		return false
 	}
+	if !property_descriptor_writable(base, key) {
+		return false
+	}
 	if base.frozen {
 		return false
 	}

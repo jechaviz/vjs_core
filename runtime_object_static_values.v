@@ -107,7 +107,7 @@ fn object_define_property_values(values []Value) !Value {
 		return error('Object.defineProperty requires target, key, and descriptor')
 	}
 	target := values[0]
-	if target.kind !in [.object, .func, .native_func, .array] {
+	if target.kind !in [.object, .func, .native_func, .array, .regexp] {
 		return error('Object.defineProperty target is not object coercible')
 	}
 	descriptor := values[2]
@@ -124,6 +124,7 @@ fn object_define_property_values(values []Value) !Value {
 	if getter.kind != .undefined || setter.kind != .undefined {
 		fields.delete(key)
 		hidden.delete(key)
+		hidden.delete(descriptor_writable_key(key))
 		if getter.kind != .undefined {
 			hidden[accessor_get_key(key)] = getter
 		}
@@ -132,6 +133,7 @@ fn object_define_property_values(values []Value) !Value {
 		}
 		return value_with_own_properties(target, fields, hidden)
 	}
+	sync_descriptor_writable(mut hidden, descriptor, key)
 	if enumerable {
 		fields[key] = value
 		hidden.delete(key)
@@ -144,7 +146,7 @@ fn object_define_property_values(values []Value) !Value {
 
 fn own_property_symbols(base Value) ![]Value {
 	match base.kind {
-		.object, .func, .native_func {
+		.object, .func, .native_func, .regexp {
 			mut keys := []string{}
 			for key in base.fields.keys() {
 				if is_symbol_property_key(key) {
@@ -152,6 +154,9 @@ fn own_property_symbols(base Value) ![]Value {
 				}
 			}
 			for key in base.hidden.keys() {
+				if is_internal_storage_key(key) {
+					continue
+				}
 				if is_symbol_property_key(key) && key !in keys {
 					keys << key
 				}
@@ -170,7 +175,7 @@ fn own_property_symbols(base Value) ![]Value {
 
 fn enumerable_symbol_property_keys(base Value) []string {
 	match base.kind {
-		.object, .func, .native_func {
+		.object, .func, .native_func, .regexp {
 			mut keys := []string{}
 			for key in base.fields.keys() {
 				if is_symbol_property_key(key) {
@@ -192,7 +197,7 @@ fn object_define_properties_values(values []Value) !Value {
 	}
 	target := values[0]
 	descriptors := values[1]
-	if target.kind != .object {
+	if target.kind !in [.object, .func, .native_func, .array, .regexp] {
 		return error('Object.defineProperties target is not object coercible')
 	}
 	if descriptors.kind != .object {

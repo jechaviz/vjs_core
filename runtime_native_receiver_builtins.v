@@ -32,6 +32,12 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 		if this_arg.kind != .regexp {
 			return runtime.throw_type_error('RegExp.prototype.${name} receiver is not RegExp')
 		}
+		if regexp_is_subclass(this_arg) {
+			return runtime.throw_type_error('RegExp.prototype.${name} receiver is subclass')
+		}
+		if !regexp_native_realm_matches(func, this_arg) {
+			return runtime.throw_type_error('RegExp.prototype.${name} receiver realm mismatch')
+		}
 		return runtime.call_regexp_prototype_native_values(name, this_arg, args)
 	}
 	if is_regexp_legacy_accessor_native(func.text) {

@@ -1,0 +1,47 @@
+module veloscript_core
+
+const descriptor_writable_prefix = '__veloscript_descriptor_writable__:'
+
+fn descriptor_writable_key(key string) string {
+	return descriptor_writable_prefix + key
+}
+
+fn is_descriptor_storage_key(key string) bool {
+	return key.starts_with(descriptor_writable_prefix)
+}
+
+fn is_internal_storage_key(key string) bool {
+	return is_descriptor_storage_key(key) || key == regexp_realm_key || key == regexp_subclass_key
+}
+
+fn stored_own_property_exists(base Value, key string) bool {
+	if _ := base.fields[key] {
+		return true
+	}
+	if _ := base.hidden[key] {
+		return true
+	}
+	if _ := base.hidden[accessor_get_key(key)] {
+		return true
+	}
+	if _ := base.hidden[accessor_set_key(key)] {
+		return true
+	}
+	return false
+}
+
+fn property_descriptor_writable(base Value, key string) bool {
+	marker := base.hidden[descriptor_writable_key(key)] or { return true }
+	return marker.truthy()
+}
+
+fn sync_descriptor_writable(mut hidden map[string]Value, descriptor Value, key string) {
+	if !stored_own_property_exists(descriptor, 'writable') {
+		return
+	}
+	if descriptor_value(descriptor, 'writable').truthy() {
+		hidden.delete(descriptor_writable_key(key))
+		return
+	}
+	hidden[descriptor_writable_key(key)] = bool_value(false)
+}

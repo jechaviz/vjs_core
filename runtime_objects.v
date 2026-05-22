@@ -73,6 +73,10 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			symbol_member_value(name, base)
 		}
 		.regexp {
+			value := runtime.object_get_property_value(base, name)!
+			if value.kind != .undefined || stored_own_property_exists(base, name) || name == 'lastIndex' {
+				return value
+			}
 			match name {
 				'global' { bool_value(base.flags.contains('g')) }
 				'ignoreCase' { bool_value(base.flags.contains('i')) }
@@ -463,48 +467,9 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 		runtime.bind_pattern(target, value, false)!
 		return value
 	}
-	if target.kind == .member && target.args.len > 0 {
-		base := runtime.eval_expr(target.args[0])!
-		if target.args[0].kind == .identifier && target.args[0].value == 'document'
-			&& target.value == 'title' {
-			runtime.ops << dom_op(.set_title, '', 'title', value.display(), 0)
-			return value
-		}
-		if target.args[0].kind == .identifier
-			&& (base.kind == .object || base.kind == .func || base.kind == .native_func) {
-			if runtime.object_set_property_value(base, target.value, value)! {
-				return value
-			}
-			if !object_allows_property_write(base, target.value) {
-				return value
-			}
-			mut fields := base.fields.clone()
-			mut hidden := base.hidden.clone()
-			if is_private_name(target.value) {
-				hidden[target.value] = value
-			} else if target.value in hidden {
-				hidden[target.value] = value
-			} else {
-				fields[target.value] = value
-			}
-			runtime.assign_name(target.args[0].value, value_with_own_properties(base, fields,
-				hidden))
-			return value
-		}
-		if target.args[0].kind == .identifier && base.kind == .array {
-			mut fields := base.fields.clone()
-			fields[target.value] = value
-			runtime.assign_name(target.args[0].value, value_with_own_properties(base, fields,
-				base.hidden))
-			return value
-		}
-		if target.args[0].kind == .identifier && base.kind == .proxy {
-			return runtime.proxy_set_member(target.args[0].value, base, target.value, value)!
-		}
-		if base.kind == .dom_node && target.value == 'textContent' {
-			runtime.ops << dom_op(.set_text, base.selector, 'textContent', value.display(), 0)
-			return value
-		}
+	member_result := runtime.assign_direct_member(target, value)!
+	if member_result.handled {
+		return member_result.value
 	}
 	if target.kind == .index && target.args.len == 2 && target.args[0].kind == .identifier {
 		return runtime.assign_index(target.args[0].value, target.args[1], value)!

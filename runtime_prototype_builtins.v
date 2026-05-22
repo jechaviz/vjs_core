@@ -23,6 +23,9 @@ fn object_property_lookup(base Value, key string) Value {
 	if value := base.hidden[key] {
 		return value
 	}
+	if base.kind == .regexp && key == 'lastIndex' {
+		return regexp_last_index_value(base)
+	}
 	if value := base.proto_fields[key] {
 		return value
 	}

@@ -19,6 +19,10 @@ fn (mut runtime Runtime) to_number_value(value Value) !f64 {
 }
 
 fn (mut runtime Runtime) to_js_string_value(value Value) !string {
+	if value.kind == .symbol {
+		runtime.throw_type_error('Cannot convert a Symbol value to a string')
+		return ''
+	}
 	if value.kind == .object {
 		method := object_property_lookup(value, 'toString')
 		if is_callable(method) {

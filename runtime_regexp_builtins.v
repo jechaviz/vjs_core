@@ -37,12 +37,16 @@ fn regexp_prototype_member_value(name string) Value {
 }
 
 fn regexp_prototype_native_function(name string, length int) Value {
-	return function_with_metadata(native_function_value('RegExp.prototype.${name}', 0), name,
-		length)
+	return regexp_prototype_native_function_for_realm(regexp_default_realm, name, length)
+}
+
+fn regexp_prototype_native_function_for_realm(realm string, name string, length int) Value {
+	prefix := if realm == regexp_other_realm { 'OtherRealm.RegExp.prototype' } else { 'RegExp.prototype' }
+	return function_with_metadata(native_function_value('${prefix}.${name}', 0), name, length)
 }
 
 fn is_regexp_prototype_native(name string) bool {
-	return name.starts_with('RegExp.prototype.')
+	return name.starts_with('RegExp.prototype.') || name.starts_with('OtherRealm.RegExp.prototype.')
 }
 
 fn regexp_legacy_accessor_names() []string {
@@ -90,7 +94,7 @@ fn regexp_literal_parts(payload string) !(string, string) {
 fn regexp_literal_value(payload string) !Value {
 	pattern, flags := regexp_literal_parts(payload)!
 	validate_regexp_flags(flags)!
-	return regexp_value(pattern, flags)
+	return regexp_value(pattern, regexp_canonical_flags(flags))
 }
 
 fn regexp_constructor_values(values []Value) !Value {
@@ -424,12 +428,20 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 			return string_value(regexp_to_string(base))
 		}
 		'compile' {
-			values := runtime.eval_argument_values(args)!
-			compiled := regexp_compile_values(values)!
-			if receiver.kind == .identifier {
-				runtime.assign_name(receiver.value, regexp_with_last_index(compiled, 0))
+			if regexp_is_subclass(base) {
+				return runtime.throw_type_error('RegExp.prototype.compile receiver is subclass')
 			}
-			return regexp_with_last_index(compiled, 0)
+			values := runtime.eval_argument_values(args)!
+			compiled := runtime.regexp_compile_argument_values(values)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			updated := regexp_reinitialized_value(base, compiled)
+			reset := runtime.regexp_reset_last_index_or_throw(updated)
+			if receiver.kind == .identifier {
+				runtime.assign_name(receiver.value, if runtime.throwing { updated } else { reset })
+			}
+			return reset
 		}
 		else {
 			return error('unsupported RegExp.prototype.${name}')
@@ -470,7 +482,54 @@ fn (mut runtime Runtime) call_regexp_prototype_native_values(name string, _recei
 }
 
 fn regexp_compile_values(values []Value) !Value {
-	return regexp_constructor_values(values)
+	if values.len > 1 && values[1].kind != .undefined && values[0].kind == .regexp {
+		return error('TypeError: flags must be undefined when compiling from RegExp')
+	}
+	compiled := regexp_constructor_values(values)!
+	if regexp_pattern_has_syntax_error(compiled.text, compiled.flags) {
+		return error('duplicate named capturing group')
+	}
+	compile_regexp(compiled)!
+	return compiled
+}
+
+fn (mut runtime Runtime) regexp_compile_argument_values(values []Value) !Value {
+	if values.len > 1 && values[1].kind != .undefined && values[0].kind == .regexp {
+		return runtime.throw_type_error('flags must be undefined when compiling from RegExp')
+	}
+	pattern := if values.len == 0 || values[0].kind == .undefined {
+		''
+	} else if values[0].kind == .regexp {
+		values[0].text
+	} else {
+		text := runtime.to_js_string_value(values[0])!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		text
+	}
+	flags := if values.len > 1 && values[1].kind != .undefined {
+		text := runtime.to_js_string_value(values[1])!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		text
+	} else if values.len > 0 && values[0].kind == .regexp {
+		values[0].flags
+	} else {
+		''
+	}
+	validate_regexp_flags(flags) or {
+		return runtime.throw_syntax_error(err.msg())
+	}
+	compiled := regexp_value(pattern, regexp_canonical_flags(flags))
+	if regexp_pattern_has_syntax_error(compiled.text, compiled.flags) {
+		return runtime.throw_syntax_error('invalid RegExp pattern')
+	}
+	compile_regexp(compiled) or {
+		return runtime.throw_syntax_error(err.msg())
+	}
+	return compiled
 }
 
 fn (mut runtime Runtime) regexp_input_text(args []Expr) !string {
@@ -509,10 +568,12 @@ fn (mut runtime Runtime) regexp_exec_match(base Value, receiver Expr, text strin
 }
 
 fn regexp_last_index(base Value) int {
-	if base.number != base.number || base.number < 0 {
+	value := regexp_last_index_value(base)
+	number := to_number(value)
+	if number != number || number < 0 {
 		return 0
 	}
-	return int(base.number)
+	return int(number)
 }
 
 fn (mut runtime Runtime) write_regexp_last_index(receiver Expr, base Value, last_index int) {
@@ -520,15 +581,6 @@ fn (mut runtime Runtime) write_regexp_last_index(receiver Expr, base Value, last
 		return
 	}
 	runtime.assign_name(receiver.value, regexp_with_last_index(base, last_index))
-}
-
-fn regexp_with_last_index(base Value, last_index int) Value {
-	return Value{
-		kind:   .regexp
-		text:   base.text
-		flags:  base.flags
-		number: last_index
-	}
 }
 
 fn compile_regexp(base Value) !pcre.Regex {

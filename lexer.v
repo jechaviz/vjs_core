@@ -402,6 +402,12 @@ fn read_string(source string, start int) !(string, int) {
 				i += 3
 				continue
 			}
+			if escaped == `u` {
+				text, next := read_unicode_escape(source, i)!
+				bytes << text.bytes()
+				i = next
+				continue
+			}
 			bytes << match escaped {
 				`n` { `\n` }
 				`t` { `\t` }
@@ -416,6 +422,34 @@ fn read_string(source string, start int) !(string, int) {
 		i++
 	}
 	return error('unterminated string at ${start}')
+}
+
+fn read_unicode_escape(source string, start int) !(string, int) {
+	code, next_value := read_hex4_escape(source, start + 1)!
+	mut next := next_value
+	if is_high_surrogate(code) && next + 6 <= source.len && source[next] == `\\`
+		&& source[next + 1] == `u` {
+		low, low_next := read_hex4_escape(source, next + 2) or {
+			return utf32_to_str(u32(code)), next
+		}
+		if is_low_surrogate(low) {
+			next = low_next
+			return utf32_to_str(u32(((code - 0xd800) * 0x400) + (low - 0xdc00) + 0x10000)),
+				next
+		}
+	}
+	return utf32_to_str(u32(code)), next
+}
+
+fn read_hex4_escape(source string, start int) !(int, int) {
+	if start + 4 > source.len {
+		return error('short unicode escape at ${start}')
+	}
+	mut code := 0
+	for offset in 0 .. 4 {
+		code = code * 16 + hex_escape_digit_value(source[start + offset])
+	}
+	return code, start + 4
 }
 
 fn hex_escape_digit_value(ch u8) int {
@@ -442,6 +476,12 @@ fn read_template(source string, start int) !(string, int) {
 		if ch == `\\` && i + 1 < source.len {
 			i++
 			escaped := source[i]
+			if escaped == `u` {
+				text, next := read_unicode_escape(source, i)!
+				bytes << text.bytes()
+				i = next
+				continue
+			}
 			bytes << match escaped {
 				`n` { `\n` }
 				`t` { `\t` }

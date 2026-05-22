@@ -123,5 +123,6 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.RangeError' || name == 'Global.ReferenceError'
 		|| name == 'Global.SyntaxError' || name == 'Global.TypeError' || name == 'Global.URIError'
 		|| name == 'Global.SuppressedError' || name == 'Global.RegExp' || name == 'Global.Proxy'
+		|| name == 'OtherRealm.RegExp' || name == 'Velo.RegExpSubclass'
 		|| name == 'Global.Function' || is_typed_array_native(name) || is_array_buffer_native(name)
 }

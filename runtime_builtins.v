@@ -177,6 +177,9 @@ fn object_key_names(base Value) ![]string {
 		.func, .native_func {
 			return sorted_property_keys(string_property_keys(base.fields))
 		}
+		.regexp {
+			return sorted_property_keys(string_property_keys(base.fields))
+		}
 		.array {
 			mut keys := []string{cap: base.items.len}
 			for index in 0 .. base.items.len {
@@ -270,6 +273,12 @@ fn object_property_value(base Value, key string) Value {
 			index := key.int()
 			if index >= 0 && index < base.items.len {
 				return base.items[index]
+			}
+			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
+		}
+		.regexp {
+			if key == 'lastIndex' {
+				return regexp_last_index_value(base)
 			}
 			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
 		}
@@ -376,6 +385,9 @@ fn has_own_property(base Value, key string) bool {
 			}
 			_ := base.hidden[key] or { return false }
 			return true
+		}
+		.regexp {
+			return key == 'lastIndex' || stored_own_property_exists(base, key)
 		}
 		.proxy {
 			return has_property(proxy_target(base), key)

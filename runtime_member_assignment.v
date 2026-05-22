@@ -1,0 +1,95 @@
+module veloscript_core
+
+struct MemberAssignResult {
+	handled bool
+	value   Value
+}
+
+fn handled_member_assign(value Value) MemberAssignResult {
+	return MemberAssignResult{
+		handled: true
+		value:   value
+	}
+}
+
+fn unhandled_member_assign() MemberAssignResult {
+	return MemberAssignResult{}
+}
+
+fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberAssignResult {
+	if target.kind != .member || target.args.len == 0 {
+		return unhandled_member_assign()
+	}
+	base_expr := target.args[0]
+	base := runtime.eval_expr(base_expr)!
+	if base_expr.kind == .identifier && base_expr.value == 'document' && target.value == 'title' {
+		runtime.ops << dom_op(.set_title, '', 'title', value.display(), 0)
+		return handled_member_assign(value)
+	}
+	if base_expr.kind == .identifier
+		&& (base.kind == .object || base.kind == .func || base.kind == .native_func) {
+		runtime.assign_named_object_member(base_expr.value, base, target.value, value)!
+		return handled_member_assign(value)
+	}
+	if base_expr.kind == .identifier && base.kind == .regexp {
+		runtime.assign_named_regexp_member(base_expr.value, base, target.value, value)!
+		return handled_member_assign(value)
+	}
+	if base_expr.kind == .identifier && base.kind == .array {
+		mut fields := base.fields.clone()
+		fields[target.value] = value
+		runtime.assign_name(base_expr.value, value_with_own_properties(base, fields, base.hidden))
+		return handled_member_assign(value)
+	}
+	if base_expr.kind == .identifier && base.kind == .proxy {
+		return handled_member_assign(runtime.proxy_set_member(base_expr.value, base, target.value,
+			value)!)
+	}
+	if base.kind == .dom_node && target.value == 'textContent' {
+		runtime.ops << dom_op(.set_text, base.selector, 'textContent', value.display(), 0)
+		return handled_member_assign(value)
+	}
+	return unhandled_member_assign()
+}
+
+fn (mut runtime Runtime) assign_named_object_member(name string, base Value, property string, value Value) ! {
+	if runtime.object_set_property_value(base, property, value)! {
+		return
+	}
+	if !object_allows_property_write(base, property) {
+		return
+	}
+	mut fields := base.fields.clone()
+	mut hidden := base.hidden.clone()
+	if is_private_name(property) {
+		hidden[property] = value
+	} else if property in hidden {
+		hidden[property] = value
+	} else {
+		fields[property] = value
+	}
+	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+}
+
+fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, property string, value Value) ! {
+	if runtime.object_set_property_value(base, property, value)! {
+		return
+	}
+	if !object_allows_property_write(base, property) {
+		return
+	}
+	if property == 'lastIndex' {
+		runtime.assign_name(name, regexp_with_last_index(base, int(to_number(value))))
+		return
+	}
+	mut fields := base.fields.clone()
+	mut hidden := base.hidden.clone()
+	if is_private_name(property) {
+		hidden[property] = value
+	} else if property in hidden {
+		hidden[property] = value
+	} else {
+		fields[property] = value
+	}
+	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+}

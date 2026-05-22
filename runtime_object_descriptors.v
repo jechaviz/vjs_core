@@ -88,7 +88,7 @@ fn own_property(base Value, key string) OwnProperty {
 				return OwnProperty{
 					exists:       true
 					value:        value
-					writable:     writable
+					writable:     writable && property_descriptor_writable(base, key)
 					enumerable:   true
 					configurable: configurable
 				}
@@ -97,7 +97,7 @@ fn own_property(base Value, key string) OwnProperty {
 				return OwnProperty{
 					exists:       true
 					value:        value
-					writable:     writable
+					writable:     writable && property_descriptor_writable(base, key)
 					configurable: configurable
 				}
 			}
@@ -119,6 +119,7 @@ fn own_property(base Value, key string) OwnProperty {
 					exists:       true
 					value:        value
 					writable:     function_metadata_writable(base, key)
+						&& property_descriptor_writable(base, key)
 					enumerable:   true
 					configurable: true
 				}
@@ -128,9 +129,13 @@ fn own_property(base Value, key string) OwnProperty {
 					exists:       true
 					value:        value
 					writable:     function_metadata_writable(base, key)
+						&& property_descriptor_writable(base, key)
 					configurable: true
 				}
 			}
+		}
+		.regexp {
+			return regexp_property_descriptor(base, key)
 		}
 		.array {
 			if key == 'length' {
@@ -179,8 +184,14 @@ fn own_property(base Value, key string) OwnProperty {
 fn own_property_names(base Value) ![]string {
 	mut keys := object_key_names(base)!
 	match base.kind {
-		.object, .func, .native_func {
+		.object, .func, .native_func, .regexp {
+			if base.kind == .regexp && 'lastIndex' !in keys {
+				keys << 'lastIndex'
+			}
 			for key in base.hidden.keys() {
+				if is_internal_storage_key(key) {
+					continue
+				}
 				if is_accessor_storage_key(key) {
 					visible := accessor_visible_key(key)
 					if !is_symbol_property_key(visible) && visible !in keys {

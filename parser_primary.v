@@ -56,6 +56,8 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 			rest:     params.rest
 			body:     with_param_prologue(p.parse_block()!, params)
 		}
+	} else if p.match_name('class') {
+		expr = p.parse_class_expression_after_class()!
 	} else if p.match_kind(.name) {
 		expr = identifier(p.previous().lit)
 	} else if p.match_kind(.lparen) {
@@ -68,6 +70,34 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 		return error('expected expression at ${p.peek().pos}')
 	}
 	return expr
+}
+
+fn (mut p Parser) parse_class_expression_after_class() !Expr {
+	if p.check(.name) && !p.check_name('extends') {
+		p.advance()
+	}
+	parent := if p.match_name('extends') {
+		p.consume(.name, 'parent class name')!.lit
+	} else {
+		''
+	}
+	p.consume(.lbrace, '{')!
+	mut depth := 1
+	for depth > 0 && !p.check(.eof) {
+		if p.match_kind(.lbrace) {
+			depth++
+			continue
+		}
+		if p.match_kind(.rbrace) {
+			depth--
+			continue
+		}
+		p.advance()
+	}
+	if depth != 0 {
+		return error('unterminated class expression at ${p.peek().pos}')
+	}
+	return literal('__class_expr__:${parent}')
 }
 
 fn (mut p Parser) parse_postfix(base Expr) !Expr {

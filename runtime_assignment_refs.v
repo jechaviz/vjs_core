@@ -122,29 +122,16 @@ fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Val
 			return value
 		}
 		'object_member' {
-			if runtime.object_set_property_value(reference.base, reference.property, value)! {
-				return value
-			}
-			if !object_allows_property_write(reference.base, reference.property) {
-				return value
-			}
-			mut fields := reference.base.fields.clone()
-			mut hidden := reference.base.hidden.clone()
-			if reference.property in hidden {
-				hidden[reference.property] = value
-			} else {
-				fields[reference.property] = value
-			}
-			runtime.assign_name(reference.name, value_with_own_properties(reference.base, fields,
-				hidden))
+			runtime.assign_named_object_member(reference.name, reference.base, reference.property,
+				value)!
 			return value
 		}
 		'proxy_member' {
 			return runtime.proxy_set_member(reference.name, reference.base, reference.property, value)!
 		}
 		'regexp_last_index' {
-			runtime.assign_name(reference.name, regexp_with_last_index(reference.base,
-				int(to_number(value))))
+			runtime.assign_named_regexp_member(reference.name, reference.base, reference.property,
+				value)!
 			return value
 		}
 		'dom_text' {

@@ -67,6 +67,12 @@ fn test_lexer_reads_numeric_exponent_literals() {
 	assert tokens[4].lit == '1e1_0'
 }
 
+fn test_lexer_reads_unicode_string_escapes() {
+	tokens := lex('"\\u0056\\u0065\\u006c\\u006f"; "\\ud834\\udf06";') or { panic(err.msg()) }
+	assert tokens[0].lit == 'Velo'
+	assert tokens[2].lit == utf32_to_str(u32(0x1d306))
+}
+
 fn test_lexer_rejects_invalid_numeric_separators() {
 	for source in ['1__0', '1_', '1_.2', '1._2', '0b_1', '0x1_'] {
 		lex(source) or {
