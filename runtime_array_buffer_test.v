@@ -21,6 +21,13 @@ fn test_runtime_array_buffer_transfer_to_fixed_length_truncates() {
 	assert result.value.display() == '2:0'
 }
 
+fn test_runtime_array_buffer_detached_property_seed() {
+	result := run('var empty = new ArrayBuffer(0); var b = new ArrayBuffer(3, {maxByteLength: 5}); var moved = b.transfer(4); empty.detached + ":" + b.detached + ":" + moved.detached + ":" + moved.byteLength + ":" + moved.resizable + ":" + moved.maxByteLength;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'false:true:false:4:true:5'
+}
+
 fn test_runtime_resizable_array_buffer_resize_seed() {
 	result := run('var b = new ArrayBuffer(2, {maxByteLength: 5}); var before = b.resizable + ":" + b.maxByteLength; b.resize(4); before + ":" + b.byteLength + ":" + b.maxByteLength + ":" + new DataView(b).getUint8(3);',
 		empty_dom(), strict_policy())
@@ -139,6 +146,13 @@ fn test_runtime_data_view_constructor_rejects_out_of_range_view() {
 	result := run('new DataView(new ArrayBuffer(4), 3, 2);', empty_dom(), strict_policy())
 	assert !result.ok
 	assert result.error == 'DataView offset out of range'
+}
+
+fn test_runtime_data_view_constructor_rejects_detached_array_buffer() {
+	result := run('var b = new ArrayBuffer(2); b.transfer(); new DataView(b);', empty_dom(),
+		strict_policy())
+	assert !result.ok
+	assert result.error == 'ArrayBuffer is detached'
 }
 
 fn test_runtime_data_view_rejects_out_of_range_uint8_write() {
