@@ -142,6 +142,13 @@ fn test_runtime_data_view_constructor_offset_and_length() {
 	assert result.value.display() == '2:4:255'
 }
 
+fn test_runtime_data_view_exposes_source_buffer() {
+	result := run('var buffer = new ArrayBuffer(8); var view = new DataView(buffer, 2, 4); view.setUint8(0, 7); view.buffer.byteLength + ":" + view.byteOffset + ":" + view.byteLength + ":" + view.buffer.detached;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '8:2:4:false'
+}
+
 fn test_runtime_data_view_constructor_rejects_out_of_range_view() {
 	result := run('new DataView(new ArrayBuffer(4), 3, 2);', empty_dom(), strict_policy())
 	assert !result.ok

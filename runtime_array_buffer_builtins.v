@@ -81,8 +81,8 @@ fn data_view_constructor_values(values []Value) !Value {
 	if byte_offset + byte_length > values[0].items.len {
 		return error('DataView offset out of range')
 	}
-	return data_view_value_with_offset(values[0].items[byte_offset..byte_offset + byte_length],
-		byte_offset)
+	return data_view_value_with_buffer(values[0].items[byte_offset..byte_offset + byte_length],
+		byte_offset, values[0])
 }
 
 fn array_buffer_value(bytes []Value) Value {
@@ -120,12 +120,17 @@ fn data_view_value(bytes []Value) Value {
 }
 
 fn data_view_value_with_offset(bytes []Value, byte_offset int) Value {
+	return data_view_value_with_buffer(bytes, byte_offset, array_buffer_value(bytes))
+}
+
+fn data_view_value_with_buffer(bytes []Value, byte_offset int, buffer Value) Value {
 	return Value{
 		kind:   .object
 		text:   'DataView'
 		fields: {
 			'byteLength': number_value(bytes.len)
 			'byteOffset': number_value(byte_offset)
+			'buffer':     buffer
 		}
 		items:  bytes.clone()
 	}
@@ -203,8 +208,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			value := data_view_value_arg(mut runtime, args, 1)!
 			mut bytes := base.items.clone()
 			bytes[offset] = number_value(to_uint8_number(to_number(value)))
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'setInt8' {
@@ -213,8 +217,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			value := data_view_value_arg(mut runtime, args, 1)!
 			mut bytes := base.items.clone()
 			bytes[offset] = number_value(to_uint8_number(to_number(value)))
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'getUint16' {
@@ -233,8 +236,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_u16_bytes(mut bytes, offset, value, little)!
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'setInt16' {
@@ -243,8 +245,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_u16_bytes(mut bytes, offset, value, little)!
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'getInt32' {
@@ -283,8 +284,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_u32_bytes(mut bytes, offset, u32(to_int32_value(value)), little)!
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'setUint32' {
@@ -293,8 +293,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_u32_bytes(mut bytes, offset, to_uint32_value(value), little)!
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'setFloat32' {
@@ -303,8 +302,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_f32_bytes(mut bytes, offset, value, little)!
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'setFloat16' {
@@ -313,8 +311,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_u16_bytes(mut bytes, offset, int(f16_bits_from_f64(value)), little)!
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'setBigInt64' {
@@ -323,8 +320,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_u64_bytes(mut bytes, offset, bigint_to_u64_wrapped(value)!, little)!
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'setBigUint64' {
@@ -333,8 +329,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_u64_bytes(mut bytes, offset, bigint_to_u64_wrapped(value)!, little)!
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		'getFloat64' {
@@ -348,8 +343,7 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			little := data_view_little_endian(mut runtime, args, 2)!
 			mut bytes := base.items.clone()
 			write_f64_bytes(mut bytes, offset, value, little)!
-			runtime.assign_data_view_receiver(target, data_view_value_with_offset(bytes,
-				data_view_byte_offset(base)))
+			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
 			undefined_value()
 		}
 		else {
@@ -375,6 +369,18 @@ fn data_view_constructor_index(values []Value, index int, default_value int) !in
 fn data_view_byte_offset(base Value) int {
 	value := base.fields['byteOffset'] or { return 0 }
 	return int(value.number)
+}
+
+fn data_view_buffer(base Value) Value {
+	value := object_property_lookup(base, 'buffer')
+	if is_array_buffer_value(value) {
+		return value
+	}
+	return array_buffer_value(base.items)
+}
+
+fn data_view_updated_value(base Value, bytes []Value) Value {
+	return data_view_value_with_buffer(bytes, data_view_byte_offset(base), data_view_buffer(base))
 }
 
 fn data_view_offset(mut runtime Runtime, args []Expr, index int) !int {
