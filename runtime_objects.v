@@ -352,6 +352,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if base.kind == .number {
 		return runtime.call_number_member(target.value, base, args)!
 	}
+	if base.kind == .bigint {
+		return runtime.call_bigint_member(target.value, base, args)!
+	}
 	if base.kind == .boolean {
 		return runtime.call_boolean_member(target.value, base, args)!
 	}

@@ -73,6 +73,55 @@ fn call_bigint_static_values(name string, values []Value) !Value {
 	}
 }
 
+fn (mut runtime Runtime) call_bigint_member(name string, base Value, args []Expr) !Value {
+	return match name {
+		'toString' { string_value(bigint_to_radix_text(base, runtime.bigint_radix_arg(args)!)) }
+		'valueOf' { base }
+		else { error('unsupported BigInt.prototype.${name}') }
+	}
+}
+
+fn (mut runtime Runtime) bigint_radix_arg(args []Expr) !int {
+	if args.len == 0 {
+		return 10
+	}
+	value := runtime.eval_expr(args[0])!
+	if value.kind == .undefined {
+		return 10
+	}
+	radix := int(to_number(value))
+	if radix < 2 || radix > 36 {
+		return error('BigInt.prototype.toString radix out of range')
+	}
+	return radix
+}
+
+fn bigint_to_radix_text(value Value, radix int) string {
+	raw := to_bigint_i64(value) or { return value.display() }
+	if radix == 10 {
+		return raw.str()
+	}
+	mut n := raw
+	if n == 0 {
+		return '0'
+	}
+	negative := n < 0
+	if negative {
+		n = -n
+	}
+	digits := '0123456789abcdefghijklmnopqrstuvwxyz'
+	mut out := ''
+	for n > 0 {
+		digit := int(n % i64(radix))
+		out = digits[digit].ascii_str() + out
+		n /= i64(radix)
+	}
+	if negative {
+		return '-' + out
+	}
+	return out
+}
+
 fn bigint_as_uint_n(values []Value) !Value {
 	bits := if values.len > 0 { int(to_number(values[0])) } else { 0 }
 	value := if values.len > 1 { to_bigint_i64(values[1])! } else { i64(0) }

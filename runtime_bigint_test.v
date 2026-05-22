@@ -28,6 +28,13 @@ fn test_runtime_bigint_string_and_strict_equality() {
 	assert result.value.display() == 'true:7:false:true'
 }
 
+fn test_runtime_bigint_prototype_methods_seed() {
+	result := run('BigInt(255).toString(16) + ":" + BigInt(-10).toString() + ":" + BigInt(7).valueOf();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ff:-10:7'
+}
+
 fn test_runtime_bigint_relational_and_unary_minus() {
 	result := run('(BigInt(2) < BigInt(3)) + ":" + (BigInt(3) >= BigInt(3)) + ":" + (BigInt(4) > 3) + ":" + (BigInt(4) < Number("x")) + ":" + (-BigInt(5));',
 		empty_dom(), strict_policy())
