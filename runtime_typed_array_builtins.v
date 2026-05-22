@@ -1,8 +1,8 @@
 module veloscript_core
 
 const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array',
-	'Int32Array', 'Uint32Array', 'BigInt64Array', 'BigUint64Array', 'Float16Array',
-	'Float32Array', 'Float64Array']
+	'Int32Array', 'Uint32Array', 'BigInt64Array', 'BigUint64Array', 'Float16Array', 'Float32Array',
+	'Float64Array']
 
 fn is_typed_array_constructor(name string) bool {
 	return name in typed_array_constructor_names
@@ -231,6 +231,7 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'toReversed' { typed_array_to_reversed(base) }
 		'toSorted' { runtime.typed_array_to_sorted(base, args) }
 		'with' { runtime.typed_array_with_value(base, args) }
+		'fill' { runtime.typed_array_fill(target, base, args) }
 		else { error('unsupported ${base.text}.prototype.${target.value}') }
 	}
 }
@@ -290,6 +291,26 @@ fn (mut runtime Runtime) typed_array_set(target Expr, base Value, args []Expr) !
 	}
 	runtime.assign_name(receiver, typed_array_value(base.text, items))
 	return undefined_value()
+}
+
+fn (mut runtime Runtime) typed_array_fill(target Expr, base Value, args []Expr) !Value {
+	receiver := array_receiver_name(target, 'fill')!
+	value := if args.len > 0 {
+		typed_array_element(base.text, runtime.eval_expr(args[0])!)!
+	} else {
+		typed_array_element(base.text, undefined_value())!
+	}
+	start := if args.len > 1 { int(to_number(runtime.eval_expr(args[1])!)) } else { 0 }
+	end := if args.len > 2 { int(to_number(runtime.eval_expr(args[2])!)) } else { base.items.len }
+	from := clamp_index(start, base.items.len)
+	to := clamp_index(end, base.items.len)
+	mut items := base.items.clone()
+	for index in from .. to {
+		items[index] = value
+	}
+	result := typed_array_value(base.text, items)
+	runtime.assign_name(receiver, result)
+	return result
 }
 
 fn (mut runtime Runtime) assign_typed_array_receiver(target Expr, value Value) {
