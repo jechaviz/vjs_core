@@ -51,16 +51,17 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 	replacement := if args.len > 1 { runtime.eval_expr(args[1])!.display() } else { 'undefined' }
 	if pattern.kind == .regexp {
 		re := compile_regexp(pattern)!
+		group_names := regexp_capture_group_names(pattern.text)
 		if pattern.flags.contains('g') {
 			matches := re.find_all(base.text)
 			if matches.len == 0 {
 				return string_value(base.text)
 			}
-			return string_value(replace_regexp_matches(base.text, matches, replacement))
+			return string_value(replace_regexp_matches(base.text, matches, replacement, group_names))
 		}
 		matched := re.find(base.text) or { return string_value(base.text) }
 		return string_value(replace_match(base.text, matched.start, matched.end, matched.text,
-			matched.groups, replacement))
+			matched.groups, group_names, replacement))
 	}
 	needle := pattern.display()
 	index := string_index_of(base.text, needle, 0)
@@ -68,7 +69,8 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 		return string_value(base.text)
 	}
 	start := int(index)
-	return string_value(replace_match(base.text, start, start + needle.len, needle, [], replacement))
+	return string_value(replace_match(base.text, start, start + needle.len, needle, [], [],
+		replacement))
 }
 
 fn regexp_match_array(matched pcre.Match, input string, has_indices bool, pattern string) Value {
@@ -108,7 +110,9 @@ fn regexp_match_all_array(matches []pcre.Match, input string, pattern string) Va
 }
 
 fn regexp_match_indices(matched pcre.Match, input string, group_names []string) Value {
-	mut indices := [array_value([number_value(matched.start), number_value(matched.end)])]
+	mut indices := [
+		array_value([number_value(matched.start), number_value(matched.end)]),
+	]
 	for group in matched.groups {
 		indices << regexp_group_indices(matched, input, group)
 	}
@@ -126,7 +130,11 @@ fn regexp_named_groups(groups []string, names []string) Value {
 		if name == '' {
 			continue
 		}
-		fields[name] = if index < groups.len { string_value(groups[index]) } else { undefined_value() }
+		fields[name] = if index < groups.len {
+			string_value(groups[index])
+		} else {
+			undefined_value()
+		}
 	}
 	return object_value(fields)
 }
@@ -233,24 +241,25 @@ fn literal_match_array(text string, index int, input string) Value {
 	})
 }
 
-fn replace_regexp_matches(text string, matches []pcre.Match, replacement string) string {
+fn replace_regexp_matches(text string, matches []pcre.Match, replacement string, group_names []string) string {
 	mut out := strings.new_builder(text.len + replacement.len * matches.len)
 	mut cursor := 0
 	for matched in matches {
 		out.write_string(text[cursor..matched.start])
-		out.write_string(expand_replace_replacement(replacement, matched.text, matched.groups))
+		out.write_string(expand_replace_replacement(replacement, matched.text, matched.groups,
+			group_names))
 		cursor = matched.end
 	}
 	out.write_string(text[cursor..])
 	return out.str()
 }
 
-fn replace_match(text string, start int, end int, matched_text string, groups []string, replacement string) string {
-	expanded := expand_replace_replacement(replacement, matched_text, groups)
+fn replace_match(text string, start int, end int, matched_text string, groups []string, group_names []string, replacement string) string {
+	expanded := expand_replace_replacement(replacement, matched_text, groups, group_names)
 	return text[..start] + expanded + text[end..]
 }
 
-fn expand_replace_replacement(replacement string, matched_text string, groups []string) string {
+fn expand_replace_replacement(replacement string, matched_text string, groups []string, group_names []string) string {
 	mut out := strings.new_builder(replacement.len + matched_text.len)
 	mut index := 0
 	for index < replacement.len {
@@ -269,6 +278,16 @@ fn expand_replace_replacement(replacement string, matched_text string, groups []
 				out.write_string(matched_text)
 				index += 2
 			}
+			`<` {
+				name, next_index := replacement_group_name(replacement, index)
+				if next_index > index {
+					out.write_string(replacement_named_group_value(name, groups, group_names))
+					index = next_index
+					continue
+				}
+				out.write_string(replacement[index..index + 1])
+				index++
+			}
 			else {
 				if next >= `1` && next <= `9` {
 					group_index := int(next) - int(`1`)
@@ -284,4 +303,24 @@ fn expand_replace_replacement(replacement string, matched_text string, groups []
 		}
 	}
 	return out.str()
+}
+
+fn replacement_group_name(replacement string, dollar_index int) (string, int) {
+	mut end := dollar_index + 2
+	for end < replacement.len && replacement[end] != `>` {
+		end++
+	}
+	if end >= replacement.len {
+		return '', dollar_index
+	}
+	return replacement[dollar_index + 2..end], end + 1
+}
+
+fn replacement_named_group_value(name string, groups []string, group_names []string) string {
+	for index, group_name in group_names {
+		if group_name == name && index < groups.len {
+			return groups[index]
+		}
+	}
+	return ''
 }
