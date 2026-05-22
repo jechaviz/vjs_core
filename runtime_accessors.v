@@ -33,10 +33,28 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	return object_property_lookup(base, key)
 }
 
+fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key string, receiver Value) !Value {
+	getter := object_property_lookup(base, accessor_get_key(key))
+	if is_callable(getter) {
+		return runtime.call_callable_value(getter, [], receiver)
+	}
+	return object_property_lookup(base, key)
+}
+
 fn (mut runtime Runtime) object_set_property_value(base Value, key string, value Value) !bool {
 	setter := object_property_lookup(base, accessor_set_key(key))
 	if is_callable(setter) {
 		runtime.call_callable_value(setter, [value], base)!
+		return true
+	}
+	getter := object_property_lookup(base, accessor_get_key(key))
+	return getter.kind != .undefined
+}
+
+fn (mut runtime Runtime) object_set_property_value_with_receiver(base Value, key string, value Value, receiver Value) !bool {
+	setter := object_property_lookup(base, accessor_set_key(key))
+	if is_callable(setter) {
+		runtime.call_callable_value(setter, [value], receiver)!
 		return true
 	}
 	getter := object_property_lookup(base, accessor_get_key(key))

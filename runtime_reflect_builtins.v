@@ -79,10 +79,17 @@ fn (mut runtime Runtime) reflect_set(args []Expr, values []Value) !Value {
 		runtime.proxy_set_member(receiver, values[0], property_key(values[1]), values[2])!
 		return bool_value(true)
 	}
-	if values.len < 3 || values[0].kind != .object {
+	if values.len < 3 || !reflect_can_set_target(values[0]) {
 		return bool_value(false)
 	}
 	key := property_key(values[1])
+	receiver := if values.len > 3 { values[3] } else { values[0] }
+	if runtime.object_set_property_value_with_receiver(values[0], key, values[2], receiver)! {
+		return bool_value(true)
+	}
+	if values[0].kind != .object {
+		return bool_value(false)
+	}
 	if !object_allows_property_write(values[0], key) {
 		return bool_value(false)
 	}
@@ -120,7 +127,8 @@ fn (mut runtime Runtime) reflect_get_values(values []Value) !Value {
 	if values[0].kind == .proxy {
 		return runtime.proxy_get(values[0], property_key(values[1]))!
 	}
-	return reflect_get(values[0], property_key(values[1]))
+	receiver := if values.len > 2 { values[2] } else { values[0] }
+	return runtime.reflect_get_with_receiver(values[0], property_key(values[1]), receiver)!
 }
 
 fn reflect_get(base Value, key string) Value {
@@ -140,6 +148,31 @@ fn reflect_get(base Value, key string) Value {
 				number_value(base.text.len)
 			} else {
 				object_property_value(base, key)
+			}
+		}
+		else {
+			undefined_value()
+		}
+	}
+}
+
+fn (mut runtime Runtime) reflect_get_with_receiver(base Value, key string, receiver Value) !Value {
+	return match base.kind {
+		.object, .func, .native_func {
+			runtime.object_get_property_value_with_receiver(base, key, receiver)!
+		}
+		.array {
+			if key == 'length' {
+				number_value(base.items.len)
+			} else {
+				runtime.object_get_property_value_with_receiver(base, key, receiver)!
+			}
+		}
+		.str {
+			if key == 'length' {
+				number_value(base.text.len)
+			} else {
+				runtime.object_get_property_value_with_receiver(base, key, receiver)!
 			}
 		}
 		else {
@@ -193,14 +226,25 @@ fn (mut runtime Runtime) reflect_set_values(values []Value) !Value {
 		runtime.proxy_set_member('', values[0], property_key(values[1]), values[2])!
 		return bool_value(true)
 	}
-	if values.len < 3 || values[0].kind != .object {
+	if values.len < 3 || !reflect_can_set_target(values[0]) {
 		return bool_value(false)
 	}
 	key := property_key(values[1])
+	receiver := if values.len > 3 { values[3] } else { values[0] }
+	if runtime.object_set_property_value_with_receiver(values[0], key, values[2], receiver)! {
+		return bool_value(true)
+	}
+	if values[0].kind != .object {
+		return bool_value(false)
+	}
 	if !object_allows_property_write(values[0], key) {
 		return bool_value(false)
 	}
 	return bool_value(true)
+}
+
+fn reflect_can_set_target(value Value) bool {
+	return value.kind in [.object, .func, .native_func, .array, .str]
 }
 
 fn (mut runtime Runtime) reflect_own_keys_values(values []Value) !Value {

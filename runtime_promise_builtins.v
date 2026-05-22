@@ -288,6 +288,14 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Test262.IsHTMLDDA' {
 		return undefined_value()
 	}
+	if func.text == 'Test262.createRealm' {
+		return object_value({
+			'global': object_value({
+				'RegExp': function_with_metadata(native_function_value('OtherRealm.RegExp', 0),
+					'RegExp', 1)
+			})
+		})
+	}
 	if func.text == 'Global.import' {
 		source := if args.len > 0 { args[0].display() } else { '' }
 		namespace := runtime.module_namespace(source) or {

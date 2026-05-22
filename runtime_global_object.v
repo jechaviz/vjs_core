@@ -89,5 +89,6 @@ fn builtin_document_object(dom DomSnapshot) Value {
 fn builtin_262_object() Value {
 	return object_value_with_hidden({}, {
 		'IsHTMLDDA': native_function_value('Test262.IsHTMLDDA', 0)
+		'createRealm': native_function_value('Test262.createRealm', 0)
 	}, '$262')
 }
