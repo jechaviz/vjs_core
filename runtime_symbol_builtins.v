@@ -29,6 +29,9 @@ fn symbol_description_text(value Value) string {
 	if value.text == symbol_has_instance_key {
 		return 'Symbol.hasInstance'
 	}
+	if value.text == symbol_is_concat_spreadable_key {
+		return 'Symbol.isConcatSpreadable'
+	}
 	if value.text == symbol_to_string_tag_key {
 		return 'Symbol.toStringTag'
 	}

@@ -98,7 +98,7 @@ fn object_define_property_values(values []Value) !Value {
 		return error('Object.defineProperty requires target, key, and descriptor')
 	}
 	target := values[0]
-	if target.kind !in [.object, .func, .native_func] {
+	if target.kind !in [.object, .func, .native_func, .array] {
 		return error('Object.defineProperty target is not object coercible')
 	}
 	descriptor := values[2]

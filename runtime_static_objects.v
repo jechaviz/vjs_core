@@ -97,6 +97,7 @@ fn builtin_symbol_object() Value {
 		'dispose':      symbol_dispose_value()
 		'for':      static_native_function('Symbol', 'for')
 		'hasInstance': symbol_has_instance_value()
+		'isConcatSpreadable': symbol_is_concat_spreadable_value()
 		'iterator': symbol_iterator_value()
 		'keyFor':   static_native_function('Symbol', 'keyFor')
 		'toStringTag': symbol_to_string_tag_value()

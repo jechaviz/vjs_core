@@ -158,8 +158,8 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		'concat' {
 			mut items := base.items.clone()
 			for value in runtime.eval_argument_values(args)! {
-				if value.kind == .array {
-					items << value.items
+				if array_concat_spreads(value) {
+					items << array_concat_items(value)
 				} else {
 					items << value
 				}
@@ -375,6 +375,29 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return error('unsupported Array.prototype.${target.value}')
 		}
 	}
+}
+
+fn array_concat_spreads(value Value) bool {
+	spreadable := object_property_lookup(value, property_key(symbol_is_concat_spreadable_value()))
+	if spreadable.kind != .undefined {
+		return spreadable.truthy()
+	}
+	return value.kind == .array
+}
+
+fn array_concat_items(value Value) []Value {
+	if value.kind == .array {
+		return value.items.clone()
+	}
+	length := int(to_number(object_property_lookup(value, 'length')))
+	if length <= 0 {
+		return []
+	}
+	mut items := []Value{cap: length}
+	for index in 0 .. length {
+		items << object_property_value(value, index.str())
+	}
+	return items
 }
 
 fn array_receiver_name(target Expr, method string) !string {
