@@ -79,7 +79,7 @@ fn (mut runtime Runtime) member_assignment_ref(target Expr) !AssignmentRef {
 		'document_title'
 	} else if base.kind == .dom_node && target.value == 'textContent' {
 		'dom_text'
-	} else if base.kind == .object && name != '' {
+	} else if (base.kind == .object || base.kind == .func || base.kind == .native_func) && name != '' {
 		'object_member'
 	} else if base.kind == .proxy && name != '' {
 		'proxy_member'
@@ -124,8 +124,8 @@ fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Val
 		'object_member' {
 			mut fields := reference.base.fields.clone()
 			fields[reference.property] = value
-			runtime.assign_name(reference.name, object_value_preserve_prototype(fields,
-				reference.base.hidden, reference.base))
+			runtime.assign_name(reference.name, value_with_own_properties(reference.base, fields,
+				reference.base.hidden))
 			return value
 		}
 		'proxy_member' {

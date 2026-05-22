@@ -12,7 +12,16 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 	mut constructor_body := []Stmt{}
 	mut methods := []ClassMethod{}
 	mut fields := []ClassField{}
+	mut static_blocks := []Stmt{}
 	for !p.check(.rbrace) && !p.check(.eof) {
+		if p.check_name('static') && p.peek_at(1).kind == .lbrace {
+			p.advance()
+			p.consume(.lbrace, '{')!
+			for stmt in p.parse_block_after_open()! {
+				static_blocks << stmt
+			}
+			continue
+		}
 		method_name, is_static, name_expr := p.parse_class_element_name()!
 		if !p.check(.lparen) {
 			fields << p.parse_class_field(method_name, is_static, name_expr)!
@@ -46,6 +55,7 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 		body:     constructor_body
 		methods:  methods
 		fields:   fields
+		post:     static_blocks
 	}
 }
 

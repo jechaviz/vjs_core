@@ -88,3 +88,26 @@ fn (mut runtime Runtime) class_element_name(name string, name_expr Expr) !string
 	}
 	return property_key(runtime.eval_expr(name_expr)!)
 }
+
+fn (mut runtime Runtime) apply_class_static_blocks(class_name string, ctor Value, body []Stmt) !Value {
+	if body.len == 0 {
+		return ctor
+	}
+	runtime.scopes << Scope{
+		values: {
+			'this':     ctor
+			class_name: ctor
+		}
+	}
+	runtime.eval_block(body) or {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+		return err
+	}
+	if runtime.returning || runtime.breaking || runtime.continuing {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+		return error('invalid control flow in class static block')
+	}
+	result := runtime.lookup('this') or { ctor }
+	runtime.scopes.delete(runtime.scopes.len - 1)
+	return result
+}

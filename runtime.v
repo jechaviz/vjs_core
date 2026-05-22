@@ -364,6 +364,7 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	if static_fields.len > 0 {
 		ctor = value_with_fields(ctor, static_fields)
 	}
+	ctor = runtime.apply_class_static_blocks(stmt.name, ctor, stmt.post)!
 	return ctor
 }
 

@@ -436,7 +436,8 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 			runtime.ops << dom_op(.set_title, '', 'title', value.display(), 0)
 			return value
 		}
-		if target.args[0].kind == .identifier && base.kind == .object {
+		if target.args[0].kind == .identifier
+			&& (base.kind == .object || base.kind == .func || base.kind == .native_func) {
 			if !object_allows_property_write(base, target.value) {
 				return value
 			}
@@ -447,8 +448,8 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 			} else {
 				fields[target.value] = value
 			}
-			runtime.assign_name(target.args[0].value, object_value_preserve_prototype(fields,
-				hidden, base))
+			runtime.assign_name(target.args[0].value, value_with_own_properties(base, fields,
+				hidden))
 			return value
 		}
 		if target.args[0].kind == .identifier && base.kind == .proxy {

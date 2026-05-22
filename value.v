@@ -273,13 +273,17 @@ pub fn value_with_fields(base Value, fields map[string]Value) Value {
 	for name, value in fields {
 		merged[name] = value
 	}
+	return value_with_own_properties(base, merged, base.hidden)
+}
+
+pub fn value_with_own_properties(base Value, fields map[string]Value, hidden map[string]Value) Value {
 	return Value{
 		kind:         base.kind
 		text:         base.text
 		number:       base.number
 		boolean:      base.boolean
-		fields:       merged
-		hidden:       base.hidden.clone()
+		fields:       fields.clone()
+		hidden:       hidden.clone()
 		has_proto:    base.has_proto
 		proto_fields: base.proto_fields.clone()
 		proto_hidden: base.proto_hidden.clone()

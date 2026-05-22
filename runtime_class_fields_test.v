@@ -48,3 +48,17 @@ fn test_runtime_class_computed_symbol_field_name() {
 	assert result.ok
 	assert result.value.display() == '8'
 }
+
+fn test_runtime_class_static_block_updates_constructor() {
+	result := run('class Box { static value = 1; static { this.value += 2; this.extra = this.value * 2; } static read() { return this.extra; } } Box.value + ":" + Box.extra + ":" + Box.read();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:6:6'
+}
+
+fn test_runtime_class_static_block_sees_private_static_brand() {
+	result := run('class Box { static #x = 1; static { this.ok = #x in this; } } Box.ok + ":" + Object.keys(Box).includes("#x");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:false'
+}
