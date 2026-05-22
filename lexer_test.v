@@ -60,6 +60,13 @@ fn test_lexer_reads_prefixed_numeric_literal_tokens() {
 	assert tokens[4].lit == '0xFF_A0'
 }
 
+fn test_lexer_reads_numeric_exponent_literals() {
+	tokens := lex('1e3 + 2.5e+2 + 1e1_0;') or { panic(err.msg()) }
+	assert tokens[0].lit == '1e3'
+	assert tokens[2].lit == '2.5e+2'
+	assert tokens[4].lit == '1e1_0'
+}
+
 fn test_lexer_rejects_invalid_numeric_separators() {
 	for source in ['1__0', '1_', '1_.2', '1._2', '0b_1', '0x1_'] {
 		lex(source) or {
@@ -74,6 +81,16 @@ fn test_lexer_rejects_invalid_prefixed_numeric_literals() {
 	for source in ['0b102', '0o8', '0xg'] {
 		lex(source) or {
 			assert err.msg().contains('invalid numeric literal')
+			continue
+		}
+		assert false
+	}
+}
+
+fn test_lexer_rejects_invalid_numeric_exponents() {
+	for source in ['1e', '1e+', '1e_1'] {
+		lex(source) or {
+			assert err.msg().contains('invalid numeric')
 			continue
 		}
 		assert false

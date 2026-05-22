@@ -54,6 +54,9 @@ pub fn lex(source string) ![]Token {
 				i++
 				i = read_decimal_digits(source, i)!
 			}
+			if i < source.len && (source[i] == `e` || source[i] == `E`) {
+				i = read_exponent_part(source, i)!
+			}
 			out << token(.number, source[start..i], start)
 			continue
 		}
@@ -364,6 +367,19 @@ fn read_decimal_digits(source string, start int) !int {
 	}
 	if previous_separator {
 		return error('invalid numeric separator at ${i - 1}')
+	}
+	return i
+}
+
+fn read_exponent_part(source string, start int) !int {
+	mut i := start + 1
+	if i < source.len && (source[i] == `+` || source[i] == `-`) {
+		i++
+	}
+	digits_start := i
+	i = read_decimal_digits(source, i)!
+	if i == digits_start {
+		return error('invalid numeric exponent at ${digits_start}')
 	}
 	return i
 }
