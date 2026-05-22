@@ -2,7 +2,7 @@ module veloscript_core
 
 fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 	mut values := builtin_global_values(dom)
-	global := object_value_with_hidden_uncloned({}, values, 'Window')
+	global := object_value_with_hidden({}, values, 'Window')
 	values['window'] = global
 	values['globalThis'] = global
 	return values

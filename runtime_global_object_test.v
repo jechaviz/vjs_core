@@ -31,7 +31,7 @@ fn test_runtime_global_functions_are_readable_non_enumerable() {
 fn test_runtime_global_functions_support_detached_calls() {
 	result := run('var p = parseInt; var f = globalThis.parseFloat; var n = window.isNaN; var finite = isFinite; p("42px") + ":" + f("3.5x") + ":" + n(Number("x")) + ":" + finite("5");',
 		empty_dom(), strict_policy())
-	assert result.ok
+	assert result.ok, result.error
 	assert result.value.display() == '42:3.5:true:true'
 }
 
@@ -65,6 +65,6 @@ fn test_runtime_decode_uri_rejects_malformed_escape() {
 fn test_runtime_global_constructors_support_detached_calls() {
 	result := run('var n = globalThis.Number; var s = window.String; var b = Boolean; var e = globalThis.Error; n("42") + ":" + s(7) + ":" + b("") + ":" + e("boom").message + ":" + typeof Number + ":" + typeof globalThis.Boolean + ":" + (e("boom") instanceof Error);',
 		empty_dom(), strict_policy())
-	assert result.ok
+	assert result.ok, result.error
 	assert result.value.display() == '42:7:false:boom:function:function:true'
 }
