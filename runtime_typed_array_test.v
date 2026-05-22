@@ -89,6 +89,13 @@ fn test_runtime_typed_array_fill_preserves_brand_and_coerces_seed() {
 	assert result.value.display() == '1-1-1:true:1:true'
 }
 
+fn test_runtime_typed_array_copy_within_preserves_brand_seed() {
+	result := run('var a = new Uint8Array([1, 2, 3, 4]); var returned = a.copyWithin(1, 0, 2); a.join("-") + ":" + (a instanceof Uint8Array) + ":" + a.BYTES_PER_ELEMENT + ":" + (returned === a);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-1-2-4:true:1:true'
+}
+
 fn test_runtime_typed_array_copy_by_value_methods() {
 	result := run('var a = new Uint8Array([3, 1, 2]); var sorted = a.toSorted(); var desc = a.toSorted((x, y) => y - x); var reversed = a.toReversed(); var changed = a.with(-1, 258); a.join("-") + ":" + sorted.join("-") + ":" + desc.join("-") + ":" + reversed.join("-") + ":" + changed.join("-") + ":" + (changed instanceof Uint8Array);',
 		empty_dom(), strict_policy())

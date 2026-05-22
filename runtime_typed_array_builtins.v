@@ -232,6 +232,7 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'toSorted' { runtime.typed_array_to_sorted(base, args) }
 		'with' { runtime.typed_array_with_value(base, args) }
 		'fill' { runtime.typed_array_fill(target, base, args) }
+		'copyWithin' { runtime.typed_array_copy_within(target, base, args) }
 		else { error('unsupported ${base.text}.prototype.${target.value}') }
 	}
 }
@@ -307,6 +308,37 @@ fn (mut runtime Runtime) typed_array_fill(target Expr, base Value, args []Expr) 
 	mut items := base.items.clone()
 	for index in from .. to {
 		items[index] = value
+	}
+	result := typed_array_value(base.text, items)
+	runtime.assign_name(receiver, result)
+	return result
+}
+
+fn (mut runtime Runtime) typed_array_copy_within(target Expr, base Value, args []Expr) !Value {
+	receiver := array_receiver_name(target, 'copyWithin')!
+	length := base.items.len
+	to := if args.len > 0 {
+		clamp_index(int(to_number(runtime.eval_expr(args[0])!)), length)
+	} else {
+		0
+	}
+	from := if args.len > 1 {
+		clamp_index(int(to_number(runtime.eval_expr(args[1])!)), length)
+	} else {
+		0
+	}
+	final := if args.len > 2 {
+		clamp_index(int(to_number(runtime.eval_expr(args[2])!)), length)
+	} else {
+		length
+	}
+	count := min_int(final - from, length - to)
+	mut items := base.items.clone()
+	if count > 0 {
+		snapshot := items[from..from + count].clone()
+		for offset, item in snapshot {
+			items[to + offset] = item
+		}
 	}
 	result := typed_array_value(base.text, items)
 	runtime.assign_name(receiver, result)
