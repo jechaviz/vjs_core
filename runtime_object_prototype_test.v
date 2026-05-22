@@ -27,3 +27,10 @@ fn test_runtime_symbol_to_string_tag_customizes_object_to_string() {
 	assert result.ok
 	assert result.value.display() == '[object Velo]:Symbol.toStringTag:true'
 }
+
+fn test_runtime_object_prototype_to_locale_string_alias_seed() {
+	result := run('var o = {}; o[Symbol.toStringTag] = "Velo"; ({}).toLocaleString() + ":" + o.toLocaleString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '[object Object]:[object Velo]'
+}

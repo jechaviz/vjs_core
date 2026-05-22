@@ -6,7 +6,7 @@ fn (mut runtime Runtime) call_object_prototype_member(name string, base Value, a
 		'propertyIsEnumerable' { runtime.object_property_is_enumerable_member(base, args) }
 		'isPrototypeOf' { runtime.object_is_prototype_of_member(base, args) }
 		'valueOf' { base }
-		'toString' { object_prototype_to_string(base) }
+		'toString', 'toLocaleString' { object_prototype_to_string(base) }
 		else { error('unsupported Object.prototype.${name}') }
 	}
 }
@@ -48,7 +48,8 @@ fn object_prototype_to_string(base Value) Value {
 }
 
 fn is_object_prototype_builtin(name string) bool {
-	return name in ['hasOwnProperty', 'propertyIsEnumerable', 'isPrototypeOf', 'valueOf', 'toString']
+	return name in ['hasOwnProperty', 'propertyIsEnumerable', 'isPrototypeOf', 'valueOf', 'toString',
+		'toLocaleString']
 }
 
 fn object_prototype_chain_contains(prototype Value, value Value) bool {
