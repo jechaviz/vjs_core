@@ -49,10 +49,10 @@ fn (mut runtime Runtime) function_apply_values(target Value, values []Value) !Va
 	if values.len < 2 || values[1].kind == .undefined || values[1].kind == .null {
 		return runtime.call_callable_value(target, []Value{}, this_arg)
 	}
-	if values[1].kind != .array {
-		return error('Function.prototype.apply argumentsList must be an array')
+	call_args := array_from_source_items(values[1]) or {
+		return error('Function.prototype.apply argumentsList must be array-like')
 	}
-	return runtime.call_callable_value(target, values[1].items, this_arg)
+	return runtime.call_callable_value(target, call_args, this_arg)
 }
 
 fn (mut runtime Runtime) function_bind_values(target Value, values []Value) !Value {

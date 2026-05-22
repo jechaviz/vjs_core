@@ -14,6 +14,13 @@ fn test_runtime_function_apply_uses_array_args() {
 	assert result.value.display() == '9'
 }
 
+fn test_runtime_function_apply_uses_array_like_args_seed() {
+	result := run('function pair(a, b) { return a + "-" + b; } var args = {length: 2}; args[0] = "x"; args[1] = "y"; pair.apply(null, args);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'x-y'
+}
+
 fn test_runtime_native_functions_support_call_and_apply() {
 	result := run('Math.max.call(null, 1, 5, 3) + ":" + Number.parseInt.apply(null, ["42px"]);',
 		empty_dom(), strict_policy())
