@@ -12,6 +12,8 @@ struct JsonStringifyContext {
 	has_property_list bool
 }
 
+const json_raw_brand_key = '__veloscript_json_raw__'
+
 fn (mut runtime Runtime) call_json_static(name string, args []Expr) !Value {
 	return call_json_static_values(name, runtime.eval_argument_values(args)!)
 }
@@ -34,10 +36,37 @@ fn call_json_static_values(name string, values []Value) !Value {
 			space := if values.len > 2 { values[2] } else { undefined_value() }
 			return stringify_json_value(values[0], replacer, space)!
 		}
+		'rawJSON' {
+			if values.len == 0 {
+				return error('JSON.rawJSON requires an argument')
+			}
+			return json_raw_value(to_js_string(values[0]))!
+		}
+		'isRawJSON' {
+			value := if values.len > 0 { values[0] } else { undefined_value() }
+			return bool_value(is_json_raw_value(value))
+		}
 		else {
 			return error('unsupported JSON.${name}')
 		}
 	}
+}
+
+fn json_raw_value(raw string) !Value {
+	parsed := parse_json_value(raw) or { return error('JSON.rawJSON ${err.msg()}') }
+	if parsed.kind == .object || parsed.kind == .array {
+		return error('JSON.rawJSON requires primitive JSON text')
+	}
+	return object_value_with_hidden({
+		'rawJSON': string_value(raw)
+	}, {
+		json_raw_brand_key: bool_value(true)
+	}, 'JSONRaw')
+}
+
+fn is_json_raw_value(value Value) bool {
+	return value.kind == .object && value.text == 'JSONRaw'
+		&& object_property_lookup(value, json_raw_brand_key).truthy()
 }
 
 fn parse_json_value(source string) !Value {
@@ -378,6 +407,9 @@ fn json_encode(value Value, in_array bool, context JsonStringifyContext, depth i
 			json_array(value, context, depth)!
 		}
 		.object {
+			if is_json_raw_value(value) {
+				return object_property_lookup(value, 'rawJSON').text
+			}
 			json_object(value, context, depth)!
 		}
 	}

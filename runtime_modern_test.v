@@ -240,6 +240,19 @@ fn test_runtime_json_stringify_root_undefined_returns_undefined() {
 	assert result.value.display() == 'undefined'
 }
 
+fn test_runtime_json_raw_json_seed() {
+	result := run('var raw = JSON.rawJSON("123"); JSON.stringify({a: raw, b: [JSON.rawJSON("true"), null]}) + ":" + raw.rawJSON + ":" + JSON.isRawJSON(raw) + ":" + JSON.isRawJSON({});',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '{"a":123,"b":[true,null]}:123:true:false'
+}
+
+fn test_runtime_json_raw_json_rejects_composite_text() {
+	result := run('JSON.rawJSON("[1]");', empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error == 'JSON.rawJSON requires primitive JSON text'
+}
+
 fn test_runtime_json_stringify_rejects_bigint_values() {
 	result := run('JSON.stringify({n: BigInt(42), x: 1});', empty_dom(), strict_policy())
 	assert !result.ok

@@ -13,7 +13,9 @@ fn builtin_array_object() Value {
 
 fn builtin_json_object() Value {
 	return object_value_with_hidden({}, {
+		'isRawJSON': static_native_function('JSON', 'isRawJSON')
 		'parse':     static_native_function('JSON', 'parse')
+		'rawJSON':   static_native_function('JSON', 'rawJSON')
 		'stringify': static_native_function('JSON', 'stringify')
 	}, 'JSON')
 }
