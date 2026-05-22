@@ -122,6 +122,10 @@ fn (mut runtime Runtime) eval_builtin(args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) eval_source_text(source string) !Value {
+	fast := eval_fast_regexp_literal(source)
+	if fast.handled {
+		return fast.value
+	}
 	program := parse(source) or { return runtime.throw_syntax_error(err.msg()) }
 	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()

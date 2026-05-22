@@ -116,6 +116,13 @@ fn test_runtime_regexp_source_preserves_bmp_identity_escapes() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_eval_fast_path_reads_regexp_literals() {
+	result := run('var r = eval("/a\\\\/b/i"); r.source + ":" + r.flags + ":" + r.test("A/b");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a\\/b:i:true'
+}
+
 fn test_runtime_regexp_annex_b_invalid_control_escape_literal() {
 	result := run('var letter = String.fromCharCode(0x10); var source = "\\\\c" + letter; var re = new RegExp(source); (re.exec(source.substring(1)) === null) + ":" + (re.exec(source) !== null);',
 		empty_dom(), strict_policy())

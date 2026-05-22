@@ -63,6 +63,17 @@ fn test_runtime_step_limit_reports_error() {
 	assert result.error.contains('step limit')
 }
 
+fn test_runtime_wall_time_limit_reports_error() {
+	result := run('while (true) { var x = 1; }', empty_dom(), RuntimePolicy{
+		max_source_bytes: 2048
+		max_steps:        1000000
+		max_runtime_ms:   1
+		max_dom_nodes:    128
+	})
+	assert !result.ok
+	assert result.error.contains('time limit')
+}
+
 fn test_runtime_uses_numeric_addition_for_numbers() {
 	result := run('1 + 2 * 3;', empty_dom(), strict_policy())
 	assert result.ok

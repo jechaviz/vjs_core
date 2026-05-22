@@ -1,5 +1,7 @@
 module veloscript_core
 
+import time
+
 struct Scope {
 mut:
 	values   map[string]Value
@@ -13,6 +15,7 @@ pub:
 	dom    DomSnapshot
 mut:
 	steps                  int
+	started_at_ms          i64
 	ops                    []DomOp
 	scopes                 []Scope
 	returning              bool
@@ -57,6 +60,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 	return Runtime{
 		policy:             policy
 		dom:                dom
+		started_at_ms:      time.now().unix_milli()
 		modules:            modules.clone()
 		module_cache:       map[string]Value{}
 		current_module_url: current_module_url
@@ -427,6 +431,10 @@ fn (mut runtime Runtime) tick() ! {
 	if runtime.steps > runtime.policy.max_steps {
 		return error('step limit exceeded')
 	}
+	if runtime.policy.max_runtime_ms > 0
+		&& time.now().unix_milli() - runtime.started_at_ms > i64(runtime.policy.max_runtime_ms) {
+		return error('runtime time limit exceeded')
+	}
 }
 
 fn (runtime Runtime) diagnostics(phase string) []string {
@@ -434,6 +442,7 @@ fn (runtime Runtime) diagnostics(phase string) []string {
 		'veloscript.phase=${phase}',
 		'veloscript.steps=${runtime.steps}',
 		'veloscript.max_steps=${runtime.policy.max_steps}',
+		'veloscript.max_runtime_ms=${runtime.policy.max_runtime_ms}',
 		'veloscript.max_source_bytes=${runtime.policy.max_source_bytes}',
 		'veloscript.dom_nodes=${runtime.dom.nodes.len}',
 	]
