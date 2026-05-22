@@ -253,6 +253,9 @@ fn (mut runtime Runtime) run_finally_wait(reaction PromiseReaction, source Promi
 }
 
 fn (mut runtime Runtime) call_native_function(func Value, args []Expr) !Value {
+	if func.text.starts_with('Atomics.') {
+		return runtime.call_atomics_static(func.text.all_after('Atomics.'), args)
+	}
 	return runtime.call_native_function_values(func, runtime.eval_argument_values(args)!)
 }
 

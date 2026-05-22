@@ -27,3 +27,10 @@ fn test_runtime_atomics_bitwise_updates_seed() {
 	assert result.ok
 	assert result.value.display() == '12:8:8:10:10:5'
 }
+
+fn test_runtime_atomics_bitwise_static_surface_and_detached_calls_seed() {
+	result := run('var a = new Int32Array([12]); var and = Atomics.and; var or = globalThis.Atomics.or; var xor = window.Atomics.xor; var descriptor = Object.getOwnPropertyDescriptor(Atomics, "and"); and(a, 0, 10) + ":" + a[0] + ":" + or(a, 0, 2) + ":" + a[0] + ":" + xor(a, 0, 15) + ":" + a[0] + ":" + typeof Atomics.and + ":" + Object.keys(Atomics).length + ":" + Object.getOwnPropertyNames(Atomics).includes("xor") + ":" + descriptor.enumerable;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '12:8:8:10:10:5:function:0:true:false'
+}
