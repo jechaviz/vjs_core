@@ -281,6 +281,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		if is_weak_ref_object(base) {
 			return runtime.call_weak_ref_object_member(target, base, args)!
 		}
+		if is_disposable_stack_object(base) {
+			return runtime.call_disposable_stack_member(target, base, args)!
+		}
 		if is_array_buffer_value(base) {
 			return runtime.call_array_buffer_member(target, base, args)!
 		}

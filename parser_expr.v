@@ -110,7 +110,7 @@ fn (mut p Parser) parse_assignment() !Expr {
 	if p.match_kind(.assign) {
 		return Expr{
 			kind: .assignment
-			args: [target, p.parse_assignment()!]
+			args: [target, p.parse_arrow()!]
 		}
 	}
 	if p.check(.plus_assign) || p.check(.minus_assign) || p.check(.star_assign)
@@ -118,7 +118,7 @@ fn (mut p Parser) parse_assignment() !Expr {
 		|| p.check(.pipe_assign) || p.check(.caret_assign) || p.check(.shift_left_assign)
 		|| p.check(.shift_right_assign) || p.check(.shift_right_unsigned_assign) {
 		op := p.advance().lit
-		value := p.parse_assignment()!
+		value := p.parse_arrow()!
 		return Expr{
 			kind:  .assignment
 			value: op
@@ -127,7 +127,7 @@ fn (mut p Parser) parse_assignment() !Expr {
 	}
 	if p.check(.and_assign) || p.check(.or_assign) || p.check(.nullish_assign) {
 		op := p.advance().lit
-		value := p.parse_assignment()!
+		value := p.parse_arrow()!
 		return Expr{
 			kind:  .assignment
 			value: op

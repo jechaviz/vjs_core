@@ -1,6 +1,8 @@
 module veloscript_core
 
 const symbol_iterator_key = 'iterator'
+const symbol_dispose_key = 'dispose'
+const symbol_async_dispose_key = 'asyncDispose'
 const symbol_property_prefix = '__veloscript_symbol__:'
 const iterator_factory_native = '__veloscript_iterator_factory__'
 const iterator_next_native = '__veloscript_iterator_next__'
@@ -29,6 +31,14 @@ mut:
 
 fn symbol_iterator_value() Value {
 	return symbol_value(symbol_iterator_key)
+}
+
+fn symbol_dispose_value() Value {
+	return symbol_value(symbol_dispose_key)
+}
+
+fn symbol_async_dispose_value() Value {
+	return symbol_value(symbol_async_dispose_key)
 }
 
 fn builtin_iterator_constructor() Value {

@@ -23,6 +23,12 @@ fn symbol_description_text(value Value) string {
 	if value.text == symbol_iterator_key {
 		return 'Symbol.iterator'
 	}
+	if value.text == symbol_dispose_key {
+		return 'Symbol.dispose'
+	}
+	if value.text == symbol_async_dispose_key {
+		return 'Symbol.asyncDispose'
+	}
 	if value.text.starts_with('registry:') {
 		return value.text.all_after('registry:')
 	}

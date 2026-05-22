@@ -41,6 +41,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Promise':              builtin_promise_constructor()
 		'Proxy':                builtin_proxy_constructor()
 		'Iterator':             builtin_iterator_constructor()
+		'DisposableStack':      builtin_disposable_stack_constructor()
 		'Error':                builtin_error_constructor()
 		'EvalError':            global_native_function('EvalError')
 		'RangeError':           global_native_function('RangeError')
