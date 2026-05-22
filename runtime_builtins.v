@@ -337,6 +337,7 @@ fn call_math_values(name string, values []Value) !Value {
 		'max' { number_value(max_math_args(values)) }
 		'min' { number_value(min_math_args(values)) }
 		'floor' { number_value(math.floor(math_arg(values, 0))) }
+		'f16round' { number_value(math_f16round_value(math_arg(values, 0))) }
 		'ceil' { number_value(math.ceil(math_arg(values, 0))) }
 		'trunc' { number_value(math.trunc(math_arg(values, 0))) }
 		'cos' { number_value(math.cos(math_arg(values, 0))) }

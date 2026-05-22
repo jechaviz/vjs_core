@@ -79,6 +79,13 @@ fn test_runtime_data_view_float32_reads_and_writes() {
 	assert result.value.display() == '1.5:63:192:0:0'
 }
 
+fn test_runtime_data_view_float16_reads_and_writes() {
+	result := run('var v = new DataView(new ArrayBuffer(2)); v.setFloat16(0, 1.5); v.getFloat16(0) + ":" + v.getUint8(0) + ":" + v.getUint8(1);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1.5:62:0'
+}
+
 fn test_runtime_data_view_float64_reads_and_writes() {
 	result := run('var a = new DataView(new ArrayBuffer(8)); a.setFloat64(0, -0, true); var b = new DataView(new ArrayBuffer(8)); b.setFloat64(0, 1.5); Object.is(a.getFloat64(0, true), -0) + ":" + a.getUint8(7) + ":" + b.getFloat64(0) + ":" + b.getUint8(0) + ":" + b.getUint8(1);',
 		empty_dom(), strict_policy())

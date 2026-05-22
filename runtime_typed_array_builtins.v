@@ -1,7 +1,7 @@
 module veloscript_core
 
 const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array',
-	'Int32Array', 'Uint32Array', 'Float32Array', 'Float64Array']
+	'Int32Array', 'Uint32Array', 'Float16Array', 'Float32Array', 'Float64Array']
 
 fn is_typed_array_constructor(name string) bool {
 	return name in typed_array_constructor_names
@@ -74,6 +74,9 @@ fn typed_array_element(name string, value Value) Value {
 	if name == 'Float32Array' {
 		return number_value(f64(f32(number)))
 	}
+	if name == 'Float16Array' {
+		return number_value(math_f16round_value(number))
+	}
 	if name == 'Float64Array' {
 		return number_value(number)
 	}
@@ -132,7 +135,7 @@ fn to_uint16_number(value f64) f64 {
 fn typed_array_bytes(name string) int {
 	return match name {
 		'Int8Array', 'Uint8Array' { 1 }
-		'Int16Array', 'Uint16Array' { 2 }
+		'Int16Array', 'Uint16Array', 'Float16Array' { 2 }
 		'Int32Array', 'Uint32Array', 'Float32Array' { 4 }
 		'Float64Array' { 8 }
 		else { 0 }

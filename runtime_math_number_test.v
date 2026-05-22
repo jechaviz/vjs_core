@@ -35,6 +35,13 @@ fn test_runtime_math_hyperbolic_and_fround_helpers() {
 	assert result.value.display() == 'true:true:0:1:1:0:NaN:Infinity'
 }
 
+fn test_runtime_math_f16round_seed() {
+	result := run('var h = Math.f16round(1.337); (h > 1.336 && h < 1.338) + ":" + Object.is(Math.f16round(-0), -0) + ":" + String(Math.f16round(Infinity)) + ":" + Number.isNaN(Math.f16round(NaN)) + ":" + typeof Math.f16round;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:Infinity:true:function'
+}
+
 fn test_runtime_math_edge_helpers_preserve_ecmascript_number_semantics() {
 	result := run('Object.is(Math.trunc(-0.5), -0) + ":" + Object.is(Math.sign(-0), -0) + ":" + String(Math.sign(NaN)) + ":" + Math.clz32(-1) + ":" + Math.clz32(4294967296) + ":" + Math.imul(2147483647, 2);',
 		empty_dom(), strict_policy())
