@@ -1,23 +1,42 @@
 module veloscript_core
 
 fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
-	runtime.scopes << Scope{
-		is_block: true
+	needs_scope := block_needs_scope(body)
+	if needs_scope {
+		runtime.scopes << Scope{
+			is_block: true
+		}
+		runtime.hoist_functions(body)
 	}
-	runtime.hoist_functions(body)
 	mut last := undefined_value()
 	for child in body {
 		runtime.tick()!
 		last = runtime.eval_stmt(child) or {
-			runtime.scopes.delete(runtime.scopes.len - 1)
+			if needs_scope {
+				runtime.scopes.delete(runtime.scopes.len - 1)
+			}
 			return err
 		}
 		if runtime.returning || runtime.breaking || runtime.continuing || runtime.throwing {
 			break
 		}
 	}
-	runtime.scopes.delete(runtime.scopes.len - 1)
+	if needs_scope {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+	}
 	return last
+}
+
+fn block_needs_scope(body []Stmt) bool {
+	for stmt in body {
+		if stmt.kind == .func_decl || stmt.kind == .class_decl || stmt.kind == .destructuring_decl {
+			return true
+		}
+		if stmt.kind == .var_decl && (stmt.mode == 'let' || stmt.mode == 'const') {
+			return true
+		}
+	}
+	return false
 }
 
 fn (mut runtime Runtime) hoist_functions(body []Stmt) {
