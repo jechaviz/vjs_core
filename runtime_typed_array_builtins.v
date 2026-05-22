@@ -234,6 +234,7 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'fill' { runtime.typed_array_fill(target, base, args) }
 		'copyWithin' { runtime.typed_array_copy_within(target, base, args) }
 		'reverse' { runtime.typed_array_reverse(target, base) }
+		'sort' { runtime.typed_array_sort(target, base, args) }
 		else { error('unsupported ${base.text}.prototype.${target.value}') }
 	}
 }
@@ -381,6 +382,13 @@ fn (mut runtime Runtime) typed_array_to_sorted(base Value, args []Expr) !Value {
 	mut items := base.items.clone()
 	runtime.sort_typed_array_items(mut items, comparator)!
 	return typed_array_value(base.text, items)
+}
+
+fn (mut runtime Runtime) typed_array_sort(target Expr, base Value, args []Expr) !Value {
+	receiver := array_receiver_name(target, 'sort')!
+	result := runtime.typed_array_to_sorted(base, args)!
+	runtime.assign_name(receiver, result)
+	return result
 }
 
 fn (mut runtime Runtime) typed_array_with_value(base Value, args []Expr) !Value {
