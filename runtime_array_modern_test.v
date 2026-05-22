@@ -34,10 +34,10 @@ fn test_runtime_array_callback_helpers_bind_this_arg() {
 }
 
 fn test_runtime_array_callbacks_accept_native_functions_seed() {
-	result := run('[1, 2.5, 3].filter(Number.isInteger).join("-") + ":" + [1, 2, 3].map(String).join("");',
+	result := run('[1, 2.5, 3].filter(Number.isInteger).join("-") + ":" + [1, 2, 3].map(String).join("") + ":" + [1, 2].reduce(Number.isInteger) + ":" + [1, 2].reduceRight(Number.isInteger);',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '1-3:123'
+	assert result.value.display() == '1-3:123:true:true'
 }
 
 fn test_runtime_array_from_detached_mapper() {

@@ -131,3 +131,12 @@ fn (mut runtime Runtime) call_array_callback(callback Value, this_arg Value, ite
 		array_arg,
 	], this_arg)
 }
+
+fn (mut runtime Runtime) call_array_reduce_callback(callback Value, acc Value, item Value, index int, array_arg Value) !Value {
+	return runtime.call_callable_value(callback, [
+		acc,
+		item,
+		number_value(index),
+		array_arg,
+	], undefined_value())
+}

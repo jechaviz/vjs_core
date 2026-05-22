@@ -350,12 +350,8 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 				base.items[0]
 			}
 			for index < base.items.len {
-				acc = runtime.call_user_function_values(callback, [
-					acc,
-					base.items[index],
-					number_value(index),
-					array_arg,
-				], undefined_value(), false)!
+				acc = runtime.call_array_reduce_callback(callback, acc, base.items[index], index,
+					array_arg)!
 				index++
 			}
 			return acc
