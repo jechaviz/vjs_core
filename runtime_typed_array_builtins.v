@@ -233,6 +233,7 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'with' { runtime.typed_array_with_value(base, args) }
 		'fill' { runtime.typed_array_fill(target, base, args) }
 		'copyWithin' { runtime.typed_array_copy_within(target, base, args) }
+		'reverse' { runtime.typed_array_reverse(target, base) }
 		else { error('unsupported ${base.text}.prototype.${target.value}') }
 	}
 }
@@ -360,6 +361,13 @@ fn typed_array_to_reversed(base Value) Value {
 		items[right] = tmp
 	}
 	return typed_array_value(base.text, items)
+}
+
+fn (mut runtime Runtime) typed_array_reverse(target Expr, base Value) !Value {
+	receiver := array_receiver_name(target, 'reverse')!
+	result := typed_array_to_reversed(base)
+	runtime.assign_name(receiver, result)
+	return result
 }
 
 fn (mut runtime Runtime) typed_array_to_sorted(base Value, args []Expr) !Value {
