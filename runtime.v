@@ -425,6 +425,11 @@ fn literal_value(value string) Value {
 	if value.starts_with('__str__:') {
 		return string_value(value.all_after('__str__:'))
 	}
+	if value.ends_with('n') && value.len > 1 {
+		clean := value[..value.len - 1].replace('_', '')
+		normalized := bigint_literal_text(clean) or { clean }
+		return bigint_value(normalized)
+	}
 	if value.len > 0 && value[0].is_digit() {
 		return number_value(number_literal_value(value))
 	}

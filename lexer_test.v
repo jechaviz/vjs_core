@@ -60,6 +60,14 @@ fn test_lexer_reads_prefixed_numeric_literal_tokens() {
 	assert tokens[4].lit == '0xFF_A0'
 }
 
+fn test_lexer_reads_bigint_literal_tokens() {
+	tokens := lex('1n + 1_000n + 0x10n;') or { panic(err.msg()) }
+	assert tokens[0].kind == .number
+	assert tokens[0].lit == '1n'
+	assert tokens[2].lit == '1_000n'
+	assert tokens[4].lit == '0x10n'
+}
+
 fn test_lexer_reads_numeric_exponent_literals() {
 	tokens := lex('1e3 + 2.5e+2 + 1e1_0;') or { panic(err.msg()) }
 	assert tokens[0].lit == '1e3'
@@ -112,6 +120,16 @@ fn test_lexer_rejects_invalid_numeric_exponents() {
 	for source in ['1e', '1e+', '1e_1'] {
 		lex(source) or {
 			assert err.msg().contains('invalid numeric')
+			continue
+		}
+		assert false
+	}
+}
+
+fn test_lexer_rejects_invalid_bigint_literals() {
+	for source in ['1n2', '1nn', '0x1n2', '1.0n'] {
+		lex(source) or {
+			assert err.msg().contains('BigInt') || err.msg().contains('unsupported character')
 			continue
 		}
 		assert false

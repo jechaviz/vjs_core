@@ -7,6 +7,13 @@ fn test_runtime_bigint_constructor_and_operators() {
 	assert result.value.display() == 'bigint:42:80:38'
 }
 
+fn test_runtime_bigint_literals() {
+	result := run('typeof 1n + ":" + (1n + 2n) + ":" + (-1n) + ":" + 0x10n;', empty_dom(),
+		strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'bigint:3:-1:16'
+}
+
 fn test_runtime_bigint_static_methods_are_hidden() {
 	result := run('typeof BigInt + ":" + typeof BigInt.asUintN + ":" + Object.keys(BigInt).length + ":" + Object.getOwnPropertyNames(BigInt).includes("asIntN");',
 		empty_dom(), strict_policy())

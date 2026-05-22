@@ -50,12 +50,23 @@ pub fn lex(source string) ![]Token {
 				continue
 			}
 			i = read_decimal_digits(source, i)!
+			if i < source.len && source[i] == `n` {
+				i = read_bigint_suffix(source, i)!
+				out << token(.number, source[start..i], start)
+				continue
+			}
 			if i < source.len && source[i] == `.` {
 				i++
 				i = read_decimal_digits(source, i)!
 			}
 			if i < source.len && (source[i] == `e` || source[i] == `E`) {
 				i = read_exponent_part(source, i)!
+			}
+			if i < source.len && is_name_part(source[i]) {
+				if source[i] == `n` {
+					return error('invalid BigInt literal at ${i}')
+				}
+				return error('invalid numeric literal at ${i}')
 			}
 			out << token(.number, source[start..i], start)
 			continue
@@ -297,6 +308,9 @@ fn read_prefixed_number(source string, start int) !int {
 	if i == digits_start {
 		return error('invalid numeric literal at ${digits_start}')
 	}
+	if i < source.len && source[i] == `n` {
+		return read_bigint_suffix(source, i)
+	}
 	if i < source.len && (source[i] == `_` || is_name_part(source[i])
 		|| (source[i] >= `0` && source[i] <= `9`)) {
 		return error('invalid numeric literal at ${i}')
@@ -329,6 +343,15 @@ fn read_radix_digits(source string, start int, radix int) !int {
 		return error('invalid numeric separator at ${i - 1}')
 	}
 	return i
+}
+
+fn read_bigint_suffix(source string, start int) !int {
+	next := start + 1
+	if next < source.len
+		&& (is_name_part(source[next]) || (source[next] >= `0` && source[next] <= `9`)) {
+		return error('invalid BigInt literal at ${next}')
+	}
+	return next
 }
 
 fn radix_digit_value(ch u8) int {
