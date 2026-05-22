@@ -23,6 +23,9 @@ fn symbol_description_text(value Value) string {
 	if value.text == symbol_iterator_key {
 		return 'Symbol.iterator'
 	}
+	if value.text == symbol_async_iterator_key {
+		return 'Symbol.asyncIterator'
+	}
 	if value.text == symbol_dispose_key {
 		return 'Symbol.dispose'
 	}

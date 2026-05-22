@@ -18,6 +18,12 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		}
 		return runtime.call_async_function_values(func, arg_values, this_value)
 	}
+	if is_async_generator_function(func) {
+		if is_constructor {
+			return error('async generator function is not a constructor')
+		}
+		return runtime.call_async_generator_function_values(func, arg_values, this_value)
+	}
 	values := function_call_bindings(func, arg_values, this_value)
 	saved_returning := runtime.returning
 	saved_return_value := runtime.return_value

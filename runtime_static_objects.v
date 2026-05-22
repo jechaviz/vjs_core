@@ -92,6 +92,7 @@ fn builtin_string_object() Value {
 
 fn builtin_symbol_object() Value {
 	return global_native_function('Symbol').with_hidden_static_methods({
+		'asyncIterator': symbol_async_iterator_value()
 		'asyncDispose': symbol_async_dispose_value()
 		'dispose':      symbol_dispose_value()
 		'for':      static_native_function('Symbol', 'for')

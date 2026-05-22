@@ -4,14 +4,12 @@ fn (mut p Parser) parse_stmt() !Stmt {
 	if p.check_name('async') && p.check_next_name('function') {
 		p.advance()
 		p.advance()
-		if p.match_kind(.star) {
-			return error('async generators are not supported at ${p.peek().pos}')
-		}
+		mode := if p.match_kind(.star) { 'async_generator' } else { 'async' }
 		name := p.consume(.name, 'async function name')!.lit
 		params := p.parse_params()!
 		return Stmt{
 			kind:     .func_decl
-			mode:     'async'
+			mode:     mode
 			name:     name
 			params:   params.names
 			defaults: params.defaults

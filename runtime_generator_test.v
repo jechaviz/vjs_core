@@ -41,6 +41,20 @@ fn test_runtime_generator_rejects_new() {
 	assert result.error.contains('not a constructor')
 }
 
+fn test_runtime_async_generator_yields_promised_iterator_results() {
+	result := run('async function* gen(x) { yield await Promise.resolve(x); yield x + 1; return x + 2; } var it = gen(3); var out = ""; it.next().then(r => { out += r.value + ":" + r.done; }); it.next().then(r => { out += ":" + r.value + ":" + r.done; }); it.next().then(r => { out += ":" + r.value + ":" + r.done; }); out + ":" + typeof it[Symbol.asyncIterator] + ":" + (it[Symbol.asyncIterator]() === it);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:false:4:false:5:true:function:true'
+}
+
+fn test_runtime_async_generator_expression_and_symbol_surface() {
+	result := run('var gen = async function* local(x = 1, ...rest) { yield x + rest.length; }; var out = ""; gen(undefined, "a").next().then(r => { out = r.value + ":" + r.done; }); out + ":" + Symbol.asyncIterator.description + ":" + Object.getOwnPropertyNames(Symbol).includes("asyncIterator");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:false:Symbol.asyncIterator:true'
+}
+
 fn test_runtime_yield_outside_generator_errors() {
 	result := run('yield 1;', empty_dom(), strict_policy())
 	assert !result.ok

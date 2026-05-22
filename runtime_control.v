@@ -32,6 +32,10 @@ fn (mut runtime Runtime) hoist_functions(body []Stmt) {
 					runtime.scoped_async_function_value(stmt.params, stmt.defaults, stmt.rest,
 						stmt.body)
 				}
+				'async_generator' {
+					runtime.scoped_async_generator_function_value(stmt.params, stmt.defaults,
+						stmt.rest, stmt.body)
+				}
 				else {
 					runtime.scoped_function_value(stmt.params, stmt.defaults, stmt.rest, stmt.body)
 				}

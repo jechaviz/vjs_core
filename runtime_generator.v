@@ -1,8 +1,11 @@
 module veloscript_core
 
 const generator_function_flag = 'generator'
+const async_generator_function_flag = 'async_generator'
 const generator_next_native = '__veloscript_generator_next__'
 const generator_iterator_native = '__veloscript_generator_iterator__'
+const async_generator_next_native = '__veloscript_async_generator_next__'
+const async_generator_iterator_native = '__veloscript_async_generator_iterator__'
 
 struct GeneratorSlot {
 mut:
@@ -32,9 +35,15 @@ fn is_generator_function(func Value) bool {
 	return func.kind == .func && func.flags == generator_function_flag
 }
 
+fn is_async_generator_function(func Value) bool {
+	return func.kind == .func && func.flags == async_generator_function_flag
+}
+
 fn is_generator_native_function(func Value) bool {
 	return func.kind == .native_func
-		&& (func.text == generator_next_native || func.text == generator_iterator_native)
+		&& (func.text == generator_next_native || func.text == generator_iterator_native
+		|| func.text == async_generator_next_native
+		|| func.text == async_generator_iterator_native)
 }
 
 fn (mut runtime Runtime) call_generator_function_values(func Value, arg_values []Value, this_value Value) !Value {
@@ -50,6 +59,19 @@ fn (mut runtime Runtime) call_generator_function_values(func Value, arg_values [
 	return generator_object(slot)
 }
 
+fn (mut runtime Runtime) call_async_generator_function_values(func Value, arg_values []Value, this_value Value) !Value {
+	param_scope, body_scope := runtime.generator_scopes(func, arg_values, this_value)!
+	slot := runtime.generator_slots.len
+	runtime.generator_slots << GeneratorSlot{
+		body:        func.body.clone()
+		param_scope: param_scope
+		body_scope:  body_scope
+		closure:     func.closure.clone()
+		strict_mode: runtime.strict_mode || has_strict_directive(func.body)
+	}
+	return async_generator_object(slot)
+}
+
 fn generator_object(slot int) Value {
 	mut hidden := {
 		'next': native_function_value(generator_next_native, slot)
@@ -57,6 +79,15 @@ fn generator_object(slot int) Value {
 	hidden[property_key(symbol_iterator_value())] = native_function_value(generator_iterator_native,
 		slot)
 	return object_value_with_hidden({}, hidden, 'Generator')
+}
+
+fn async_generator_object(slot int) Value {
+	mut hidden := {
+		'next': native_function_value(async_generator_next_native, slot)
+	}
+	hidden[property_key(symbol_async_iterator_value())] = native_function_value(async_generator_iterator_native,
+		slot)
+	return object_value_with_hidden({}, hidden, 'AsyncGenerator')
 }
 
 fn (mut runtime Runtime) generator_scopes(func Value, arg_values []Value, this_value Value) !(Scope, Scope) {
@@ -106,9 +137,21 @@ fn (mut runtime Runtime) call_generator_native_function_values(func Value, _ []V
 	if func.text == generator_iterator_native {
 		return generator_object(slot_index)
 	}
+	if func.text == async_generator_iterator_native {
+		return async_generator_object(slot_index)
+	}
 	mut slot := runtime.generator_slots[slot_index]
 	result := runtime.resume_generator_slot(mut slot)!
 	runtime.generator_slots[slot_index] = slot
+	if func.text == async_generator_next_native {
+		if runtime.throwing {
+			thrown := runtime.throw_value
+			runtime.throwing = false
+			runtime.throw_value = undefined_value()
+			return runtime.settled_promise(thrown, true)
+		}
+		return runtime.settled_promise(result, false)
+	}
 	return result
 }
 
