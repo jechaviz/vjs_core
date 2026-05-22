@@ -213,3 +213,17 @@ fn test_runtime_regexp_compile_rejects_subclass_receivers() {
 	assert result.ok
 	assert result.value.display() == 'true:true'
 }
+
+fn test_runtime_regexp_symbol_split_observes_match_getter_recompile() {
+	result := run('var r = /a/; Object.defineProperty(r, Symbol.match, {get: function() { r.compile("b"); }}); var out = r[Symbol.split]("abba"); out.length + ":" + out[0] + ":" + out[1] + ":" + out[2];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:a::a'
+}
+
+fn test_runtime_regexp_symbol_split_uses_splitter_before_limit_side_effect() {
+	result := run('var r = /a/; var limit = {valueOf: function() { r.compile("b"); return -1; }}; var out = r[Symbol.split]("abba", limit); out.length + ":" + out[0] + ":" + out[1] + ":" + out[2];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3::bb:'
+}

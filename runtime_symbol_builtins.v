@@ -32,6 +32,12 @@ fn symbol_description_text(value Value) string {
 	if value.text == symbol_is_concat_spreadable_key {
 		return 'Symbol.isConcatSpreadable'
 	}
+	if value.text == symbol_match_key {
+		return 'Symbol.match'
+	}
+	if value.text == symbol_split_key {
+		return 'Symbol.split'
+	}
 	if value.text == symbol_to_string_tag_key {
 		return 'Symbol.toStringTag'
 	}

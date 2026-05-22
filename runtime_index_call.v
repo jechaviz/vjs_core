@@ -1,0 +1,21 @@
+module veloscript_core
+
+fn (mut runtime Runtime) call_index_member(target Expr, args []Expr) !Value {
+	if target.args.len != 2 {
+		return error('index call target missing')
+	}
+	base := runtime.eval_expr(target.args[0])!
+	key := runtime.eval_expr(target.args[1])!
+	if base.kind == .regexp && is_symbol_split_key(key) {
+		return runtime.call_regexp_split(base, args, target.args[0])!
+	}
+	method := runtime.read_index(base, key)!
+	if method.kind == .func {
+		return runtime.call_user_function(method, args, base, false)
+	}
+	if method.kind == .native_func {
+		return runtime.call_native_function_values_with_this(method, runtime.eval_argument_values(args)!,
+			base)
+	}
+	return error('unsupported call')
+}

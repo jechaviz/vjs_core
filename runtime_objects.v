@@ -152,6 +152,13 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 		.func, .native_func {
 			runtime.object_get_property_value(base, property_key(key))!
 		}
+		.regexp {
+			if is_symbol_split_key(key) {
+				regexp_prototype_native_function_for_realm(regexp_realm(base), 'split', 2)
+			} else {
+				runtime.object_get_property_value(base, property_key(key))!
+			}
+		}
 		.set, .map {
 			if is_symbol_iterator_key(key) && base.text != 'WeakSet' && base.text != 'WeakMap' {
 				return runtime.iterator_factory_value(base.items)
@@ -185,6 +192,9 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	target := expr.args[0]
 	if target.kind == .member || target.kind == .optional_member {
 		return runtime.call_member(target, expr.args[1..])!
+	}
+	if target.kind == .index {
+		return runtime.call_index_member(target, expr.args[1..])!
 	}
 	if target.kind == .identifier && target.value == 'setTimeout' {
 		return runtime.call_set_timeout(expr.args[1..])!

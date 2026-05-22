@@ -110,6 +110,8 @@ fn builtin_symbol_object() Value {
 		'hasInstance': symbol_has_instance_value()
 		'isConcatSpreadable': symbol_is_concat_spreadable_value()
 		'iterator': symbol_iterator_value()
+		'match':    symbol_match_value()
+		'split':    symbol_split_value()
 		'keyFor':   static_native_function('Symbol', 'keyFor')
 		'toStringTag': symbol_to_string_tag_value()
 	})

@@ -4,6 +4,8 @@ const symbol_iterator_key = 'iterator'
 const symbol_async_iterator_key = 'asyncIterator'
 const symbol_has_instance_key = 'hasInstance'
 const symbol_is_concat_spreadable_key = 'isConcatSpreadable'
+const symbol_match_key = 'match'
+const symbol_split_key = 'split'
 const symbol_to_string_tag_key = 'toStringTag'
 const symbol_dispose_key = 'dispose'
 const symbol_async_dispose_key = 'asyncDispose'
@@ -47,6 +49,14 @@ fn symbol_has_instance_value() Value {
 
 fn symbol_is_concat_spreadable_value() Value {
 	return symbol_value(symbol_is_concat_spreadable_key)
+}
+
+fn symbol_match_value() Value {
+	return symbol_value(symbol_match_key)
+}
+
+fn symbol_split_value() Value {
+	return symbol_value(symbol_split_key)
 }
 
 fn symbol_to_string_tag_value() Value {
@@ -105,6 +115,10 @@ fn symbol_registry_key(value Value) Value {
 
 fn is_symbol_iterator_key(value Value) bool {
 	return value.kind == .symbol && value.text == symbol_iterator_key
+}
+
+fn is_symbol_split_key(value Value) bool {
+	return value.kind == .symbol && value.text == symbol_split_key
 }
 
 fn property_key(value Value) string {
