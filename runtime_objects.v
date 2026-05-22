@@ -19,7 +19,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			runtime.proxy_get(base, name)!
 		}
 		.object {
-			object_property_lookup(base, name)
+			runtime.object_get_property_value(base, name)!
 		}
 		.func, .native_func {
 			if base.text == 'Global.import' && name == 'meta' {
@@ -27,7 +27,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 					'url': string_value(runtime.current_module_url)
 				})
 			}
-			value := object_property_lookup(base, name)
+			value := runtime.object_get_property_value(base, name)!
 			if value.kind == .undefined {
 				function_member_value(name)
 			} else {
@@ -85,7 +85,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				'source' { string_value(regexp_source_pattern(base.text)) }
 				'flags' { string_value(base.flags) }
 				'lastIndex' { number_value(base.number) }
-				else { undefined_value() }
+				else { regexp_prototype_member_value(name) }
 			}
 		}
 		.dom_node {
@@ -140,13 +140,13 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 			}
 		}
 		.object {
-			object_property_lookup(base, property_key(key))
+			runtime.object_get_property_value(base, property_key(key))!
 		}
 		.proxy {
 			runtime.proxy_get(base, property_key(key))!
 		}
 		.func, .native_func {
-			object_property_lookup(base, property_key(key))
+			runtime.object_get_property_value(base, property_key(key))!
 		}
 		.set, .map {
 			if is_symbol_iterator_key(key) && base.text != 'WeakSet' && base.text != 'WeakMap' {
@@ -472,6 +472,9 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 		}
 		if target.args[0].kind == .identifier
 			&& (base.kind == .object || base.kind == .func || base.kind == .native_func) {
+			if runtime.object_set_property_value(base, target.value, value)! {
+				return value
+			}
 			if !object_allows_property_write(base, target.value) {
 				return value
 			}

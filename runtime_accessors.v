@@ -11,6 +11,16 @@ fn accessor_set_key(key string) string {
 	return accessor_set_prefix + key
 }
 
+fn accessor_visible_key(key string) string {
+	if key.starts_with(accessor_get_prefix) {
+		return key[accessor_get_prefix.len..]
+	}
+	if key.starts_with(accessor_set_prefix) {
+		return key[accessor_set_prefix.len..]
+	}
+	return key
+}
+
 fn is_accessor_storage_key(key string) bool {
 	return key.starts_with(accessor_get_prefix) || key.starts_with(accessor_set_prefix)
 }
@@ -21,4 +31,14 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		return runtime.call_callable_value(getter, [], base)
 	}
 	return object_property_lookup(base, key)
+}
+
+fn (mut runtime Runtime) object_set_property_value(base Value, key string, value Value) !bool {
+	setter := object_property_lookup(base, accessor_set_key(key))
+	if is_callable(setter) {
+		runtime.call_callable_value(setter, [value], base)!
+		return true
+	}
+	getter := object_property_lookup(base, accessor_get_key(key))
+	return getter.kind != .undefined
 }

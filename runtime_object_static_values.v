@@ -57,6 +57,14 @@ fn object_get_own_property_descriptor_values(values []Value) Value {
 	if !property.exists {
 		return undefined_value()
 	}
+	if property.accessor {
+		return object_value({
+			'get':          property.get
+			'set':          property.set
+			'enumerable':   bool_value(property.enumerable)
+			'configurable': bool_value(property.configurable)
+		})
+	}
 	return object_value({
 		'value':        property.value
 		'writable':     bool_value(property.writable)

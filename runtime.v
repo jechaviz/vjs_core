@@ -315,7 +315,7 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	mut static_super := Value{}
 	if stmt.target.kind != .empty {
 		parent := runtime.eval_expr(stmt.target)!
-		if parent.kind != .func {
+		if parent.kind != .func && !(parent.kind == .native_func && is_constructible_global_native(parent.text)) {
 			return error('parent class is not a constructor')
 		}
 		super_constructor = parent

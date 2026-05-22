@@ -3,9 +3,12 @@ module veloscript_core
 struct OwnProperty {
 	exists       bool
 	value        Value
+	get          Value
+	set          Value
 	writable     bool
 	enumerable   bool
 	configurable bool
+	accessor     bool
 }
 
 fn (mut runtime Runtime) object_has_own_static(args []Expr) !Value {
@@ -69,12 +72,16 @@ fn own_property(base Value, key string) OwnProperty {
 	match base.kind {
 		.object {
 			writable, configurable := object_own_property_descriptor_flags(base)
-			if getter := base.hidden[accessor_get_key(key)] {
+			getter := base.hidden[accessor_get_key(key)] or { undefined_value() }
+			setter := base.hidden[accessor_set_key(key)] or { undefined_value() }
+			if getter.kind != .undefined || setter.kind != .undefined {
 				return OwnProperty{
 					exists:       true
-					value:        getter
+					get:          getter
+					set:          setter
 					enumerable:   false
 					configurable: configurable
+					accessor:     true
 				}
 			}
 			if value := base.fields[key] {
@@ -96,11 +103,15 @@ fn own_property(base Value, key string) OwnProperty {
 			}
 		}
 		.func, .native_func {
-			if getter := base.hidden[accessor_get_key(key)] {
+			getter := base.hidden[accessor_get_key(key)] or { undefined_value() }
+			setter := base.hidden[accessor_set_key(key)] or { undefined_value() }
+			if getter.kind != .undefined || setter.kind != .undefined {
 				return OwnProperty{
 					exists:       true
-					value:        getter
+					get:          getter
+					set:          setter
 					configurable: true
+					accessor:     true
 				}
 			}
 			if value := base.fields[key] {
@@ -171,6 +182,10 @@ fn own_property_names(base Value) ![]string {
 		.object, .func, .native_func {
 			for key in base.hidden.keys() {
 				if is_accessor_storage_key(key) {
+					visible := accessor_visible_key(key)
+					if !is_symbol_property_key(visible) && visible !in keys {
+						keys << visible
+					}
 					continue
 				}
 				if !is_symbol_property_key(key) && key !in keys {

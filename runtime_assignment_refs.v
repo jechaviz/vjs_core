@@ -122,6 +122,9 @@ fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Val
 			return value
 		}
 		'object_member' {
+			if runtime.object_set_property_value(reference.base, reference.property, value)! {
+				return value
+			}
 			if !object_allows_property_write(reference.base, reference.property) {
 				return value
 			}
@@ -180,6 +183,9 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 		}
 		.object, .func, .native_func {
 			key_text := property_key(key)
+			if runtime.object_set_property_value(base, key_text, value)! {
+				return value
+			}
 			if !object_allows_property_write(base, key_text) {
 				return value
 			}

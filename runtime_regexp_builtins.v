@@ -4,11 +4,72 @@ import regex.pcre
 import strings
 
 const regexp_no_match_error = 'RegExp no match'
+const regexp_legacy_get_prefix = 'RegExp.legacy.get.'
+const regexp_legacy_set_prefix = 'RegExp.legacy.set.'
 
 fn builtin_regexp_constructor() Value {
-	return global_native_function('RegExp').with_hidden_static_methods({
+	mut hidden := {
 		'escape': static_native_function('RegExp', 'escape')
-	})
+		'prototype': builtin_regexp_prototype_object()
+	}
+	for key in regexp_legacy_accessor_names() {
+		hidden[accessor_get_key(key)] = regexp_legacy_accessor_function(regexp_legacy_get_prefix,
+			key)
+		if key == 'input' || key == '$_' {
+			hidden[accessor_set_key(key)] = regexp_legacy_accessor_function(regexp_legacy_set_prefix,
+				key)
+		}
+	}
+	return global_native_function('RegExp').with_hidden_static_methods(hidden)
+}
+
+fn builtin_regexp_prototype_object() Value {
+	return object_value_with_hidden({}, {
+		'compile': regexp_prototype_native_function('compile', 2)
+	}, 'RegExp')
+}
+
+fn regexp_prototype_member_value(name string) Value {
+	return match name {
+		'compile' { regexp_prototype_native_function('compile', 2) }
+		else { undefined_value() }
+	}
+}
+
+fn regexp_prototype_native_function(name string, length int) Value {
+	return function_with_metadata(native_function_value('RegExp.prototype.${name}', 0), name,
+		length)
+}
+
+fn is_regexp_prototype_native(name string) bool {
+	return name.starts_with('RegExp.prototype.')
+}
+
+fn regexp_legacy_accessor_names() []string {
+	return ['input', '$_', 'lastMatch', '$&', 'lastParen', '$+', 'leftContext', '$`',
+		'rightContext', "$'", '$1', '$2', '$3', '$4', '$5', '$6', '$7', '$8', '$9']
+}
+
+fn regexp_legacy_accessor_function(prefix string, key string) Value {
+	return function_with_metadata(native_function_value('${prefix}${key}', 0), if prefix == regexp_legacy_get_prefix {
+		'get ${key}'
+	} else {
+		'set ${key}'
+	}, 0)
+}
+
+fn is_regexp_legacy_accessor_native(name string) bool {
+	return name.starts_with(regexp_legacy_get_prefix) || name.starts_with(regexp_legacy_set_prefix)
+}
+
+fn (mut runtime Runtime) call_regexp_legacy_accessor(func Value, receiver Value, values []Value) !Value {
+	if receiver.kind != .native_func || receiver.text != 'Global.RegExp' {
+		return runtime.throw_type_error('RegExp legacy accessor receiver must be RegExp')
+	}
+	if func.text.starts_with(regexp_legacy_set_prefix) {
+		return values[0] or { undefined_value() }
+	}
+	return string_value('')
 }
 
 fn encode_regexp_literal(pattern string, flags string) string {
@@ -302,10 +363,29 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 		'toString' {
 			return string_value(regexp_to_string(base))
 		}
+		'compile' {
+			values := runtime.eval_argument_values(args)!
+			compiled := regexp_compile_values(values)!
+			if receiver.kind == .identifier {
+				runtime.assign_name(receiver.value, regexp_with_last_index(compiled, 0))
+			}
+			return regexp_with_last_index(compiled, 0)
+		}
 		else {
 			return error('unsupported RegExp.prototype.${name}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) call_regexp_prototype_native_values(name string, _receiver Value, values []Value) !Value {
+	return match name {
+		'compile' { regexp_with_last_index(regexp_compile_values(values)!, 0) }
+		else { error('unsupported RegExp.prototype.${name}') }
+	}
+}
+
+fn regexp_compile_values(values []Value) !Value {
+	return regexp_constructor_values(values)
 }
 
 fn (mut runtime Runtime) regexp_input_text(args []Expr) !string {
