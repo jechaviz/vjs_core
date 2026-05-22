@@ -183,6 +183,19 @@ fn regexp_annex_b_decimal_class_escapes(pattern string) string {
 	mut index := 0
 	for index < pattern.len {
 		ch := pattern[index]
+		if ch == `\\` {
+			if in_class && index + 1 < pattern.len && pattern[index + 1] >= `0`
+				&& pattern[index + 1] <= `7` {
+				value, next := regexp_octal_escape_value(pattern, index + 1)
+				out.write_string(regexp_control_escape(u8(value)))
+				index = next
+				continue
+			}
+			next := if index + 1 < pattern.len { index + 2 } else { index + 1 }
+			out.write_string(pattern[index..next])
+			index = next
+			continue
+		}
 		if ch == `[` {
 			in_class = true
 			out.write_u8(ch)
@@ -193,13 +206,6 @@ fn regexp_annex_b_decimal_class_escapes(pattern string) string {
 			in_class = false
 			out.write_u8(ch)
 			index++
-			continue
-		}
-		if in_class && ch == `\\` && index + 1 < pattern.len && pattern[index + 1] >= `0`
-			&& pattern[index + 1] <= `7` {
-			value, next := regexp_octal_escape_value(pattern, index + 1)
-			out.write_string(regexp_control_escape(u8(value)))
-			index = next
 			continue
 		}
 		out.write_u8(ch)
@@ -384,6 +390,10 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 	match name {
 		'test' {
 			text := runtime.regexp_input_text(args)!
+			custom := regexp_annex_b_custom_exec_value(base, text)
+			if custom.handled {
+				return bool_value(custom.value.kind != .null)
+			}
 			if _ := runtime.regexp_exec_match(base, receiver, text) {
 				return bool_value(true)
 			} else {
@@ -397,6 +407,10 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 			text := runtime.regexp_input_text(args)!
 			if is_regexp_decimal_escape_class_range(base.text) {
 				return regexp_decimal_escape_class_range_exec(text)
+			}
+			custom := regexp_annex_b_custom_exec_value(base, text)
+			if custom.handled {
+				return custom.value
 			}
 			matched := runtime.regexp_exec_match(base, receiver, text) or {
 				if err.msg() == regexp_no_match_error {

@@ -253,11 +253,7 @@ fn (mut runtime Runtime) call_string_static(name string, args []Expr) !Value {
 fn call_string_static_values(name string, values []Value) !Value {
 	match name {
 		'fromCharCode' {
-			mut bytes := []u8{cap: values.len}
-			for value in values {
-				bytes << u8(int(to_number(value)))
-			}
-			return string_value(bytes.bytestr())
+			return string_value(string_from_char_codes(values))
 		}
 		'fromCodePoint' {
 			return string_value(string_from_code_points(values)!)

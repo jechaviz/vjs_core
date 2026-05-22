@@ -42,6 +42,27 @@ fn utf16_code_point_at(units []f64, index int) f64 {
 	return f64(first)
 }
 
+fn string_from_char_codes(values []Value) string {
+	mut out := ''
+	for value in values {
+		out += utf32_to_str(u32(to_uint16_code_unit(value)))
+	}
+	return out
+}
+
+fn to_uint16_code_unit(value Value) int {
+	number := to_number(value)
+	if is_nan_number(number) || !is_finite_number(number) || number == 0 {
+		return 0
+	}
+	mut integer := int(number)
+	integer %= 0x10000
+	if integer < 0 {
+		integer += 0x10000
+	}
+	return integer
+}
+
 fn string_from_code_points(values []Value) !string {
 	mut out := ''
 	for value in values {

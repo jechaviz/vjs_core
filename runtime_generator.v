@@ -188,6 +188,12 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 			slot.delegate = []Value{}
 			slot.delegate_at = 0
 		}
+		if slot.index == 0 && generator_has_nested_yield(slot.body) {
+			slot.delegate = runtime.collect_generator_yields(slot.body)!
+			slot.delegate_at = 0
+			slot.index = slot.body.len
+			continue
+		}
 		if slot.index >= slot.body.len {
 			break
 		}
@@ -229,6 +235,86 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 	runtime.leave_generator_scopes(has_closure)
 	runtime.restore_generator_control(saved, false)
 	return iterator_result(undefined_value(), true)
+}
+
+fn (mut runtime Runtime) collect_generator_yields(body []Stmt) ![]Value {
+	was_collecting := runtime.generator_collecting
+	previous := runtime.generator_collected.clone()
+	runtime.generator_collecting = true
+	runtime.generator_collected = []Value{}
+	for stmt in body {
+		runtime.tick()!
+		runtime.eval_stmt(stmt) or {
+			runtime.generator_collecting = was_collecting
+			runtime.generator_collected = previous
+			return err
+		}
+		if runtime.returning || runtime.throwing || runtime.breaking || runtime.continuing {
+			break
+		}
+	}
+	result := runtime.generator_collected.clone()
+	runtime.generator_collecting = was_collecting
+	runtime.generator_collected = previous
+	return result
+}
+
+fn (mut runtime Runtime) collect_generator_yield(stmt Stmt) !Value {
+	if stmt.mode == 'delegate' {
+		values := iterable_items(runtime.eval_expr(stmt.value)!)!
+		runtime.generator_collected << values
+		return if values.len > 0 { values[values.len - 1] } else { undefined_value() }
+	}
+	value := if stmt.value.kind == .empty {
+		undefined_value()
+	} else {
+		runtime.eval_expr(stmt.value)!
+	}
+	runtime.generator_collected << value
+	return value
+}
+
+fn generator_has_nested_yield(body []Stmt) bool {
+	for stmt in body {
+		if stmt_contains_yield(stmt, false) {
+			return true
+		}
+	}
+	return false
+}
+
+fn stmt_contains_yield(stmt Stmt, nested bool) bool {
+	if stmt.kind == .yield_stmt {
+		return nested
+	}
+	for child in stmt.body {
+		if stmt_contains_yield(child, true) {
+			return true
+		}
+	}
+	for child in stmt.else_body {
+		if stmt_contains_yield(child, true) {
+			return true
+		}
+	}
+	for child in stmt.init {
+		if stmt_contains_yield(child, true) {
+			return true
+		}
+	}
+	for child in stmt.post {
+		if stmt_contains_yield(child, true) {
+			return true
+		}
+	}
+	for item in stmt.cases {
+		for child in item.body {
+			if stmt_contains_yield(child, true) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 fn (mut runtime Runtime) yield_generator_value(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl, value Value) Value {

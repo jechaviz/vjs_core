@@ -60,3 +60,10 @@ fn test_runtime_yield_outside_generator_errors() {
 	assert !result.ok
 	assert result.error.contains('yield outside generator')
 }
+
+fn test_runtime_generator_yields_inside_for_loop() {
+	result := run('function* gen() { for (var i = 0; i < 3; i++) { yield i; } yield 9; } var out = []; for (let value of gen()) { out.push(value); } out.join(",");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0,1,2,9'
+}

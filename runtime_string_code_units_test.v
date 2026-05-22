@@ -20,3 +20,10 @@ fn test_runtime_string_from_code_point_static_is_readable() {
 	assert result.ok
 	assert result.value.display() == 'VS:function:true'
 }
+
+fn test_runtime_string_from_char_code_uses_utf16_code_units() {
+	result := run('var ch = String.fromCharCode(0x010a); ch.charCodeAt(0) + ":" + (ch === String.fromCodePoint(0x010a)) + ":" + String.fromCharCode(65537).charCodeAt(0);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '266:true:1'
+}

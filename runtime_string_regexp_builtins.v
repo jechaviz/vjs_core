@@ -6,6 +6,10 @@ import strings
 fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { regexp_value('', '') }
 	if pattern.kind == .regexp {
+		custom := regexp_annex_b_custom_exec_value(pattern, base.text)
+		if custom.handled {
+			return custom.value
+		}
 		re := compile_regexp(pattern)!
 		if pattern.flags.contains('g') {
 			return regexp_global_match_array(re.find_all(base.text))

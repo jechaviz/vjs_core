@@ -28,6 +28,8 @@ mut:
 	iterator_factory_slots []IteratorFactorySlot
 	iterator_slots         []IteratorSlot
 	generator_slots        []GeneratorSlot
+	generator_collecting   bool
+	generator_collected    []Value
 	modules                map[string]string
 	module_cache           map[string]Value
 	current_module_url     string
@@ -155,7 +157,11 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			runtime.eval_return(stmt)!
 		}
 		.yield_stmt {
-			error('yield outside generator')
+			if runtime.generator_collecting {
+				runtime.collect_generator_yield(stmt)!
+			} else {
+				error('yield outside generator')
+			}
 		}
 		.break_stmt {
 			runtime.eval_break()!

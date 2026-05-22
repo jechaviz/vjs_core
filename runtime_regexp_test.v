@@ -109,6 +109,34 @@ fn test_runtime_regexp_source_escapes_unicode_line_terminators() {
 	assert regexp_source_pattern('a' + line_sep + paragraph_sep + 'b') == 'a\\u2028\\u2029b'
 }
 
+fn test_runtime_regexp_source_preserves_bmp_identity_escapes() {
+	result := run('var cu = 0x010a; var xx = "\\\\" + String.fromCharCode(cu); var pattern = eval("/" + xx + "/"); pattern.source === xx;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_regexp_annex_b_invalid_control_escape_literal() {
+	result := run('var letter = String.fromCharCode(0x10); var source = "\\\\c" + letter; var re = new RegExp(source); (re.exec(source.substring(1)) === null) + ":" + (re.exec(source) !== null);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_regexp_annex_b_invalid_control_escape_class() {
+	result := run('var source = "[\\\\c]]"; var re = new RegExp(source); (re.exec("\\\\") !== null) + ":" + (re.exec("c") !== null) + ":" + (re.exec("]") !== null);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true'
+}
+
+fn test_runtime_regexp_character_class_preserves_escaped_brackets() {
+	result := run('"A".match(/[0-9A-Za-z_\\$(|)\\[\\]\\/\\\\^]/) !== null;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_regexp_global_exec_updates_last_index_and_resets() {
 	result := run('var r = /a/g; var one = r.exec("baad"); var first = one[0] + "@" + r.lastIndex; var two = r.exec("baad"); var second = two[0] + "@" + r.lastIndex; var none = r.exec("baad"); first + ":" + second + ":" + (none === null) + "@" + r.lastIndex;',
 		empty_dom(), strict_policy())
