@@ -277,7 +277,7 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 		} else {
 			name := p.consume(.name, 'iteration binding')!.lit
 			if p.check_name('in') || p.check_name('of') {
-				return p.parse_for_each_after_binding(name)
+				return p.parse_for_each_after_binding(name, mode != 'var')
 			}
 			value := if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
 			init = [
@@ -304,7 +304,7 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 		]
 	} else if p.check(.name) && (p.check_next_name('in') || p.check_next_name('of')) {
 		name := p.advance().lit
-		return p.parse_for_each_after_binding(name)
+		return p.parse_for_each_after_binding(name, false)
 	} else {
 		init = if p.check(.semicolon) { []Stmt{} } else { p.parse_for_part()! }
 	}
@@ -356,16 +356,17 @@ fn (mut p Parser) parse_for_await_stmt() !Stmt {
 	return error('for await supports simple of iteration at ${p.peek().pos}')
 }
 
-fn (mut p Parser) parse_for_each_after_binding(name string) !Stmt {
+fn (mut p Parser) parse_for_each_after_binding(name string, declare bool) !Stmt {
 	mode := p.advance().lit
 	value := p.parse_expr()!
 	p.consume(.rparen, ')')!
 	return Stmt{
-		kind:  .for_each_stmt
-		name:  name
-		mode:  mode
-		value: value
-		body:  p.parse_block()!
+		kind:    .for_each_stmt
+		name:    name
+		mode:    mode
+		value:   value
+		body:    p.parse_block()!
+		declare: declare
 	}
 }
 

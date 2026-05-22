@@ -6,6 +6,9 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 		runtime.scopes << Scope{
 			is_block: true
 		}
+		for name in lexical_declared_names(body) {
+			runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
+		}
 		runtime.hoist_functions(body)
 	}
 	mut last := undefined_value()
@@ -129,6 +132,25 @@ fn (mut runtime Runtime) eval_for_body(stmt Stmt) !Value {
 }
 
 fn (mut runtime Runtime) eval_for_each(stmt Stmt) !Value {
+	lexical_names := lexical_declared_names([stmt])
+	if lexical_names.len > 0 {
+		runtime.scopes << Scope{
+			is_block: true
+		}
+		for name in lexical_names {
+			runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
+		}
+		result := runtime.eval_for_each_body(stmt) or {
+			runtime.scopes.delete(runtime.scopes.len - 1)
+			return err
+		}
+		runtime.scopes.delete(runtime.scopes.len - 1)
+		return result
+	}
+	return runtime.eval_for_each_body(stmt)
+}
+
+fn (mut runtime Runtime) eval_for_each_body(stmt Stmt) !Value {
 	iterable := runtime.eval_expr(stmt.value)!
 	values := if stmt.mode == 'await_of' {
 		runtime.await_iteration_values(iterable)!
@@ -142,7 +164,11 @@ fn (mut runtime Runtime) eval_for_each(stmt Stmt) !Value {
 	runtime.loop_depth++
 	for value in values {
 		if stmt.target.kind == .empty {
-			runtime.assign_name(stmt.name, value)
+			if stmt.declare {
+				runtime.declare(stmt.name, value)
+			} else {
+				runtime.assign_name(stmt.name, value)
+			}
 		} else {
 			runtime.bind_pattern(stmt.target, value, stmt.declare)!
 		}

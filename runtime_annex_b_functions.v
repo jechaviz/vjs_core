@@ -58,7 +58,8 @@ fn append_annex_b_function_names(mut names []string, body []Stmt, blocked []stri
 				}
 			}
 			.block {
-				append_annex_b_function_names(mut names, stmt.body, blocked)
+				append_annex_b_function_names(mut names, stmt.body, merged_names(blocked,
+					lexical_declared_names(stmt.body)))
 			}
 			.if_stmt {
 				append_annex_b_function_names(mut names, stmt.body, blocked)
@@ -66,7 +67,8 @@ fn append_annex_b_function_names(mut names []string, body []Stmt, blocked []stri
 			}
 			.switch_stmt {
 				for item in stmt.cases {
-					append_annex_b_function_names(mut names, item.body, blocked)
+					append_annex_b_function_names(mut names, item.body, merged_names(blocked,
+						lexical_declared_names(item.body)))
 				}
 			}
 			.try_stmt {
@@ -106,6 +108,16 @@ fn binding_pattern_bound_names(pattern Expr) []string {
 			return []
 		}
 	}
+}
+
+fn merged_names(left []string, right []string) []string {
+	mut out := left.clone()
+	for name in right {
+		if name !in out {
+			out << name
+		}
+	}
+	return out
 }
 
 fn (runtime Runtime) annex_b_function_var_binding_allowed(name string) bool {
