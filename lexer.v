@@ -291,6 +291,7 @@ fn read_prefixed_number(source string, start int) !int {
 		`x`, `X` { 16 }
 		else { 10 }
 	}
+
 	digits_start := start + 2
 	i := read_radix_digits(source, digits_start, radix)!
 	if i == digits_start {
@@ -315,8 +316,7 @@ fn read_radix_digits(source string, start int, radix int) !int {
 		}
 		if ch == `_` {
 			if i == start || previous_separator || i + 1 >= source.len
-				|| radix_digit_value(source[i + 1]) < 0
-				|| radix_digit_value(source[i + 1]) >= radix {
+				|| radix_digit_value(source[i + 1]) < 0 || radix_digit_value(source[i + 1]) >= radix {
 				return error('invalid numeric separator at ${i}')
 			}
 			previous_separator = true
@@ -396,10 +396,10 @@ fn read_string(source string, start int) !(string, int) {
 		if ch == `\\` && i + 1 < source.len {
 			i++
 			escaped := source[i]
-			if escaped == `x` && i + 2 < source.len {
-				bytes << u8(hex_escape_digit_value(source[i + 1]) * 16 +
-					hex_escape_digit_value(source[i + 2]))
-				i += 3
+			if escaped == `x` {
+				code, next := read_hex2_escape(source, i + 1)!
+				bytes << string_from_utf16_units([f64(code)]).bytes()
+				i = next
 				continue
 			}
 			if escaped == `u` {
@@ -434,11 +434,25 @@ fn read_unicode_escape(source string, start int) !(string, int) {
 		}
 		if is_low_surrogate(low) {
 			next = low_next
-			return utf32_to_str(u32(((code - 0xd800) * 0x400) + (low - 0xdc00) + 0x10000)),
-				next
+			return utf32_to_str(u32(((code - 0xd800) * 0x400) + (low - 0xdc00) + 0x10000)), next
 		}
 	}
 	return utf32_to_str(u32(code)), next
+}
+
+fn read_hex2_escape(source string, start int) !(int, int) {
+	if start + 2 > source.len {
+		return error('short hex escape at ${start}')
+	}
+	mut code := 0
+	for offset in 0 .. 2 {
+		ch := source[start + offset]
+		if !is_hex_escape_digit(ch) {
+			return error('invalid hex escape at ${start + offset}')
+		}
+		code = code * 16 + hex_escape_digit_value(ch)
+	}
+	return code, start + 2
 }
 
 fn read_hex4_escape(source string, start int) !(int, int) {
@@ -447,9 +461,17 @@ fn read_hex4_escape(source string, start int) !(int, int) {
 	}
 	mut code := 0
 	for offset in 0 .. 4 {
-		code = code * 16 + hex_escape_digit_value(source[start + offset])
+		ch := source[start + offset]
+		if !is_hex_escape_digit(ch) {
+			return error('invalid unicode escape at ${start + offset}')
+		}
+		code = code * 16 + hex_escape_digit_value(ch)
 	}
 	return code, start + 4
+}
+
+fn is_hex_escape_digit(ch u8) bool {
+	return (ch >= `0` && ch <= `9`) || (ch >= `a` && ch <= `f`) || (ch >= `A` && ch <= `F`)
 }
 
 fn hex_escape_digit_value(ch u8) int {

@@ -73,6 +73,21 @@ fn test_lexer_reads_unicode_string_escapes() {
 	assert tokens[2].lit == utf32_to_str(u32(0x1d306))
 }
 
+fn test_lexer_reads_hex_string_escapes_as_code_units() {
+	tokens := lex('"\\x41\\xfeZ";') or { panic(err.msg()) }
+	assert tokens[0].lit == 'A' + utf32_to_str(u32(0xfe)) + 'Z'
+}
+
+fn test_lexer_rejects_invalid_string_hex_escapes() {
+	for source in ['"\\x"', '"\\x0"', '"\\x0g"', '"\\u00g1"'] {
+		lex(source) or {
+			assert err.msg().contains('escape')
+			continue
+		}
+		assert false
+	}
+}
+
 fn test_lexer_rejects_invalid_numeric_separators() {
 	for source in ['1__0', '1_', '1_.2', '1._2', '0b_1', '0x1_'] {
 		lex(source) or {
