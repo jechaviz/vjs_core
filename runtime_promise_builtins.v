@@ -76,10 +76,7 @@ fn (mut runtime Runtime) call_promise_static_values(name string, values []Value)
 	match name {
 		'resolve' {
 			value := if values.len > 0 { values[0] } else { undefined_value() }
-			if value.kind == .promise {
-				return value
-			}
-			return runtime.settled_promise(value, false)
+			return runtime.promise_resolve_value(value)!
 		}
 		'reject' {
 			value := if values.len > 0 { values[0] } else { undefined_value() }
@@ -318,7 +315,37 @@ fn (mut runtime Runtime) resolve_promise(slot int, value Value) ! {
 		runtime.adopt_promise(slot, value)!
 		return
 	}
+	if runtime.assimilate_thenable(slot, value)! {
+		return
+	}
 	runtime.settle_promise(slot, value, false)!
+}
+
+fn (mut runtime Runtime) promise_resolve_value(value Value) !Value {
+	if value.kind == .promise {
+		return value
+	}
+	slot := runtime.add_pending_promise_slot()
+	runtime.resolve_promise(slot, value)!
+	return promise_value(slot)
+}
+
+fn (mut runtime Runtime) assimilate_thenable(slot int, value Value) !bool {
+	then := reflect_get(value, 'then')
+	if !is_callable(then) {
+		return false
+	}
+	runtime.call_callable_value(then, [
+		native_function_value(promise_resolve_native, slot),
+		native_function_value(promise_reject_native, slot),
+	], value)!
+	if runtime.throwing {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		runtime.settle_promise(slot, thrown, true)!
+	}
+	return true
 }
 
 fn (mut runtime Runtime) adopt_promise(target int, source Value) ! {
@@ -357,11 +384,7 @@ fn (mut runtime Runtime) settle_child_from_callback_result(child int, value Valu
 		runtime.settle_promise(child, thrown, true)!
 		return
 	}
-	if value.kind == .promise {
-		runtime.adopt_promise(child, value)!
-		return
-	}
-	runtime.settle_promise(child, value, false)!
+	runtime.resolve_promise(child, value)!
 }
 
 fn (mut runtime Runtime) promise_all(source Value) !Value {
@@ -377,11 +400,8 @@ fn (mut runtime Runtime) promise_all(source Value) !Value {
 		child:  child
 	}
 	for index, item in items {
-		if item.kind != .promise {
-			runtime.promise_all_set_value(all_index, index, item)!
-			continue
-		}
-		slot := runtime.promise_slot(item)!
+		promise_item := runtime.promise_resolve_value(item)!
+		slot := runtime.promise_slot(promise_item)!
 		if slot.settled {
 			if slot.rejected {
 				runtime.promise_all_reject(all_index, slot.value)!
@@ -390,7 +410,7 @@ fn (mut runtime Runtime) promise_all(source Value) !Value {
 			runtime.promise_all_set_value(all_index, index, slot.value)!
 			continue
 		}
-		source_index := runtime.promise_slot_index(item)!
+		source_index := runtime.promise_slot_index(promise_item)!
 		runtime.promise_all_wait(all_index, index, source_index)!
 	}
 	all := runtime.promise_all_slots[all_index]

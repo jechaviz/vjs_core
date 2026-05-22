@@ -12,16 +12,13 @@ fn (mut runtime Runtime) promise_race(source Value) !Value {
 	items := iterable_items(source)!
 	child := runtime.add_pending_promise_slot()
 	for item in items {
-		if item.kind != .promise {
-			runtime.settle_promise(child, item, false)!
-			return promise_value(child)
-		}
-		slot := runtime.promise_slot(item)!
+		promise_item := runtime.promise_resolve_value(item)!
+		slot := runtime.promise_slot(promise_item)!
 		if slot.settled {
 			runtime.settle_promise(child, slot.value, slot.rejected)!
 			return promise_value(child)
 		}
-		source_index := runtime.promise_slot_index(item)!
+		source_index := runtime.promise_slot_index(promise_item)!
 		runtime.queue_promise_reaction(source_index, PromiseReaction{
 			kind:  .race_item
 			child: child
@@ -47,17 +44,14 @@ fn (mut runtime Runtime) promise_all_settled(source Value) !Value {
 		child:  child
 	}
 	for index, item in items {
-		if item.kind != .promise {
-			runtime.promise_all_set_value(all_index, index, promise_settlement_object(item, false))!
-			continue
-		}
-		slot := runtime.promise_slot(item)!
+		promise_item := runtime.promise_resolve_value(item)!
+		slot := runtime.promise_slot(promise_item)!
 		if slot.settled {
 			runtime.promise_all_set_value(all_index, index, promise_settlement_object(slot.value,
 				slot.rejected))!
 			continue
 		}
-		source_index := runtime.promise_slot_index(item)!
+		source_index := runtime.promise_slot_index(promise_item)!
 		runtime.promise_all_wait_kind(all_index, index, source_index, .all_settled_item)!
 	}
 	all := runtime.promise_all_slots[all_index]
@@ -97,11 +91,8 @@ fn (mut runtime Runtime) promise_any(source Value) !Value {
 		return promise_value(child)
 	}
 	for index, item in items {
-		if item.kind != .promise {
-			runtime.promise_any_fulfill(any_index, item)!
-			return promise_value(child)
-		}
-		slot := runtime.promise_slot(item)!
+		promise_item := runtime.promise_resolve_value(item)!
+		slot := runtime.promise_slot(promise_item)!
 		if slot.settled {
 			if slot.rejected {
 				runtime.promise_any_store_error(any_index, index, slot.value)
@@ -111,7 +102,7 @@ fn (mut runtime Runtime) promise_any(source Value) !Value {
 			}
 			continue
 		}
-		source_index := runtime.promise_slot_index(item)!
+		source_index := runtime.promise_slot_index(promise_item)!
 		runtime.promise_any_wait(any_index, index, source_index)!
 	}
 	any := runtime.promise_any_slots[any_index]

@@ -63,6 +63,13 @@ fn test_runtime_promise_try_resolves_adopts_and_rejects_sync_errors() {
 	assert result.value.display() == '7:3:bad'
 }
 
+fn test_runtime_promise_statics_assimilate_thenables_seed() {
+	result := run('var thenable = { then: function(resolve) { resolve("ok"); } }; var out = ""; Promise.all([thenable]).then(v => { out += "all:" + v[0]; }); Promise.allSettled([thenable]).then(r => { out += ":settled:" + r[0].status + ":" + r[0].value; }); Promise.any([thenable]).then(v => { out += ":any:" + v; }); Promise.race([thenable]).then(v => { out += ":race:" + v; }); out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'all:ok:settled:fulfilled:ok:any:ok:race:ok'
+}
+
 fn test_runtime_promise_with_resolvers_is_readable_and_detachable() {
 	result := run('var wr = Promise.withResolvers; var tr = Promise.try; var box = wr(); typeof wr + ":" + typeof tr + ":" + typeof box.promise + ":" + typeof box.resolve + ":" + typeof box.reject + ":" + Object.keys(Promise).length + ":" + Object.getOwnPropertyNames(Promise).includes("try");',
 		empty_dom(), strict_policy())
