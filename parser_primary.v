@@ -265,10 +265,22 @@ fn (mut p Parser) parse_object() !Expr {
 			if p.match_kind(.lbracket) {
 				key_expr := p.parse_expr()!
 				p.consume(.rbracket, ']')!
-				p.consume(.colon, ':')!
 				keys << '__computed__'
 				key_exprs << key_expr
-				values << p.parse_expr()!
+				if p.check(.lparen) {
+					params := p.parse_params()!
+					values << Expr{
+						kind:     .literal
+						value:    '__function__'
+						params:   params.names
+						defaults: params.defaults
+						rest:     params.rest
+						body:     with_param_prologue(p.parse_block()!, params)
+					}
+				} else {
+					p.consume(.colon, ':')!
+					values << p.parse_expr()!
+				}
 			} else if p.match_kind(.str) {
 				key := p.previous().lit
 				p.consume(.colon, ':')!

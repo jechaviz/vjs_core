@@ -29,6 +29,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		if global_name == 'Array' {
 			return runtime.array_constructor_values(args)
 		}
+		if is_runtime_coercive_global_builtin(global_name) {
+			return runtime.call_runtime_coercive_global_builtin_values(global_name, args)
+		}
 		return call_global_builtin_values(global_name, args)
 	}
 	if name.starts_with('Error.') {

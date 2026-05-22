@@ -47,6 +47,9 @@ fn symbol_description_text(value Value) string {
 	if value.text == symbol_split_key {
 		return 'Symbol.split'
 	}
+	if value.text == symbol_to_primitive_key {
+		return 'Symbol.toPrimitive'
+	}
 	if value.text == symbol_to_string_tag_key {
 		return 'Symbol.toStringTag'
 	}

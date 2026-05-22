@@ -1,0 +1,64 @@
+module veloscript_core
+
+fn is_runtime_coercive_global_builtin(name string) bool {
+	return name in ['Number', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI', 'decodeURI',
+		'encodeURIComponent', 'decodeURIComponent', 'escape', 'unescape']
+}
+
+fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string, values []Value) !Value {
+	value := if values.len > 0 { values[0] } else { undefined_value() }
+	return match name {
+		'Number' {
+			number_value(runtime.to_number_value(value)!)
+		}
+		'parseInt' {
+			text := runtime.to_js_string_value(value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			number_value(parse_int_value(text, parse_int_radix_arg(values)))
+		}
+		'parseFloat' {
+			text := runtime.to_js_string_value(value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			number_value(parse_float_value(text))
+		}
+		'isNaN' {
+			number := runtime.to_number_value(value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			bool_value(is_nan_number(number))
+		}
+		'isFinite' {
+			number := runtime.to_number_value(value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			bool_value(is_finite_number(number))
+		}
+		'encodeURI' {
+			string_value(encode_uri_string(runtime.to_js_string_value(value)!, false)!)
+		}
+		'decodeURI' {
+			string_value(decode_uri_string(runtime.to_js_string_value(value)!, false)!)
+		}
+		'encodeURIComponent' {
+			string_value(encode_uri_string(runtime.to_js_string_value(value)!, true)!)
+		}
+		'decodeURIComponent' {
+			string_value(decode_uri_string(runtime.to_js_string_value(value)!, true)!)
+		}
+		'escape' {
+			string_value(escape_string(runtime.to_js_string_value(value)!))
+		}
+		'unescape' {
+			string_value(unescape_string(runtime.to_js_string_value(value)!))
+		}
+		else {
+			call_global_builtin_values(name, values)!
+		}
+	}
+}

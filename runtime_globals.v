@@ -35,6 +35,10 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 		}
 		return runtime.settled_promise(namespace, false)
 	}
+	if is_runtime_coercive_global_builtin(name) {
+		return runtime.call_runtime_coercive_global_builtin_values(name,
+			runtime.eval_argument_values(args)!)
+	}
 	return call_global_builtin_values(name, runtime.eval_argument_values(args)!)
 }
 

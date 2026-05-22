@@ -116,6 +116,7 @@ fn builtin_symbol_object() Value {
 		'search':             symbol_search_value()
 		'split':              symbol_split_value()
 		'keyFor':             static_native_function('Symbol', 'keyFor')
+		'toPrimitive':        symbol_to_primitive_value()
 		'toStringTag':        symbol_to_string_tag_value()
 	})
 }
