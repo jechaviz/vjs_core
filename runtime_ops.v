@@ -146,7 +146,8 @@ fn binary_values(op string, left Value, right Value) !Value {
 			relational_value('>=', left, right)!
 		}
 		'in' {
-			if right.kind != .object && right.kind != .array && right.kind != .proxy {
+			if right.kind != .object && right.kind != .array && right.kind != .func
+				&& right.kind != .native_func && right.kind != .proxy {
 				return error('right side of in is not an object')
 			}
 			bool_value(has_property(right, left.display()))

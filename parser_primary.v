@@ -24,6 +24,8 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 		expr = p.parse_object()!
 	} else if p.match_kind(.lbracket) {
 		expr = p.parse_array()!
+	} else if p.match_kind(.hash) {
+		expr = literal('__str__:#${p.consume(.name, 'private name')!.lit}')
 	} else if p.check_name('async') && p.check_next_name('function') {
 		p.advance()
 		p.advance()

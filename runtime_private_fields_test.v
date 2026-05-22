@@ -13,3 +13,17 @@ fn test_runtime_private_methods_are_hidden_and_callable_in_methods() {
 	assert result.ok
 	assert result.value.display() == '6:false'
 }
+
+fn test_runtime_private_brand_checks_for_fields_and_methods() {
+	result := run('class Box { #x = 1; #m() { return 2; } hasField(obj) { return #x in obj; } hasMethod(obj) { return #m in obj; } } var box = new Box(); box.hasField(box) + ":" + box.hasMethod(box) + ":" + box.hasField({});',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:false'
+}
+
+fn test_runtime_private_static_brand_checks_are_hidden() {
+	result := run('class Box { static #x = 1; static has(obj) { return #x in obj; } } Box.has(Box) + ":" + Box.has({}) + ":" + Object.keys(Box).includes("#x");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:false:false'
+}

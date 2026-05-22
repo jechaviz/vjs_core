@@ -350,12 +350,16 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 			methods[method_name] = value
 		}
 	}
+	for name, value in runtime.class_static_fields(resolved_fields)! {
+		if is_private_name(name) {
+			static_methods[name] = value
+		} else {
+			static_fields[name] = value
+		}
+	}
 	mut ctor := function_value_with_methods(base, methods)
 	if static_methods.len > 0 {
 		ctor = ctor.with_hidden_static_methods(static_methods)
-	}
-	for name, value in runtime.class_static_fields(resolved_fields)! {
-		static_fields[name] = value
 	}
 	if static_fields.len > 0 {
 		ctor = value_with_fields(ctor, static_fields)
