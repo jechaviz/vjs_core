@@ -108,9 +108,22 @@ fn object_define_property_values(values []Value) !Value {
 	}
 	key := property_key(values[1])
 	value := descriptor_value(descriptor, 'value')
+	getter := descriptor_value(descriptor, 'get')
+	setter := descriptor_value(descriptor, 'set')
 	enumerable := descriptor_value(descriptor, 'enumerable').truthy()
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()
+	if getter.kind != .undefined || setter.kind != .undefined {
+		fields.delete(key)
+		hidden.delete(key)
+		if getter.kind != .undefined {
+			hidden[accessor_get_key(key)] = getter
+		}
+		if setter.kind != .undefined {
+			hidden[accessor_set_key(key)] = setter
+		}
+		return value_with_own_properties(target, fields, hidden)
+	}
 	if enumerable {
 		fields[key] = value
 		hidden.delete(key)

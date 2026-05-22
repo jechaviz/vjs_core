@@ -232,6 +232,30 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 	return object_value_with_hidden({}, hidden, 'Iterator')
 }
 
+fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
+	next := object_property_lookup(iterator, 'next')
+	if !is_callable(next) {
+		runtime.throw_type_error('iterator next method is not callable')
+		return []
+	}
+	mut items := []Value{}
+	for {
+		result := runtime.call_callable_value(next, [], iterator)!
+		if runtime.throwing {
+			return items
+		}
+		if result.kind != .object {
+			runtime.throw_type_error('iterator next result is not an object')
+			return items
+		}
+		if object_property_lookup(result, 'done').truthy() {
+			break
+		}
+		items << object_property_lookup(result, 'value')
+	}
+	return items
+}
+
 fn (mut runtime Runtime) call_iterator_next(func Value) !Value {
 	slot := int(func.number)
 	runtime.validate_iterator_slot(slot)!

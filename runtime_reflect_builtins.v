@@ -233,10 +233,10 @@ fn (mut runtime Runtime) reflect_construct_values(values []Value) !Value {
 	}
 	new_target := if values.len > 2 { values[2] } else { target }
 	if !reflect_is_constructor(target) {
-		return error('Reflect.construct target is not a constructor')
+		return runtime.throw_type_error('Reflect.construct target is not a constructor')
 	}
 	if !reflect_is_constructor(new_target) {
-		return error('Reflect.construct newTarget is not a constructor')
+		return runtime.throw_type_error('Reflect.construct newTarget is not a constructor')
 	}
 	return runtime.reflect_construct_target(target, args, new_target)
 }

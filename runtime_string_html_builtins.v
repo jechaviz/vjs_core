@@ -22,20 +22,24 @@ fn (mut runtime Runtime) call_string_prototype_native_values(name string, receiv
 		runtime.throw_value = error_object_value('TypeError', string_value('String.prototype.${name} receiver is not object coercible'))
 		return undefined_value()
 	}
-	return string_html_value(name, to_js_string(receiver), values)
+	text := runtime.to_js_string_value(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.string_html_value(name, text, values)
 }
 
-fn string_html_value(name string, text string, values []Value) !Value {
+fn (mut runtime Runtime) string_html_value(name string, text string, values []Value) !Value {
 	return match name {
-		'anchor' { string_value('<a name="${html_attr_value(values)}">${text}</a>') }
+		'anchor' { string_value('<a name="${runtime.html_attr_value(values)!}">${text}</a>') }
 		'big' { string_value('<big>${text}</big>') }
 		'blink' { string_value('<blink>${text}</blink>') }
 		'bold' { string_value('<b>${text}</b>') }
 		'fixed' { string_value('<tt>${text}</tt>') }
-		'fontcolor' { string_value('<font color="${html_attr_value(values)}">${text}</font>') }
-		'fontsize' { string_value('<font size="${html_attr_value(values)}">${text}</font>') }
+		'fontcolor' { string_value('<font color="${runtime.html_attr_value(values)!}">${text}</font>') }
+		'fontsize' { string_value('<font size="${runtime.html_attr_value(values)!}">${text}</font>') }
 		'italics' { string_value('<i>${text}</i>') }
-		'link' { string_value('<a href="${html_attr_value(values)}">${text}</a>') }
+		'link' { string_value('<a href="${runtime.html_attr_value(values)!}">${text}</a>') }
 		'small' { string_value('<small>${text}</small>') }
 		'strike' { string_value('<strike>${text}</strike>') }
 		'sub' { string_value('<sub>${text}</sub>') }
@@ -44,7 +48,10 @@ fn string_html_value(name string, text string, values []Value) !Value {
 	}
 }
 
-fn html_attr_value(values []Value) string {
-	value := if values.len > 0 { to_js_string(values[0]) } else { 'undefined' }
+fn (mut runtime Runtime) html_attr_value(values []Value) !string {
+	value := if values.len > 0 { runtime.to_js_string_value(values[0])! } else { 'undefined' }
+	if runtime.throwing {
+		return ''
+	}
 	return value.replace('"', '&quot;')
 }

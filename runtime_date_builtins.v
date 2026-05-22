@@ -14,7 +14,7 @@ fn (mut runtime Runtime) new_date(args []Expr) !Value {
 	if args.len > 1 {
 		return date_value(date_utc_ms_from_values(runtime.eval_argument_values(args)!))
 	}
-	return date_value(date_ms_from_value(runtime.eval_expr(args[0])!)!)
+	return date_value(runtime.date_ms_from_value(runtime.eval_expr(args[0])!)!)
 }
 
 fn (mut runtime Runtime) call_date_static(name string, args []Expr) !Value {
@@ -104,8 +104,10 @@ fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver
 	}
 	return match name {
 		'getYear' { date_get_year_value(receiver) }
-		'setYear' { date_set_year_value(receiver, values) }
+		'setYear' { runtime.date_set_year_value(receiver, values) }
+		'setTime' { runtime.date_set_time_value(values) }
 		'toGMTString' { string_value(date_utc_string(receiver.number)) }
+		'toUTCString' { string_value(date_utc_string(receiver.number)) }
 		else { error('unsupported Date.prototype.${name}') }
 	}
 }
@@ -117,8 +119,11 @@ fn date_get_year_value(base Value) Value {
 	return number_value(utc_year_from_ms(base.number) - 1900)
 }
 
-fn date_set_year_value(base Value, values []Value) Value {
-	year_number := if values.len > 0 { to_number(values[0]) } else { math.nan() }
+fn (mut runtime Runtime) date_set_year_value(base Value, values []Value) !Value {
+	year_number := if values.len > 0 { runtime.to_number_value(values[0])! } else { math.nan() }
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if is_nan_number(year_number) {
 		return number_value(math.nan())
 	}
@@ -136,7 +141,22 @@ fn date_set_year_value(base Value, values []Value) Value {
 		number_value(t.second),
 		number_value(t.nanosecond / 1_000_000),
 	])
-	return number_value(ms)
+	return number_value(time_clip(ms))
+}
+
+fn (mut runtime Runtime) date_set_time_value(values []Value) !Value {
+	ms := if values.len > 0 { runtime.to_number_value(values[0])! } else { math.nan() }
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return number_value(time_clip(ms))
+}
+
+fn (mut runtime Runtime) date_ms_from_value(value Value) !f64 {
+	if value.kind == .object {
+		return runtime.to_number_value(value)
+	}
+	return date_ms_from_value(value)!
 }
 
 fn date_ms_from_value(value Value) !f64 {
@@ -151,10 +171,15 @@ fn date_ms_from_value(value Value) !f64 {
 		.date {
 			value.number
 		}
-		else {
-			value.display().f64()
-		}
+		else { math.nan() }
 	}
+}
+
+fn time_clip(ms f64) f64 {
+	if !is_finite_number(ms) || math.abs(ms) > 8_640_000_000_000_000.0 {
+		return math.nan()
+	}
+	return math.trunc(ms)
 }
 
 fn date_utc_ms_from_values(values []Value) f64 {

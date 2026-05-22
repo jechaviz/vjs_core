@@ -16,7 +16,7 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 		return runtime.call_native_function(func, []Expr{})
 	}
 	if func.kind != .func {
-		return error('new target is not a function')
+		return runtime.throw_type_error('new target is not a constructor')
 	}
 	return runtime.call_user_function(func, []Expr{}, constructor_this_value(func), true)
 }
@@ -63,7 +63,7 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		return runtime.call_native_function(func, target.args[1..])
 	}
 	if func.kind != .func {
-		return error('new target is not a function')
+		return runtime.throw_type_error('new target is not a constructor')
 	}
 	return runtime.call_user_function(func, target.args[1..], constructor_this_value(func), true)
 }
@@ -104,7 +104,7 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 		return runtime.call_native_function(func, []Expr{})
 	}
 	if func.kind != .func {
-		return error('new target is not a function')
+		return runtime.throw_type_error('new target is not a constructor')
 	}
 	return runtime.call_user_function(func, []Expr{}, constructor_this_value(func), true)
 }

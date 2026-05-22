@@ -328,11 +328,23 @@ fn has_own_property(base Value, key string) bool {
 			if _ := base.fields[key] {
 				return true
 			}
+			if _ := base.hidden[accessor_get_key(key)] {
+				return true
+			}
+			if _ := base.hidden[accessor_set_key(key)] {
+				return true
+			}
 			_ := base.hidden[key] or { return false }
 			return true
 		}
 		.func, .native_func {
 			if _ := base.fields[key] {
+				return true
+			}
+			if _ := base.hidden[accessor_get_key(key)] {
+				return true
+			}
+			if _ := base.hidden[accessor_set_key(key)] {
 				return true
 			}
 			_ := base.hidden[key] or { return false }

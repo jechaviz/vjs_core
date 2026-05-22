@@ -277,7 +277,7 @@ fn (mut p Parser) parse_exponentiation() !Expr {
 
 fn (mut p Parser) parse_unary() !Expr {
 	if p.match_name('new') {
-		mut target := p.parse_primary_atom()!
+		mut target := p.parse_new_member_target()!
 		if p.match_kind(.lparen) {
 			args := p.parse_args()!
 			mut call_args := [target]
@@ -330,6 +330,32 @@ fn (mut p Parser) parse_unary() !Expr {
 		}
 	}
 	return p.parse_primary()
+}
+
+fn (mut p Parser) parse_new_member_target() !Expr {
+	mut expr := p.parse_primary_atom()!
+	for {
+		if p.match_kind(.dot) {
+			name := p.parse_property_name('member name')!
+			expr = Expr{
+				kind:  .member
+				value: name
+				args:  [expr]
+			}
+			continue
+		}
+		if p.match_kind(.lbracket) {
+			key := p.parse_expr()!
+			p.consume(.rbracket, ']')!
+			expr = Expr{
+				kind: .index
+				args: [expr, key]
+			}
+			continue
+		}
+		break
+	}
+	return expr
 }
 
 fn binary_expr(op string, left Expr, right Expr) Expr {

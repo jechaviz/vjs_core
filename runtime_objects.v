@@ -373,9 +373,16 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return runtime.call_regexp_member(target.value, base, args, target.args[0])!
 	}
 	if base.kind == .date {
-		if target.value == 'setYear' {
+		if target.value == 'setYear' || target.value == 'setTime' {
 			values := runtime.eval_argument_values(args)!
-			result := date_set_year_value(base, values)
+			result := if target.value == 'setYear' {
+				runtime.date_set_year_value(base, values)!
+			} else {
+				runtime.date_set_time_value(values)!
+			}
+			if runtime.throwing {
+				return undefined_value()
+			}
 			if target.args[0].kind == .identifier {
 				runtime.assign_name(target.args[0].value, date_value(result.number))
 			}

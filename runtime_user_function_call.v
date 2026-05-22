@@ -59,7 +59,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		if runtime.returning && runtime.return_value.kind == .object {
 			runtime.return_value
 		} else {
-			attach_methods(constructed, func.methods, func.text)
+			attach_constructed_instance(constructed, func)
 		}
 	} else if runtime.returning {
 		runtime.return_value
@@ -133,6 +133,13 @@ fn attach_methods(value Value, methods map[string]Value, name string) Value {
 		proto_fields: value.proto_fields.clone()
 		proto_hidden: value.proto_hidden.clone()
 	}
+}
+
+fn attach_constructed_instance(value Value, func Value) Value {
+	instance := attach_methods(value, func.methods, func.text)
+	mut hidden := instance.hidden.clone()
+	hidden['constructor'] = func
+	return value_with_own_properties(instance, instance.fields, hidden)
 }
 
 fn (mut runtime Runtime) apply_default_params(func Value, provided int) ! {

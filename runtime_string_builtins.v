@@ -5,7 +5,7 @@ import strings
 
 fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr) !Value {
 	if is_string_html_method(name) {
-		return string_html_value(name, base.text, runtime.eval_argument_values(args)!)
+		return runtime.string_html_value(name, base.text, runtime.eval_argument_values(args)!)
 	}
 	match name {
 		'charAt' {

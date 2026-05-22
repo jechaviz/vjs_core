@@ -27,6 +27,9 @@ fn (mut runtime Runtime) array_includes_values(receiver Value, values []Value) !
 	}
 	from_was_object := values.len > 1 && values[1].kind == .object
 	from_number := if values.len > 1 { runtime.to_number_value(values[1])! } else { 0.0 }
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if length_number > 1_000_000 && receiver.kind == .object {
 		start_number := array_includes_start_number(from_number, length_number)
 		return array_like_sparse_includes(receiver, needle, start_number, length_number)
@@ -45,7 +48,11 @@ fn (mut runtime Runtime) array_includes_values(receiver Value, values []Value) !
 		return bool_value(true)
 	}
 	for index in start .. length {
-		if same_value_zero(runtime.array_like_index_value(receiver, index)!, needle) {
+		item := runtime.array_like_index_value(receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if same_value_zero(item, needle) {
 			return bool_value(true)
 		}
 	}
@@ -174,7 +181,10 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	} else {
 		object_property_lookup(receiver, 'length')
 	}
-	number := to_number(length_value)
+	number := runtime.to_number_value(length_value)!
+	if runtime.throwing {
+		return 0.0
+	}
 	if is_nan_number(number) || number <= 0 || !is_finite_number(number) {
 		if number == math.inf(1) {
 			return js_max_safe_integer
@@ -190,6 +200,9 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Value {
 	if receiver.kind == .proxy {
 		return runtime.proxy_get(receiver, index.str())
+	}
+	if receiver.kind == .object || receiver.kind == .func || receiver.kind == .native_func {
+		return runtime.object_get_property_value(receiver, index.str())
 	}
 	return runtime.read_index(receiver, number_value(index))!
 }

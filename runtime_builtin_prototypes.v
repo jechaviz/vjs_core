@@ -58,16 +58,19 @@ fn object_prototype_native_function(name string, length int) Value {
 fn builtin_date_prototype_object() Value {
 	return object_value_with_hidden({}, {
 		'getYear':     date_prototype_native_function('getYear', 0)
+		'setTime':     date_prototype_native_function('setTime', 1)
 		'setYear':     date_prototype_native_function('setYear', 1)
 		'toGMTString': date_prototype_native_function('toGMTString', 0)
+		'toUTCString': date_prototype_native_function('toGMTString', 0)
 	}, 'Date')
 }
 
 fn date_prototype_member_value(name string) Value {
 	return match name {
 		'getYear' { date_prototype_native_function('getYear', 0) }
+		'setTime' { date_prototype_native_function('setTime', 1) }
 		'setYear' { date_prototype_native_function('setYear', 1) }
-		'toGMTString' { date_prototype_native_function('toGMTString', 0) }
+		'toGMTString', 'toUTCString' { date_prototype_native_function('toGMTString', 0) }
 		else { undefined_value() }
 	}
 }

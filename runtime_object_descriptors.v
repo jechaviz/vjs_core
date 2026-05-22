@@ -69,6 +69,14 @@ fn own_property(base Value, key string) OwnProperty {
 	match base.kind {
 		.object {
 			writable, configurable := object_own_property_descriptor_flags(base)
+			if getter := base.hidden[accessor_get_key(key)] {
+				return OwnProperty{
+					exists:       true
+					value:        getter
+					enumerable:   false
+					configurable: configurable
+				}
+			}
 			if value := base.fields[key] {
 				return OwnProperty{
 					exists:       true
@@ -88,6 +96,13 @@ fn own_property(base Value, key string) OwnProperty {
 			}
 		}
 		.func, .native_func {
+			if getter := base.hidden[accessor_get_key(key)] {
+				return OwnProperty{
+					exists:       true
+					value:        getter
+					configurable: true
+				}
+			}
 			if value := base.fields[key] {
 				return OwnProperty{
 					exists:       true
@@ -155,6 +170,9 @@ fn own_property_names(base Value) ![]string {
 	match base.kind {
 		.object, .func, .native_func {
 			for key in base.hidden.keys() {
+				if is_accessor_storage_key(key) {
+					continue
+				}
 				if !is_symbol_property_key(key) && key !in keys {
 					keys << key
 				}

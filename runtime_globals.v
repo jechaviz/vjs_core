@@ -11,12 +11,18 @@ fn is_global_builtin(name string) bool {
 		'Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError',
 		'TypeError', 'URIError', 'SuppressedError', 'RegExp', 'parseInt', 'parseFloat', 'isNaN',
 		'isFinite', 'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent', 'Proxy',
-		'import']
+		'import', 'eval']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
+	if name == 'eval' {
+		return runtime.eval_builtin(args)
+	}
 	if name == 'Symbol' {
 		return runtime.symbol_constructor_values(runtime.eval_argument_values(args)!)
+	}
+	if name == 'Function' {
+		return runtime.function_constructor_value(runtime.eval_argument_values(args)!)
 	}
 	if name == 'import' {
 		values := runtime.eval_argument_values(args)!
@@ -98,10 +104,44 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		'import' {
 			error('dynamic import requires runtime')
 		}
+		'eval' {
+			error('eval requires runtime')
+		}
 		else {
 			error('unsupported global ${name}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) eval_builtin(args []Expr) !Value {
+	values := runtime.eval_argument_values(args)!
+	if values.len == 0 || values[0].kind != .str {
+		return if values.len == 0 { undefined_value() } else { values[0] }
+	}
+	return runtime.eval_source_text(values[0].text)
+}
+
+fn (mut runtime Runtime) eval_source_text(source string) !Value {
+	program := parse(source) or { return runtime.throw_syntax_error(err.msg()) }
+	runtime.hoist_functions(program.stmts)
+	mut last := undefined_value()
+	for stmt in program.stmts {
+		runtime.tick()!
+		last = runtime.eval_stmt(stmt)!
+		if runtime.returning {
+			return error('return outside function')
+		}
+		if runtime.breaking {
+			return error('break outside loop')
+		}
+		if runtime.continuing {
+			return error('continue outside loop')
+		}
+		if runtime.throwing {
+			break
+		}
+	}
+	return last
 }
 
 fn global_native_function(name string) Value {

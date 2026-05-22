@@ -33,7 +33,10 @@ fn (mut runtime Runtime) array_from_values(values []Value) !Value {
 	if values.len == 0 {
 		return array_value([])
 	}
-	items := array_from_source_items(values[0])!
+	items := runtime.array_from_source_items(values[0])!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if values.len < 2 || values[1].kind == .undefined {
 		return array_value(items)
 	}
@@ -70,7 +73,10 @@ fn (mut runtime Runtime) array_from_async_collect(values []Value) !Value {
 	if values.len == 0 {
 		return array_value([])
 	}
-	items := array_from_source_items(values[0])!
+	items := runtime.array_from_source_items(values[0])!
+	if runtime.throwing {
+		return array_value([])
+	}
 	has_mapper := values.len > 1 && values[1].kind != .undefined
 	mapper := if has_mapper { values[1] } else { undefined_value() }
 	if has_mapper && !is_callable(mapper) {
@@ -100,7 +106,25 @@ fn (mut runtime Runtime) array_from_async_collect(values []Value) !Value {
 	return array_value(out)
 }
 
-fn array_from_source_items(source Value) ![]Value {
+fn (mut runtime Runtime) array_from_source_items(source Value) ![]Value {
+	if is_array_like_source(source) {
+		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
+		if !iterator_method.is_nullish() {
+			if !is_callable(iterator_method) {
+				runtime.throw_type_error('Array.from @@iterator method is not callable')
+				return []
+			}
+			iterator := runtime.call_callable_value(iterator_method, [], source)!
+			if runtime.throwing {
+				return []
+			}
+			if iterator.kind != .object {
+				runtime.throw_type_error('Array.from iterator must be an object')
+				return []
+			}
+			return runtime.iterator_object_items(iterator)!
+		}
+	}
 	items := iterable_items(source) or {
 		if is_array_like_source(source) {
 			return array_like_items(source)
