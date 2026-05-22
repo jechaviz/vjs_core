@@ -33,11 +33,32 @@ fn array_buffer_constructor_values(values []Value) !Value {
 	if length < 0 {
 		return error('ArrayBuffer length must be non-negative')
 	}
+	resizable := array_buffer_options_resizable(values)
+	max_length := array_buffer_max_byte_length(values, length)!
 	mut bytes := []Value{cap: length}
 	for _ in 0 .. length {
 		bytes << number_value(0)
 	}
-	return array_buffer_value(bytes)
+	return array_buffer_value_with_capacity(bytes, max_length, resizable)
+}
+
+fn array_buffer_options_resizable(values []Value) bool {
+	return values.len >= 2 && values[1].kind == .object && has_property(values[1], 'maxByteLength')
+}
+
+fn array_buffer_max_byte_length(values []Value, length int) !int {
+	if values.len < 2 || values[1].kind == .undefined {
+		return length
+	}
+	options := values[1]
+	if options.kind != .object || !has_property(options, 'maxByteLength') {
+		return length
+	}
+	max_length := int(to_number(object_property_lookup(options, 'maxByteLength')))
+	if max_length < length {
+		return error('ArrayBuffer maxByteLength below byteLength')
+	}
+	return max_length
 }
 
 fn data_view_constructor_values(values []Value) !Value {
@@ -61,11 +82,17 @@ fn data_view_constructor_values(values []Value) !Value {
 }
 
 fn array_buffer_value(bytes []Value) Value {
+	return array_buffer_value_with_capacity(bytes, bytes.len, false)
+}
+
+fn array_buffer_value_with_capacity(bytes []Value, max_byte_length int, resizable bool) Value {
 	return Value{
 		kind:   .object
 		text:   'ArrayBuffer'
 		fields: {
-			'byteLength': number_value(bytes.len)
+			'byteLength':    number_value(bytes.len)
+			'maxByteLength': number_value(max_byte_length)
+			'resizable':     bool_value(resizable)
 		}
 		items:  bytes.clone()
 	}
@@ -134,6 +161,9 @@ fn (mut runtime Runtime) call_array_buffer_member(target Expr, base Value, args 
 		'transfer', 'transferToFixedLength' {
 			runtime.array_buffer_transfer(target, base, args)!
 		}
+		'resize' {
+			runtime.array_buffer_resize(target, base, args)!
+		}
 		else {
 			error('unsupported ArrayBuffer.prototype.${target.value}')
 		}
@@ -158,6 +188,38 @@ fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []E
 	}
 	runtime.assign_array_buffer_receiver(target, array_buffer_value([]))
 	return array_buffer_value(bytes)
+}
+
+fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Expr) !Value {
+	if !array_buffer_resizable(base) {
+		return error('ArrayBuffer is not resizable')
+	}
+	new_length := if args.len > 0 { int(to_number(runtime.eval_expr(args[0])!)) } else { 0 }
+	max_length := array_buffer_max_length(base)
+	if new_length < 0 || new_length > max_length {
+		return error('ArrayBuffer resize length out of range')
+	}
+	mut bytes := []Value{cap: new_length}
+	limit := if new_length < base.items.len { new_length } else { base.items.len }
+	bytes << base.items[..limit]
+	for _ in limit .. new_length {
+		bytes << number_value(0)
+	}
+	runtime.assign_array_buffer_receiver(target, array_buffer_value_with_capacity(bytes, max_length,
+		true))
+	return undefined_value()
+}
+
+fn array_buffer_resizable(base Value) bool {
+	return object_property_lookup(base, 'resizable').truthy()
+}
+
+fn array_buffer_max_length(base Value) int {
+	value := object_property_lookup(base, 'maxByteLength')
+	if value.kind == .number {
+		return int(value.number)
+	}
+	return base.items.len
 }
 
 fn (mut runtime Runtime) assign_array_buffer_receiver(target Expr, value Value) {

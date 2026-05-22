@@ -21,6 +21,22 @@ fn test_runtime_array_buffer_transfer_to_fixed_length_truncates() {
 	assert result.value.display() == '2:0'
 }
 
+fn test_runtime_resizable_array_buffer_resize_seed() {
+	result := run('var b = new ArrayBuffer(2, {maxByteLength: 5}); var before = b.resizable + ":" + b.maxByteLength; b.resize(4); before + ":" + b.byteLength + ":" + b.maxByteLength + ":" + new DataView(b).getUint8(3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:5:4:5:0'
+}
+
+fn test_runtime_resizable_array_buffer_rejects_bounds_and_fixed_resize() {
+	too_small := run('new ArrayBuffer(4, {maxByteLength: 2});', empty_dom(), strict_policy())
+	assert !too_small.ok
+	assert too_small.error.contains('maxByteLength')
+	fixed := run('var b = new ArrayBuffer(2); b.resize(1);', empty_dom(), strict_policy())
+	assert !fixed.ok
+	assert fixed.error.contains('not resizable')
+}
+
 fn test_runtime_data_view_uint8_reads_and_writes() {
 	result := run('var v = new DataView(new ArrayBuffer(2)); v.setUint8(0, 257); v.setUint8(1, -1); v.getUint8(0) + ":" + v.getUint8(1) + ":" + v.byteLength;',
 		empty_dom(), strict_policy())
