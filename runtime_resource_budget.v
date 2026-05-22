@@ -6,6 +6,8 @@ import time
 const runtime_value_estimated_bytes = 64
 const runtime_activation_estimated_bytes = 384
 const runtime_process_memory_sample_ms = 100
+const runtime_process_memory_collect_ms = 250
+const runtime_process_memory_collect_percent = u64(70)
 
 fn (mut runtime Runtime) guarded_string_value(text string, label string) !Value {
 	runtime.guard_string_bytes(text.len, label)!
@@ -94,17 +96,48 @@ fn (mut runtime Runtime) guard_process_memory(label string) ! {
 	if runtime.process_memory_baseline_bytes == 0 {
 		runtime.process_memory_baseline_bytes = used
 	}
-	growth := if used > runtime.process_memory_baseline_bytes {
-		used - runtime.process_memory_baseline_bytes
-	} else {
-		u64(0)
+	mut growth := runtime.process_memory_growth(used)
+	if runtime.should_collect_process_memory(growth, limit, now) {
+		growth = runtime.collect_process_memory_growth(used)
 	}
 	if growth > runtime.peak_process_memory_bytes {
 		runtime.peak_process_memory_bytes = growth
 	}
+	if growth > limit && gc_is_enabled() && runtime.process_memory_collected_at_ms != now {
+		growth = runtime.collect_process_memory_growth(used)
+	}
 	if growth > limit {
 		return error(process_memory_budget_message(label, growth, limit))
 	}
+}
+
+fn (runtime Runtime) process_memory_growth(used u64) u64 {
+	if used > runtime.process_memory_baseline_bytes {
+		return used - runtime.process_memory_baseline_bytes
+	}
+	return 0
+}
+
+fn (runtime Runtime) should_collect_process_memory(growth u64, limit u64, now i64) bool {
+	if limit == 0 || !gc_is_enabled() {
+		return false
+	}
+	if growth * 100 < limit * runtime_process_memory_collect_percent {
+		return false
+	}
+	return runtime.process_memory_collected_at_ms == 0
+		|| now - runtime.process_memory_collected_at_ms >= runtime_process_memory_collect_ms
+}
+
+fn (mut runtime Runtime) collect_process_memory_growth(before_used u64) u64 {
+	gc_collect()
+	runtime.process_memory_gc_runs++
+	runtime.process_memory_collected_at_ms = time.now().unix_milli()
+	after_used := host_runtime.used_memory() or { before_used }
+	if after_used < before_used {
+		runtime.process_memory_reclaimed_bytes += before_used - after_used
+	}
+	return runtime.process_memory_growth(after_used)
 }
 
 fn (runtime Runtime) active_string_budget_limit() int {
