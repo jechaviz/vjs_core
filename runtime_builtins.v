@@ -202,6 +202,9 @@ fn object_key_names(base Value) ![]string {
 		.set, .map {
 			return []
 		}
+		.number, .bigint, .boolean, .symbol {
+			return []
+		}
 		else {
 			return error('Object target is not object coercible')
 		}

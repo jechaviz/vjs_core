@@ -21,6 +21,13 @@ fn test_runtime_object_entries_from_entries_skip_non_enumerable_and_symbols() {
 	assert result.value.display() == '1:visible:1:1:undefined:undefined'
 }
 
+fn test_runtime_object_keys_values_entries_coerce_primitives_seed() {
+	result := run('Object.keys(42).length + ":" + Object.values(true).length + ":" + Object.entries(false).length + ":" + Object.keys(BigInt(1)).length + ":" + Object.keys(Symbol("x")).length;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:0:0:0:0'
+}
+
 fn test_runtime_object_group_by_groups_iterables_with_callback_index() {
 	result := run('var byParity = Object.groupBy([1, 2, 3, 4], function (value, index) { return value % 2 ? "odd" : "even"; }); var byChar = Object.groupBy("aba", ch => ch); var byIndex = Object.groupBy(["x", "y"], function (value, index) { return index; }); var groupBy = Object.groupBy; var byLength = groupBy(["a", "bb"], value => value.length); byParity.odd.join("-") + ":" + byParity.even.join("-") + ":" + byChar.a.join("") + ":" + byChar.b.join("") + ":" + byIndex[0][0] + byIndex[1][0] + ":" + byLength[1].join("-") + ":" + byLength[2].join("-") + ":" + typeof Object.groupBy;',
 		empty_dom(), strict_policy())
