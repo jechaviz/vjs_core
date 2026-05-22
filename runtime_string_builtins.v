@@ -77,17 +77,16 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			if to < from {
 				return string_value('')
 			}
-			return string_value(base.text[from..to])
+			return runtime.guarded_string_value(base.text[from..to], 'String.prototype.slice')!
 		}
 		'substr' {
-			start := runtime.string_offset_number(args, 0, 0.0, false, false)!
-			count := runtime.string_offset_number(args, 1, math.inf(1), true, false)!
-			return string_value(substr_string(base.text, start, count))
+			return runtime.string_substr_value(base.text, runtime.eval_argument_values(args)!)!
 		}
 		'substring' {
 			start := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
 			end := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { base.text.len }
-			return string_value(substring_string(base.text, start, end))
+			return runtime.guarded_string_value(substring_string(base.text, start, end),
+				'String.prototype.substring')!
 		}
 		'localeCompare' {
 			other := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
@@ -101,6 +100,7 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			if count < 0 {
 				return error('repeat count must be non-negative')
 			}
+			runtime.guard_string_product_bytes(base.text.len, count, 'String.prototype.repeat')!
 			return string_value(repeat_string(base.text, count))
 		}
 		'padStart' {
@@ -110,6 +110,10 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 				0
 			}
 			filler := runtime.string_pad_filler(args)!
+			if target_len > string_utf16_len(base.text) && filler != '' {
+				runtime.guard_string_product_bytes(max_int(1, filler.len), target_len,
+					'String.prototype.padStart')!
+			}
 			return string_value(pad_string(base.text, target_len, filler, true))
 		}
 		'padEnd' {
@@ -119,6 +123,10 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 				0
 			}
 			filler := runtime.string_pad_filler(args)!
+			if target_len > string_utf16_len(base.text) && filler != '' {
+				runtime.guard_string_product_bytes(max_int(1, filler.len), target_len,
+					'String.prototype.padEnd')!
+			}
 			return string_value(pad_string(base.text, target_len, filler, false))
 		}
 		'replaceAll' {
@@ -169,7 +177,9 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 		'concat' {
 			mut text := base.text
 			for value in runtime.eval_argument_values(args)! {
-				text += value.display()
+				part := value.display()
+				runtime.guard_string_bytes(text.len + part.len, 'String.prototype.concat')!
+				text += part
 			}
 			return string_value(text)
 		}
@@ -208,20 +218,8 @@ fn (mut runtime Runtime) string_offset_number(args []Expr, index int, default_va
 		return default_value
 	}
 	value := runtime.eval_expr(args[index])!
-	if undefined_uses_default && value.kind == .undefined {
-		return default_value
-	}
-	number := to_number(value)
-	if is_nan_number(number) {
-		return if nan_uses_default { default_value } else { 0.0 }
-	}
-	if number == 0 {
-		return 0.0
-	}
-	if !is_finite_number(number) {
-		return number
-	}
-	return math.trunc(number)
+	return runtime.string_to_integer_or_default(value, default_value, undefined_uses_default,
+		nan_uses_default)!
 }
 
 fn clamp_string_search_offset(offset f64, length int) int {
@@ -255,12 +253,21 @@ fn clamp_string_slice_offset(offset f64, length int) int {
 }
 
 fn substr_string(text string, start f64, count f64) string {
-	from := clamp_string_substr_start(start, text.len)
-	to := clamp_string_substr_end(from, count, text.len)
+	if is_ascii_text(text) {
+		from := clamp_string_substr_start(start, text.len)
+		to := clamp_string_substr_end(from, count, text.len)
+		if to <= from {
+			return ''
+		}
+		return text[from..to]
+	}
+	units := utf16_code_units(text)
+	from := clamp_string_substr_start(start, units.len)
+	to := clamp_string_substr_end(from, count, units.len)
 	if to <= from {
 		return ''
 	}
-	return text[from..to]
+	return string_from_utf16_units(units[from..to])
 }
 
 fn clamp_string_substr_start(start f64, length int) int {

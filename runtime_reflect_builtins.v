@@ -287,7 +287,7 @@ fn (mut runtime Runtime) reflect_construct_values(values []Value) !Value {
 
 fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, new_target Value) !Value {
 	if target.kind == .native_func {
-		return reflect_construct_native_target(target, args, new_target)!
+		return runtime.reflect_construct_native_target(target, args, new_target)!
 	}
 	if target.kind == .func {
 		return match target.text {
@@ -301,16 +301,19 @@ fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, ne
 	return error('Reflect.construct target is not a constructor')
 }
 
-fn reflect_construct_native_target(target Value, args []Value, new_target Value) !Value {
+fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Value, new_target Value) !Value {
 	name := target.text.all_after('Global.')
 	mut result := undefined_value()
-	if is_global_object_array_constructor(name) || is_error_constructor(name) {
+	if name == 'Array' {
+		result = runtime.array_constructor_values(args)!
+	} else if is_global_object_array_constructor(name) || is_error_constructor(name) {
 		result = call_global_builtin_values(name, args)!
 	} else if is_typed_array_native(target.text) {
-		result = typed_array_constructor_values(name, args)!
+		result = runtime.typed_array_constructor_values(name, args)!
 	} else if is_array_buffer_native(target.text) {
 		match name {
-			'ArrayBuffer' { result = array_buffer_constructor_values(args)! }
+			'ArrayBuffer' { result = runtime.array_buffer_constructor_values(args)! }
+			'SharedArrayBuffer' { result = runtime.shared_array_buffer_constructor_values(args)! }
 			'DataView' { result = data_view_constructor_values(args)! }
 			else { return error('unsupported binary constructor ${name}') }
 		}

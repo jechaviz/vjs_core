@@ -24,6 +24,9 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 	if name == 'Function' {
 		return runtime.function_constructor_value(runtime.eval_argument_values(args)!)
 	}
+	if name == 'Array' {
+		return runtime.array_constructor_values(runtime.eval_argument_values(args)!)
+	}
 	if name == 'import' {
 		values := runtime.eval_argument_values(args)!
 		source := if values.len > 0 { values[0].display() } else { '' }
@@ -62,7 +65,8 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		'Boolean' {
 			bool_value(value.truthy())
 		}
-		'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError' {
+		'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
+		'URIError' {
 			error_object_value_from_values(name, values)!
 		}
 		'AggregateError' {

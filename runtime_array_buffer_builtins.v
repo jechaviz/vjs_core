@@ -22,8 +22,8 @@ fn builtin_data_view_constructor() Value {
 
 fn (mut runtime Runtime) new_array_buffer_like(name string, args []Expr) !Value {
 	return match name {
-		'ArrayBuffer' { array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
-		'SharedArrayBuffer' { shared_array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
+		'ArrayBuffer' { runtime.array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
+		'SharedArrayBuffer' { runtime.shared_array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
 		'DataView' { data_view_constructor_values(runtime.eval_argument_values(args)!) }
 		else { error('unsupported binary constructor ${name}') }
 	}
@@ -41,6 +41,14 @@ fn array_buffer_constructor_values(values []Value) !Value {
 		bytes << number_value(0)
 	}
 	return array_buffer_value_with_capacity(bytes, max_length, resizable)
+}
+
+fn (mut runtime Runtime) array_buffer_constructor_values(values []Value) !Value {
+	length := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+	if length > 0 {
+		runtime.guard_array_items(length, 'ArrayBuffer constructor')!
+	}
+	return array_buffer_constructor_values(values)!
 }
 
 fn array_buffer_options_resizable(values []Value) bool {
@@ -137,7 +145,8 @@ fn data_view_value_with_buffer(bytes []Value, byte_offset int, buffer Value) Val
 }
 
 fn is_array_buffer_value(value Value) bool {
-	return value.kind == .object && (value.text == 'ArrayBuffer' || value.text == 'SharedArrayBuffer')
+	return value.kind == .object
+		&& (value.text == 'ArrayBuffer' || value.text == 'SharedArrayBuffer')
 }
 
 fn is_data_view_value(value Value) bool {

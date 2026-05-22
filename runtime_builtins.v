@@ -299,7 +299,9 @@ fn object_property_value(base Value, key string) Value {
 
 fn (mut runtime Runtime) iteration_values(base Value, mode string) ![]Value {
 	if mode == 'in' {
-		return object_keys(base)!.items
+		items := object_keys(base)!.items
+		runtime.guard_array_items(items.len, 'for-in key materialization')!
+		return items
 	}
 	if mode == 'of' {
 		return runtime.iterable_items_value(base)
@@ -320,6 +322,12 @@ fn (mut runtime Runtime) iterable_items_value(base Value) ![]Value {
 			}
 			return runtime.iterator_object_items(iterator)
 		}
+	}
+	if base.kind == .array || base.kind == .str
+		|| ((base.kind == .set || base.kind == .map) && base.text != 'WeakSet'
+		&& base.text != 'WeakMap') {
+		items := if base.kind == .str { base.text.len } else { base.items.len }
+		runtime.guard_array_items(items, 'iterator materialization')!
 	}
 	return iterable_items(base)
 }

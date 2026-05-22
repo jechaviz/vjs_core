@@ -35,8 +35,7 @@ fn array_prototype_member_value(name string) Value {
 }
 
 fn array_prototype_native_function(name string, length int) Value {
-	return function_with_metadata(native_function_value('Array.prototype.${name}', 0), name,
-		length)
+	return function_with_metadata(native_function_value('Array.prototype.${name}', 0), name, length)
 }
 
 fn builtin_object_prototype_object() Value {
@@ -76,28 +75,107 @@ fn date_prototype_member_value(name string) Value {
 }
 
 fn date_prototype_native_function(name string, length int) Value {
-	return function_with_metadata(native_function_value('Date.prototype.${name}', 0), name,
-		length)
+	return function_with_metadata(native_function_value('Date.prototype.${name}', 0), name, length)
 }
 
 fn builtin_string_prototype_object() Value {
 	mut hidden := map[string]Value{}
-	for method in string_html_method_names() {
-		hidden[method] = string_prototype_native_function(method, string_html_method_length(method))
+	for method in string_prototype_method_names() {
+		hidden[method] = string_prototype_native_function(method,
+			string_prototype_method_length(method))
 	}
 	return object_value_with_hidden({}, hidden, 'String')
 }
 
 fn string_prototype_member_value(name string) Value {
-	if name in string_html_method_names() {
-		return string_prototype_native_function(name, string_html_method_length(name))
+	if is_string_prototype_method_name(name) {
+		return string_prototype_native_function(name, string_prototype_method_length(name))
 	}
 	return undefined_value()
 }
 
 fn string_prototype_native_function(name string, length int) Value {
-	return function_with_metadata(native_function_value('String.prototype.${name}', 0), name,
-		length)
+	native_name := string_prototype_native_name(name)
+	return function_with_metadata(native_function_value('String.prototype.${native_name}', 0),
+		string_prototype_display_name(name), length)
+}
+
+fn string_prototype_method_names() []string {
+	mut names := [
+		'charAt',
+		'charCodeAt',
+		'codePointAt',
+		'at',
+		'indexOf',
+		'lastIndexOf',
+		'includes',
+		'startsWith',
+		'endsWith',
+		'slice',
+		'substr',
+		'substring',
+		'localeCompare',
+		'split',
+		'repeat',
+		'padStart',
+		'padEnd',
+		'replaceAll',
+		'match',
+		'matchAll',
+		'search',
+		'replace',
+		'concat',
+		'toString',
+		'valueOf',
+		'trim',
+		'trimStart',
+		'trimLeft',
+		'trimEnd',
+		'trimRight',
+		'toLowerCase',
+		'toLocaleLowerCase',
+		'toUpperCase',
+		'toLocaleUpperCase',
+		'isWellFormed',
+		'toWellFormed',
+	]
+	names << string_html_method_names()
+	return names
+}
+
+fn is_string_prototype_method_name(name string) bool {
+	return name in string_prototype_method_names()
+}
+
+fn string_prototype_method_length(name string) int {
+	if is_string_html_method(name) {
+		return string_html_method_length(name)
+	}
+	return match name {
+		'slice', 'substr', 'substring', 'split', 'replace', 'replaceAll' {
+			2
+		}
+		'charAt', 'charCodeAt', 'codePointAt', 'at', 'indexOf', 'lastIndexOf', 'includes',
+		'startsWith', 'endsWith', 'localeCompare', 'repeat', 'padStart', 'padEnd', 'match',
+		'matchAll', 'search', 'concat' {
+			1
+		}
+		else {
+			0
+		}
+	}
+}
+
+fn string_prototype_native_name(name string) string {
+	return match name {
+		'trimLeft' { 'trimStart' }
+		'trimRight' { 'trimEnd' }
+		else { name }
+	}
+}
+
+fn string_prototype_display_name(name string) string {
+	return string_prototype_native_name(name)
 }
 
 fn is_function_prototype_native(name string) bool {

@@ -37,6 +37,7 @@ fn (mut runtime Runtime) array_from_values(values []Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
+	runtime.guard_array_items(items.len, 'Array.from source')!
 	if values.len < 2 || values[1].kind == .undefined {
 		return array_value(items)
 	}
@@ -77,6 +78,7 @@ fn (mut runtime Runtime) array_from_async_collect(values []Value) !Value {
 	if runtime.throwing {
 		return array_value([])
 	}
+	runtime.guard_array_items(items.len, 'Array.fromAsync source')!
 	has_mapper := values.len > 1 && values[1].kind != .undefined
 	mapper := if has_mapper { values[1] } else { undefined_value() }
 	if has_mapper && !is_callable(mapper) {
@@ -125,9 +127,9 @@ fn (mut runtime Runtime) array_from_source_items(source Value) ![]Value {
 			return runtime.iterator_object_items(iterator)!
 		}
 	}
-	items := iterable_items(source) or {
+	items := runtime.iterable_items_value(source) or {
 		if is_array_like_source(source) {
-			return array_like_items(source)
+			return runtime.array_like_items(source)!
 		}
 		return err
 	}
@@ -146,6 +148,12 @@ fn array_like_items(source Value) []Value {
 		items << object_property_value(source, index.str())
 	}
 	return items
+}
+
+fn (mut runtime Runtime) array_like_items(source Value) ![]Value {
+	length := array_like_length(source)
+	runtime.guard_array_items(length, 'array-like materialization')!
+	return array_like_items(source)
 }
 
 fn array_like_length(source Value) int {
@@ -175,6 +183,13 @@ fn array_constructor_values(values []Value) Value {
 		return array_value(items)
 	}
 	return array_value(values)
+}
+
+fn (mut runtime Runtime) array_constructor_values(values []Value) !Value {
+	if values.len == 1 && values[0].kind == .number && is_array_length(values[0].number) {
+		runtime.guard_array_items(int(values[0].number), 'Array constructor')!
+	}
+	return array_constructor_values(values)
 }
 
 fn is_array_length(value f64) bool {

@@ -1,8 +1,8 @@
 module veloscript_core
 
 fn string_html_method_names() []string {
-	return ['anchor', 'big', 'blink', 'bold', 'fixed', 'fontcolor', 'fontsize', 'italics',
-		'link', 'small', 'strike', 'sub', 'sup']
+	return ['anchor', 'big', 'blink', 'bold', 'fixed', 'fontcolor', 'fontsize', 'italics', 'link',
+		'small', 'strike', 'sub', 'sup']
 }
 
 fn string_html_method_length(name string) int {
@@ -19,14 +19,15 @@ fn is_string_html_method(name string) bool {
 fn (mut runtime Runtime) call_string_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
 		runtime.throwing = true
-		runtime.throw_value = error_object_value('TypeError', string_value('String.prototype.${name} receiver is not object coercible'))
+		runtime.throw_value = error_object_value('TypeError',
+			string_value('String.prototype.${name} receiver is not object coercible'))
 		return undefined_value()
 	}
 	text := runtime.to_js_string_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return runtime.string_html_value(name, text, values)
+	return runtime.call_string_prototype_value_method(name, text, values)
 }
 
 fn (mut runtime Runtime) string_html_value(name string, text string, values []Value) !Value {

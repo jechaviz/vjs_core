@@ -15,6 +15,7 @@ pub:
 	dom    DomSnapshot
 mut:
 	steps                  int
+	allocated_bytes        int
 	started_at_ms          i64
 	ops                    []DomOp
 	scopes                 []Scope
@@ -225,8 +226,8 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 				runtime.scoped_async_function_value(expr.params, expr.defaults, expr.rest,
 					expr.body)
 			} else if expr.value == '__async_generator__' {
-				runtime.scoped_async_generator_function_value(expr.params, expr.defaults, expr.rest,
-					expr.body)
+				runtime.scoped_async_generator_function_value(expr.params, expr.defaults,
+					expr.rest, expr.body)
 			} else if expr.value.starts_with('__class_expr__:') {
 				runtime.class_expression_value(expr.value.all_after('__class_expr__:'))
 			} else {
@@ -330,7 +331,8 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	mut static_super := Value{}
 	if stmt.target.kind != .empty {
 		parent := runtime.eval_expr(stmt.target)!
-		if parent.kind != .func && !(parent.kind == .native_func && is_constructible_global_native(parent.text)) {
+		if parent.kind != .func && !(parent.kind == .native_func
+			&& is_constructible_global_native(parent.text)) {
 			return error('parent class is not a constructor')
 		}
 		super_constructor = parent
@@ -436,7 +438,7 @@ fn (mut runtime Runtime) tick() ! {
 	if runtime.steps > runtime.policy.max_steps {
 		return error('step limit exceeded')
 	}
-	if runtime.policy.max_runtime_ms > 0 && runtime.steps % 1024 == 0
+	if runtime.policy.max_runtime_ms > 0 && runtime.steps % 64 == 0
 		&& time.now().unix_milli() - runtime.started_at_ms > i64(runtime.policy.max_runtime_ms) {
 		return error('runtime time limit exceeded')
 	}
@@ -449,6 +451,10 @@ fn (runtime Runtime) diagnostics(phase string) []string {
 		'veloscript.max_steps=${runtime.policy.max_steps}',
 		'veloscript.max_runtime_ms=${runtime.policy.max_runtime_ms}',
 		'veloscript.max_source_bytes=${runtime.policy.max_source_bytes}',
+		'veloscript.allocated_bytes=${runtime.allocated_bytes}',
+		'veloscript.max_string_bytes=${runtime.policy.max_string_bytes}',
+		'veloscript.max_array_items=${runtime.policy.max_array_items}',
+		'veloscript.max_runtime_alloc_bytes=${runtime.policy.max_runtime_alloc_bytes}',
 		'veloscript.dom_nodes=${runtime.dom.nodes.len}',
 	]
 }

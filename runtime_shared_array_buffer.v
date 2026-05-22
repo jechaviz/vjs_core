@@ -12,6 +12,14 @@ fn shared_array_buffer_constructor_values(values []Value) !Value {
 	return shared_array_buffer_value(bytes)
 }
 
+fn (mut runtime Runtime) shared_array_buffer_constructor_values(values []Value) !Value {
+	length := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+	if length > 0 {
+		runtime.guard_array_items(length, 'SharedArrayBuffer constructor')!
+	}
+	return shared_array_buffer_constructor_values(values)!
+}
+
 fn shared_array_buffer_value(bytes []Value) Value {
 	return Value{
 		kind:   .object

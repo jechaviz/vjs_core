@@ -47,7 +47,7 @@ fn is_typed_array_value(value Value) bool {
 }
 
 fn (mut runtime Runtime) new_typed_array(name string, args []Expr) !Value {
-	return typed_array_constructor_values(name, runtime.eval_argument_values(args)!)!
+	return runtime.typed_array_constructor_values(name, runtime.eval_argument_values(args)!)!
 }
 
 fn typed_array_constructor_values(name string, values []Value) !Value {
@@ -61,6 +61,15 @@ fn typed_array_constructor_values(name string, values []Value) !Value {
 		return typed_array_with_length(name, int(values[0].number))!
 	}
 	return typed_array_from_iterable(name, values[0])
+}
+
+fn (mut runtime Runtime) typed_array_constructor_values(name string, values []Value) !Value {
+	if values.len > 0 && values[0].kind == .number {
+		runtime.guard_array_items(int(values[0].number), '${name} constructor')!
+	}
+	result := typed_array_constructor_values(name, values)!
+	runtime.guard_array_items(result.items.len, '${name} constructor')!
+	return result
 }
 
 fn typed_array_from_buffer(name string, values []Value) !Value {
@@ -89,7 +98,7 @@ fn typed_array_from_buffer(name string, values []Value) !Value {
 fn typed_array_with_length(name string, length int) !Value {
 	mut items := []Value{cap: length}
 	for _ in 0 .. length {
-		items << typed_array_element(name, undefined_value())!
+		items << typed_array_zero_element(name)
 	}
 	return typed_array_value(name, items)
 }
@@ -121,9 +130,6 @@ fn typed_array_element(name string, value Value) !Value {
 		}
 		return bigint_from_signed_u64(raw)
 	}
-	if value.kind == .undefined {
-		return number_value(0)
-	}
 	number := to_number(value)
 	if name == 'Float32Array' {
 		return number_value(f64(f32(number)))
@@ -146,6 +152,13 @@ fn typed_array_element(name string, value Value) !Value {
 		'Uint32Array' { number_value(f64(to_uint32_value(number_value(number)))) }
 		else { number_value(number) }
 	}
+}
+
+fn typed_array_zero_element(name string) Value {
+	if is_bigint_typed_array_constructor(name) {
+		return bigint_value('0')
+	}
+	return number_value(0)
 }
 
 fn to_int8_typed_number(value f64) f64 {

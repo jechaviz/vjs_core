@@ -31,6 +31,41 @@ fn utf16_code_units(text string) []f64 {
 	return units
 }
 
+fn string_from_utf16_units(units []f64) string {
+	mut out := ''
+	mut index := 0
+	for index < units.len {
+		first := int(units[index])
+		if is_high_surrogate(first) && index + 1 < units.len {
+			second := int(units[index + 1])
+			if is_low_surrogate(second) {
+				out += utf32_to_str(u32(((first - 0xd800) * 0x400) + (second - 0xdc00) + 0x10000))
+				index += 2
+				continue
+			}
+		}
+		out += utf32_to_str(u32(first))
+		index++
+	}
+	return out
+}
+
+fn string_utf16_len_fast(text string) int {
+	if is_ascii_text(text) {
+		return text.len
+	}
+	return utf16_code_units(text).len
+}
+
+fn is_ascii_text(text string) bool {
+	for index in 0 .. text.len {
+		if text[index] >= 0x80 {
+			return false
+		}
+	}
+	return true
+}
+
 fn utf16_code_point_at(units []f64, index int) f64 {
 	first := int(units[index])
 	if is_high_surrogate(first) && index + 1 < units.len {

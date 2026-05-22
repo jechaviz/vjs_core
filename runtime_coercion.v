@@ -12,7 +12,19 @@ fn (mut runtime Runtime) to_number_value(value Value) !f64 {
 			if runtime.throwing {
 				return 0.0
 			}
-			return to_number(primitive)
+			if primitive.kind != .object {
+				return to_number(primitive)
+			}
+		}
+		to_string := object_property_lookup(value, 'toString')
+		if is_callable(to_string) {
+			primitive := runtime.call_callable_value(to_string, [], value)!
+			if runtime.throwing {
+				return 0.0
+			}
+			if primitive.kind != .object {
+				return to_number(primitive)
+			}
 		}
 	}
 	return to_number(value)

@@ -288,6 +288,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Test262.IsHTMLDDA' {
 		return null_value()
 	}
+	if is_test262_assert_native(func.text) {
+		return runtime.call_test262_assert_native(func.text, args)
+	}
 	if func.text == 'Test262.createRealm' {
 		return object_value({
 			'global': object_value({
@@ -310,12 +313,13 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return regexp_subclass_value(args)!
 	}
 	if is_typed_array_native(func.text) {
-		return typed_array_constructor_values(func.text.all_after('Global.'), args)
+		return runtime.typed_array_constructor_values(func.text.all_after('Global.'), args)
 	}
 	if is_array_buffer_native(func.text) {
 		name := func.text.all_after('Global.')
 		return match name {
-			'ArrayBuffer' { array_buffer_constructor_values(args) }
+			'ArrayBuffer' { runtime.array_buffer_constructor_values(args) }
+			'SharedArrayBuffer' { runtime.shared_array_buffer_constructor_values(args) }
 			'DataView' { data_view_constructor_values(args) }
 			else { error('unsupported binary constructor ${name}') }
 		}
