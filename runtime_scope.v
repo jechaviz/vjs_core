@@ -53,6 +53,22 @@ fn (mut runtime Runtime) declare_var(name string, value Value) {
 	runtime.declare(name, value)
 }
 
+fn (mut runtime Runtime) declare_var_if_missing(name string, value Value) {
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if !runtime.scopes[offset].is_block {
+			if _ := runtime.scopes[offset].values[name] {
+				return
+			}
+			runtime.scopes[offset].values[name] = value
+			runtime.scopes[offset].consts.delete(name)
+			return
+		}
+	}
+	if !runtime.has_binding(name) {
+		runtime.declare(name, value)
+	}
+}
+
 fn (mut runtime Runtime) declare_mode(mode string, name string, value Value) {
 	if mode == 'const' {
 		runtime.declare_const(name, value)

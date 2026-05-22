@@ -141,6 +141,7 @@ fn (mut runtime Runtime) eval_source_text(source string) !Value {
 		return fast.value
 	}
 	program := parse(source) or { return runtime.throw_syntax_error(err.msg()) }
+	runtime.predeclare_annex_b_functions(program.stmts)
 	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()
 	for stmt in program.stmts {

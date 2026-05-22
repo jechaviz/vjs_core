@@ -1,0 +1,130 @@
+module veloscript_core
+
+fn (mut runtime Runtime) predeclare_annex_b_functions(body []Stmt) {
+	if runtime.strict_mode {
+		return
+	}
+	for name in lexical_declared_names(body) {
+		runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
+	}
+	mut names := []string{}
+	append_annex_b_function_names(mut names, body, [])
+	for name in names {
+		runtime.declare_var_if_missing(name, undefined_value())
+	}
+}
+
+fn lexical_declared_names(body []Stmt) []string {
+	mut names := []string{}
+	for stmt in body {
+		match stmt.kind {
+			.var_decl {
+				if stmt.mode == 'let' || stmt.mode == 'const' {
+					names << stmt.name
+				}
+			}
+			.destructuring_decl {
+				if stmt.mode == 'let' || stmt.mode == 'const' {
+					names << binding_pattern_bound_names(stmt.target)
+				}
+			}
+			.class_decl {
+				names << stmt.name
+			}
+			else {}
+		}
+	}
+	return names
+}
+
+fn append_annex_b_function_names(mut names []string, body []Stmt, blocked []string) {
+	for stmt in body {
+		match stmt.kind {
+			.func_decl {
+				if stmt.name !in blocked {
+					names << stmt.name
+				}
+			}
+			.block {
+				append_annex_b_function_names(mut names, stmt.body, blocked)
+			}
+			.if_stmt {
+				append_annex_b_function_names(mut names, stmt.body, blocked)
+				append_annex_b_function_names(mut names, stmt.else_body, blocked)
+			}
+			.switch_stmt {
+				for item in stmt.cases {
+					append_annex_b_function_names(mut names, item.body, blocked)
+				}
+			}
+			.try_stmt {
+				append_annex_b_function_names(mut names, stmt.body, blocked)
+				catch_blocked := if stmt.target.kind != .empty {
+					binding_pattern_bound_names(stmt.target)
+				} else {
+					blocked
+				}
+				append_annex_b_function_names(mut names, stmt.else_body, catch_blocked)
+				append_annex_b_function_names(mut names, stmt.post, blocked)
+			}
+			else {}
+		}
+	}
+}
+
+fn binding_pattern_bound_names(pattern Expr) []string {
+	match pattern.kind {
+		.identifier {
+			return [pattern.value]
+		}
+		.object, .array {
+			mut names := []string{}
+			for arg in pattern.args {
+				names << binding_pattern_bound_names(arg)
+			}
+			return names
+		}
+		.spread {
+			if pattern.args.len == 0 {
+				return []
+			}
+			return binding_pattern_bound_names(pattern.args[0])
+		}
+		else {
+			return []
+		}
+	}
+}
+
+fn (runtime Runtime) annex_b_function_var_binding_allowed(name string) bool {
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if runtime.scopes[offset].annex_b_blocked[name] or { false } {
+			return false
+		}
+		if !runtime.scopes[offset].is_block {
+			return true
+		}
+	}
+	return true
+}
+
+fn (runtime Runtime) function_declaration_value(stmt Stmt) Value {
+	value := match stmt.mode {
+		'generator' {
+			runtime.scoped_generator_function_value(stmt.params, stmt.defaults, stmt.rest,
+				stmt.body)
+		}
+		'async' {
+			runtime.scoped_async_function_value(stmt.params, stmt.defaults, stmt.rest, stmt.body)
+		}
+		'async_generator' {
+			runtime.scoped_async_generator_function_value(stmt.params, stmt.defaults, stmt.rest,
+				stmt.body)
+		}
+		else {
+			runtime.scoped_function_value(stmt.params, stmt.defaults, stmt.rest, stmt.body)
+		}
+	}
+
+	return function_value_with_name(value, stmt.name)
+}

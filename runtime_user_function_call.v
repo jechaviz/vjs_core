@@ -54,6 +54,8 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		values: values
 	}
 	runtime.apply_default_params(func, arg_values.len)!
+	runtime.predeclare_annex_b_functions(func.body)
+	runtime.hoist_functions(func.body)
 	runtime.eval_block(func.body)!
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { this_value }

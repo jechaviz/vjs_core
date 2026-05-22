@@ -4,9 +4,10 @@ import time
 
 struct Scope {
 mut:
-	values   map[string]Value
-	consts   map[string]bool
-	is_block bool
+	values          map[string]Value
+	consts          map[string]bool
+	annex_b_blocked map[string]bool
+	is_block        bool
 }
 
 pub struct Runtime {
@@ -110,6 +111,7 @@ pub fn run_module_source(source string, url string, modules map[string]string, s
 fn (mut runtime Runtime) eval_program(program Program) !Value {
 	runtime.strict_mode = has_strict_directive(program.stmts)
 	runtime.bind_static_imports(program.stmts)!
+	runtime.predeclare_annex_b_functions(program.stmts)
 	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()
 	for stmt in program.stmts {
@@ -190,6 +192,9 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			runtime.eval_try(stmt)!
 		}
 		.func_decl {
+			if !runtime.strict_mode && runtime.annex_b_function_var_binding_allowed(stmt.name) {
+				runtime.declare_var(stmt.name, runtime.function_declaration_value(stmt))
+			}
 			undefined_value()
 		}
 		.class_decl {
@@ -247,7 +252,7 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			regexp_literal_value(expr.value)!
 		}
 		.identifier {
-			runtime.lookup(expr.value)!
+			runtime.lookup(expr.value) or { runtime.throw_js_error('ReferenceError', err.msg()) }
 		}
 		.group {
 			runtime.eval_expr(expr.args[0])!

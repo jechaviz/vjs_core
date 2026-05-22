@@ -1,0 +1,50 @@
+module veloscript_core
+
+fn test_runtime_annex_b_block_function_predeclares_and_updates_var_binding() {
+	source := '(function() { var before = f; { function f() { return 7; } } return (before === undefined) + ":" + f(); }());'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:7'
+}
+
+fn test_runtime_annex_b_direct_eval_predeclares_in_function_var_scope() {
+	source := 'var init, changed; (function() { eval("init = f; f = 123; changed = f; { function f() { return 7; } }"); }()); (init === undefined) + ":" + changed + ":" + (typeof f);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:123:undefined'
+}
+
+fn test_runtime_annex_b_direct_eval_keeps_existing_parameter_binding_until_execution() {
+	source := 'var init, after; (function(f) { eval("init = f; { function f() { return 7; } } after = f;"); }(123)); init + ":" + typeof after;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '123:function'
+}
+
+fn test_runtime_annex_b_direct_eval_skips_lexical_collision() {
+	source := 'var init, after; (function() { eval("let f = 123; init = f; { function f() { return 7; } } after = f;"); }()); init + ":" + after;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '123:123'
+}
+
+fn test_runtime_undefined_identifier_throws_reference_error() {
+	source := 'var name = ""; try { missingBinding; } catch (e) { name = e.name; } name + ":" + typeof missingBinding;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ReferenceError:undefined'
+}
+
+fn test_runtime_annex_b_catch_destructuring_skips_colliding_block_function_var_binding() {
+	source := 'eval("try { throw {f: 1}; } catch ({ f }) {{ function f() { return 7; } }} typeof f;");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'undefined'
+}
+
+fn test_runtime_annex_b_simple_catch_allows_block_function_var_binding() {
+	source := 'eval("try { throw 1; } catch (f) { if (true) function f() { return 9; } } typeof f + \\":\\" + f();");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:9'
+}

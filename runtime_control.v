@@ -46,25 +46,7 @@ fn (mut runtime Runtime) hoist_functions(body []Stmt) {
 				runtime.declare(stmt.name, test262_native_assert_object())
 				continue
 			}
-			value := match stmt.mode {
-				'generator' {
-					runtime.scoped_generator_function_value(stmt.params, stmt.defaults, stmt.rest,
-						stmt.body)
-				}
-				'async' {
-					runtime.scoped_async_function_value(stmt.params, stmt.defaults, stmt.rest,
-						stmt.body)
-				}
-				'async_generator' {
-					runtime.scoped_async_generator_function_value(stmt.params, stmt.defaults,
-						stmt.rest, stmt.body)
-				}
-				else {
-					runtime.scoped_function_value(stmt.params, stmt.defaults, stmt.rest, stmt.body)
-				}
-			}
-
-			runtime.declare(stmt.name, function_value_with_name(value, stmt.name))
+			runtime.declare(stmt.name, runtime.function_declaration_value(stmt))
 		}
 	}
 }
@@ -247,11 +229,17 @@ fn (mut runtime Runtime) eval_try(stmt Stmt) !Value {
 		thrown := runtime.throw_value
 		runtime.throwing = false
 		runtime.throw_value = undefined_value()
-		mut catch_scope := Scope{}
-		if stmt.name != '' {
-			catch_scope.values[stmt.name] = thrown
+		runtime.scopes << Scope{
+			is_block: true
 		}
-		runtime.scopes << catch_scope
+		if stmt.target.kind != .empty {
+			for name in binding_pattern_bound_names(stmt.target) {
+				runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
+			}
+			runtime.bind_pattern(stmt.target, thrown, true)!
+		} else if stmt.name != '' {
+			runtime.scopes[runtime.scopes.len - 1].values[stmt.name] = thrown
+		}
 		last = runtime.eval_block(stmt.else_body)!
 		runtime.scopes.delete(runtime.scopes.len - 1)
 	}

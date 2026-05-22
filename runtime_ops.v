@@ -4,7 +4,13 @@ import math
 
 fn (mut runtime Runtime) unary(expr Expr) !Value {
 	if expr.value == 'typeof' {
+		if expr.args[0].kind == .identifier && !runtime.has_binding(expr.args[0].value) {
+			return string_value('undefined')
+		}
 		value := runtime.eval_expr(expr.args[0]) or { return string_value('undefined') }
+		if runtime.throwing {
+			return undefined_value()
+		}
 		return string_value(typeof_value(value))
 	}
 	if expr.value == 'void' {
@@ -19,7 +25,9 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 	}
 	value := runtime.eval_expr(expr.args[0])!
 	return match expr.value {
-		'!' { bool_value(!value.truthy()) }
+		'!' {
+			bool_value(!value.truthy())
+		}
 		'-' {
 			if value.kind == .bigint {
 				bigint_value((-to_bigint_i64(value)!).str())
@@ -34,8 +42,12 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 				number_value(to_number(value))
 			}
 		}
-		'~' { bitwise_not_value(value)! }
-		else { error('unsupported unary operator ${expr.value}') }
+		'~' {
+			bitwise_not_value(value)!
+		}
+		else {
+			error('unsupported unary operator ${expr.value}')
+		}
 	}
 }
 
@@ -230,7 +242,8 @@ fn instanceof_match(left Value, right Value) bool {
 		if right.kind == .native_func && right.text == 'Global.${left.text}' {
 			return true
 		}
-		if right.kind == .native_func && right.text == 'Global.Error' && is_error_constructor(left.text) {
+		if right.kind == .native_func && right.text == 'Global.Error'
+			&& is_error_constructor(left.text) {
 			return true
 		}
 	}

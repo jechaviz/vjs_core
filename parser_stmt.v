@@ -453,13 +453,18 @@ fn (mut p Parser) parse_switch_case_body() ![]Stmt {
 fn (mut p Parser) parse_try_stmt() !Stmt {
 	body := p.parse_block()!
 	mut catch_name := ''
+	mut catch_target := Expr{}
 	mut catch_body := []Stmt{}
 	mut finally_body := []Stmt{}
 	mut has_catch := false
 	if p.match_name('catch') {
 		has_catch = true
 		if p.match_kind(.lparen) {
-			catch_name = p.consume(.name, 'catch binding')!.lit
+			if p.check(.lbrace) || p.check(.lbracket) {
+				catch_target = p.parse_binding_pattern()!
+			} else {
+				catch_name = p.consume(.name, 'catch binding')!.lit
+			}
 			p.consume(.rparen, ')')!
 		}
 		catch_body = p.parse_block()!
@@ -474,6 +479,7 @@ fn (mut p Parser) parse_try_stmt() !Stmt {
 		kind:      .try_stmt
 		name:      catch_name
 		mode:      if has_catch { 'catch' } else { '' }
+		target:    catch_target
 		body:      body
 		else_body: catch_body
 		post:      finally_body
