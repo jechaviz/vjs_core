@@ -373,7 +373,9 @@ fn (mut runtime Runtime) eval_try(stmt Stmt) !Value {
 			}
 			runtime.bind_pattern(stmt.target, thrown, true)!
 		} else if stmt.name != '' {
-			runtime.scopes[runtime.scopes.len - 1].values[stmt.name] = thrown
+			catch_scope := runtime.scopes.len - 1
+			runtime.scopes[catch_scope].values[stmt.name] = thrown
+			runtime.scopes[catch_scope].annex_b_catch_var[stmt.name] = true
 		}
 		last = runtime.eval_block(stmt.else_body)!
 		runtime.scopes.delete(runtime.scopes.len - 1)

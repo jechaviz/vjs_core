@@ -44,6 +44,10 @@ fn (mut runtime Runtime) declare_const(name string, value Value) {
 
 fn (mut runtime Runtime) declare_var(name string, value Value) {
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if runtime.scopes[offset].annex_b_catch_var[name] or { false } {
+			runtime.scopes[offset].values[name] = value
+			return
+		}
 		if !runtime.scopes[offset].is_block {
 			runtime.scopes[offset].values[name] = value
 			runtime.scopes[offset].consts.delete(name)

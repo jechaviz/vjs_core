@@ -4,11 +4,12 @@ import time
 
 struct Scope {
 mut:
-	values          map[string]Value
-	consts          map[string]bool
-	annex_b_blocked map[string]bool
-	is_block        bool
-	is_closure      bool
+	values            map[string]Value
+	consts            map[string]bool
+	annex_b_blocked   map[string]bool
+	annex_b_catch_var map[string]bool
+	is_block          bool
+	is_closure        bool
 }
 
 pub struct Runtime {
