@@ -309,6 +309,13 @@ fn (mut p Parser) parse_object() !Expr {
 					keys << key
 					key_exprs << Expr{}
 					values << p.parse_expr()!
+				} else if p.match_kind(.assign) {
+					keys << key
+					key_exprs << Expr{}
+					values << Expr{
+						kind: .assignment
+						args: [identifier(key), p.parse_expr()!]
+					}
 				} else {
 					keys << key
 					key_exprs << Expr{}

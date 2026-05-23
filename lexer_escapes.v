@@ -69,6 +69,21 @@ fn read_hex4_escape(source string, start int) !(int, int) {
 	return code, start + 4
 }
 
+fn read_legacy_octal_escape(source string, start int) (int, int) {
+	mut code := int(source[start] - `0`)
+	mut next := start + 1
+	limit := if source[start] <= `3` { 3 } else { 2 }
+	for next < source.len && next - start < limit && is_octal_escape_digit(source[next]) {
+		code = code * 8 + int(source[next] - `0`)
+		next++
+	}
+	return code, next
+}
+
+fn is_octal_escape_digit(ch u8) bool {
+	return ch >= `0` && ch <= `7`
+}
+
 fn is_hex_escape_digit(ch u8) bool {
 	return (ch >= `0` && ch <= `9`) || (ch >= `a` && ch <= `f`) || (ch >= `A` && ch <= `F`)
 }

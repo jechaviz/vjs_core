@@ -8,6 +8,12 @@ fn read_template(source string, start int) !(string, int) {
 		if ch == `\`` {
 			return bytes.bytestr(), i + 1
 		}
+		if ch == `$` && i + 1 < source.len && source[i + 1] == `{` {
+			raw, next := read_template_expression_raw(source, i)!
+			bytes << raw.bytes()
+			i = next
+			continue
+		}
 		if ch == `\\` && i + 1 < source.len {
 			i++
 			escaped := source[i]
@@ -31,6 +37,55 @@ fn read_template(source string, start int) !(string, int) {
 		i++
 	}
 	return error('unterminated template at ${start}')
+}
+
+fn read_template_expression_raw(source string, start int) !(string, int) {
+	mut i := start
+	mut depth := 0
+	mut bytes := []u8{}
+	for i < source.len {
+		ch := source[i]
+		bytes << ch
+		if ch == `\\` && i + 1 < source.len {
+			i++
+			bytes << source[i]
+			i++
+			continue
+		}
+		if ch == `'` || ch == `"` {
+			i = copy_quoted_template_expression(source, i + 1, ch, mut bytes)!
+			continue
+		}
+		if ch == `{` {
+			depth++
+		} else if ch == `}` {
+			depth--
+			if depth == 0 {
+				return bytes.bytestr(), i + 1
+			}
+		}
+		i++
+	}
+	return error('unterminated template expression at ${start}')
+}
+
+fn copy_quoted_template_expression(source string, start int, quote u8, mut bytes []u8) !int {
+	mut i := start
+	for i < source.len {
+		ch := source[i]
+		bytes << ch
+		if ch == `\\` && i + 1 < source.len {
+			i++
+			bytes << source[i]
+			i++
+			continue
+		}
+		if ch == quote {
+			return i + 1
+		}
+		i++
+	}
+	return error('unterminated string in template expression at ${start}')
 }
 
 fn read_regexp_literal(source string, start int) !(string, string, int) {

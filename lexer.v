@@ -431,6 +431,12 @@ fn read_string(source string, start int) !(string, int) {
 				i = next
 				continue
 			}
+			if is_octal_escape_digit(escaped) {
+				code, next := read_legacy_octal_escape(source, i)
+				bytes << string_from_utf16_units([f64(code)]).bytes()
+				i = next
+				continue
+			}
 			bytes << match escaped {
 				`n` { `\n` }
 				`t` { `\t` }

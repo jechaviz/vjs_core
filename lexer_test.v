@@ -89,6 +89,17 @@ fn test_lexer_reads_hex_string_escapes_as_code_units() {
 	assert tokens[0].lit == 'A' + utf32_to_str(u32(0xfe)) + 'Z'
 }
 
+fn test_lexer_reads_legacy_octal_string_escapes() {
+	tokens := lex("'\\07';") or { panic(err.msg()) }
+	assert tokens[0].lit == string_from_utf16_units([f64(7)])
+}
+
+fn test_lexer_preserves_template_expression_escapes() {
+	source := '`' + '$' + '{' + "'\\07'" + '}`;'
+	tokens := lex(source) or { panic(err.msg()) }
+	assert tokens[0].lit == '$' + '{' + "'\\07'" + '}'
+}
+
 fn test_lexer_rejects_invalid_string_hex_escapes() {
 	for source in ['"\\x"', '"\\x0"', '"\\x0g"', '"\\u00g1"'] {
 		lex(source) or {

@@ -7,6 +7,13 @@ fn test_runtime_template_literals_expand_expressions() {
 	assert result.value.display() == 'Hello Velo:3:2-4-6'
 }
 
+fn test_runtime_template_expression_preserves_legacy_octal_string_escape() {
+	source := '`' + '$' + '{' + "'\\07'" + '}` === String.fromCharCode(7);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_spread_syntax_for_arrays_objects_and_calls() {
 	result := run('function sum(a, b, c) { return a + b + c; } var a = [0, ...[1, 2], 3,]; var o = {a: 1}; var p = {...o, b: 2,}; a.join("-") + ":" + sum(...[1, 2, 3]) + ":" + (p.a + p.b) + ":" + [..."ab"].join("-");',
 		empty_dom(), strict_policy())
@@ -125,6 +132,13 @@ fn test_runtime_destructuring_defaults_preserve_is_html_dda() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == 'true:true:0'
+}
+
+fn test_runtime_object_destructuring_defaults_preserve_is_html_dda() {
+	source := 'var IsHTMLDDA = $262.IsHTMLDDA; var count = 0; function next(){ count += 1; } var x; ({x = next()} = {x: IsHTMLDDA}); (x === IsHTMLDDA) + ":" + count;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:0'
 }
 
 fn test_runtime_destructuring_null_object_fails_clearly() {
