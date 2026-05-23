@@ -177,8 +177,13 @@ fn (mut runtime Runtime) eval_for_each_body(stmt Stmt) !Value {
 			} else {
 				runtime.assign_name(stmt.name, value)
 			}
+		} else if stmt.declare {
+			runtime.bind_pattern(stmt.target, value, true)!
 		} else {
-			runtime.bind_pattern(stmt.target, value, stmt.declare)!
+			runtime.assign_for_each_target(stmt.target, value)!
+			if runtime.throwing {
+				break
+			}
 		}
 		last = runtime.eval_block(stmt.body)!
 		if runtime.returning || runtime.throwing {
@@ -194,6 +199,17 @@ fn (mut runtime Runtime) eval_for_each_body(stmt Stmt) !Value {
 	}
 	runtime.loop_depth--
 	return last
+}
+
+fn (mut runtime Runtime) assign_for_each_target(target Expr, value Value) !Value {
+	if is_call_assignment_target(target) {
+		runtime.eval_expr(target)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return runtime.throw_js_error('ReferenceError', 'invalid assignment target')
+	}
+	return runtime.assign(target, value)!
 }
 
 fn (mut runtime Runtime) eval_do_while(stmt Stmt) !Value {

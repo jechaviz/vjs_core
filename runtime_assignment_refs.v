@@ -11,6 +11,9 @@ struct AssignmentRef {
 
 fn (mut runtime Runtime) compound_assign(target Expr, op string, value_expr Expr) !Value {
 	reference := runtime.assignment_ref(target)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	current := reference.value
 	if is_logical_assignment(op) && !logical_assignment_writes(op, current) {
 		return current
@@ -55,6 +58,18 @@ fn logical_assignment_writes(op string, current Value) bool {
 }
 
 fn (mut runtime Runtime) assignment_ref(target Expr) !AssignmentRef {
+	if is_call_assignment_target(target) {
+		runtime.eval_expr(target)!
+		if runtime.throwing {
+			return AssignmentRef{
+				mode: 'abrupt'
+			}
+		}
+		runtime.throw_js_error('ReferenceError', 'invalid assignment target')
+		return AssignmentRef{
+			mode: 'abrupt'
+		}
+	}
 	if target.kind == .identifier {
 		return AssignmentRef{
 			mode:  'name'
@@ -79,7 +94,8 @@ fn (mut runtime Runtime) member_assignment_ref(target Expr) !AssignmentRef {
 		'document_title'
 	} else if base.kind == .dom_node && target.value == 'textContent' {
 		'dom_text'
-	} else if (base.kind == .object || base.kind == .func || base.kind == .native_func) && name != '' {
+	} else if (base.kind == .object || base.kind == .func || base.kind == .native_func)
+		&& name != '' {
 		'object_member'
 	} else if base.kind == .proxy && name != '' {
 		'proxy_member'
@@ -127,7 +143,8 @@ fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Val
 			return value
 		}
 		'proxy_member' {
-			return runtime.proxy_set_member(reference.name, reference.base, reference.property, value)!
+			return runtime.proxy_set_member(reference.name, reference.base, reference.property,
+				value)!
 		}
 		'regexp_last_index' {
 			runtime.assign_named_regexp_member(reference.name, reference.base, reference.property,

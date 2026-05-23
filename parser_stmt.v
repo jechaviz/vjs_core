@@ -189,9 +189,12 @@ fn (mut p Parser) parse_expr_stmt() !Stmt {
 
 fn update_stmt(target Expr, op string) Stmt {
 	return Stmt{
-		kind:   .assign
-		target: target
-		value:  binary_expr(op, target, literal('1'))
+		kind:  .expr
+		value: Expr{
+			kind:  .assignment
+			value: '${op}='
+			args:  [target, literal('1')]
+		}
 	}
 }
 
@@ -311,6 +314,14 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 		name := p.advance().lit
 		return p.parse_for_each_after_binding(name, false)
 	} else {
+		if !p.check(.semicolon) {
+			checkpoint := p.index
+			target := p.parse_for_each_target_expr()!
+			if p.check_name('in') || p.check_name('of') {
+				return p.parse_for_each_after_pattern(target, false)
+			}
+			p.index = checkpoint
+		}
 		init = if p.check(.semicolon) { []Stmt{} } else { p.parse_for_part()! }
 	}
 	p.consume(.semicolon, ';')!
@@ -387,6 +398,10 @@ fn (mut p Parser) parse_for_each_after_pattern(target Expr, declare bool) !Stmt 
 		target:  target
 		declare: declare
 	}
+}
+
+fn (mut p Parser) parse_for_each_target_expr() !Expr {
+	return p.parse_unary()
 }
 
 fn (mut p Parser) parse_binding_pattern() !Expr {
