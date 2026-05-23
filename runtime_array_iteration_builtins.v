@@ -12,6 +12,7 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'concat' { runtime.array_concat_values(receiver, values) }
 		'every' { runtime.array_every_values(receiver, values) }
 		'fill' { runtime.array_fill_values(receiver, values) }
+		'filter' { runtime.array_filter_values(receiver, values) }
 		'includes' { runtime.array_includes_values(receiver, values) }
 		'join' { runtime.array_join_values(receiver, values) }
 		'map' { runtime.array_map_values(receiver, values) }
@@ -182,6 +183,8 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	}
 	length_value := if receiver.kind == .proxy {
 		runtime.proxy_get(receiver, 'length')!
+	} else if receiver.kind in [.object, .array, .func, .native_func] {
+		runtime.object_get_property_value(receiver, 'length')!
 	} else {
 		object_property_lookup(receiver, 'length')
 	}

@@ -32,18 +32,64 @@ fn (mut runtime Runtime) array_flat_map(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_filter(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
+	return runtime.array_filter_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Value {
+	length := runtime.array_like_length_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	array_arg := array_value(base.items)
+	callback, this_arg := runtime.array_callback_context_values(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	mut filtered := []Value{}
-	for index, item in base.items {
-		if runtime.call_array_callback(callback, this_arg, item, index, array_arg)!.truthy() {
+	for index in 0 .. length {
+		if !has_property(receiver, index.str()) {
+			continue
+		}
+		item := runtime.array_like_index_value(receiver, index)!
+		if runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
 			filtered << item
 		}
 	}
-	return array_value(filtered)
+	return runtime.array_filter_result(receiver, filtered)
+}
+
+fn (mut runtime Runtime) array_filter_result(receiver Value, items []Value) !Value {
+	source := array_species_source(receiver)
+	if source.kind != .array {
+		return runtime.array_value(items)
+	}
+	constructor := object_property_lookup(source, 'constructor')
+	if constructor.kind !in [.object, .func, .native_func] {
+		return runtime.array_value(items)
+	}
+	species := object_property_lookup(constructor, property_key(symbol_species_value()))
+	if species.kind == .undefined || species.kind == .null {
+		return runtime.array_value(items)
+	}
+	if !runtime.reflect_is_constructor_value(species) {
+		return runtime.throw_type_error('Array species constructor is not a constructor')
+	}
+	if species.kind == .func {
+		base := runtime.call_user_function_values(species, [number_value(0)],
+			constructor_this_value(species), true)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return array_from_fill_constructed(base, items)
+	}
+	return runtime.array_value(items)
+}
+
+fn array_species_source(value Value) Value {
+	mut current := value
+	for current.kind == .proxy {
+		current = proxy_target(current)
+	}
+	return current
 }
 
 fn (mut runtime Runtime) array_for_each(base Value, args []Expr) !Value {
@@ -77,11 +123,14 @@ fn (mut runtime Runtime) array_every(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Value {
+	length := runtime.array_like_length_value(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	length := runtime.array_like_length_value(receiver)!
 	for index in 0 .. length {
 		if !has_property(receiver, index.str()) {
 			continue

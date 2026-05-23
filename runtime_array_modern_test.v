@@ -257,6 +257,27 @@ fn test_runtime_array_fill_call_near_max_safe_integer_object() {
 	assert result.value.display() == 'true:true:true'
 }
 
+fn test_runtime_array_filter_call_accepts_json_array_like() {
+	source := 'function callbackfn(val, idx, obj) { return "[object JSON]" === Object.prototype.toString.call(JSON); } JSON.length = 1; JSON[0] = 1; var newArr = Array.prototype.filter.call(JSON, callbackfn); newArr[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1'
+}
+
+fn test_runtime_array_filter_reads_length_before_callback_validation() {
+	source := 'var obj = {}; var lengthAccessed = false; var loopAccessed = false; Object.defineProperty(obj, "length", { get: function() { lengthAccessed = true; return 20; }, configurable: true }); Object.defineProperty(obj, "0", { get: function() { loopAccessed = true; return 10; }, configurable: true }); var name = ""; try { Array.prototype.filter.call(obj); } catch (e) { name = e.name; } name + ":" + lengthAccessed + ":" + loopAccessed;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:true:false'
+}
+
+fn test_runtime_array_filter_proxy_array_uses_species_constructor() {
+	source := 'var array = []; var proxy = new Proxy(new Proxy(array, {}), {}); var Ctor = function() {}; array.constructor = function() {}; array.constructor[Symbol.species] = Ctor; var result = Array.prototype.filter.call(proxy, function() {}); Object.getPrototypeOf(result) === Ctor.prototype;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_function_declaration_does_not_reset_preassigned_prototype() {
 	source := 'foo.prototype = {x: 7}; function foo() {} var f = new foo(); f.x;'
 	result := run(source, empty_dom(), strict_policy())
