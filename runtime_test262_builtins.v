@@ -91,20 +91,26 @@ fn (mut runtime Runtime) test262_assert_same_value(args []Value, expected bool) 
 fn (mut runtime Runtime) test262_assert_compare_array(args []Value) Value {
 	actual := if args.len > 0 { args[0] } else { undefined_value() }
 	expected := if args.len > 1 { args[1] } else { undefined_value() }
-	if !test262_compare_array_values(actual, expected) {
+	matches := runtime.test262_compare_array_values(actual, expected) or {
+		return runtime.throw_js_error('Test262Error', err.msg())
+	}
+	if !matches {
 		message := if args.len > 2 && args[2].kind != .undefined { args[2].display() } else { '' }
 		return runtime.throw_js_error('Test262Error', 'array contents differ ${message}')
 	}
 	return undefined_value()
 }
 
-fn test262_compare_array_values(actual Value, expected Value) bool {
+fn (mut runtime Runtime) test262_compare_array_values(actual Value, expected Value) !bool {
 	actual_len := test262_array_like_length(actual) or { return false }
 	expected_len := test262_array_like_length(expected) or { return false }
 	if actual_len != expected_len {
 		return false
 	}
 	for index in 0 .. actual_len {
+		if index % 1024 == 0 {
+			runtime.tick()!
+		}
 		if !test262_same_value(test262_array_like_index_value(actual, index), test262_array_like_index_value(expected,
 			index)) {
 			return false
@@ -149,6 +155,9 @@ fn test262_array_like_index_value(value Value, index int) Value {
 }
 
 fn test262_array_index_value(value Value, index int) Value {
+	if is_typed_array_value(value) {
+		return typed_array_index_value(value, index)
+	}
 	if array_index_is_materialized(value, index) {
 		return value.items[index]
 	}

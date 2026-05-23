@@ -346,7 +346,7 @@ fn array_concat_append_items(mut items []Value, value Value) {
 	if is_typed_array_value(value) {
 		length := typed_array_concat_length(value)
 		for index in 0 .. length {
-			items << object_property_value(value, index.str())
+			items << typed_array_index_value(value, index)
 		}
 		return
 	}

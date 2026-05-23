@@ -36,7 +36,7 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 		return undefined_value()
 	}
 	buffer := runtime.typed_array_backing_buffer(view) or {
-		return object_property_lookup(view, index.str())
+		return typed_array_index_value(view, index)
 	}
 	if runtime.array_buffer_is_detached(buffer) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
@@ -47,6 +47,16 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 		return undefined_value()
 	}
 	return typed_array_element(view.text, buffer.items[byte_index])!
+}
+
+fn typed_array_index_value(view Value, index int) Value {
+	if index < 0 || index >= array_logical_length(view) {
+		return undefined_value()
+	}
+	if array_index_is_materialized(view, index) {
+		return view.items[index]
+	}
+	return object_property_lookup(view, index.str())
 }
 
 fn (runtime Runtime) typed_array_buffer_receiver_value(view Value) Value {
