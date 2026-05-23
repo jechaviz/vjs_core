@@ -12,6 +12,7 @@ const symbol_split_key = 'split'
 const symbol_species_key = 'species'
 const symbol_to_primitive_key = 'toPrimitive'
 const symbol_to_string_tag_key = 'toStringTag'
+const symbol_unscopables_key = 'unscopables'
 const symbol_dispose_key = 'dispose'
 const symbol_async_dispose_key = 'asyncDispose'
 const symbol_property_prefix = '__veloscript_symbol__:'
@@ -92,6 +93,10 @@ fn symbol_to_primitive_value() Value {
 
 fn symbol_to_string_tag_value() Value {
 	return symbol_value(symbol_to_string_tag_key)
+}
+
+fn symbol_unscopables_value() Value {
+	return symbol_value(symbol_unscopables_key)
 }
 
 fn symbol_dispose_value() Value {

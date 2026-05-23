@@ -1,13 +1,16 @@
 module veloscript_core
 
 fn (mut runtime Runtime) can_assign_nested_member(target Expr) bool {
-	return target.kind == .member && target.args.len > 0 && target.args[0].kind == .member
+	if target.kind == .member && target.args.len > 0 && target.args[0].kind == .member {
+		return member_chain_root(target) != ''
+	}
+	return target.kind == .index && target.args.len == 2 && target.args[0].kind != .identifier
 		&& member_chain_root(target) != ''
 }
 
 fn (mut runtime Runtime) assign_nested_member(target Expr, value Value) !Value {
 	root := member_chain_root(target)
-	props := member_chain_properties(target)
+	props := runtime.member_assignment_properties(target)!
 	if root == '' || props.len == 0 {
 		return error('unsupported assignment target')
 	}
@@ -24,16 +27,27 @@ fn member_chain_root(expr Expr) string {
 	if expr.kind == .member && expr.args.len > 0 {
 		return member_chain_root(expr.args[0])
 	}
+	if expr.kind == .index && expr.args.len > 0 {
+		return member_chain_root(expr.args[0])
+	}
 	return ''
 }
 
-fn member_chain_properties(expr Expr) []string {
+fn (mut runtime Runtime) member_assignment_properties(expr Expr) ![]string {
+	if expr.kind == .identifier {
+		return []string{}
+	}
 	if expr.kind == .member && expr.args.len > 0 {
-		mut props := member_chain_properties(expr.args[0])
+		mut props := runtime.member_assignment_properties(expr.args[0])!
 		props << expr.value
 		return props
 	}
-	return []string{}
+	if expr.kind == .index && expr.args.len == 2 {
+		mut props := runtime.member_assignment_properties(expr.args[0])!
+		props << property_key(runtime.eval_expr(expr.args[1])!)
+		return props
+	}
+	return error('unsupported assignment target')
 }
 
 fn set_nested_member_property(base Value, props []string, value Value) !Value {
@@ -62,4 +76,3 @@ fn value_with_member_property(base Value, prop string, value Value) !Value {
 	}
 	return value_with_own_properties(base, fields, hidden)
 }
-

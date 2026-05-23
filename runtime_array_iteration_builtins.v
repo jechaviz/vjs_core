@@ -8,6 +8,7 @@ fn (mut runtime Runtime) array_includes(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) call_array_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	return match name {
+		'concat' { runtime.array_concat_values(receiver, values) }
 		'includes' { runtime.array_includes_values(receiver, values) }
 		'join' { runtime.array_join_values(receiver, values) }
 		'map' { runtime.array_map_values(receiver, values) }
@@ -40,8 +41,8 @@ fn (mut runtime Runtime) array_includes_values(receiver Value, values []Value) !
 	} else {
 		0
 	}
-	if is_typed_array_value(receiver) && from_was_object && object_property_lookup(receiver,
-		'fixedLength').truthy() {
+	if is_typed_array_value(receiver) && from_was_object
+		&& object_property_lookup(receiver, 'fixedLength').truthy() {
 		return bool_value(needle.kind == .undefined)
 	}
 	if is_typed_array_value(receiver) && needle.kind == .undefined && from_was_object {
@@ -171,7 +172,7 @@ fn (mut runtime Runtime) array_like_length_value(receiver Value) !int {
 
 fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	if receiver.kind == .array {
-		return f64(receiver.items.len)
+		return f64(array_logical_length(receiver))
 	}
 	if receiver.kind == .str {
 		return f64(receiver.text.len)
@@ -294,8 +295,8 @@ fn (mut runtime Runtime) array_reduce_right(base Value, args []Expr) !Value {
 		value
 	}
 	for {
-		acc = runtime.call_array_reduce_callback(callback, acc, base.items[index], index,
-			array_arg)!
+		acc =
+			runtime.call_array_reduce_callback(callback, acc, base.items[index], index, array_arg)!
 		if index == 0 {
 			break
 		}

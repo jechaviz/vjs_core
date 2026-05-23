@@ -19,7 +19,9 @@ fn (mut runtime Runtime) call_array_static_values_with_this(name string, values 
 			return runtime.array_from_async_values(values)
 		}
 		'of' {
-			return array_value(values)
+			return runtime.array_from_constructed_result(values, this_arg, [
+				number_value(values.len),
+			])
 		}
 		'isArray' {
 			if values.len == 0 {
@@ -82,7 +84,7 @@ fn array_from_source_uses_iterator(source Value) bool {
 fn (mut runtime Runtime) array_from_constructed_result(items []Value, constructor Value, constructor_args []Value) !Value {
 	if !runtime.reflect_is_constructor_value(constructor)
 		|| reflect_same_constructor(constructor, global_native_function('Array')) {
-		return array_value(items)
+		return runtime.array_value(items)
 	}
 	if constructor.kind == .func {
 		base := runtime.call_user_function_values(constructor, constructor_args,
@@ -97,7 +99,7 @@ fn (mut runtime Runtime) array_from_constructed_result(items []Value, constructo
 			'constructor': constructor
 		}, ''), items)
 	}
-	return array_value(items)
+	return runtime.array_value(items)
 }
 
 fn array_from_fill_constructed(base Value, items []Value) Value {

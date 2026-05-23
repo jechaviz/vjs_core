@@ -181,7 +181,7 @@ fn object_key_names(base Value) ![]string {
 			return sorted_property_keys(string_property_keys(base.fields))
 		}
 		.array {
-			mut keys := []string{cap: base.items.len}
+			mut keys := []string{cap: base.items.len + base.fields.len}
 			for index in 0 .. base.items.len {
 				keys << index.str()
 			}
@@ -270,9 +270,14 @@ fn object_property_value(base Value, key string) Value {
 			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
 		}
 		.array {
-			index := key.int()
-			if index >= 0 && index < base.items.len {
-				return base.items[index]
+			if key == 'length' {
+				return number_value(array_logical_length(base))
+			}
+			if is_array_index_property_key(key) {
+				index := key.int()
+				if index >= 0 && index < base.items.len {
+					return base.items[index]
+				}
 			}
 			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
 		}

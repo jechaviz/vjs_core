@@ -35,6 +35,10 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		runtime.assign_named_regexp_member(base_expr.value, base, target.value, value)!
 		return handled_member_assign(value)
 	}
+	if base.kind == .array && target.value == 'length' {
+		name := if base_expr.kind == .identifier { base_expr.value } else { '' }
+		return handled_member_assign(runtime.assign_array_length_member(name, base, value)!)
+	}
 	if base_expr.kind == .identifier && base.kind == .array {
 		mut fields := base.fields.clone()
 		fields[target.value] = value
@@ -99,4 +103,38 @@ fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, pro
 		fields[property] = value
 	}
 	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+}
+
+fn (mut runtime Runtime) assign_array_length_member(name string, base Value, value Value) !Value {
+	length := runtime.array_length_assignment_index(value)
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if name == '' {
+		return value
+	}
+	runtime.guard_array_items(length, 'Array length assignment') or {
+		return runtime.throw_js_error('RangeError', 'Invalid array length')
+	}
+	mut items := base.items.clone()
+	if length < items.len {
+		items = items[..length].clone()
+	}
+	runtime.assign_name(name, array_value_preserve_metadata_with_length(base, items, length))
+	return value
+}
+
+fn (mut runtime Runtime) array_length_assignment_index(value Value) int {
+	number := to_number(value)
+	if is_nan_number(number) || !is_finite_number(number) || number < 0 || number > 4294967295.0
+		|| number > max_host_index_integer {
+		runtime.throw_js_error('RangeError', 'Invalid array length')
+		return 0
+	}
+	length := int(number)
+	if f64(length) != number {
+		runtime.throw_js_error('RangeError', 'Invalid array length')
+		return 0
+	}
+	return length
 }

@@ -119,6 +119,7 @@ fn builtin_symbol_object() Value {
 		'keyFor':             static_native_function('Symbol', 'keyFor')
 		'toPrimitive':        symbol_to_primitive_value()
 		'toStringTag':        symbol_to_string_tag_value()
+		'unscopables':        symbol_unscopables_value()
 	})
 }
 
@@ -219,8 +220,8 @@ fn number_min_value() f64 {
 }
 
 fn static_native_function(owner string, method string) Value {
-	return function_with_metadata(native_function_value('${owner}.${method}', 0), method,
-		static_native_function_length(owner, method))
+	return function_with_metadata(native_function_value('${owner}.${method}', 0), method, static_native_function_length(owner,
+		method))
 }
 
 fn static_native_function_length(owner string, method string) int {

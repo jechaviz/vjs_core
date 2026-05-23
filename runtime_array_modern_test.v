@@ -68,6 +68,13 @@ fn test_runtime_array_from_call_forwards_array_like_length_to_constructor() {
 	assert result.value.display() == '1:42:true:42'
 }
 
+fn test_runtime_array_of_call_uses_custom_constructor() {
+	source := 'function Coop() {} var coop = Array.of.call(Coop, "Mike", "Rick", "Leo"); coop.length + ":" + coop[0] + ":" + coop[2] + ":" + (coop instanceof Coop);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:Mike:Leo:true'
+}
+
 fn test_runtime_array_from_async_resolves_sync_iterable() {
 	result := run('var out = ""; Array.fromAsync([1, 2, 3], function (value, index) { return this.base + value + index; }, {base: 10}).then(values => { out = values.join("-"); }); out + ":" + typeof Array.fromAsync + ":" + Object.getOwnPropertyNames(Array).includes("fromAsync");',
 		empty_dom(), strict_policy())
@@ -243,6 +250,20 @@ fn test_runtime_array_instances_have_standard_array_prototype() {
 	assert result.value.display() == 'true:true:push'
 }
 
+fn test_runtime_array_prototype_symbol_unscopables() {
+	source := 'var u = Array.prototype[Symbol.unscopables]; Object.getPrototypeOf(u) + ":" + u.copyWithin + ":" + u.entries + ":" + u.values + ":" + Symbol.unscopables.description;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'null:true:true:true:Symbol.unscopables'
+}
+
+fn test_runtime_array_concat_call_spreads_array_like_receiver() {
+	source := 'var obj = {length: "4", "1": "A", "3": "B"}; obj[Symbol.isConcatSpreadable] = true; var tail = ["C"]; var actual = Array.prototype.concat.call(obj, {length: 1, "0": "x"}, tail); actual.length + ":" + actual[0] + ":" + actual[1] + ":" + actual[3] + ":" + actual[4].length + ":" + actual[5];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6:undefined:A:B:1:C'
+}
+
 fn test_runtime_array_nonnumeric_index_keys_are_object_properties() {
 	result := run('var x = []; x[null] = 0; var y = []; y[undefined] = 1; x[0] + ":" + x["null"] + ":" + y[0] + ":" + y["undefined"];',
 		empty_dom(), strict_policy())
@@ -269,4 +290,18 @@ fn test_runtime_array_string_object_keys_use_array_indices() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '0:1:2:2'
+}
+
+fn test_runtime_array_length_assignment_validates_and_truncates() {
+	source := 'var name = ""; try { [].length = 4294967296; } catch (e) { name = e.name; } var a = [1, 2, 3]; a.length = 1; name + ":" + a.length + ":" + a[1];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'RangeError:1:undefined'
+}
+
+fn test_runtime_array_prototype_index_and_sparse_length_growth() {
+	source := 'Array.prototype[2] = 2; var x = [0, 1]; x.length = 3; var own = x.hasOwnProperty("2"); x.length = 2; own + ":" + x[2] + ":" + x.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'false:2:2'
 }

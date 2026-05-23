@@ -17,15 +17,27 @@ fn builtin_function_prototype_object() Value {
 
 fn builtin_array_prototype_object() Value {
 	return object_value_with_hidden({}, {
-		'includes': array_prototype_native_function('includes', 1)
-		'join':     array_prototype_native_function('join', 1)
-		'map':      array_prototype_native_function('map', 1)
-		'push':     array_prototype_native_function('push', 1)
+		'concat':                                 array_prototype_native_function('concat', 1)
+		'includes':                               array_prototype_native_function('includes', 1)
+		'join':                                   array_prototype_native_function('join', 1)
+		'map':                                    array_prototype_native_function('map', 1)
+		'push':                                   array_prototype_native_function('push', 1)
+		property_key(symbol_unscopables_value()): array_unscopables_object()
 	}, 'Array')
+}
+
+fn array_unscopables_object() Value {
+	mut fields := map[string]Value{}
+	for name in ['copyWithin', 'entries', 'fill', 'find', 'findIndex', 'flat', 'flatMap', 'includes',
+		'keys', 'values'] {
+		fields[name] = bool_value(true)
+	}
+	return object_value(fields)
 }
 
 fn array_prototype_member_value(name string) Value {
 	return match name {
+		'concat' { array_prototype_native_function('concat', 1) }
 		'includes' { array_prototype_native_function('includes', 1) }
 		'join' { array_prototype_native_function('join', 1) }
 		'map' { array_prototype_native_function('map', 1) }

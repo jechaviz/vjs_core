@@ -2,20 +2,21 @@ module veloscript_core
 
 fn array_constructor_values(values []Value) Value {
 	if values.len == 1 && values[0].kind == .number && is_array_length(values[0].number) {
-		mut items := []Value{cap: int(values[0].number)}
-		for _ in 0 .. int(values[0].number) {
-			items << undefined_value()
-		}
-		return array_value(items)
+		return array_value_preserve_metadata_with_length(array_value([]), [], int(values[0].number))
 	}
 	return array_value(values)
 }
 
 fn (mut runtime Runtime) array_constructor_values(values []Value) !Value {
-	if values.len == 1 && values[0].kind == .number && is_array_length(values[0].number) {
-		runtime.guard_array_items(int(values[0].number), 'Array constructor')!
+	if values.len == 1 && values[0].kind == .number {
+		if is_array_length(values[0].number) {
+			length := int(values[0].number)
+			runtime.guard_array_items(length, 'Array constructor')!
+			return runtime.array_value_with_length([], length)
+		}
+		return runtime.throw_js_error('RangeError', 'Invalid array length')
 	}
-	return array_constructor_values(values)
+	return runtime.array_value(values)
 }
 
 fn is_array_length(value f64) bool {
@@ -36,6 +37,15 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return runtime.call_native_function_values_with_this(method,
 				runtime.eval_argument_values(args)!, base)
 		}
+	}
+	method := object_property_lookup(base, target.value)
+	if method.kind == .func {
+		return runtime.call_user_function(method, args, base, false)
+	}
+	if method.kind == .native_func && !is_array_prototype_native(method.text)
+		&& !array_member_prefers_builtin(target.value, method) {
+		return runtime.call_native_function_values_with_this(method,
+			runtime.eval_argument_values(args)!, base)
 	}
 	match target.value {
 		'push' {
@@ -73,15 +83,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return number_value(items.len)
 		}
 		'concat' {
-			mut items := base.items.clone()
-			for value in runtime.eval_argument_values(args)! {
-				if array_concat_spreads(value) {
-					items << array_concat_items(value)
-				} else {
-					items << value
-				}
-			}
-			return array_value(items)
+			return runtime.array_concat_values(base, runtime.eval_argument_values(args)!)
 		}
 		'reverse' {
 			receiver := array_receiver_name(target, 'reverse')!
@@ -291,9 +293,17 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return array_index_entries(base.items)
 		}
 		else {
+			if is_object_prototype_builtin(target.value) {
+				return runtime.call_object_prototype_member(target.value, base, args)
+			}
 			return error('unsupported Array.prototype.${target.value}')
 		}
 	}
+}
+
+fn array_member_prefers_builtin(name string, method Value) bool {
+	return is_object_prototype_native(method.text)
+		&& name in ['push', 'pop', 'shift', 'unshift', 'concat', 'reverse', 'fill', 'sort', 'toSorted', 'join', 'toString', 'toLocaleString', 'at', 'slice', 'splice', 'map', 'flatMap', 'filter', 'forEach', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flat', 'reduce', 'reduceRight', 'toReversed', 'toSpliced', 'with', 'includes', 'indexOf', 'lastIndexOf', 'copyWithin', 'keys', 'values', 'entries']
 }
 
 fn array_concat_spreads(value Value) bool {
@@ -302,6 +312,24 @@ fn array_concat_spreads(value Value) bool {
 		return spreadable.truthy()
 	}
 	return value.kind == .array
+}
+
+fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Value {
+	mut items := []Value{}
+	if array_concat_spreads(receiver) {
+		items << array_concat_items(receiver)
+	} else {
+		items << receiver
+	}
+	for value in values {
+		if array_concat_spreads(value) {
+			items << array_concat_items(value)
+		} else {
+			items << value
+		}
+	}
+	runtime.guard_array_items(items.len, 'Array.prototype.concat')!
+	return runtime.array_value(items)
 }
 
 fn array_concat_items(value Value) []Value {

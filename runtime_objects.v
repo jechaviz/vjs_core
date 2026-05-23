@@ -36,7 +36,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 		}
 		.array {
 			if name == 'length' {
-				number_value(base.items.len)
+				number_value(array_logical_length(base))
 			} else if is_typed_array_value(base) && name == 'buffer' {
 				typed_array_buffer_value(base)
 			} else if is_typed_array_value(base) && name == 'byteLength' {
@@ -137,13 +137,20 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 				return runtime.iterator_factory_value(base.items)
 			}
 			if key.kind != .number {
-				return object_property_lookup(base, property_key(key))
+				key_text := property_key(key)
+				if is_array_index_property_key(key_text) {
+					index := key_text.int()
+					if index >= 0 && index < base.items.len {
+						return base.items[index]
+					}
+				}
+				return object_property_lookup(base, key_text)
 			}
 			index := int(key.number)
 			if index >= 0 && index < base.items.len {
 				base.items[index]
 			} else {
-				undefined_value()
+				object_property_lookup(base, property_key(key))
 			}
 		}
 		.object {
@@ -329,7 +336,8 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 				return runtime.call_user_function(method, args, base, false)!
 			}
 			if method.kind == .native_func {
-				return runtime.call_native_function(method, args)!
+				return runtime.call_native_function_values_with_this(method,
+					runtime.eval_argument_values(args)!, base)
 			}
 		}
 		if optional_method && !has_object_builtin(target.value) {
@@ -554,7 +562,7 @@ fn (mut runtime Runtime) array(expr Expr) !Value {
 			items << runtime.eval_expr(item)!
 		}
 	}
-	return array_value(items)
+	return runtime.array_value(items)
 }
 
 fn (mut runtime Runtime) eval_argument_values(args []Expr) ![]Value {

@@ -17,6 +17,12 @@ fn (mut runtime Runtime) object_set_prototype_of(args []Expr) !Value {
 }
 
 fn object_property_lookup(base Value, key string) Value {
+	if base.kind == .array && is_array_index_property_key(key) {
+		index := key.int()
+		if index >= 0 && index < base.items.len {
+			return base.items[index]
+		}
+	}
 	if value := base.fields[key] {
 		return value
 	}
@@ -39,7 +45,7 @@ fn has_property(base Value, key string) bool {
 	if has_own_property(base, key) {
 		return true
 	}
-	if base.kind == .object {
+	if base.kind in [.object, .array, .func, .native_func] {
 		if _ := base.proto_fields[key] {
 			return true
 		}

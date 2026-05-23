@@ -102,6 +102,9 @@ pub fn run_with_modules(source string, modules map[string]string, dom DomSnapsho
 }
 
 pub fn run_module_source(source string, url string, modules map[string]string, strict_modules bool, dom DomSnapshot, policy RuntimePolicy) RunResult {
+	defer {
+		gc_collect()
+	}
 	policy.validate_source(source) or {
 		return error_result(err.msg(), ['veloscript.phase=policy'])
 	}

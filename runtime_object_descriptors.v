@@ -142,7 +142,7 @@ fn own_property(base Value, key string) OwnProperty {
 			if key == 'length' {
 				return OwnProperty{
 					exists:       true
-					value:        number_value(base.items.len)
+					value:        number_value(array_logical_length(base))
 					writable:     true
 					configurable: true
 				}
