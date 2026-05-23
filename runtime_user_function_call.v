@@ -50,7 +50,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.throw_value = undefined_value()
 	runtime.loop_depth = 0
 	runtime.strict_mode = runtime.strict_mode || function_strict
-	runtime.annex_b_param_blocked = annex_b_param_blockers(func.params)
+	runtime.annex_b_param_blocked = annex_b_param_blockers(func)
 	runtime.call_depth++
 	has_closure := func.closure.len > 0
 	if has_closure {
@@ -108,10 +108,13 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	return result
 }
 
-fn annex_b_param_blockers(params []string) map[string]bool {
+fn annex_b_param_blockers(func Value) map[string]bool {
 	mut blockers := map[string]bool{}
-	for param in params {
+	for param in func.params {
 		blockers[param] = true
+	}
+	if func.uses_arguments {
+		blockers['arguments'] = true
 	}
 	return blockers
 }
@@ -120,7 +123,7 @@ fn function_call_bindings(func Value, arg_values []Value, this_value Value) map[
 	mut values := map[string]Value{}
 	values['this'] = this_value
 	if func.uses_arguments {
-		values['arguments'] = array_value(arg_values)
+		values['arguments'] = arguments_value(arg_values)
 	}
 	for index, param in func.params {
 		values[param] = if index < arg_values.len {

@@ -152,6 +152,14 @@ pub fn array_value(items []Value) Value {
 	}
 }
 
+pub fn arguments_value(items []Value) Value {
+	return Value{
+		kind:  .array
+		text:  'Arguments'
+		items: items.clone()
+	}
+}
+
 pub fn array_value_with_fields(items []Value, fields map[string]Value) Value {
 	return Value{
 		kind:   .array

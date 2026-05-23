@@ -315,6 +315,9 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return string_value(array_join_text(base.items, sep))
 		}
 		'toString' {
+			if base.text == 'Arguments' {
+				return string_value('[object Arguments]')
+			}
 			return string_value(array_join_text(base.items, ','))
 		}
 		'toLocaleString' {

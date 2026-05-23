@@ -14,6 +14,13 @@ fn test_runtime_annex_b_block_function_updates_existing_function_binding() {
 	assert result.value.display() == 'function:inner declaration'
 }
 
+fn test_runtime_annex_b_block_function_named_arguments_does_not_replace_arguments_object() {
+	source := '(function() { var before = arguments.toString(); var inner = ""; { inner = String(arguments()); function arguments() {} } return before + ":" + inner + ":" + arguments.toString(); }());'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object Arguments]:undefined:[object Arguments]'
+}
+
 fn test_runtime_annex_b_direct_eval_predeclares_in_function_var_scope() {
 	source := 'var init, changed; (function() { eval("init = f; f = 123; changed = f; { function f() { return 7; } }"); }()); (init === undefined) + ":" + changed + ":" + (typeof f);'
 	result := run(source, empty_dom(), strict_policy())
