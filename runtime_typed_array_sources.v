@@ -23,7 +23,7 @@ fn (mut runtime Runtime) typed_array_from_iterable_value(name string, source Val
 	for item in items {
 		values << typed_array_element(name, item)!
 	}
-	return typed_array_value(name, values)
+	return typed_array_value_owned(name, values)
 }
 
 fn (mut runtime Runtime) typed_array_from_array_like_source(name string, source Value, count int) !Value {
@@ -37,7 +37,7 @@ fn (mut runtime Runtime) typed_array_from_array_like_source(name string, source 
 		}
 		values << typed_array_element(name, item)!
 	}
-	return typed_array_value(name, values)
+	return typed_array_value_owned(name, values)
 }
 
 fn (mut runtime Runtime) typed_array_source_items_value(source Value) ![]Value {

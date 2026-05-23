@@ -164,6 +164,17 @@ pub fn arguments_value(items []Value) Value {
 	}
 }
 
+fn array_value_owned(items []Value) Value {
+	prototype := builtin_array_prototype_object()
+	return Value{
+		kind:         .array
+		has_proto:    true
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
+		items:        items
+	}
+}
+
 pub fn array_value_with_fields(items []Value, fields map[string]Value) Value {
 	return Value{
 		kind:   .array
@@ -185,6 +196,23 @@ pub fn array_value_preserve_metadata(base Value, items []Value) Value {
 		sealed:       base.sealed
 		frozen:       base.frozen
 		items:        items.clone()
+		flags:        base.flags
+	}
+}
+
+fn array_value_preserve_metadata_owned(base Value, items []Value) Value {
+	return Value{
+		kind:         .array
+		text:         base.text
+		fields:       base.fields.clone()
+		hidden:       base.hidden.clone()
+		has_proto:    base.has_proto
+		proto_fields: base.proto_fields.clone()
+		proto_hidden: base.proto_hidden.clone()
+		extensible:   base.extensible
+		sealed:       base.sealed
+		frozen:       base.frozen
+		items:        items
 		flags:        base.flags
 	}
 }

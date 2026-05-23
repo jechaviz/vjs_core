@@ -39,11 +39,24 @@ fn typed_array_value(name string, items []Value) Value {
 	return typed_array_value_with_hidden(name, items, {})
 }
 
+fn typed_array_value_owned(name string, items []Value) Value {
+	return typed_array_value_with_hidden_owned(name, items, {})
+}
+
 fn typed_array_value_with_hidden(name string, items []Value, hidden map[string]Value) Value {
 	return Value{
 		kind:   .array
 		text:   name
 		items:  items.clone()
+		hidden: hidden.clone()
+	}
+}
+
+fn typed_array_value_with_hidden_owned(name string, items []Value, hidden map[string]Value) Value {
+	return Value{
+		kind:   .array
+		text:   name
+		items:  items
 		hidden: hidden.clone()
 	}
 }
@@ -151,7 +164,7 @@ fn typed_array_with_length(name string, length int) !Value {
 	for _ in 0 .. length {
 		items << typed_array_zero_element(name)
 	}
-	return typed_array_value(name, items)
+	return typed_array_value_owned(name, items)
 }
 
 fn (mut runtime Runtime) sync_typed_array_buffer_ref(view Value) ! {
@@ -188,7 +201,7 @@ fn typed_array_from_iterable(name string, source Value) !Value {
 	for item in iterable_items(source)! {
 		items << typed_array_element(name, item)!
 	}
-	return typed_array_value(name, items)
+	return typed_array_value_owned(name, items)
 }
 
 fn typed_array_from_values(name string, values []Value) !Value {
@@ -196,7 +209,7 @@ fn typed_array_from_values(name string, values []Value) !Value {
 	for value in values {
 		items << typed_array_element(name, value)!
 	}
-	return typed_array_value(name, items)
+	return typed_array_value_owned(name, items)
 }
 
 fn typed_array_element(name string, value Value) !Value {

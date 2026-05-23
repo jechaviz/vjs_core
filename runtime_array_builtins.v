@@ -313,7 +313,7 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 		array_concat_append_value(mut items, value)
 	}
 	runtime.guard_array_items(items.len, 'Array.prototype.concat')!
-	return runtime.array_value(items)
+	return array_value_owned(items)
 }
 
 fn (mut runtime Runtime) array_species_error(receiver Value) string {
