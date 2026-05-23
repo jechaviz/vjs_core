@@ -113,6 +113,20 @@ fn test_runtime_destructuring_missing_values_are_undefined() {
 	assert result.value.display() == 'undefined:undefined'
 }
 
+fn test_runtime_destructuring_defaults_only_for_undefined_values() {
+	source := 'var count = 0; function next(){ count += 1; return count + 40; } var x; ([x = next()] = []); var base = {}; ([base.y = next()] = [undefined]); x + ":" + base.y + ":" + count;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '41:42:2'
+}
+
+fn test_runtime_destructuring_defaults_preserve_is_html_dda() {
+	source := 'var IsHTMLDDA = $262.IsHTMLDDA; var count = 0; function next(){ count += 1; } var x; ([x = next()] = [IsHTMLDDA]); var base = {}; ([base.y = next()] = [IsHTMLDDA]); (x === IsHTMLDDA) + ":" + (base.y === IsHTMLDDA) + ":" + count;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:0'
+}
+
 fn test_runtime_destructuring_null_object_fails_clearly() {
 	result := run('let {a} = null;', empty_dom(), strict_policy())
 	assert !result.ok

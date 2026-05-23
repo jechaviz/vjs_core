@@ -11,6 +11,15 @@ fn (mut runtime Runtime) bind_pattern(pattern Expr, value Value, declare bool) !
 		.array {
 			runtime.bind_array_pattern(pattern, value, declare)!
 		}
+		.assignment {
+			runtime.bind_default_pattern(pattern, value, declare)!
+		}
+		.member, .index {
+			if declare {
+				return error('unsupported binding target')
+			}
+			runtime.assign(pattern, value)!
+		}
 		.spread {
 			if pattern.args.len == 0 {
 				return error('rest binding target missing')
@@ -21,6 +30,17 @@ fn (mut runtime Runtime) bind_pattern(pattern Expr, value Value, declare bool) !
 			return error('unsupported destructuring target')
 		}
 	}
+}
+
+fn (mut runtime Runtime) bind_default_pattern(pattern Expr, value Value, declare bool) ! {
+	if pattern.args.len < 2 {
+		return error('default destructuring initializer missing')
+	}
+	mut bound := value
+	if value.kind == .undefined {
+		bound = runtime.eval_expr(pattern.args[1])!
+	}
+	runtime.bind_pattern(pattern.args[0], bound, declare)!
 }
 
 fn (mut runtime Runtime) bind_name(name string, value Value, declare bool) {
