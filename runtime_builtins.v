@@ -281,9 +281,7 @@ fn object_property_value(base Value, key string) Value {
 			}
 			if is_array_index_property_key(key) {
 				index := key.int()
-				if array_index_is_materialized(base, index) {
-					return base.items[index]
-				}
+				return array_index_value(base, index)
 			}
 			return undefined_value()
 		}

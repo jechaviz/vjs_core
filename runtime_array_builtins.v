@@ -138,13 +138,13 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			} else {
 				','
 			}
-			return string_value(array_join_text(base.items, sep))
+			return string_value(array_join_value(base, sep))
 		}
 		'toString' {
 			if base.text == 'Arguments' {
 				return string_value('[object Arguments]')
 			}
-			return string_value(array_join_text(base.items, ','))
+			return string_value(array_join_value(base, ','))
 		}
 		'toLocaleString' {
 			return string_value(runtime.array_to_locale_string(base.items)!)
@@ -309,6 +309,10 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 	}
 	runtime.guard_array_items(array_concat_result_length(receiver, values),
 		'Array.prototype.concat')!
+	if array_concat_can_return_view(receiver, values) {
+		value := values[0]
+		return array_concat_view_value(value, array_concat_value_length(value))
+	}
 	mut items := []Value{}
 	array_concat_append_value(mut items, receiver)
 	for value in values {
@@ -337,6 +341,11 @@ fn array_concat_value_length(value Value) int {
 		return if length > 0 { length } else { 0 }
 	}
 	return 1
+}
+
+fn array_concat_can_return_view(receiver Value, values []Value) bool {
+	return receiver.kind == .array && array_logical_length(receiver) == 0 && values.len == 1
+		&& is_typed_array_value(values[0]) && array_concat_spreads(values[0])
 }
 
 fn (mut runtime Runtime) array_species_error(receiver Value) string {

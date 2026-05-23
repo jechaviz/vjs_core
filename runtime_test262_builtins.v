@@ -158,10 +158,7 @@ fn test262_array_index_value(value Value, index int) Value {
 	if is_typed_array_value(value) {
 		return typed_array_index_value(value, index)
 	}
-	if array_index_is_materialized(value, index) {
-		return value.items[index]
-	}
-	return object_property_lookup(value, index.str())
+	return array_index_value(value, index)
 }
 
 fn test262_same_value(left Value, right Value) bool {

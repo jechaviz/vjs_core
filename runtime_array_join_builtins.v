@@ -21,6 +21,21 @@ fn array_join_text(items []Value, separator string) string {
 	return out
 }
 
+fn array_join_value(base Value, separator string) string {
+	length := array_logical_length(base)
+	if length == 0 {
+		return ''
+	}
+	mut out := ''
+	for index in 0 .. length {
+		if index > 0 {
+			out += separator
+		}
+		out += array_join_item_text(array_index_value(base, index))
+	}
+	return out
+}
+
 fn array_join_item_text(value Value) string {
 	return match value.kind {
 		.undefined, .null {
