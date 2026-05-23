@@ -299,7 +299,7 @@ fn array_concat_spreads(value Value) bool {
 	if spreadable.kind != .undefined {
 		return spreadable.truthy()
 	}
-	return value.kind == .array
+	return value.kind == .array && !is_typed_array_value(value)
 }
 
 fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Value {
@@ -308,17 +308,9 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 		return runtime.throw_type_error(species_error)
 	}
 	mut items := []Value{}
-	if array_concat_spreads(receiver) {
-		items << array_concat_items(receiver)
-	} else {
-		items << receiver
-	}
+	array_concat_append_value(mut items, receiver)
 	for value in values {
-		if array_concat_spreads(value) {
-			items << array_concat_items(value)
-		} else {
-			items << value
-		}
+		array_concat_append_value(mut items, value)
 	}
 	runtime.guard_array_items(items.len, 'Array.prototype.concat')!
 	return runtime.array_value(items)
@@ -342,19 +334,44 @@ fn (mut runtime Runtime) array_species_error(receiver Value) string {
 	return ''
 }
 
-fn array_concat_items(value Value) []Value {
+fn array_concat_append_value(mut items []Value, value Value) {
+	if array_concat_spreads(value) {
+		array_concat_append_items(mut items, value)
+		return
+	}
+	items << value
+}
+
+fn array_concat_append_items(mut items []Value, value Value) {
+	if is_typed_array_value(value) {
+		length := typed_array_concat_length(value)
+		for index in 0 .. length {
+			items << object_property_value(value, index.str())
+		}
+		return
+	}
 	if value.kind == .array {
-		return value.items.clone()
+		for index in 0 .. array_logical_length(value) {
+			items << object_property_value(value, index.str())
+		}
+		return
 	}
 	length := int(to_number(object_property_lookup(value, 'length')))
-	if length <= 0 {
-		return []
-	}
-	mut items := []Value{cap: length}
 	for index in 0 .. length {
 		items << object_property_value(value, index.str())
 	}
-	return items
+}
+
+fn typed_array_concat_length(value Value) int {
+	length_value := object_property_lookup(value, 'length')
+	if length_value.kind == .undefined {
+		return array_logical_length(value)
+	}
+	length := int(to_number(length_value))
+	if length <= 0 {
+		return 0
+	}
+	return length
 }
 
 fn array_receiver_name(target Expr, method string) !string {

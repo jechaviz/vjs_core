@@ -25,7 +25,7 @@ pub enum ValueKind {
 }
 
 pub struct Value {
-pub:
+pub mut:
 	kind           ValueKind
 	text           string
 	number         f64

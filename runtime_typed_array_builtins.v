@@ -351,6 +351,15 @@ fn (mut runtime Runtime) typed_array_from_iterable_value(name string, source Val
 }
 
 fn (mut runtime Runtime) typed_array_source_items_value(source Value) ![]Value {
+	if source.kind == .array {
+		count := array_logical_length(source)
+		runtime.guard_array_items(count, 'typed array source materialization')!
+		mut items := []Value{cap: count}
+		for index in 0 .. count {
+			items << object_property_value(source, index.str())
+		}
+		return items
+	}
 	if source.kind == .object {
 		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
 		if is_callable(iterator_method) {

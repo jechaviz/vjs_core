@@ -316,6 +316,13 @@ fn test_runtime_array_find_visits_holes_as_undefined() {
 	assert result.value.display() == 'undefined|undefined:0'
 }
 
+fn test_runtime_array_concat_typed_array_spreadability() {
+	source := 'var ta = new Uint8Array([1, 2]); var first = [].concat(ta, ta); ta[Symbol.isConcatSpreadable] = true; var second = [].concat(ta); var fake = new Uint8Array(1); Object.defineProperty(fake, "length", { value: 3 }); fake[Symbol.isConcatSpreadable] = true; var third = [].concat(fake); first.length + ":" + (first[0] === ta) + ":" + second.join("-") + ":" + third.length + ":" + third[0] + ":" + third[1];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:true:1-2:3:0:undefined'
+}
+
 fn test_runtime_function_declaration_does_not_reset_preassigned_prototype() {
 	source := 'foo.prototype = {x: 7}; function foo() {} var f = new foo(); f.x;'
 	result := run(source, empty_dom(), strict_policy())

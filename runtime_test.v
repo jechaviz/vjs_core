@@ -490,6 +490,16 @@ fn test_runtime_test262_harness_accelerators_replace_compare_array() {
 	assert result.value.display() == 'Test262Error'
 }
 
+fn test_runtime_test262_compare_array_handles_typed_array_values_without_display() {
+	source := 'function assert(value) { if (!value) throw new Test262Error("slow"); } assert.compareArray = function() { throw new Test262Error("slow compare"); }; var ta = new Uint8Array([1, 2]); assert.compareArray([ta, ta], [ta, ta]); "ok";'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1000
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
 fn test_runtime_user_constructor_instances_match_instanceof_seed() {
 	result := run('function E(message) { if (!(this instanceof E)) return new E(message); this.message = message; } var e = new E("ok"); (e instanceof E) + ":" + e.message;',
 		empty_dom(), strict_policy())

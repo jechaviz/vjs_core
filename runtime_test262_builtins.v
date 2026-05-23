@@ -161,7 +161,24 @@ fn test262_same_value(left Value, right Value) bool {
 		}
 		return left.number == right.number
 	}
+	if left.kind == .array {
+		return test262_same_array_value(left, right)
+	}
 	return strict_equal(left, right)
+}
+
+fn test262_same_array_value(left Value, right Value) bool {
+	if left.text != right.text || array_logical_length(left) != array_logical_length(right) {
+		return false
+	}
+	length := array_logical_length(left)
+	for index in 0 .. length {
+		if !test262_same_value(object_property_value(left, index.str()), object_property_value(right,
+			index.str())) {
+			return false
+		}
+	}
+	return true
 }
 
 fn test262_negative_zero(value f64) bool {
