@@ -201,6 +201,16 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		&& target.value in ['slice', 'subarray', 'set', 'setFromBase64', 'setFromHex', 'toBase64', 'toHex', 'toReversed', 'toSorted', 'with', 'fill', 'copyWithin', 'reverse', 'sort', 'map', 'filter', 'includes', 'indexOf', 'lastIndexOf', 'keys', 'values', 'entries'] {
 		return runtime.call_typed_array_member(target, base, args)!
 	}
+	if stored_own_property_exists(base, target.value) {
+		method := runtime.object_get_property_value(base, target.value)!
+		if method.kind == .func {
+			return runtime.call_user_function(method, args, base, false)
+		}
+		if method.kind == .native_func {
+			return runtime.call_native_function_values_with_this(method,
+				runtime.eval_argument_values(args)!, base)
+		}
+	}
 	match target.value {
 		'push' {
 			receiver := array_receiver_name(target, 'push')!

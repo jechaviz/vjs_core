@@ -208,6 +208,13 @@ fn test_runtime_array_iteration_snapshot_helpers() {
 	assert result.value.display() == '0-1:x-y:0x-1y'
 }
 
+fn test_runtime_array_own_callable_property_uses_array_receiver() {
+	result := run('var x = new Array(0, 1, 2); x.getClass = Object.prototype.toString; x.getClass();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '[object Array]'
+}
+
 fn test_runtime_array_instances_have_standard_array_prototype() {
 	result := run('Array.prototype.isPrototypeOf(new Array()) + ":" + Array.prototype.isPrototypeOf([]) + ":" + Object.getPrototypeOf([]).push.name;',
 		empty_dom(), strict_policy())
