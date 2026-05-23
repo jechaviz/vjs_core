@@ -428,7 +428,7 @@ fn test_runtime_test262_harness_accelerators_replace_assert_hot_path() {
 	result := run(source, empty_dom(), RuntimePolicy{
 		test262_harness_accelerators: true
 	})
-	assert result.ok
+	assert result.ok, result.error
 	assert result.value.display() == 'Test262Error'
 }
 

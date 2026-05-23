@@ -46,6 +46,7 @@ fn (mut runtime Runtime) object_define_property(args []Expr) !Value {
 		return values[0]
 	}
 	result := object_define_property_values(values)!
+	runtime.sync_global_defined_property(values[0], values[1], values[2], result)
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, result)
 	}

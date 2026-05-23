@@ -76,3 +76,10 @@ fn test_runtime_annex_b_if_function_with_empty_else_statement() {
 	assert result.ok, result.error
 	assert result.value.display() == 'function:5'
 }
+
+fn test_runtime_group_sequence_returns_last_value_for_indirect_eval() {
+	source := 'var x = 0; (0, eval)("x = 7;"); x;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '7'
+}

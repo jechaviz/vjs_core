@@ -26,7 +26,13 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	}
 	runtime.guard_function_activation(arg_values.len, func.closure.len,
 		'function call ${func.text}')!
-	values := function_call_bindings(func, arg_values, this_value)
+	function_strict := has_strict_directive(func.body)
+	effective_this := if !function_strict && this_value.is_nullish() {
+		runtime.global_this_value()
+	} else {
+		this_value
+	}
+	values := function_call_bindings(func, arg_values, effective_this)
 	saved_returning := runtime.returning
 	saved_return_value := runtime.return_value
 	saved_breaking := runtime.breaking
@@ -42,7 +48,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.return_value = undefined_value()
 	runtime.throw_value = undefined_value()
 	runtime.loop_depth = 0
-	runtime.strict_mode = runtime.strict_mode || has_strict_directive(func.body)
+	runtime.strict_mode = runtime.strict_mode || function_strict
 	runtime.call_depth++
 	has_closure := func.closure.len > 0
 	if has_closure {

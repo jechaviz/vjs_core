@@ -61,9 +61,13 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 	} else if p.match_kind(.name) {
 		expr = identifier(p.previous().lit)
 	} else if p.match_kind(.lparen) {
+		mut args := [p.parse_expr()!]
+		for p.match_kind(.comma) {
+			args << p.parse_expr()!
+		}
 		expr = Expr{
 			kind: .group
-			args: [p.parse_expr()!]
+			args: args
 		}
 		p.consume(.rparen, ')')!
 	} else {

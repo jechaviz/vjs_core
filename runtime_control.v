@@ -46,10 +46,18 @@ fn (mut runtime Runtime) hoist_functions(body []Stmt) {
 	for stmt in body {
 		if stmt.kind == .func_decl {
 			if runtime.policy.test262_harness_accelerators && stmt.name == 'assert' {
-				runtime.declare(stmt.name, test262_native_assert_object())
+				value := test262_native_assert_object()
+				runtime.declare(stmt.name, value)
+				if runtime.scopes.len == 1 {
+					runtime.sync_global_binding_property(stmt.name, value)
+				}
 				continue
 			}
-			runtime.declare(stmt.name, runtime.function_declaration_value(stmt))
+			value := runtime.function_declaration_value(stmt)
+			runtime.declare(stmt.name, value)
+			if runtime.scopes.len == 1 {
+				runtime.sync_global_binding_property(stmt.name, value)
+			}
 		}
 	}
 }

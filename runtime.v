@@ -192,6 +192,9 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			runtime.eval_try(stmt)!
 		}
 		.func_decl {
+			if runtime.policy.test262_harness_accelerators && stmt.name == 'assert' {
+				return undefined_value()
+			}
 			if !runtime.strict_mode && runtime.annex_b_function_var_binding_allowed(stmt.name) {
 				runtime.declare_var(stmt.name, runtime.function_declaration_value(stmt))
 			}
@@ -255,7 +258,14 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			runtime.lookup(expr.value) or { runtime.throw_js_error('ReferenceError', err.msg()) }
 		}
 		.group {
-			runtime.eval_expr(expr.args[0])!
+			mut last := undefined_value()
+			for arg in expr.args {
+				last = runtime.eval_expr(arg)!
+				if runtime.throwing {
+					break
+				}
+			}
+			last
 		}
 		.member {
 			runtime.member(expr)!

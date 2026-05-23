@@ -9,6 +9,76 @@ fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 	return values
 }
 
+fn (runtime Runtime) global_this_value() Value {
+	if runtime.scopes.len > 0 {
+		if value := runtime.scopes[0].values['this'] {
+			return value
+		}
+	}
+	return object_value({})
+}
+
+fn (mut runtime Runtime) sync_global_defined_property(target Value, key_value Value, descriptor Value, result Value) {
+	if runtime.scopes.len == 0 || !is_runtime_global_object(target) {
+		return
+	}
+	runtime.replace_global_object_aliases(result)
+	if !descriptor_has_own_value(descriptor) {
+		return
+	}
+	runtime.scopes[0].values[property_key(key_value)] = descriptor_value(descriptor, 'value')
+}
+
+fn (mut runtime Runtime) sync_global_binding_property(name string, value Value) {
+	if runtime.scopes.len == 0 {
+		return
+	}
+	base := runtime.scopes[0].values['this'] or { return }
+	if !is_runtime_global_object(base) {
+		return
+	}
+	mut fields := base.fields.clone()
+	mut hidden := base.hidden.clone()
+	if _ := hidden[name] {
+		hidden[name] = value
+	} else {
+		fields[name] = value
+	}
+	runtime.replace_global_object_aliases(value_with_own_properties(base, fields, hidden))
+}
+
+fn (mut runtime Runtime) replace_global_object_aliases(result Value) {
+	if runtime.scopes.len == 0 || !is_runtime_global_object(result) {
+		return
+	}
+	mut aliases := []string{}
+	for name, value in runtime.scopes[0].values {
+		if is_runtime_global_object(value) {
+			aliases << name
+		}
+	}
+	for name in aliases {
+		runtime.scopes[0].values[name] = result
+	}
+	runtime.scopes[0].values['this'] = result
+	runtime.scopes[0].values['globalThis'] = result
+	runtime.scopes[0].values['window'] = result
+}
+
+fn is_runtime_global_object(value Value) bool {
+	return value.kind == .object && value.text == 'Window'
+}
+
+fn descriptor_has_own_value(descriptor Value) bool {
+	if _ := descriptor.fields['value'] {
+		return true
+	}
+	if _ := descriptor.hidden['value'] {
+		return true
+	}
+	return false
+}
+
 fn builtin_global_values(dom DomSnapshot) map[string]Value {
 	return {
 		'document':             builtin_document_object(dom)
