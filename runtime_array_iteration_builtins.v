@@ -11,6 +11,7 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'copyWithin' { runtime.array_copy_within_values(receiver, values) }
 		'concat' { runtime.array_concat_values(receiver, values) }
 		'every' { runtime.array_every_values(receiver, values) }
+		'fill' { runtime.array_fill_values(receiver, values) }
 		'includes' { runtime.array_includes_values(receiver, values) }
 		'join' { runtime.array_join_values(receiver, values) }
 		'map' { runtime.array_map_values(receiver, values) }
@@ -209,6 +210,94 @@ fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Valu
 		return runtime.object_get_property_value(receiver, index.str())
 	}
 	return runtime.read_index(receiver, number_value(index))!
+}
+
+fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return runtime.throw_type_error('Array.prototype.fill receiver is not object coercible')
+	}
+	length := runtime.array_like_length_number_value(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	value := if values.len > 0 { values[0] } else { undefined_value() }
+	start := runtime.array_fill_index(values, 1, length, 0.0, false)!
+	final := runtime.array_fill_index(values, 2, length, length, true)!
+	count := final - start
+	if count <= 0 {
+		return receiver
+	}
+	if count > f64(runtime.policy.max_array_items) {
+		return runtime.throw_js_error('RangeError', 'Array.prototype.fill range too large')
+	}
+	if receiver.kind == .array {
+		return array_fill_array(receiver, value, start, final)
+	}
+	if receiver.kind in [.object, .func, .native_func] {
+		return array_fill_object(receiver, value, start, final)
+	}
+	return receiver
+}
+
+fn (mut runtime Runtime) array_fill_index(values []Value, index int, length f64, default_value f64, undefined_uses_default bool) !f64 {
+	if index >= values.len {
+		return default_value
+	}
+	if undefined_uses_default && values[index].kind == .undefined {
+		return default_value
+	}
+	number := runtime.to_number_value(values[index])!
+	if runtime.throwing {
+		return 0.0
+	}
+	return clamp_array_fill_index(number, length)
+}
+
+fn clamp_array_fill_index(number f64, length f64) f64 {
+	if is_nan_number(number) || number == 0 {
+		return 0.0
+	}
+	if !is_finite_number(number) {
+		if number < 0 {
+			return 0.0
+		}
+		return length
+	}
+	truncated := math.trunc(number)
+	if truncated < 0 {
+		adjusted := length + truncated
+		if adjusted < 0 {
+			return 0.0
+		}
+		return adjusted
+	}
+	if truncated > length {
+		return length
+	}
+	return truncated
+}
+
+fn array_fill_array(receiver Value, value Value, start f64, final f64) Value {
+	mut items := receiver.items.clone()
+	mut index := start
+	for index < final && index < f64(items.len) {
+		items[int(index)] = value
+		index += 1.0
+	}
+	return array_value_preserve_metadata(receiver, items)
+}
+
+fn array_fill_object(receiver Value, value Value, start f64, final f64) Value {
+	mut fields := receiver.fields.clone()
+	mut hidden := receiver.hidden.clone()
+	mut index := start
+	for index < final {
+		key := trim_number(index)
+		fields[key] = value
+		hidden.delete(key)
+		index += 1.0
+	}
+	return value_with_own_properties(receiver, fields, hidden)
 }
 
 fn array_includes_start_index(from_number f64, length int) int {

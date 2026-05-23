@@ -99,22 +99,10 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return value
 		}
 		'fill' {
-			receiver := array_receiver_name(target, 'fill')!
-			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-			start := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
-			end := if args.len > 2 {
-				int(runtime.eval_expr(args[2])!.number)
-			} else {
-				base.items.len
+			result := runtime.array_fill_values(base, runtime.eval_argument_values(args)!)!
+			if target.args.len > 0 && target.args[0].kind == .identifier {
+				runtime.assign_name(target.args[0].value, result)
 			}
-			from := clamp_index(start, base.items.len)
-			to := clamp_index(end, base.items.len)
-			mut items := base.items.clone()
-			for index in from .. to {
-				items[index] = value
-			}
-			result := array_value(items)
-			runtime.assign_name(receiver, result)
 			return result
 		}
 		'sort' {

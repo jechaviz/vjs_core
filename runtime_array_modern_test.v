@@ -250,6 +250,13 @@ fn test_runtime_array_every_inherited_from_array_prototype_uses_child_length() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_array_fill_call_near_max_safe_integer_object() {
+	source := 'var value = {}; var startIndex = Number.MAX_SAFE_INTEGER - 3; var arrayLike = { length: Number.MAX_SAFE_INTEGER }; Array.prototype.fill.call(arrayLike, value, startIndex, startIndex + 3); (arrayLike[startIndex] === value) + ":" + (arrayLike[startIndex + 1] === value) + ":" + (arrayLike[startIndex + 2] === value);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true'
+}
+
 fn test_runtime_function_declaration_does_not_reset_preassigned_prototype() {
 	source := 'foo.prototype = {x: 7}; function foo() {} var f = new foo(); f.x;'
 	result := run(source, empty_dom(), strict_policy())

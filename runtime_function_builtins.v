@@ -32,12 +32,28 @@ fn function_member_length(name string) int {
 fn (mut runtime Runtime) call_function_member(name string, target Value, args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
 	return match name {
-		'call' { runtime.function_call_values(target, values) }
+		'call' { runtime.function_call_member_values(target, values, args) }
 		'apply' { runtime.function_apply_values(target, values) }
 		'bind' { runtime.function_bind_values(target, values) }
 		'toString' { function_to_string_value(target) }
 		else { error('unsupported Function.prototype.${name}') }
 	}
+}
+
+fn (mut runtime Runtime) function_call_member_values(target Value, values []Value, arg_exprs []Expr) !Value {
+	result := runtime.function_call_values(target, values)!
+	if runtime.throwing {
+		return result
+	}
+	if should_write_back_call_receiver(target) && arg_exprs.len > 0 && arg_exprs[0].kind == .identifier {
+		runtime.assign_name(arg_exprs[0].value, result)
+	}
+	return result
+}
+
+fn should_write_back_call_receiver(target Value) bool {
+	return target.kind == .native_func && target.text in ['Array.prototype.fill',
+		'Array.prototype.copyWithin']
 }
 
 fn function_to_string_value(target Value) Value {
