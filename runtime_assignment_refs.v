@@ -220,12 +220,15 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 	if index < 0 {
 		return error('negative array index')
 	}
-	mut items := base.items.clone()
 	stored := if is_typed_array_value(base) {
 		typed_array_element(base.text, value)!
 	} else {
 		value
 	}
+	if runtime.assign_array_numeric_index_in_scope(name, index, stored)! {
+		return value
+	}
+	mut items := base.items.clone()
 	for items.len < index {
 		items << undefined_value()
 	}
@@ -240,4 +243,57 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 		runtime.sync_typed_array_buffer_ref(updated)!
 	}
 	return value
+}
+
+fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index int, stored Value) !bool {
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if _ := runtime.scopes[offset].values[name] {
+			current := runtime.scopes[offset].values[name]
+			updated := array_value_with_numeric_index(current, index, stored)
+			runtime.scopes[offset].values[name] = updated
+			if runtime.scopes[offset].is_closure {
+				runtime.propagate_closure_assignment(name, updated, offset - 1)
+			}
+			if offset == 0 {
+				runtime.sync_global_binding_property(name, updated)
+			}
+			if is_typed_array_value(updated) {
+				runtime.sync_typed_array_buffer_ref(updated)!
+			}
+			return true
+		}
+	}
+	return false
+}
+
+fn array_value_with_numeric_index(base Value, index int, stored Value) Value {
+	if is_typed_array_value(base) {
+		if index >= base.items.len {
+			return base
+		}
+		mut items := base.items.clone()
+		items[index] = stored
+		return array_value_preserve_metadata(base, items)
+	}
+	if array_index_is_materialized(base, index) {
+		mut items := base.items.clone()
+		items[index] = stored
+		return array_value_preserve_metadata(base, items)
+	}
+	if index == base.items.len {
+		mut items := base.items.clone()
+		items << stored
+		return array_value_preserve_metadata(base, items)
+	}
+	if index < array_logical_length(base) {
+		mut fields := base.fields.clone()
+		fields[index.str()] = stored
+		return value_with_own_properties(base, fields, base.hidden)
+	}
+	mut items := base.items.clone()
+	for items.len < index {
+		items << undefined_value()
+	}
+	items << stored
+	return array_value_preserve_metadata(base, items)
 }
