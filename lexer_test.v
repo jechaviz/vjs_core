@@ -76,9 +76,12 @@ fn test_lexer_reads_numeric_exponent_literals() {
 }
 
 fn test_lexer_reads_unicode_string_escapes() {
-	tokens := lex('"\\u0056\\u0065\\u006c\\u006f"; "\\ud834\\udf06";') or { panic(err.msg()) }
+	tokens := lex('"\\u0056\\u0065\\u006c\\u006f"; "\\ud834\\udf06"; "\\u{10401}";') or {
+		panic(err.msg())
+	}
 	assert tokens[0].lit == 'Velo'
 	assert tokens[2].lit == utf32_to_str(u32(0x1d306))
+	assert tokens[4].lit == utf32_to_str(u32(0x10401))
 }
 
 fn test_lexer_reads_hex_string_escapes_as_code_units() {
