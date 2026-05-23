@@ -182,3 +182,31 @@ fn test_runtime_array_buffer_is_view() {
 	assert result.ok
 	assert result.value.display() == 'true:true:false'
 }
+
+fn test_runtime_array_buffer_is_view_metadata() {
+	source := 'var name = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "name"); var length = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "length"); name.value + ":" + name.writable + ":" + name.enumerable + ":" + name.configurable + ":" + length.value + ":" + length.writable + ":" + length.enumerable + ":" + length.configurable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'isView:false:false:true:1:false:false:true'
+}
+
+fn test_runtime_array_buffer_species_getter_returns_this() {
+	source := 'var thisVal = {}; var accessor = Object.getOwnPropertyDescriptor(ArrayBuffer, Symbol.species).get; accessor.call(thisVal) === thisVal;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_array_buffer_prototype_detached_getter_metadata() {
+	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached"); var buffer = new ArrayBuffer(0); desc.get.name + ":" + desc.get.length + ":" + Object.getOwnPropertyDescriptor(desc.get, "name").writable + ":" + Object.getOwnPropertyDescriptor(desc.get, "length").writable + ":" + desc.get.call(buffer);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'get detached:0:false:false:false'
+}
+
+fn test_runtime_array_buffer_prototype_getters_throw_type_error_for_invalid_receivers() {
+	source := 'var getter = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "maxByteLength").get; var caught = 0; for (var value of [undefined, null, 42, "1", true, false, Symbol("s")]) { try { getter.call(value); } catch (e) { if (e.name === "TypeError") caught += 1; } } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}

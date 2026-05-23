@@ -9,6 +9,7 @@ const symbol_match_all_key = 'matchAll'
 const symbol_replace_key = 'replace'
 const symbol_search_key = 'search'
 const symbol_split_key = 'split'
+const symbol_species_key = 'species'
 const symbol_to_primitive_key = 'toPrimitive'
 const symbol_to_string_tag_key = 'toStringTag'
 const symbol_dispose_key = 'dispose'
@@ -73,6 +74,10 @@ fn symbol_search_value() Value {
 
 fn symbol_split_value() Value {
 	return symbol_value(symbol_split_key)
+}
+
+fn symbol_species_value() Value {
+	return symbol_value(symbol_species_key)
 }
 
 fn symbol_to_primitive_value() Value {

@@ -27,6 +27,10 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 		return runtime.call_string_prototype_native_values(func.text.all_after('String.prototype.'),
 			this_arg, args)
 	}
+	if is_array_buffer_prototype_native(func.text) {
+		return runtime.call_array_buffer_prototype_native_values(array_buffer_prototype_native_name(func.text),
+			this_arg, args)
+	}
 	if is_regexp_prototype_native(func.text) {
 		name := func.text.all_after('RegExp.prototype.')
 		if this_arg.kind != .regexp {
@@ -42,6 +46,9 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	}
 	if is_regexp_legacy_accessor_native(func.text) {
 		return runtime.call_regexp_legacy_accessor(func, this_arg, args)
+	}
+	if func.text == array_buffer_species_getter_native {
+		return this_arg
 	}
 	return runtime.call_native_function_values(func, args)
 }

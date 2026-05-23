@@ -115,6 +115,7 @@ fn builtin_symbol_object() Value {
 		'replace':            symbol_replace_value()
 		'search':             symbol_search_value()
 		'split':              symbol_split_value()
+		'species':            symbol_species_value()
 		'keyFor':             static_native_function('Symbol', 'keyFor')
 		'toPrimitive':        symbol_to_primitive_value()
 		'toStringTag':        symbol_to_string_tag_value()
@@ -218,7 +219,15 @@ fn number_min_value() f64 {
 }
 
 fn static_native_function(owner string, method string) Value {
-	return native_function_value('${owner}.${method}', 0)
+	return function_with_metadata(native_function_value('${owner}.${method}', 0), method,
+		static_native_function_length(owner, method))
+}
+
+fn static_native_function_length(owner string, method string) int {
+	if owner == 'ArrayBuffer' && method == 'isView' {
+		return 1
+	}
+	return 0
 }
 
 fn (value Value) with_hidden_static_methods(hidden map[string]Value) Value {

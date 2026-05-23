@@ -2,6 +2,9 @@ module veloscript_core
 
 import math
 
+const array_buffer_species_getter_native = 'ArrayBuffer.Symbol.species.get'
+const array_buffer_prototype_prefix = 'ArrayBuffer.prototype.'
+
 fn is_array_buffer_constructor(name string) bool {
 	return name == 'ArrayBuffer' || name == 'SharedArrayBuffer' || name == 'DataView'
 }
@@ -12,8 +15,37 @@ fn is_array_buffer_native(name string) bool {
 
 fn builtin_array_buffer_constructor() Value {
 	return global_native_function('ArrayBuffer').with_hidden_static_methods({
-		'isView': static_native_function('ArrayBuffer', 'isView')
+		'isView':    static_native_function('ArrayBuffer', 'isView')
+		'prototype': builtin_array_buffer_prototype_object()
+		accessor_get_key(property_key(symbol_species_value())): array_buffer_species_getter()
 	})
+}
+
+fn builtin_array_buffer_prototype_object() Value {
+	return object_value_with_hidden({}, {
+		accessor_get_key('byteLength'):    array_buffer_prototype_getter('byteLength')
+		accessor_get_key('detached'):      array_buffer_prototype_getter('detached')
+		accessor_get_key('maxByteLength'): array_buffer_prototype_getter('maxByteLength')
+		accessor_get_key('resizable'):     array_buffer_prototype_getter('resizable')
+	}, 'ArrayBuffer.prototype')
+}
+
+fn array_buffer_species_getter() Value {
+	return function_with_metadata(native_function_value(array_buffer_species_getter_native, 0),
+		'get [Symbol.species]', 0)
+}
+
+fn array_buffer_prototype_getter(name string) Value {
+	return function_with_metadata(native_function_value('${array_buffer_prototype_prefix}get.${name}',
+		0), 'get ${name}', 0)
+}
+
+fn is_array_buffer_prototype_native(name string) bool {
+	return name.starts_with(array_buffer_prototype_prefix)
+}
+
+fn array_buffer_prototype_native_name(name string) string {
+	return name.all_after(array_buffer_prototype_prefix)
 }
 
 fn builtin_data_view_constructor() Value {
@@ -168,6 +200,19 @@ fn first_array_buffer_arg(values []Value) Value {
 		return values[0]
 	}
 	return undefined_value()
+}
+
+fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, receiver Value, _ []Value) !Value {
+	if !is_array_buffer_value(receiver) {
+		return runtime.throw_type_error('ArrayBuffer.prototype.${name} receiver is not an ArrayBuffer')
+	}
+	return match name {
+		'get.byteLength' { number_value(receiver.items.len) }
+		'get.detached' { bool_value(array_buffer_detached(receiver)) }
+		'get.maxByteLength' { object_property_lookup(receiver, 'maxByteLength') }
+		'get.resizable' { bool_value(array_buffer_resizable(receiver)) }
+		else { error('unsupported ArrayBuffer.prototype.${name}') }
+	}
 }
 
 fn (mut runtime Runtime) call_array_buffer_member(target Expr, base Value, args []Expr) !Value {
