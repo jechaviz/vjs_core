@@ -317,7 +317,7 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 					}
 					return runtime.throw_js_error('ReferenceError', 'invalid assignment target')
 				}
-				runtime.assign(expr.args[0], runtime.eval_expr(expr.args[1])!)!
+				runtime.assign_expr(expr.args[0], expr.args[1])!
 			}
 		}
 		.unary {

@@ -224,6 +224,10 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	if runtime.array_buffer_is_detached(receiver) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
+	species_error := runtime.array_buffer_slice_species_error(receiver)
+	if species_error != '' {
+		return runtime.throw_type_error(species_error)
+	}
 	start := if values.len > 0 { int(to_number(values[0])) } else { 0 }
 	end := if values.len > 1 { int(to_number(values[1])) } else { receiver.items.len }
 	from := clamp_index(start, receiver.items.len)
@@ -232,6 +236,29 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 		return runtime.array_buffer_value_with_identity(array_buffer_value([]))
 	}
 	return runtime.array_buffer_value_with_identity(array_buffer_value(receiver.items[from..to]))
+}
+
+fn (mut runtime Runtime) array_buffer_slice_species_error(receiver Value) string {
+	constructor := object_property_lookup(receiver, 'constructor')
+	if constructor.kind == .undefined {
+		return ''
+	}
+	if constructor.kind !in [.object, .func, .native_func] {
+		return 'ArrayBuffer constructor property is not an object'
+	}
+	mut species := object_property_lookup(constructor, property_key(symbol_species_value()))
+	if species.kind == .undefined {
+		if referenced := runtime.referenced_member_value(receiver, 'constructor') {
+			species = object_property_lookup(referenced, property_key(symbol_species_value()))
+		}
+	}
+	if species.kind == .undefined || species.kind == .null {
+		return ''
+	}
+	if !reflect_is_constructor(species) {
+		return 'ArrayBuffer species constructor is not a constructor'
+	}
+	return ''
 }
 
 fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, values []Value) !Value {

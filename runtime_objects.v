@@ -493,6 +493,13 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 	return error('unsupported assignment target')
 }
 
+fn (mut runtime Runtime) assign_expr(target Expr, value_expr Expr) !Value {
+	value := runtime.eval_expr(value_expr)!
+	result := runtime.assign(target, value)!
+	runtime.record_member_assignment_ref(target, value_expr)!
+	return result
+}
+
 fn (mut runtime Runtime) assign_index(name string, key_expr Expr, value Value) !Value {
 	key := runtime.eval_expr(key_expr)!
 	return runtime.assign_index_value(name, key, value)

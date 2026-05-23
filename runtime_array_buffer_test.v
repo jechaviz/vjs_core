@@ -253,6 +253,13 @@ fn test_runtime_array_buffer_slice_result_has_standard_prototype() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_array_buffer_slice_rejects_nonconstructor_species() {
+	source := 'var b = new ArrayBuffer(8); var species = { marker: 123 }; b.constructor = species; var marker = b.constructor.marker; var a = false; var c = false; species[Symbol.species] = {}; try { b.slice(); } catch (e) { a = e.name === "TypeError"; } species[Symbol.species] = Function.prototype; try { b.slice(); } catch (e) { c = e.name === "TypeError"; } marker + ":" + a + ":" + c;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '123:true:true'
+}
+
 fn test_runtime_array_buffer_reflect_construct_uses_new_target_realm_prototype() {
 	source := 'var other = $262.createRealm().global; var C = new other.Function(); C.prototype = null; var o = Reflect.construct(ArrayBuffer, [], C); typeof C + ":" + o.byteLength + ":" + (Object.getPrototypeOf(o) === other.ArrayBuffer.prototype);'
 	result := run(source, empty_dom(), strict_policy())
