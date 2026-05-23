@@ -294,10 +294,26 @@ fn (mut p Parser) parse_object() !Expr {
 				}
 			} else if p.match_kind(.str) {
 				key := p.previous().lit
-				p.consume(.colon, ':')!
 				keys << key
 				key_exprs << Expr{}
-				values << p.parse_expr()!
+				if p.check(.lparen) {
+					params := p.parse_params()!
+					values << p.object_method_expr(params)!
+				} else {
+					p.consume(.colon, ':')!
+					values << p.parse_expr()!
+				}
+			} else if p.match_kind(.number) {
+				key := object_literal_number_key(p.previous().lit)
+				keys << key
+				key_exprs << Expr{}
+				if p.check(.lparen) {
+					params := p.parse_params()!
+					values << p.object_method_expr(params)!
+				} else {
+					p.consume(.colon, ':')!
+					values << p.parse_expr()!
+				}
 			} else {
 				key := p.consume(.name, 'object key')!.lit
 				if is_object_computed_accessor_start(key, p.peek()) {
@@ -366,7 +382,8 @@ fn is_object_computed_accessor_start(key string, current Token) bool {
 }
 
 fn is_object_accessor_start(key string, current Token, next Token) bool {
-	return (key == 'get' || key == 'set') && (current.kind == .name || current.kind == .str)
+	return (key == 'get' || key == 'set')
+		&& (current.kind == .name || current.kind == .str || current.kind == .number)
 		&& next.kind == .lparen
 }
 
@@ -374,7 +391,19 @@ fn (mut p Parser) parse_object_accessor_key() !string {
 	if p.match_kind(.str) {
 		return p.previous().lit
 	}
+	if p.match_kind(.number) {
+		return object_literal_number_key(p.previous().lit)
+	}
 	return p.consume(.name, 'accessor key')!.lit
+}
+
+fn object_literal_number_key(lit string) string {
+	clean := lit.replace('_', '')
+	if clean.ends_with('n') && clean.len > 1 {
+		raw := clean[..clean.len - 1]
+		return bigint_literal_text(raw) or { raw }
+	}
+	return trim_number(number_literal_value(lit))
 }
 
 fn (mut p Parser) object_method_expr(params ParamList) !Expr {
