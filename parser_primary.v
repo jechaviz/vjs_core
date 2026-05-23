@@ -425,7 +425,11 @@ fn (mut p Parser) parse_array() !Expr {
 		}
 	}
 	for {
-		values << p.parse_spread_or_expr()!
+		if p.check(.comma) {
+			values << Expr{}
+		} else {
+			values << p.parse_spread_or_expr()!
+		}
 		if p.match_kind(.rbracket) {
 			break
 		}

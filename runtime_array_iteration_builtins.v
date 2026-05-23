@@ -10,6 +10,7 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 	return match name {
 		'copyWithin' { runtime.array_copy_within_values(receiver, values) }
 		'concat' { runtime.array_concat_values(receiver, values) }
+		'every' { runtime.array_every_values(receiver, values) }
 		'includes' { runtime.array_includes_values(receiver, values) }
 		'join' { runtime.array_join_values(receiver, values) }
 		'map' { runtime.array_map_values(receiver, values) }
@@ -203,7 +204,8 @@ fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Valu
 	if receiver.kind == .proxy {
 		return runtime.proxy_get(receiver, index.str())
 	}
-	if receiver.kind == .object || receiver.kind == .func || receiver.kind == .native_func {
+	if receiver.kind == .object || receiver.kind == .array || receiver.kind == .func
+		|| receiver.kind == .native_func {
 		return runtime.object_get_property_value(receiver, index.str())
 	}
 	return runtime.read_index(receiver, number_value(index))!

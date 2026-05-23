@@ -219,7 +219,7 @@ fn object_create_values(values []Value) !Value {
 	mut result := Value{}
 	if prototype.kind == .null {
 		result = object_value({})
-	} else if prototype.kind != .object {
+	} else if !is_object_like_prototype(prototype) {
 		return error('Object.create prototype must be object or null')
 	} else {
 		result = object_value_with_prototype({}, {}, prototype, '')
@@ -264,7 +264,7 @@ fn object_set_prototype_of_values(values []Value) !Value {
 	if target.kind != .object {
 		return error('Object.setPrototypeOf target is not object coercible')
 	}
-	if prototype.kind != .object && prototype.kind != .null {
+	if !is_object_like_prototype(prototype) && prototype.kind != .null {
 		return error('Object.setPrototypeOf prototype must be object or null')
 	}
 	return object_with_updated_prototype(target, prototype)

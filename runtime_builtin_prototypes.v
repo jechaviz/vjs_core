@@ -19,6 +19,7 @@ fn builtin_array_prototype_object() Value {
 	return object_value_with_hidden({}, {
 		'copyWithin':                             array_prototype_native_function('copyWithin', 2)
 		'concat':                                 array_prototype_native_function('concat', 1)
+		'every':                                  array_prototype_native_function('every', 1)
 		'includes':                               array_prototype_native_function('includes', 1)
 		'join':                                   array_prototype_native_function('join', 1)
 		'map':                                    array_prototype_native_function('map', 1)
@@ -40,6 +41,7 @@ fn array_prototype_member_value(name string) Value {
 	return match name {
 		'copyWithin' { array_prototype_native_function('copyWithin', 2) }
 		'concat' { array_prototype_native_function('concat', 1) }
+		'every' { array_prototype_native_function('every', 1) }
 		'includes' { array_prototype_native_function('includes', 1) }
 		'join' { array_prototype_native_function('join', 1) }
 		'map' { array_prototype_native_function('map', 1) }

@@ -17,9 +17,17 @@ fn (mut runtime Runtime) object_set_prototype_of(args []Expr) !Value {
 }
 
 fn object_property_lookup(base Value, key string) Value {
+	if base.kind == .array {
+		if value := base.fields[key] {
+			return value
+		}
+		if value := base.hidden[key] {
+			return value
+		}
+	}
 	if base.kind == .array && is_array_index_property_key(key) {
 		index := key.int()
-		if index >= 0 && index < base.items.len {
+		if array_index_is_materialized(base, index) {
 			return base.items[index]
 		}
 	}
@@ -41,6 +49,10 @@ fn object_property_lookup(base Value, key string) Value {
 	return undefined_value()
 }
 
+fn is_object_like_prototype(value Value) bool {
+	return value.kind in [.object, .array, .func, .native_func]
+}
+
 fn has_property(base Value, key string) bool {
 	if has_own_property(base, key) {
 		return true
@@ -50,6 +62,12 @@ fn has_property(base Value, key string) bool {
 			return true
 		}
 		if _ := base.proto_hidden[key] {
+			return true
+		}
+		if _ := base.proto_hidden[accessor_get_key(key)] {
+			return true
+		}
+		if _ := base.proto_hidden[accessor_set_key(key)] {
 			return true
 		}
 	}

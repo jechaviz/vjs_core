@@ -68,6 +68,9 @@ fn object_prototype_to_string(base Value) Value {
 	if tag.kind == .str {
 		return string_value('[object ${tag.text}]')
 	}
+	if base.kind == .object && base.text in ['Atomics', 'JSON', 'Math', 'Reflect'] {
+		return string_value('[object ${base.text}]')
+	}
 	return string_value(base.display())
 }
 

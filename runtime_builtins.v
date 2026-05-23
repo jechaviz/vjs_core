@@ -273,13 +273,19 @@ fn object_property_value(base Value, key string) Value {
 			if key == 'length' {
 				return number_value(array_logical_length(base))
 			}
+			if value := base.fields[key] {
+				return value
+			}
+			if value := base.hidden[key] {
+				return value
+			}
 			if is_array_index_property_key(key) {
 				index := key.int()
-				if index >= 0 && index < base.items.len {
+				if array_index_is_materialized(base, index) {
 					return base.items[index]
 				}
 			}
-			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
+			return undefined_value()
 		}
 		.regexp {
 			if key == 'lastIndex' {
@@ -417,7 +423,7 @@ fn has_own_property(base Value, key string) bool {
 
 fn array_index_exists(base Value, key string) bool {
 	index := key.int()
-	return index.str() == key && index >= 0 && index < base.items.len
+	return index.str() == key && array_index_is_materialized(base, index)
 }
 
 fn string_index_exists(base Value, key string) bool {

@@ -2,6 +2,9 @@ module veloscript_core
 
 fn (mut runtime Runtime) array_map(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	array_arg := array_value(base.items)
 	mut mapped := []Value{cap: base.items.len}
 	for index, item in base.items {
@@ -12,6 +15,9 @@ fn (mut runtime Runtime) array_map(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_flat_map(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	array_arg := array_value(base.items)
 	mut mapped := []Value{}
 	for index, item in base.items {
@@ -27,6 +33,9 @@ fn (mut runtime Runtime) array_flat_map(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_filter(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	array_arg := array_value(base.items)
 	mut filtered := []Value{}
 	for index, item in base.items {
@@ -39,6 +48,9 @@ fn (mut runtime Runtime) array_filter(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_for_each(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	array_arg := array_value(base.items)
 	for index, item in base.items {
 		runtime.call_array_callback(callback, this_arg, item, index, array_arg)!
@@ -48,6 +60,9 @@ fn (mut runtime Runtime) array_for_each(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_some(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	array_arg := array_value(base.items)
 	for index, item in base.items {
 		if runtime.call_array_callback(callback, this_arg, item, index, array_arg)!.truthy() {
@@ -58,10 +73,21 @@ fn (mut runtime Runtime) array_some(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_every(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
-	array_arg := array_value(base.items)
-	for index, item in base.items {
-		if !runtime.call_array_callback(callback, this_arg, item, index, array_arg)!.truthy() {
+	return runtime.array_every_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Value {
+	callback, this_arg := runtime.array_callback_context_values(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	length := runtime.array_like_length_value(receiver)!
+	for index in 0 .. length {
+		if !has_property(receiver, index.str()) {
+			continue
+		}
+		item := runtime.array_like_index_value(receiver, index)!
+		if !runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
 			return bool_value(false)
 		}
 	}
@@ -70,6 +96,9 @@ fn (mut runtime Runtime) array_every(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_find(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	array_arg := array_value(base.items)
 	for index, item in base.items {
 		if runtime.call_array_callback(callback, this_arg, item, index, array_arg)!.truthy() {
@@ -81,6 +110,9 @@ fn (mut runtime Runtime) array_find(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_find_index(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	array_arg := array_value(base.items)
 	for index, item in base.items {
 		if runtime.call_array_callback(callback, this_arg, item, index, array_arg)!.truthy() {
@@ -92,6 +124,9 @@ fn (mut runtime Runtime) array_find_index(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_find_last(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	array_arg := array_value(base.items)
 	for offset := base.items.len - 1; offset >= 0; offset-- {
 		if runtime.call_array_callback(callback, this_arg, base.items[offset], offset, array_arg)!.truthy() {
@@ -106,6 +141,9 @@ fn (mut runtime Runtime) array_find_last(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_find_last_index(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	array_arg := array_value(base.items)
 	for offset := base.items.len - 1; offset >= 0; offset-- {
 		if runtime.call_array_callback(callback, this_arg, base.items[offset], offset, array_arg)!.truthy() {
@@ -122,6 +160,14 @@ fn (mut runtime Runtime) array_callback_context(args []Expr) !(Value, Value) {
 	callback := runtime.array_callback(args)!
 	this_arg := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
 	return callback, this_arg
+}
+
+fn (mut runtime Runtime) array_callback_context_values(values []Value) !(Value, Value) {
+	if values.len == 0 || !is_callable(values[0]) {
+		return runtime.throw_type_error('array callback must be a function'), undefined_value()
+	}
+	this_arg := if values.len > 1 { values[1] } else { undefined_value() }
+	return values[0], this_arg
 }
 
 fn (mut runtime Runtime) call_array_callback(callback Value, this_arg Value, item Value, index int, array_arg Value) !Value {

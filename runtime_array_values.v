@@ -1,6 +1,20 @@
 module veloscript_core
 
 const array_length_storage_key = '__veloscript_array_length__'
+const array_hole_storage_prefix = '__veloscript_array_hole__:'
+
+fn array_hole_storage_key(index int) string {
+	return '${array_hole_storage_prefix}${index}'
+}
+
+fn array_index_is_hole(base Value, index int) bool {
+	marker := base.hidden[array_hole_storage_key(index)] or { return false }
+	return marker.truthy()
+}
+
+fn array_index_is_materialized(base Value, index int) bool {
+	return index >= 0 && index < base.items.len && !array_index_is_hole(base, index)
+}
 
 fn (runtime Runtime) current_array_prototype() Value {
 	array_ctor := runtime.lookup('Array') or { return builtin_array_prototype_object() }
@@ -17,6 +31,17 @@ fn (runtime Runtime) array_value(items []Value) Value {
 
 fn (runtime Runtime) array_value_with_length(items []Value, length int) Value {
 	return array_value_preserve_metadata_with_length(runtime.array_value(items), items, length)
+}
+
+fn array_value_with_holes(base Value, holes []int) Value {
+	if holes.len == 0 {
+		return base
+	}
+	mut hidden := base.hidden.clone()
+	for index in holes {
+		hidden[array_hole_storage_key(index)] = bool_value(true)
+	}
+	return value_with_own_properties(base, base.fields, hidden)
 }
 
 fn array_value_with_prototype(items []Value, prototype Value) Value {

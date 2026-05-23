@@ -215,6 +215,48 @@ fn test_runtime_array_copy_within_nullish_receiver_throws_type_error() {
 	assert result.value.display() == 'TypeError'
 }
 
+fn test_runtime_array_every_call_accepts_json_array_like() {
+	source := 'function callbackfn(val, idx, obj) { return ("[object JSON]" !== Object.prototype.toString.call(obj)); } JSON.length = 1; JSON[0] = 1; Array.prototype.every.call(JSON, callbackfn);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'false'
+}
+
+fn test_runtime_array_every_noncallable_callback_throws_type_error() {
+	source := 'var out = ""; try { new Array(10).every(true); } catch (e) { out = e.name; } out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError'
+}
+
+fn test_runtime_array_every_skips_deleted_prototype_hole() {
+	source := 'var accessed = false; function callbackfn(val, idx, obj) { accessed = true; return idx !== 1; } var arr = [0, , 2]; Object.defineProperty(arr, "0", { get: function() { delete Array.prototype[1]; return 0; }, configurable: true }); Array.prototype[1] = 1; arr.every(callbackfn) + ":" + accessed;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_array_every_call_visits_inherited_accessor() {
+	source := 'function callbackfn(val, idx, obj) { if (idx === 1) { return val !== 11; } return true; } var proto = {}; Object.defineProperty(proto, "1", { get: function() { return 11; }, configurable: true }); var Con = function() {}; Con.prototype = proto; var child = new Con(); child.length = 20; Array.prototype.every.call(child, callbackfn);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'false'
+}
+
+fn test_runtime_array_every_inherited_from_array_prototype_uses_child_length() {
+	source := 'foo.prototype = new Array(1, 2, 3); function foo() {} var f = new foo(); f.length = "0"; function cb() {} f.every(cb);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_function_declaration_does_not_reset_preassigned_prototype() {
+	source := 'foo.prototype = {x: 7}; function foo() {} var f = new foo(); f.x;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
 fn test_runtime_array_splice_removes_and_inserts() {
 	result := run('var a = [1, 2, 3, 4]; var removed = a.splice(1, 2, "x", "y"); removed.join("-") + ":" + a.join("-");',
 		empty_dom(), strict_policy())

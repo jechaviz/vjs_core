@@ -139,16 +139,13 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 			if key.kind != .number {
 				key_text := property_key(key)
 				if is_array_index_property_key(key_text) {
-					index := key_text.int()
-					if index >= 0 && index < base.items.len {
-						return base.items[index]
-					}
+					return runtime.object_get_property_value(base, key_text)
 				}
 				return object_property_lookup(base, key_text)
 			}
 			index := int(key.number)
-			if index >= 0 && index < base.items.len {
-				base.items[index]
+			if index >= 0 {
+				runtime.object_get_property_value(base, index.str())!
 			} else {
 				object_property_lookup(base, property_key(key))
 			}
@@ -555,14 +552,18 @@ fn (mut runtime Runtime) computed_object_entry_key(expr Expr, index int) !string
 
 fn (mut runtime Runtime) array(expr Expr) !Value {
 	mut items := []Value{cap: expr.args.len}
-	for item in expr.args {
-		if item.kind == .spread {
+	mut holes := []int{}
+	for index, item in expr.args {
+		if item.kind == .empty {
+			items << undefined_value()
+			holes << index
+		} else if item.kind == .spread {
 			items << iterable_items(runtime.eval_expr(item.args[0])!)!
 		} else {
 			items << runtime.eval_expr(item)!
 		}
 	}
-	return runtime.array_value(items)
+	return array_value_with_holes(runtime.array_value(items), holes)
 }
 
 fn (mut runtime Runtime) eval_argument_values(args []Expr) ![]Value {

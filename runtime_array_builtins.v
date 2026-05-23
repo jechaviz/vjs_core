@@ -378,11 +378,11 @@ fn array_receiver_name(target Expr, method string) !string {
 
 fn (mut runtime Runtime) array_callback(args []Expr) !Value {
 	if args.len == 0 {
-		return error('array callback required')
+		return runtime.throw_type_error('array callback required')
 	}
 	callback := runtime.eval_expr(args[0])!
 	if !is_callable(callback) {
-		return error('array callback must be a function')
+		return runtime.throw_type_error('array callback must be a function')
 	}
 	return callback
 }

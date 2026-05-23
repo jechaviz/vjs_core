@@ -139,7 +139,7 @@ pub fn object_value_with_prototype(fields map[string]Value, hidden map[string]Va
 		text:         text
 		fields:       fields.clone()
 		hidden:       hidden.clone()
-		has_proto:    prototype.kind == .object
+		has_proto:    is_object_like_prototype(prototype)
 		proto_fields: inherited_fields(prototype)
 		proto_hidden: inherited_hidden(prototype)
 	}

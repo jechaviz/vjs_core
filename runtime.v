@@ -209,7 +209,7 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 				return undefined_value()
 			}
 			if !runtime.strict_mode && runtime.annex_b_function_var_binding_allowed(stmt.name) {
-				runtime.declare_var(stmt.name, runtime.function_declaration_value(stmt))
+				runtime.declare_var_if_missing(stmt.name, runtime.function_declaration_value(stmt))
 			}
 			undefined_value()
 		}

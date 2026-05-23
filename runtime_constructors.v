@@ -128,6 +128,10 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 }
 
 fn constructor_this_value(func Value) Value {
+	prototype := object_property_lookup(func, 'prototype')
+	if is_object_like_prototype(prototype) {
+		return object_value_with_prototype({}, {}, prototype, function_display_name(func))
+	}
 	return object_value_with_text({}, function_display_name(func))
 }
 
