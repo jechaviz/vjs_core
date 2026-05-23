@@ -39,6 +39,20 @@ fn test_typed_array_constructor_reports_resource_budget_before_materializing() {
 	assert result.error.contains('Uint8Array constructor')
 }
 
+fn test_array_concat_reports_resource_budget_before_materializing_result() {
+	result := run('var a = Array(1); var b = Array(1); a.concat(b).length;', empty_dom(), RuntimePolicy{
+		max_source_bytes:        4096
+		max_steps:               10000
+		max_runtime_ms:          1000
+		max_string_bytes:        64
+		max_array_items:         16
+		max_runtime_alloc_bytes: 3000
+	})
+	assert !result.ok
+	assert result.error.contains('resource budget exceeded')
+	assert result.error.contains('Array.prototype.concat')
+}
+
 fn test_repeated_small_calls_stop_on_cumulative_runtime_budget() {
 	source := 'function f(){ return "abcd".substr(1, 2); } var out = ""; for (var i = 0; i < 20; i++) { out = f(); } out;'
 	result := run(source, empty_dom(), budget_policy())

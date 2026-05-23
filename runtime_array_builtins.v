@@ -307,13 +307,36 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 	if species_error != '' {
 		return runtime.throw_type_error(species_error)
 	}
+	runtime.guard_array_items(array_concat_result_length(receiver, values),
+		'Array.prototype.concat')!
 	mut items := []Value{}
 	array_concat_append_value(mut items, receiver)
 	for value in values {
 		array_concat_append_value(mut items, value)
 	}
-	runtime.guard_array_items(items.len, 'Array.prototype.concat')!
 	return array_value_owned(items)
+}
+
+fn array_concat_result_length(receiver Value, values []Value) int {
+	mut length := array_concat_value_length(receiver)
+	for value in values {
+		length += array_concat_value_length(value)
+	}
+	return length
+}
+
+fn array_concat_value_length(value Value) int {
+	if array_concat_spreads(value) {
+		if is_typed_array_value(value) {
+			return typed_array_concat_length(value)
+		}
+		if value.kind == .array {
+			return array_logical_length(value)
+		}
+		length := int(to_number(object_property_lookup(value, 'length')))
+		return if length > 0 { length } else { 0 }
+	}
+	return 1
 }
 
 fn (mut runtime Runtime) array_species_error(receiver Value) string {
