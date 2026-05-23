@@ -3,21 +3,24 @@ module veloscript_core
 const generator_function_flag = 'generator'
 const async_generator_function_flag = 'async_generator'
 const generator_next_native = '__veloscript_generator_next__'
+const generator_return_native = '__veloscript_generator_return__'
 const generator_iterator_native = '__veloscript_generator_iterator__'
 const async_generator_next_native = '__veloscript_async_generator_next__'
 const async_generator_iterator_native = '__veloscript_async_generator_iterator__'
 
 struct GeneratorSlot {
 mut:
-	body        []Stmt
-	index       int
-	delegate    []Value
-	delegate_at int
-	param_scope Scope
-	body_scope  Scope
-	closure     map[string]Value
-	strict_mode bool
-	done        bool
+	body              []Stmt
+	index             int
+	delegate          []Value
+	delegate_at       int
+	delegate_iterator Value
+	delegate_active   bool
+	param_scope       Scope
+	body_scope        Scope
+	closure           map[string]Value
+	strict_mode       bool
+	done              bool
 }
 
 struct GeneratorControl {
@@ -41,6 +44,7 @@ fn is_async_generator_function(func Value) bool {
 
 fn is_generator_native_function(func Value) bool {
 	return func.kind == .native_func && (func.text == generator_next_native
+		|| func.text == generator_return_native
 		|| func.text == generator_iterator_native
 		|| func.text == async_generator_next_native
 		|| func.text == async_generator_iterator_native)
@@ -74,7 +78,8 @@ fn (mut runtime Runtime) call_async_generator_function_values(func Value, arg_va
 
 fn generator_object(slot int) Value {
 	mut hidden := {
-		'next': native_function_value(generator_next_native, slot)
+		'next':   native_function_value(generator_next_native, slot)
+		'return': native_function_value(generator_return_native, slot)
 	}
 	hidden[property_key(symbol_iterator_value())] =
 		native_function_value(generator_iterator_native, slot)
@@ -131,7 +136,7 @@ fn clone_scope(scope Scope) Scope {
 	}
 }
 
-fn (mut runtime Runtime) call_generator_native_function_values(func Value, _ []Value) !Value {
+fn (mut runtime Runtime) call_generator_native_function_values(func Value, args []Value) !Value {
 	slot_index := int(func.number)
 	if slot_index < 0 || slot_index >= runtime.generator_slots.len {
 		return error('invalid generator slot')
@@ -143,7 +148,11 @@ fn (mut runtime Runtime) call_generator_native_function_values(func Value, _ []V
 		return async_generator_object(slot_index)
 	}
 	mut slot := runtime.generator_slots[slot_index]
-	result := runtime.resume_generator_slot(mut slot)!
+	result := if func.text == generator_return_native {
+		runtime.return_generator_slot(mut slot, args)!
+	} else {
+		runtime.resume_generator_slot(mut slot)!
+	}
 	runtime.generator_slots[slot_index] = slot
 	if func.text == async_generator_next_native {
 		if runtime.throwing {
@@ -182,6 +191,13 @@ fn (mut runtime Runtime) resume_generator_slot(mut slot GeneratorSlot) !Value {
 
 fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl) !Value {
 	for {
+		if slot.delegate_active {
+			value := runtime.generator_delegate_next(mut slot)!
+			if slot.delegate_active {
+				return runtime.yield_generator_value(mut slot, has_closure, saved, value)
+			}
+			continue
+		}
 		if slot.delegate_at < slot.delegate.len {
 			value := slot.delegate[slot.delegate_at]
 			slot.delegate_at++
@@ -205,7 +221,7 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 		slot.index++
 		if stmt.kind == .yield_stmt {
 			if stmt.mode == 'delegate' {
-				slot.delegate = iterable_items(runtime.eval_expr(stmt.value)!)!
+				runtime.start_generator_delegate(mut slot, runtime.eval_expr(stmt.value)!)!
 				slot.delegate_at = 0
 				continue
 			}
@@ -238,6 +254,85 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 	runtime.leave_generator_scopes(has_closure)
 	runtime.restore_generator_control(saved, false)
 	return iterator_result(undefined_value(), true)
+}
+
+fn (mut runtime Runtime) start_generator_delegate(mut slot GeneratorSlot, source Value) ! {
+	if source.kind == .object || source.kind == .array || source.kind == .func
+		|| source.kind == .native_func {
+		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
+		if is_callable(iterator_method) {
+			iterator := runtime.call_callable_value(iterator_method, [], source)!
+			if runtime.throwing {
+				return
+			}
+			if iterator.kind != .object {
+				runtime.throw_type_error('iterator is not an object')
+				return
+			}
+			slot.delegate_iterator = iterator
+			slot.delegate_active = true
+			return
+		}
+	}
+	slot.delegate = iterable_items(source)!
+}
+
+fn (mut runtime Runtime) generator_delegate_next(mut slot GeneratorSlot) !Value {
+	next := object_property_lookup(slot.delegate_iterator, 'next')
+	if !is_callable(next) {
+		runtime.throw_type_error('iterator next method is not callable')
+		slot.delegate_active = false
+		return undefined_value()
+	}
+	result := runtime.call_callable_value(next, [], slot.delegate_iterator)!
+	if runtime.throwing {
+		slot.delegate_active = false
+		return undefined_value()
+	}
+	if result.kind != .object {
+		runtime.throw_type_error('iterator next result is not an object')
+		slot.delegate_active = false
+		return undefined_value()
+	}
+	if object_property_lookup(result, 'done').truthy() {
+		slot.delegate_active = false
+		slot.delegate_iterator = undefined_value()
+		return undefined_value()
+	}
+	return object_property_lookup(result, 'value')
+}
+
+fn (mut runtime Runtime) return_generator_slot(mut slot GeneratorSlot, args []Value) !Value {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	if slot.done {
+		return iterator_result(value, true)
+	}
+	if slot.delegate_active {
+		return_method := object_property_lookup(slot.delegate_iterator, 'return')
+		if return_method.kind != .undefined {
+			if !is_callable(return_method) {
+				slot.done = true
+				slot.delegate_active = false
+				return runtime.throw_type_error('iterator return method is not callable')
+			}
+			result := runtime.call_callable_value(return_method, [value], slot.delegate_iterator)!
+			if runtime.throwing {
+				slot.done = true
+				slot.delegate_active = false
+				return undefined_value()
+			}
+			if result.kind != .object {
+				slot.done = true
+				slot.delegate_active = false
+				return runtime.throw_type_error('iterator return result is not an object')
+			}
+		}
+	}
+	slot.done = true
+	slot.delegate_active = false
+	slot.delegate = []Value{}
+	slot.delegate_at = 0
+	return iterator_result(value, true)
 }
 
 fn (mut runtime Runtime) collect_generator_yields(body []Stmt) ![]Value {
