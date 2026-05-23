@@ -79,6 +79,20 @@ fn (mut runtime Runtime) declare_var_if_missing(name string, value Value) {
 	}
 }
 
+fn (mut runtime Runtime) declare_annex_b_function_var(name string, value Value) {
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if !runtime.scopes[offset].is_block {
+			runtime.scopes[offset].values[name] = value
+			runtime.scopes[offset].consts.delete(name)
+			if offset == 0 {
+				runtime.sync_global_binding_property(name, value)
+			}
+			return
+		}
+	}
+	runtime.declare(name, value)
+}
+
 fn (mut runtime Runtime) declare_mode(mode string, name string, value Value) {
 	if mode == 'const' {
 		runtime.declare_const(name, value)
