@@ -258,7 +258,7 @@ fn is_array_index_property_key(key string) bool {
 		}
 	}
 	index := key.int()
-	return index >= 0 && index.str() == key
+	return index >= 0 && index < 4294967295 && index.str() == key
 }
 
 fn object_property_value(base Value, key string) Value {

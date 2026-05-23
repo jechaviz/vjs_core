@@ -235,3 +235,10 @@ fn test_runtime_array_boolean_object_keys_are_not_indices() {
 	assert result.ok
 	assert result.value.display() == 'undefined:1:undefined:0'
 }
+
+fn test_runtime_array_number_object_keys_use_array_indices() {
+	result := run('var x = []; x[new Number(0)] = 0; x[new Number(1)] = 1; x[new Number(1.1)] = 2; x[0] + ":" + x[1] + ":" + x["1.1"] + ":" + x.length;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:1:2:2'
+}

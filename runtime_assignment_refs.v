@@ -182,35 +182,15 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 		.array {
 			if key.kind != .number {
 				key_text := property_key(key)
+				if is_array_index_property_key(key_text) {
+					return runtime.assign_array_numeric_index(name, base, key_text.int(), value)
+				}
 				mut fields := base.fields.clone()
 				fields[key_text] = value
 				runtime.assign_name(name, value_with_own_properties(base, fields, base.hidden))
 				return value
 			}
-			mut items := base.items.clone()
-			index := int(key.number)
-			if index < 0 {
-				return error('negative array index')
-			}
-			stored := if is_typed_array_value(base) {
-				typed_array_element(base.text, value)!
-			} else {
-				value
-			}
-			for items.len < index {
-				items << undefined_value()
-			}
-			if index == items.len {
-				items << stored
-			} else {
-				items[index] = stored
-			}
-			updated := array_value_preserve_metadata(base, items)
-			runtime.assign_name(name, updated)
-			if is_typed_array_value(updated) {
-				runtime.sync_typed_array_buffer_ref(updated)!
-			}
-			return value
+			return runtime.assign_array_numeric_index(name, base, int(key.number), value)
 		}
 		.object, .func, .native_func {
 			key_text := property_key(key)
@@ -234,4 +214,30 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			return error('unsupported index assignment')
 		}
 	}
+}
+
+fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, index int, value Value) !Value {
+	if index < 0 {
+		return error('negative array index')
+	}
+	mut items := base.items.clone()
+	stored := if is_typed_array_value(base) {
+		typed_array_element(base.text, value)!
+	} else {
+		value
+	}
+	for items.len < index {
+		items << undefined_value()
+	}
+	if index == items.len {
+		items << stored
+	} else {
+		items[index] = stored
+	}
+	updated := array_value_preserve_metadata(base, items)
+	runtime.assign_name(name, updated)
+	if is_typed_array_value(updated) {
+		runtime.sync_typed_array_buffer_ref(updated)!
+	}
+	return value
 }
