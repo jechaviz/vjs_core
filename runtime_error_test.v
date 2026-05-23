@@ -14,6 +14,13 @@ fn test_runtime_error_call_without_new() {
 	assert result.value.display() == 'Error:boom'
 }
 
+fn test_runtime_error_message_uses_js_tostring() {
+	result := run('var out = ""; try { Error(Symbol()); } catch (e) { out = e.name + ":" + (e.constructor === TypeError) + ":" + Object.hasOwn(e, "constructor"); } out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:true:false'
+}
+
 fn test_runtime_error_to_string_omits_empty_name_separator() {
 	result := run('var err = new Error("boom"); err.name = ""; err.toString();', empty_dom(),
 		strict_policy())

@@ -14,6 +14,13 @@ fn test_runtime_aggregate_error_call_and_instanceof() {
 	assert result.value.display() == 'function:AggregateError: bad:true:true'
 }
 
+fn test_runtime_aggregate_error_message_uses_js_tostring() {
+	source := 'var a = ""; try { new AggregateError([], Symbol()); } catch (e) { a = e.name; } var b = ""; try { new AggregateError([], { [Symbol.toPrimitive]() { return Symbol(); } }); } catch (e) { b = e.name; } a + ":" + b;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:TypeError'
+}
+
 fn test_runtime_aggregate_error_accepts_string_iterable() {
 	result := run('var err = new AggregateError("xy"); err.message + ":" + err.errors.join("-") + ":" + Object.getOwnPropertyNames(err).includes("errors");',
 		empty_dom(), strict_policy())

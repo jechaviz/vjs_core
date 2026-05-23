@@ -28,14 +28,14 @@ fn is_error_object_name(name string) bool {
 
 fn (mut runtime Runtime) new_error(name string, args []Expr) !Value {
 	if name == 'AggregateError' {
-		return aggregate_error_object_value_from_values(runtime.eval_argument_values(args)!)!
+		return runtime.aggregate_error_object_value_from_values(runtime.eval_argument_values(args)!)!
 	}
 	if name == 'SuppressedError' {
 		return suppressed_error_object_value_from_values(runtime.eval_argument_values(args)!)
 	}
 	message := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
 	options := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
-	return error_object_value_with_options(name, message, options)
+	return runtime.error_object_value_with_options_from_js(name, message, options)
 }
 
 fn error_object_value(name string, message Value) Value {
@@ -48,17 +48,52 @@ fn error_object_value_from_values(name string, values []Value) !Value {
 	return error_object_value_with_options(name, message, options)
 }
 
+fn (mut runtime Runtime) error_object_value_from_values_js(name string, values []Value) !Value {
+	message := if values.len > 0 { values[0] } else { undefined_value() }
+	options := if values.len > 1 { values[1] } else { undefined_value() }
+	return runtime.error_object_value_with_options_from_js(name, message, options)
+}
+
 fn error_object_value_with_options(name string, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
+	return error_object_value_with_message_text(name, text, options)
+}
+
+fn (mut runtime Runtime) error_object_value_with_options_from_js(name string, message Value, options Value) !Value {
+	text := runtime.error_message_text(message)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return error_object_value_with_message_text(name, text, options)
+}
+
+fn error_object_value_with_message_text(name string, text string, options Value) Value {
 	mut hidden := map[string]Value{}
-	hidden['constructor'] = global_native_function(name)
 	if error_options_has_cause(options) {
 		hidden['cause'] = object_property_lookup(options, 'cause')
 	}
-	return object_value_with_hidden({
+	return object_value_with_prototype({
 		'name':    string_value(name)
 		'message': string_value(text)
-	}, hidden, name)
+	}, hidden, error_prototype_value(name), name)
+}
+
+fn error_prototype_value(name string) Value {
+	return object_value_with_hidden({}, {
+		'constructor': global_native_function(name)
+	}, '')
+}
+
+fn (mut runtime Runtime) aggregate_error_object_value_from_values(values []Value) !Value {
+	source := if values.len > 0 { values[0] } else { array_value([]) }
+	message := if values.len > 1 { values[1] } else { undefined_value() }
+	options := if values.len > 2 { values[2] } else { undefined_value() }
+	errors := iterable_items(source)!
+	text := runtime.error_message_text(message)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return aggregate_error_object_value_with_message_text(errors, text, options)
 }
 
 fn aggregate_error_object_value_from_values(values []Value) !Value {
@@ -69,9 +104,14 @@ fn aggregate_error_object_value_from_values(values []Value) !Value {
 }
 
 fn aggregate_error_object_value(errors []Value, message Value, options Value) Value {
+	text := if message.kind == .undefined { '' } else { message.display() }
+	return aggregate_error_object_value_with_message_text(errors, text, options)
+}
+
+fn aggregate_error_object_value_with_message_text(errors []Value, message string, options Value) Value {
 	mut fields := {
 		'name':    string_value('AggregateError')
-		'message': if message.kind == .undefined { string_value('') } else { string_value(message.display()) }
+		'message': string_value(message)
 		'errors':  array_value(errors)
 	}
 	mut hidden := map[string]Value{}
@@ -81,13 +121,24 @@ fn aggregate_error_object_value(errors []Value, message Value, options Value) Va
 	return object_value_with_hidden(fields, hidden, 'AggregateError')
 }
 
+fn (mut runtime Runtime) error_message_text(message Value) !string {
+	if message.kind == .undefined {
+		return ''
+	}
+	return runtime.to_js_string_value(message)!
+}
+
 fn suppressed_error_object_value_from_values(values []Value) Value {
 	error_value := if values.len > 0 { values[0] } else { undefined_value() }
 	suppressed := if values.len > 1 { values[1] } else { undefined_value() }
 	message := if values.len > 2 { values[2] } else { undefined_value() }
 	return object_value_with_text({
 		'name':       string_value('SuppressedError')
-		'message':    if message.kind == .undefined { string_value('') } else { string_value(message.display()) }
+		'message':    if message.kind == .undefined {
+			string_value('')
+		} else {
+			string_value(message.display())
+		}
 		'error':      error_value
 		'suppressed': suppressed
 	}, 'SuppressedError')

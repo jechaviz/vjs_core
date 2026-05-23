@@ -2,7 +2,8 @@ module veloscript_core
 
 fn is_runtime_coercive_global_builtin(name string) bool {
 	return name in ['Number', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI', 'decodeURI',
-		'encodeURIComponent', 'decodeURIComponent', 'escape', 'unescape']
+		'encodeURIComponent', 'decodeURIComponent', 'escape', 'unescape', 'Error', 'AggregateError',
+		'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError']
 }
 
 fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string, values []Value) !Value {
@@ -56,6 +57,13 @@ fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string
 		}
 		'unescape' {
 			string_value(unescape_string(runtime.to_js_string_value(value)!))
+		}
+		'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
+		'URIError' {
+			runtime.error_object_value_from_values_js(name, values)!
+		}
+		'AggregateError' {
+			runtime.aggregate_error_object_value_from_values(values)!
 		}
 		else {
 			call_global_builtin_values(name, values)!
