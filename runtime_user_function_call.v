@@ -26,7 +26,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	}
 	runtime.guard_function_activation(arg_values.len, func.closure.len,
 		'function call ${func.text}')!
-	function_strict := has_strict_directive(func.body)
+	function_strict := func.body_strict
 	effective_this := if !function_strict && this_value.is_nullish() {
 		runtime.global_this_value()
 	} else {
@@ -59,9 +59,13 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.scopes << Scope{
 		values: values
 	}
-	runtime.apply_default_params(func, arg_values.len)!
-	runtime.predeclare_annex_b_functions(func.body)
-	runtime.hoist_functions(func.body)
+	if func.has_defaults {
+		runtime.apply_default_params(func, arg_values.len)!
+	}
+	if func.has_func_decls {
+		runtime.predeclare_annex_b_functions(func.body)
+		runtime.hoist_functions(func.body)
+	}
 	runtime.eval_block(func.body)!
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { this_value }

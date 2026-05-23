@@ -86,6 +86,50 @@ fn append_annex_b_function_names(mut names []string, body []Stmt, blocked []stri
 	}
 }
 
+fn body_contains_function_declaration(body []Stmt) bool {
+	for stmt in body {
+		match stmt.kind {
+			.func_decl {
+				return true
+			}
+			.block, .while_stmt, .do_while_stmt, .for_each_stmt {
+				if body_contains_function_declaration(stmt.body) {
+					return true
+				}
+			}
+			.if_stmt {
+				if body_contains_function_declaration(stmt.body)
+					|| body_contains_function_declaration(stmt.else_body) {
+					return true
+				}
+			}
+			.for_stmt {
+				if body_contains_function_declaration(stmt.init)
+					|| body_contains_function_declaration(stmt.body)
+					|| body_contains_function_declaration(stmt.post) {
+					return true
+				}
+			}
+			.switch_stmt {
+				for item in stmt.cases {
+					if body_contains_function_declaration(item.body) {
+						return true
+					}
+				}
+			}
+			.try_stmt {
+				if body_contains_function_declaration(stmt.body)
+					|| body_contains_function_declaration(stmt.else_body)
+					|| body_contains_function_declaration(stmt.post) {
+					return true
+				}
+			}
+			else {}
+		}
+	}
+	return false
+}
+
 fn binding_pattern_bound_names(pattern Expr) []string {
 	match pattern.kind {
 		.identifier {

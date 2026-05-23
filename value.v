@@ -48,6 +48,9 @@ pub:
 	selector       string
 	flags          string
 	uses_arguments bool
+	has_func_decls bool
+	body_strict    bool
+	has_defaults   bool
 }
 
 pub fn undefined_value() Value {
@@ -235,6 +238,9 @@ pub fn function_value_with_closure(params []string, defaults []Expr, rest string
 		body:           body.clone()
 		closure:        closure.clone()
 		uses_arguments: function_uses_arguments(defaults, body)
+		has_func_decls: body_contains_function_declaration(body)
+		body_strict:    has_strict_directive(body)
+		has_defaults:   function_has_default_params(defaults)
 	}
 }
 
@@ -252,6 +258,9 @@ pub fn function_value_with_methods(base Value, methods map[string]Value) Value {
 		methods:        methods.clone()
 		flags:          base.flags
 		uses_arguments: base.uses_arguments
+		has_func_decls: base.has_func_decls
+		body_strict:    base.body_strict
+		has_defaults:   base.has_defaults
 	}
 }
 
@@ -269,6 +278,9 @@ pub fn function_value_with_name(base Value, name string) Value {
 		methods:        base.methods.clone()
 		flags:          base.flags
 		uses_arguments: base.uses_arguments
+		has_func_decls: base.has_func_decls
+		body_strict:    base.body_strict
+		has_defaults:   base.has_defaults
 	}
 }
 
@@ -286,6 +298,9 @@ pub fn function_value_with_flags(base Value, flags string) Value {
 		methods:        base.methods.clone()
 		flags:          flags
 		uses_arguments: base.uses_arguments
+		has_func_decls: base.has_func_decls
+		body_strict:    base.body_strict
+		has_defaults:   base.has_defaults
 	}
 }
 
@@ -321,7 +336,19 @@ pub fn value_with_own_properties(base Value, fields map[string]Value, hidden map
 		selector:       base.selector
 		flags:          base.flags
 		uses_arguments: base.uses_arguments
+		has_func_decls: base.has_func_decls
+		body_strict:    base.body_strict
+		has_defaults:   base.has_defaults
 	}
+}
+
+fn function_has_default_params(defaults []Expr) bool {
+	for default_value in defaults {
+		if default_value.kind != .empty {
+			return true
+		}
+	}
+	return false
 }
 
 pub fn native_function_value(name string, slot int) Value {
