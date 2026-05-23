@@ -30,7 +30,7 @@ fn (mut runtime Runtime) array_buffer_constructor_values(values []Value) !Value 
 	if length > 0 {
 		runtime.guard_array_items(length, 'ArrayBuffer constructor')!
 	}
-	return array_buffer_constructor_values(values)!
+	return runtime.array_buffer_value_with_identity(array_buffer_constructor_values(values)!)
 }
 
 fn array_buffer_options_resizable(values []Value) bool {
@@ -187,7 +187,7 @@ fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, 
 	}
 	return match name {
 		'get.byteLength' { number_value(receiver.items.len) }
-		'get.detached' { bool_value(array_buffer_detached(receiver)) }
+		'get.detached' { bool_value(runtime.array_buffer_is_detached(receiver)) }
 		'get.maxByteLength' { object_property_lookup(receiver, 'maxByteLength') }
 		'get.resizable' { bool_value(array_buffer_resizable(receiver)) }
 		'slice' { runtime.array_buffer_slice_values(receiver, values)! }
@@ -221,7 +221,7 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	if !is_array_buffer_value(receiver) {
 		return runtime.throw_type_error('ArrayBuffer.prototype.slice receiver is not an ArrayBuffer')
 	}
-	if array_buffer_detached(receiver) {
+	if runtime.array_buffer_is_detached(receiver) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
 	start := if values.len > 0 { int(to_number(values[0])) } else { 0 }
@@ -229,16 +229,16 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	from := clamp_index(start, receiver.items.len)
 	to := clamp_index(end, receiver.items.len)
 	if to < from {
-		return array_buffer_value([])
+		return runtime.array_buffer_value_with_identity(array_buffer_value([]))
 	}
-	return array_buffer_value(receiver.items[from..to])
+	return runtime.array_buffer_value_with_identity(array_buffer_value(receiver.items[from..to]))
 }
 
 fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, values []Value) !Value {
 	if !is_array_buffer_value(receiver) {
 		return runtime.throw_type_error('ArrayBuffer.prototype.sliceToImmutable receiver is not an ArrayBuffer')
 	}
-	if array_buffer_detached(receiver) {
+	if runtime.array_buffer_is_detached(receiver) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
 	start := if values.len > 0 { int(to_number(values[0])) } else { 0 }
@@ -246,7 +246,7 @@ fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, 
 	from := clamp_index(start, receiver.items.len)
 	to := clamp_index(end, receiver.items.len)
 	items := if to < from { []Value{} } else { receiver.items[from..to] }
-	return value_with_fields(array_buffer_value(items), {
+	return value_with_fields(runtime.array_buffer_value_with_identity(array_buffer_value(items)), {
 		'immutable': bool_value(true)
 	})
 }

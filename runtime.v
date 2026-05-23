@@ -49,6 +49,8 @@ mut:
 	template_expr_cache            map[string]Expr
 	symbol_counter                 int
 	array_buffer_detach_epoch      int
+	array_buffer_next_id           int
+	array_buffer_detached_ids      map[string]bool
 	call_depth                     int
 	async_depth                    int
 	loop_depth                     int
@@ -70,18 +72,19 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		return error('dom exceeds policy max_dom_nodes=${policy.max_dom_nodes}')
 	}
 	return Runtime{
-		policy:                policy
-		dom:                   dom
-		started_at_ms:         time.now().unix_milli()
-		modules:               modules.clone()
-		module_cache:          map[string]Value{}
-		template_expr_cache:   map[string]Expr{}
-		annex_b_param_blocked: map[string]bool{}
-		current_module_url:    current_module_url
-		strict_modules:        strict_modules
-		return_value:          undefined_value()
-		throw_value:           undefined_value()
-		scopes:                [
+		policy:                    policy
+		dom:                       dom
+		started_at_ms:             time.now().unix_milli()
+		modules:                   modules.clone()
+		module_cache:              map[string]Value{}
+		template_expr_cache:       map[string]Expr{}
+		array_buffer_detached_ids: map[string]bool{}
+		annex_b_param_blocked:     map[string]bool{}
+		current_module_url:        current_module_url
+		strict_modules:            strict_modules
+		return_value:              undefined_value()
+		throw_value:               undefined_value()
+		scopes:                    [
 			Scope{
 				values: builtin_global_scope_values(dom)
 			},

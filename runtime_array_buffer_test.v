@@ -239,6 +239,13 @@ fn test_runtime_array_buffer_slice_to_immutable_basic_copy() {
 	assert result.value.display() == '2:true:0'
 }
 
+fn test_runtime_array_buffer_slice_to_immutable_rejects_test262_detached_receiver() {
+	source := 'var calls = 0; var b = new ArrayBuffer(4); var start = { valueOf(){ calls += 1; return 0; } }; $262.detachArrayBuffer(b); var caught = false; try { b.sliceToImmutable(start, 1); } catch (e) { caught = e.name === "TypeError"; } caught + ":" + calls + ":" + Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached").get.call(b);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:0:true'
+}
+
 fn test_runtime_array_buffer_slice_result_has_standard_prototype() {
 	source := 'var b = new ArrayBuffer(8); b.constructor = undefined; Object.getPrototypeOf(b.slice()) === ArrayBuffer.prototype;'
 	result := run(source, empty_dom(), strict_policy())

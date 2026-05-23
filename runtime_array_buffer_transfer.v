@@ -1,12 +1,16 @@
 module veloscript_core
 
 fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []Expr) !Value {
-	if array_buffer_detached(base) {
+	if runtime.array_buffer_is_detached(base) {
 		return error('ArrayBuffer is detached')
 	}
 	new_length := if args.len > 0 {
 		value := runtime.eval_expr(args[0])!
-		if value.kind == .undefined { base.items.len } else { int(to_number(value)) }
+		if value.kind == .undefined {
+			base.items.len
+		} else {
+			int(to_number(value))
+		}
 	} else {
 		base.items.len
 	}
@@ -25,11 +29,12 @@ fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []E
 		bytes << number_value(0)
 	}
 	runtime.assign_array_buffer_receiver(target, array_buffer_detached_value())
-	return array_buffer_value_with_capacity(bytes, max_length, resizable)
+	return runtime.array_buffer_value_with_identity(array_buffer_value_with_capacity(bytes,
+		max_length, resizable))
 }
 
 fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Expr) !Value {
-	if array_buffer_detached(base) {
+	if runtime.array_buffer_is_detached(base) {
 		return error('ArrayBuffer is detached')
 	}
 	if !array_buffer_resizable(base) {
@@ -46,8 +51,8 @@ fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Exp
 	for _ in limit .. new_length {
 		bytes << number_value(0)
 	}
-	runtime.assign_array_buffer_receiver(target, array_buffer_value_with_capacity(bytes, max_length,
-		true))
+	runtime.assign_array_buffer_receiver(target, array_buffer_value_with_capacity(bytes,
+		max_length, true))
 	return undefined_value()
 }
 

@@ -292,7 +292,11 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return null_value()
 	}
 	if func.text == 'Test262.detachArrayBuffer' {
-		runtime.array_buffer_detach_epoch++
+		if args.len > 0 && is_array_buffer_value(args[0]) {
+			runtime.detach_array_buffer_value(args[0])
+		} else {
+			runtime.array_buffer_detach_epoch++
+		}
 		return undefined_value()
 	}
 	if func.text == 'Test262.evalScript' {
