@@ -27,3 +27,10 @@ fn test_runtime_aggregate_error_accepts_string_iterable() {
 	assert result.ok
 	assert result.value.display() == ':x-y:true'
 }
+
+fn test_runtime_aggregate_error_undefined_message_has_no_own_property() {
+	result := run('var explicit = new AggregateError([], undefined); var implicit = new AggregateError([]); Object.prototype.hasOwnProperty.call(explicit, "message") + ":" + Object.prototype.hasOwnProperty.call(implicit, "message") + ":" + explicit.errors.length;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'false:false:0'
+}

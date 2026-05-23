@@ -81,6 +81,7 @@ fn error_object_value_with_message_text(name string, text string, options Value)
 fn error_prototype_value(name string) Value {
 	return object_value_with_hidden({}, {
 		'constructor': global_native_function(name)
+		'message':     string_value('')
 	}, '')
 }
 
@@ -93,7 +94,8 @@ fn (mut runtime Runtime) aggregate_error_object_value_from_values(values []Value
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return aggregate_error_object_value_with_message_text(errors, text, options)
+	return aggregate_error_object_value_with_message_text(errors, text, options,
+		message.kind != .undefined)
 }
 
 fn aggregate_error_object_value_from_values(values []Value) !Value {
@@ -105,20 +107,24 @@ fn aggregate_error_object_value_from_values(values []Value) !Value {
 
 fn aggregate_error_object_value(errors []Value, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
-	return aggregate_error_object_value_with_message_text(errors, text, options)
+	return aggregate_error_object_value_with_message_text(errors, text, options,
+		message.kind != .undefined)
 }
 
-fn aggregate_error_object_value_with_message_text(errors []Value, message string, options Value) Value {
+fn aggregate_error_object_value_with_message_text(errors []Value, message string, options Value, include_message bool) Value {
 	mut fields := {
-		'name':    string_value('AggregateError')
-		'message': string_value(message)
-		'errors':  array_value(errors)
+		'name':   string_value('AggregateError')
+		'errors': array_value(errors)
+	}
+	if include_message {
+		fields['message'] = string_value(message)
 	}
 	mut hidden := map[string]Value{}
 	if error_options_has_cause(options) {
 		hidden['cause'] = object_property_lookup(options, 'cause')
 	}
-	return object_value_with_hidden(fields, hidden, 'AggregateError')
+	return object_value_with_prototype(fields, hidden, error_prototype_value('AggregateError'),
+		'AggregateError')
 }
 
 fn (mut runtime Runtime) error_message_text(message Value) !string {
