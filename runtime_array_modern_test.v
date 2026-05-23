@@ -194,6 +194,27 @@ fn test_runtime_array_copy_within_mutates_receiver() {
 	assert result.value.display() == '1-3-4-4:true'
 }
 
+fn test_runtime_array_copy_within_literal_receiver_clamps_end() {
+	source := '[0, 1, 2, 3].copyWithin(0, 1, 6).join("-") + ":" + [0, 1, 2, 3].copyWithin(0, 1, Infinity).join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-3-3:1-2-3-3'
+}
+
+fn test_runtime_array_copy_within_detached_call_returns_updated_array() {
+	source := 'Array.prototype.copyWithin.call([0, 1, 2, 3], 0, 1, 6).join("-") + ":" + Array.prototype.copyWithin.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-3-3:2'
+}
+
+fn test_runtime_array_copy_within_nullish_receiver_throws_type_error() {
+	source := 'var out = ""; try { Array.prototype.copyWithin.call(undefined, 0, 0); } catch (e) { out = e.name; } out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_array_splice_removes_and_inserts() {
 	result := run('var a = [1, 2, 3, 4]; var removed = a.splice(1, 2, "x", "y"); removed.join("-") + ":" + a.join("-");',
 		empty_dom(), strict_policy())
@@ -262,6 +283,13 @@ fn test_runtime_array_concat_call_spreads_array_like_receiver() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '6:undefined:A:B:1:C'
+}
+
+fn test_runtime_array_concat_rejects_nonconstructor_species() {
+	source := 'var a = []; a.constructor = {}; a.constructor[Symbol.species] = parseInt; var name = ""; try { a.concat(); } catch (e) { name = e.name; } name;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError'
 }
 
 fn test_runtime_array_nonnumeric_index_keys_are_object_properties() {

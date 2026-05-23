@@ -64,6 +64,16 @@ fn set_nested_member_property(base Value, props []string, value Value) !Value {
 }
 
 fn value_with_member_property(base Value, prop string, value Value) !Value {
+	if base.kind == .array {
+		mut fields := base.fields.clone()
+		mut hidden := base.hidden.clone()
+		if is_private_name(prop) || prop in hidden {
+			hidden[prop] = value
+		} else {
+			fields[prop] = value
+		}
+		return value_with_own_properties(base, fields, hidden)
+	}
 	if base.kind !in [.object, .func, .native_func] {
 		return error('unsupported assignment target')
 	}

@@ -315,6 +315,10 @@ fn array_concat_spreads(value Value) bool {
 }
 
 fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Value {
+	species_error := runtime.array_species_error(receiver)
+	if species_error != '' {
+		return runtime.throw_type_error(species_error)
+	}
 	mut items := []Value{}
 	if array_concat_spreads(receiver) {
 		items << array_concat_items(receiver)
@@ -330,6 +334,24 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 	}
 	runtime.guard_array_items(items.len, 'Array.prototype.concat')!
 	return runtime.array_value(items)
+}
+
+fn (mut runtime Runtime) array_species_error(receiver Value) string {
+	if receiver.kind != .array {
+		return ''
+	}
+	constructor := object_property_lookup(receiver, 'constructor')
+	if constructor.kind !in [.object, .func, .native_func] {
+		return ''
+	}
+	species := object_property_lookup(constructor, property_key(symbol_species_value()))
+	if species.kind == .undefined || species.kind == .null {
+		return ''
+	}
+	if !runtime.reflect_is_constructor_value(species) {
+		return 'Array species constructor is not a constructor'
+	}
+	return ''
 }
 
 fn array_concat_items(value Value) []Value {

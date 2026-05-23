@@ -8,6 +8,7 @@ fn (mut runtime Runtime) array_includes(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) call_array_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	return match name {
+		'copyWithin' { runtime.array_copy_within_values(receiver, values) }
 		'concat' { runtime.array_concat_values(receiver, values) }
 		'includes' { runtime.array_includes_values(receiver, values) }
 		'join' { runtime.array_join_values(receiver, values) }
@@ -348,30 +349,91 @@ fn array_backward_start_index(from_number f64, length int) int {
 }
 
 fn (mut runtime Runtime) array_copy_within(target Expr, base Value, args []Expr) !Value {
-	receiver := array_receiver_name(target, 'copyWithin')!
-	length := base.items.len
-	to := if args.len > 0 { clamp_index(int(runtime.eval_expr(args[0])!.number), length) } else { 0 }
-	from := if args.len > 1 {
-		clamp_index(int(runtime.eval_expr(args[1])!.number), length)
-	} else {
-		0
+	result := runtime.array_copy_within_values(base, runtime.eval_argument_values(args)!)!
+	if target.args.len > 0 && target.args[0].kind == .identifier {
+		runtime.assign_name(target.args[0].value, result)
 	}
-	final := if args.len > 2 {
-		clamp_index(int(runtime.eval_expr(args[2])!.number), length)
-	} else {
-		length
-	}
-	count := min_int(final - from, length - to)
-	mut items := base.items.clone()
-	if count > 0 {
-		snapshot := items[from..from + count].clone()
-		for offset, item in snapshot {
-			items[to + offset] = item
-		}
-	}
-	result := array_value(items)
-	runtime.assign_name(receiver, result)
 	return result
+}
+
+fn (mut runtime Runtime) array_copy_within_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return runtime.throw_type_error('Array.prototype.copyWithin receiver is not object coercible')
+	}
+	if receiver.kind != .array {
+		return receiver
+	}
+	length := array_logical_length(receiver)
+	to := runtime.array_copy_within_index(values, 0, length, 0, false)!
+	from := runtime.array_copy_within_index(values, 1, length, 0, false)!
+	final := runtime.array_copy_within_index(values, 2, length, length, true)!
+	count := min_int(final - from, length - to)
+	if count <= 0 || from == to {
+		return array_value_preserve_metadata(receiver, receiver.items)
+	}
+	mut items := receiver.items.clone()
+	if from < to && to < from + count {
+		runtime.copy_array_items_backward(receiver, mut items, from, to, count)!
+	} else {
+		runtime.copy_array_items_forward(receiver, mut items, from, to, count)!
+	}
+	return array_value_preserve_metadata(receiver, items)
+}
+
+fn (mut runtime Runtime) array_copy_within_index(values []Value, index int, length int, default_value int, undefined_uses_default bool) !int {
+	if index >= values.len {
+		return default_value
+	}
+	if undefined_uses_default && values[index].kind == .undefined {
+		return default_value
+	}
+	number := runtime.to_number_value(values[index])!
+	if runtime.throwing {
+		return 0
+	}
+	return clamp_array_copy_index(number, length)
+}
+
+fn clamp_array_copy_index(number f64, length int) int {
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if !is_finite_number(number) {
+		if number < 0 {
+			return 0
+		}
+		return length
+	}
+	return clamp_index(int(math.trunc(number)), length)
+}
+
+fn (mut runtime Runtime) copy_array_items_forward(receiver Value, mut items []Value, from int, to int, count int) ! {
+	limit := min_int(count, max_int(items.len - to, 0))
+	for offset in 0 .. limit {
+		items[to + offset] = runtime.copy_within_source_value(receiver, from + offset)!
+	}
+}
+
+fn (mut runtime Runtime) copy_array_items_backward(receiver Value, mut items []Value, from int, to int, count int) ! {
+	last_target_offset := min_int(count - 1, items.len - 1 - to)
+	if last_target_offset < 0 {
+		return
+	}
+	mut offset := last_target_offset
+	for {
+		items[to + offset] = runtime.copy_within_source_value(receiver, from + offset)!
+		if offset == 0 {
+			break
+		}
+		offset--
+	}
+}
+
+fn (mut runtime Runtime) copy_within_source_value(receiver Value, index int) !Value {
+	if index >= 0 && index < receiver.items.len {
+		return receiver.items[index]
+	}
+	return runtime.array_like_index_value(receiver, index)
 }
 
 fn array_index_keys(length int) Value {
