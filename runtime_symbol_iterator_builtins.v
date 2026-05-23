@@ -162,6 +162,9 @@ fn property_key(value Value) string {
 	if key := number_object_property_key(value) {
 		return key
 	}
+	if key := string_object_property_key(value) {
+		return key
+	}
 	return value.display()
 }
 
