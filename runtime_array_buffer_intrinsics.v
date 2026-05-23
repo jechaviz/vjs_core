@@ -37,6 +37,7 @@ fn builtin_array_buffer_prototype_object() Value {
 		'slice':                           array_buffer_prototype_method('slice', 2)
 		'sliceToImmutable':                array_buffer_prototype_method('sliceToImmutable', 2)
 		'transfer':                        array_buffer_prototype_method('transfer', 0)
+		'transferToImmutable':             array_buffer_prototype_method('transferToImmutable', 0)
 		'transferToFixedLength':           array_buffer_prototype_method('transferToFixedLength', 0)
 		accessor_get_key('byteLength'):    array_buffer_prototype_getter('byteLength')
 		accessor_get_key('detached'):      array_buffer_prototype_getter('detached')

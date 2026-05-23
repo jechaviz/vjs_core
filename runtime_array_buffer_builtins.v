@@ -205,7 +205,7 @@ fn (mut runtime Runtime) call_array_buffer_member(target Expr, base Value, args 
 			runtime.array_buffer_slice_to_immutable_values(base,
 				runtime.eval_argument_values(args)!)!
 		}
-		'transfer', 'transferToFixedLength' {
+		'transfer', 'transferToFixedLength', 'transferToImmutable' {
 			runtime.array_buffer_transfer(target, base, args)!
 		}
 		'resize' {

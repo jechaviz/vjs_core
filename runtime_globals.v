@@ -378,7 +378,7 @@ fn to_js_string(value Value) string {
 }
 
 fn number_from_text(text string) f64 {
-	clean := text.trim_space()
+	clean := js_trim_whitespace(text)
 	if clean == '' {
 		return 0.0
 	}

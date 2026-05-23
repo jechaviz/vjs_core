@@ -438,9 +438,12 @@ fn read_string(source string, start int) !(string, int) {
 				continue
 			}
 			bytes << match escaped {
+				`b` { 0x08 }
+				`f` { 0x0c }
 				`n` { `\n` }
 				`t` { `\t` }
 				`r` { `\r` }
+				`v` { 0x0b }
 				else { escaped }
 			}
 

@@ -294,3 +294,17 @@ fn test_runtime_array_buffer_transfer_copies_uint8_view_writes() {
 	assert result.ok
 	assert result.value.display() == '1-2-3-4-0:true'
 }
+
+fn test_runtime_array_buffer_transfer_to_immutable_coerces_new_length() {
+	source := 'var calls = []; var len = { valueOf(){ calls.push("valueOf"); return "0xf"; } }; var b = new ArrayBuffer(8); var moved = b.transferToImmutable(len); var zero = new ArrayBuffer(8).transferToImmutable(-0.9); moved.byteLength + ":" + moved.immutable + ":" + b.detached + ":" + zero.byteLength + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '15:true:true:0:valueOf'
+}
+
+fn test_runtime_array_buffer_transfer_to_immutable_rejects_bad_lengths() {
+	source := 'var a = ""; var b = ""; try { new ArrayBuffer(8).transferToImmutable(-1); } catch (e) { a = e.name; } try { new ArrayBuffer(8).transferToImmutable(Symbol("1")); } catch (e) { b = e.name; } a + ":" + b;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'RangeError:TypeError'
+}
