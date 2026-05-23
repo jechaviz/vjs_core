@@ -316,7 +316,13 @@ fn (mut p Parser) parse_object() !Expr {
 				}
 			} else {
 				key := p.consume(.name, 'object key')!.lit
-				if is_object_computed_accessor_start(key, p.peek()) {
+				if key == 'async' && p.peek().kind == .name && p.peek_next().kind == .lparen {
+					method_key := p.advance().lit
+					params := p.parse_params()!
+					keys << method_key
+					key_exprs << Expr{}
+					values << p.object_method_expr_with_value(params, '__async_function__')!
+				} else if is_object_computed_accessor_start(key, p.peek()) {
 					p.consume(.lbracket, '[')!
 					key_expr := p.parse_expr()!
 					p.consume(.rbracket, ']')!
@@ -407,9 +413,13 @@ fn object_literal_number_key(lit string) string {
 }
 
 fn (mut p Parser) object_method_expr(params ParamList) !Expr {
+	return p.object_method_expr_with_value(params, '__function__')
+}
+
+fn (mut p Parser) object_method_expr_with_value(params ParamList, value string) !Expr {
 	return Expr{
 		kind:     .literal
-		value:    '__function__'
+		value:    value
 		params:   params.names
 		defaults: params.defaults
 		rest:     params.rest

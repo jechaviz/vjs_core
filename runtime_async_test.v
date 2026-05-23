@@ -28,6 +28,13 @@ fn test_runtime_async_arrow_awaits_value() {
 	assert result.value.display() == '8'
 }
 
+fn test_runtime_async_object_method_shorthand() {
+	result := run('var obj = { async next() { return 3; } }; var out = 0; obj.next().then(v => { out = v; }); out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3'
+}
+
 fn test_runtime_top_level_await_unwraps_resolved_promise() {
 	result := run('await Promise.resolve(1);', empty_dom(), strict_policy())
 	assert result.ok
