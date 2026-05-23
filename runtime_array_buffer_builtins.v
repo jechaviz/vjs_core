@@ -153,6 +153,10 @@ fn is_array_buffer_value(value Value) bool {
 		&& (value.text == 'ArrayBuffer' || value.text == 'SharedArrayBuffer')
 }
 
+fn is_shared_array_buffer_value(value Value) bool {
+	return value.kind == .object && value.text == 'SharedArrayBuffer'
+}
+
 fn is_data_view_value(value Value) bool {
 	return value.kind == .object && value.text == 'DataView'
 }
@@ -177,6 +181,9 @@ fn first_array_buffer_arg(values []Value) Value {
 fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	if !is_array_buffer_value(receiver) {
 		return runtime.throw_type_error('ArrayBuffer.prototype.${name} receiver is not an ArrayBuffer')
+	}
+	if is_shared_array_buffer_value(receiver) {
+		return runtime.throw_type_error('ArrayBuffer.prototype.${name} receiver is a SharedArrayBuffer')
 	}
 	return match name {
 		'get.byteLength' { number_value(receiver.items.len) }

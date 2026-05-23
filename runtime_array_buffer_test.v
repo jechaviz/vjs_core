@@ -211,6 +211,13 @@ fn test_runtime_array_buffer_prototype_getters_throw_type_error_for_invalid_rece
 	assert result.value.display() == '7'
 }
 
+fn test_runtime_array_buffer_prototype_getters_reject_shared_array_buffer() {
+	source := 'var sab = new SharedArrayBuffer(4); var max = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "maxByteLength"); var resizable = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "resizable"); var caught = 0; try { max.get.call(sab); } catch (e) { if (e.name === "TypeError") caught += 1; } Object.defineProperties(sab, { maxByteLength: max, resizable: resizable }); try { sab.maxByteLength; } catch (e) { if (e.name === "TypeError") caught += 1; } try { sab.resizable; } catch (e) { if (e.name === "TypeError") caught += 1; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3'
+}
+
 fn test_runtime_array_buffer_prototype_resize_is_not_constructor() {
 	source := 'var reflect = false; try { Reflect.construct(function(){}, [], ArrayBuffer.prototype.resize); } catch (e) { reflect = e.name === "TypeError"; } var b = new ArrayBuffer(8); var direct = false; try { new b.resize(); } catch (e) { direct = e.name === "TypeError"; } typeof ArrayBuffer.prototype.resize + ":" + ArrayBuffer.prototype.resize.name + ":" + ArrayBuffer.prototype.resize.length + ":" + reflect + ":" + direct;'
 	result := run(source, empty_dom(), strict_policy())
