@@ -291,6 +291,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Test262.IsHTMLDDA' {
 		return null_value()
 	}
+	if is_abstract_module_source_native(func.text) {
+		return runtime.call_abstract_module_source_native(func.text, undefined_value())
+	}
 	if func.text == 'Test262.detachArrayBuffer' {
 		if args.len > 0 && is_array_buffer_value(args[0]) {
 			runtime.detach_array_buffer_value(args[0])

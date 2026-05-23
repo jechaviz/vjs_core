@@ -54,5 +54,8 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	if func.text == array_buffer_species_getter_native {
 		return this_arg
 	}
+	if is_abstract_module_source_native(func.text) {
+		return runtime.call_abstract_module_source_native(func.text, this_arg)
+	}
 	return runtime.call_native_function_values(func, args)
 }

@@ -165,11 +165,12 @@ fn builtin_document_object(dom DomSnapshot) Value {
 
 fn builtin_262_object() Value {
 	return object_value_with_hidden({}, {
-		'IsHTMLDDA':         native_function_value('Test262.IsHTMLDDA', 0)
-		'createRealm':       native_function_value('Test262.createRealm', 0)
-		'detachArrayBuffer': native_function_value('Test262.detachArrayBuffer', 0)
-		'evalScript':        function_with_metadata(native_function_value('Test262.evalScript', 0),
-			'evalScript', 1)
-		'nativeAssert':      test262_native_assert_object()
+		'IsHTMLDDA':            native_function_value('Test262.IsHTMLDDA', 0)
+		'AbstractModuleSource': builtin_abstract_module_source_constructor()
+		'createRealm':          native_function_value('Test262.createRealm', 0)
+		'detachArrayBuffer':    native_function_value('Test262.detachArrayBuffer', 0)
+		'evalScript':           function_with_metadata(native_function_value('Test262.evalScript',
+			0), 'evalScript', 1)
+		'nativeAssert':         test262_native_assert_object()
 	}, '$262')
 }
