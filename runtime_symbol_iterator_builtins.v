@@ -300,25 +300,29 @@ fn iterator_detachment_sensitive(iterator Value) bool {
 
 fn iterator_prototype_hidden(slot int) map[string]Value {
 	mut hidden := {
-		'drop':    native_function_value(iterator_drop_native, slot)
-		'every':   native_function_value(iterator_every_native, slot)
-		'filter':  native_function_value(iterator_filter_native, slot)
-		'find':    native_function_value(iterator_find_native, slot)
-		'flatMap': native_function_value(iterator_flat_map_native, slot)
-		'forEach': native_function_value(iterator_for_each_native, slot)
-		'map':     native_function_value(iterator_map_native, slot)
-		'next':    native_function_value(iterator_next_native, slot)
-		'reduce':  native_function_value(iterator_reduce_native, slot)
-		'some':    native_function_value(iterator_some_native, slot)
-		'take':    native_function_value(iterator_take_native, slot)
-		'toArray': native_function_value(iterator_to_array_native, slot)
+		'drop':    iterator_prototype_method(iterator_drop_native, slot, 'drop', 1)
+		'every':   iterator_prototype_method(iterator_every_native, slot, 'every', 1)
+		'filter':  iterator_prototype_method(iterator_filter_native, slot, 'filter', 1)
+		'find':    iterator_prototype_method(iterator_find_native, slot, 'find', 1)
+		'flatMap': iterator_prototype_method(iterator_flat_map_native, slot, 'flatMap', 1)
+		'forEach': iterator_prototype_method(iterator_for_each_native, slot, 'forEach', 1)
+		'map':     iterator_prototype_method(iterator_map_native, slot, 'map', 1)
+		'next':    iterator_prototype_method(iterator_next_native, slot, 'next', 0)
+		'reduce':  iterator_prototype_method(iterator_reduce_native, slot, 'reduce', 1)
+		'some':    iterator_prototype_method(iterator_some_native, slot, 'some', 1)
+		'take':    iterator_prototype_method(iterator_take_native, slot, 'take', 1)
+		'toArray': iterator_prototype_method(iterator_to_array_native, slot, 'toArray', 0)
 	}
-	hidden[property_key(symbol_iterator_value())] =
-		native_function_value(iterator_identity_native, slot)
+	hidden[property_key(symbol_iterator_value())] = iterator_prototype_method(iterator_identity_native,
+		slot, '[Symbol.iterator]', 0)
 	tag_key := property_key(symbol_to_string_tag_value())
 	hidden[tag_key] = string_value('Array Iterator')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return hidden
+}
+
+fn iterator_prototype_method(native_name string, slot int, name string, length int) Value {
+	return function_with_metadata(native_function_value(native_name, slot), name, length)
 }
 
 fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
