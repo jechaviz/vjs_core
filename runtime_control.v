@@ -169,6 +169,9 @@ fn (mut runtime Runtime) eval_for_each(stmt Stmt) !Value {
 
 fn (mut runtime Runtime) eval_for_each_body(stmt Stmt) !Value {
 	iterable := runtime.eval_expr(stmt.value)!
+	if stmt.mode == 'of' && is_lazy_for_of_iterator(iterable) {
+		return runtime.eval_for_each_iterator_body(stmt, iterable)
+	}
 	values := if stmt.mode == 'await_of' {
 		runtime.await_iteration_values(iterable)!
 	} else {
@@ -180,19 +183,9 @@ fn (mut runtime Runtime) eval_for_each_body(stmt Stmt) !Value {
 	mut last := undefined_value()
 	runtime.loop_depth++
 	for value in values {
-		if stmt.target.kind == .empty {
-			if stmt.declare {
-				runtime.declare(stmt.name, value)
-			} else {
-				runtime.assign_name(stmt.name, value)
-			}
-		} else if stmt.declare {
-			runtime.bind_pattern(stmt.target, value, true)!
-		} else {
-			runtime.assign_for_each_target(stmt.target, value)!
-			if runtime.throwing {
-				break
-			}
+		runtime.bind_for_each_value(stmt, value)!
+		if runtime.throwing {
+			break
 		}
 		last = runtime.eval_block(stmt.body)!
 		if runtime.returning || runtime.throwing {
@@ -208,6 +201,70 @@ fn (mut runtime Runtime) eval_for_each_body(stmt Stmt) !Value {
 	}
 	runtime.loop_depth--
 	return last
+}
+
+fn is_lazy_for_of_iterator(value Value) bool {
+	return value.kind == .object && is_callable(object_property_lookup(value, 'next'))
+}
+
+fn (mut runtime Runtime) eval_for_each_iterator_body(stmt Stmt, iterator Value) !Value {
+	mut last := undefined_value()
+	next := object_property_lookup(iterator, 'next')
+	detach_epoch := runtime.array_buffer_detach_epoch
+	detachment_sensitive := iterator_detachment_sensitive(iterator)
+	mut yielded := false
+	runtime.loop_depth++
+	for {
+		if yielded && detachment_sensitive && runtime.array_buffer_detach_epoch > detach_epoch {
+			runtime.throw_type_error('ArrayBuffer is detached')
+			break
+		}
+		result := runtime.call_callable_value(next, [], iterator)!
+		if runtime.throwing {
+			break
+		}
+		if result.kind != .object {
+			runtime.throw_type_error('iterator next result is not an object')
+			break
+		}
+		if object_property_lookup(result, 'done').truthy() {
+			break
+		}
+		yielded = true
+		runtime.bind_for_each_value(stmt, object_property_lookup(result, 'value'))!
+		if runtime.throwing {
+			break
+		}
+		last = runtime.eval_block(stmt.body)!
+		if runtime.returning || runtime.throwing {
+			break
+		}
+		if runtime.breaking {
+			runtime.breaking = false
+			break
+		}
+		if runtime.continuing {
+			runtime.continuing = false
+		}
+	}
+	runtime.loop_depth--
+	return last
+}
+
+fn (mut runtime Runtime) bind_for_each_value(stmt Stmt, value Value) ! {
+	if stmt.target.kind == .empty {
+		if stmt.declare {
+			runtime.declare(stmt.name, value)
+		} else {
+			runtime.assign_name(stmt.name, value)
+		}
+		return
+	}
+	if stmt.declare {
+		runtime.bind_pattern(stmt.target, value, true)!
+		return
+	}
+	runtime.assign_for_each_target(stmt.target, value)!
 }
 
 fn (mut runtime Runtime) assign_for_each_target(target Expr, value Value) !Value {

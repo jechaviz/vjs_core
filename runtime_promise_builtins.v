@@ -288,6 +288,10 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Test262.IsHTMLDDA' {
 		return null_value()
 	}
+	if func.text == 'Test262.detachArrayBuffer' {
+		runtime.array_buffer_detach_epoch++
+		return undefined_value()
+	}
 	if func.text == 'Test262.evalScript' {
 		if args.len == 0 || args[0].kind != .str {
 			return undefined_value()

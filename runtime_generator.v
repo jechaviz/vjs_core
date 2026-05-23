@@ -40,8 +40,8 @@ fn is_async_generator_function(func Value) bool {
 }
 
 fn is_generator_native_function(func Value) bool {
-	return func.kind == .native_func
-		&& (func.text == generator_next_native || func.text == generator_iterator_native
+	return func.kind == .native_func && (func.text == generator_next_native
+		|| func.text == generator_iterator_native
 		|| func.text == async_generator_next_native
 		|| func.text == async_generator_iterator_native)
 }
@@ -76,8 +76,8 @@ fn generator_object(slot int) Value {
 	mut hidden := {
 		'next': native_function_value(generator_next_native, slot)
 	}
-	hidden[property_key(symbol_iterator_value())] = native_function_value(generator_iterator_native,
-		slot)
+	hidden[property_key(symbol_iterator_value())] =
+		native_function_value(generator_iterator_native, slot)
 	return object_value_with_hidden({}, hidden, 'Generator')
 }
 
@@ -85,8 +85,8 @@ fn async_generator_object(slot int) Value {
 	mut hidden := {
 		'next': native_function_value(async_generator_next_native, slot)
 	}
-	hidden[property_key(symbol_async_iterator_value())] = native_function_value(async_generator_iterator_native,
-		slot)
+	hidden[property_key(symbol_async_iterator_value())] =
+		native_function_value(async_generator_iterator_native, slot)
 	return object_value_with_hidden({}, hidden, 'AsyncGenerator')
 }
 
@@ -94,7 +94,8 @@ fn (mut runtime Runtime) generator_scopes(func Value, arg_values []Value, this_v
 	has_closure := func.closure.len > 0
 	if has_closure {
 		runtime.scopes << Scope{
-			values: func.closure.clone()
+			values:     func.closure.clone()
+			is_closure: true
 		}
 	}
 	runtime.scopes << Scope{
@@ -123,9 +124,10 @@ fn (mut runtime Runtime) generator_scopes(func Value, arg_values []Value, this_v
 
 fn clone_scope(scope Scope) Scope {
 	return Scope{
-		values:   scope.values.clone()
-		consts:   scope.consts.clone()
-		is_block: scope.is_block
+		values:     scope.values.clone()
+		consts:     scope.consts.clone()
+		is_block:   scope.is_block
+		is_closure: scope.is_closure
 	}
 }
 
@@ -164,7 +166,8 @@ fn (mut runtime Runtime) resume_generator_slot(mut slot GeneratorSlot) !Value {
 	runtime.enter_generator_control(slot.strict_mode)
 	if has_closure {
 		runtime.scopes << Scope{
-			values: slot.closure.clone()
+			values:     slot.closure.clone()
+			is_closure: true
 		}
 	}
 	runtime.scopes << clone_scope(slot.param_scope)

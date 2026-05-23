@@ -29,6 +29,7 @@ const iterator_find_native = '__veloscript_iterator_find__'
 const iterator_reduce_native = '__veloscript_iterator_reduce__'
 const iterator_for_each_native = '__veloscript_iterator_for_each__'
 const iterator_to_array_native = '__veloscript_iterator_to_array__'
+const iterator_detachment_sensitive_key = '__veloscript_iterator_detachment_sensitive__'
 
 struct IteratorFactorySlot {
 	items []Value
@@ -36,8 +37,10 @@ struct IteratorFactorySlot {
 
 struct IteratorSlot {
 mut:
-	items []Value
-	index int
+	items                []Value
+	index                int
+	detach_epoch         int
+	detachment_sensitive bool
 }
 
 fn symbol_iterator_value() Value {
@@ -245,14 +248,33 @@ fn (mut runtime Runtime) call_iterator_factory(func Value) !Value {
 }
 
 fn (mut runtime Runtime) iterator_object_from_items(items []Value) Value {
+	return runtime.iterator_object_from_items_with_detach(items, false)
+}
+
+fn (mut runtime Runtime) iterator_object_from_items_with_detach(items []Value, detachment_sensitive bool) Value {
 	slot := runtime.iterator_slots.len
 	runtime.iterator_slots << IteratorSlot{
-		items: items.clone()
+		items:                items.clone()
+		detach_epoch:         runtime.array_buffer_detach_epoch
+		detachment_sensitive: detachment_sensitive
 	}
 	return runtime.iterator_object(slot)
 }
 
 fn (mut runtime Runtime) iterator_object(slot int) Value {
+	mut hidden := iterator_prototype_hidden(slot)
+	if runtime.iterator_slots[slot].detachment_sensitive {
+		hidden[iterator_detachment_sensitive_key] = bool_value(true)
+	}
+	prototype := object_value_with_hidden({}, hidden, 'Array Iterator')
+	return object_value_with_prototype({}, hidden, prototype, 'Iterator')
+}
+
+fn iterator_detachment_sensitive(iterator Value) bool {
+	return object_property_lookup(iterator, iterator_detachment_sensitive_key).truthy()
+}
+
+fn iterator_prototype_hidden(slot int) map[string]Value {
 	mut hidden := {
 		'drop':    native_function_value(iterator_drop_native, slot)
 		'every':   native_function_value(iterator_every_native, slot)
@@ -269,7 +291,10 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 	}
 	hidden[property_key(symbol_iterator_value())] =
 		native_function_value(iterator_identity_native, slot)
-	return object_value_with_hidden({}, hidden, 'Iterator')
+	tag_key := property_key(symbol_to_string_tag_value())
+	hidden[tag_key] = string_value('Array Iterator')
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return hidden
 }
 
 fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {

@@ -55,7 +55,8 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	has_closure := func.closure.len > 0
 	if has_closure {
 		runtime.scopes << Scope{
-			values: func.closure
+			values:     func.closure
+			is_closure: true
 		}
 	}
 	runtime.scopes << Scope{

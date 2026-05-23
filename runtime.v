@@ -8,6 +8,7 @@ mut:
 	consts          map[string]bool
 	annex_b_blocked map[string]bool
 	is_block        bool
+	is_closure      bool
 }
 
 pub struct Runtime {
@@ -47,6 +48,7 @@ mut:
 	strict_modules                 bool
 	template_expr_cache            map[string]Expr
 	symbol_counter                 int
+	array_buffer_detach_epoch      int
 	call_depth                     int
 	async_depth                    int
 	loop_depth                     int

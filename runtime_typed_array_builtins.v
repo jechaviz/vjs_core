@@ -80,7 +80,11 @@ fn (mut runtime Runtime) typed_array_constructor_values(name string, values []Va
 	if values.len > 0 && values[0].kind == .number {
 		runtime.guard_array_items(int(values[0].number), '${name} constructor')!
 	}
-	result := typed_array_constructor_values(name, values)!
+	result := if values.len > 0 && values[0].kind != .number && !is_array_buffer_value(values[0]) {
+		runtime.typed_array_from_iterable_value(name, values[0])!
+	} else {
+		typed_array_constructor_values(name, values)!
+	}
 	runtime.guard_array_items(result.items.len, '${name} constructor')!
 	return result
 }
@@ -128,6 +132,18 @@ fn typed_array_with_buffer_ref(value Value, buffer_name string, byte_offset int)
 	hidden[typed_array_buffer_ref_key] = string_value(buffer_name)
 	hidden[typed_array_byte_offset_key] = number_value(byte_offset)
 	return typed_array_value_with_hidden(value.text, value.items, hidden)
+}
+
+fn typed_array_buffer_value(base Value) Value {
+	bytes_per_element := typed_array_bytes(base.text)
+	mut bytes := []Value{cap: base.items.len * bytes_per_element}
+	for item in base.items {
+		bytes << typed_array_low_byte(item)
+		for _ in 1 .. bytes_per_element {
+			bytes << number_value(0)
+		}
+	}
+	return array_buffer_value(bytes)
 }
 
 fn typed_array_with_length(name string, length int) !Value {
@@ -323,7 +339,7 @@ fn (mut runtime Runtime) call_typed_array_static_values(name string, values []Va
 }
 
 fn (mut runtime Runtime) typed_array_from_iterable_value(name string, source Value) !Value {
-	items := runtime.iterable_items_value(source)!
+	items := runtime.typed_array_source_items_value(source)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -332,6 +348,25 @@ fn (mut runtime Runtime) typed_array_from_iterable_value(name string, source Val
 		values << typed_array_element(name, item)!
 	}
 	return typed_array_value(name, values)
+}
+
+fn (mut runtime Runtime) typed_array_source_items_value(source Value) ![]Value {
+	if source.kind == .object {
+		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
+		if is_callable(iterator_method) {
+			return runtime.iterable_items_value(source)
+		}
+		length := object_property_lookup(source, 'length')
+		if length.kind != .undefined {
+			count := int(to_number(length))
+			mut items := []Value{cap: count}
+			for index in 0 .. count {
+				items << object_property_lookup(source, index.str())
+			}
+			return items
+		}
+	}
+	return runtime.iterable_items_value(source)
 }
 
 fn typed_array_static_owner(name string) string {
@@ -363,8 +398,27 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'includes' { runtime.array_includes(base, args) }
 		'indexOf' { runtime.array_index_of(base, args) }
 		'lastIndexOf' { runtime.array_last_index_of(base, args) }
+		'keys' { runtime.typed_array_keys(base) }
+		'values' { runtime.iterator_object_from_items_with_detach(base.items, true) }
+		'entries' { runtime.typed_array_entries(base) }
 		else { error('unsupported ${base.text}.prototype.${target.value}') }
 	}
+}
+
+fn (mut runtime Runtime) typed_array_keys(base Value) Value {
+	mut items := []Value{cap: base.items.len}
+	for index in 0 .. base.items.len {
+		items << number_value(index)
+	}
+	return runtime.iterator_object_from_items_with_detach(items, true)
+}
+
+fn (mut runtime Runtime) typed_array_entries(base Value) Value {
+	mut entries := []Value{cap: base.items.len}
+	for index, item in base.items {
+		entries << array_value([number_value(index), item])
+	}
+	return runtime.iterator_object_from_items_with_detach(entries, true)
 }
 
 fn typed_array_to_hex(base Value) !Value {

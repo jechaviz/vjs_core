@@ -410,7 +410,8 @@ fn (mut runtime Runtime) reflect_construct_user_function(func Value, arg_values 
 	has_closure := func.closure.len > 0
 	if has_closure {
 		runtime.scopes << Scope{
-			values: func.closure
+			values:     func.closure
+			is_closure: true
 		}
 	}
 	runtime.scopes << Scope{

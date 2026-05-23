@@ -14,6 +14,13 @@ fn test_runtime_array_symbol_iterator_next_results() {
 	assert result.value.display() == '1:false:2:false:undefined:true'
 }
 
+fn test_runtime_array_iterator_prototype_to_string_tag_descriptor() {
+	source := 'var proto = Object.getPrototypeOf([][Symbol.iterator]()); var desc = Object.getOwnPropertyDescriptor(proto, Symbol.toStringTag); proto[Symbol.toStringTag] + ":" + desc.writable + ":" + desc.enumerable + ":" + desc.configurable + ":" + typeof proto.next;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'Array Iterator:false:false:true:function'
+}
+
 fn test_runtime_collection_symbol_iterators() {
 	result := run('var sit = new Set(["a", "b"])[Symbol.iterator](); var mit = new Map([["x", 1]])[Symbol.iterator](); var pair = mit.next().value; sit.next().value + ":" + pair[0] + pair[1] + ":" + mit.next().done;',
 		empty_dom(), strict_policy())
