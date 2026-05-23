@@ -100,6 +100,13 @@ fn test_lexer_preserves_template_expression_escapes() {
 	assert tokens[0].lit == '$' + '{' + "'\\07'" + '}'
 }
 
+fn test_lexer_template_expression_allows_regexp_with_quote() {
+	source := '`' + '$' + '{propertyKey.replace(/' + "'" + '/g, "\\\\' + "'" + '")}`;'
+	tokens := lex(source) or { panic(err.msg()) }
+	assert tokens[0].kind == .template
+	assert tokens[0].lit == '$' + '{propertyKey.replace(/' + "'" + '/g, "\\\\' + "'" + '")}'
+}
+
 fn test_lexer_rejects_invalid_string_hex_escapes() {
 	for source in ['"\\x"', '"\\x0"', '"\\x0g"', '"\\u00g1"'] {
 		lex(source) or {

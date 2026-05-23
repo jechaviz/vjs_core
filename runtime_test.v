@@ -200,6 +200,13 @@ fn test_runtime_supports_post_increment_statement() {
 	assert result.value.display() == '1'
 }
 
+fn test_runtime_supports_post_increment_expression() {
+	result := run('var i = 0; var values = [4, 5]; values[i++] + ":" + i;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '4:1'
+}
+
 fn test_runtime_supports_compound_assignment() {
 	result := run('var x = 2; x += 3; x *= 2; x;', empty_dom(), strict_policy())
 	assert result.ok

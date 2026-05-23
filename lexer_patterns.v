@@ -56,6 +56,10 @@ fn read_template_expression_raw(source string, start int) !(string, int) {
 			i = copy_quoted_template_expression(source, i + 1, ch, mut bytes)!
 			continue
 		}
+		if ch == `/` && template_slash_starts_regexp(bytes) {
+			i = copy_regexp_template_expression(source, i + 1, mut bytes)!
+			continue
+		}
 		if ch == `{` {
 			depth++
 		} else if ch == `}` {
@@ -86,6 +90,49 @@ fn copy_quoted_template_expression(source string, start int, quote u8, mut bytes
 		i++
 	}
 	return error('unterminated string in template expression at ${start}')
+}
+
+fn template_slash_starts_regexp(bytes []u8) bool {
+	if bytes.len <= 1 {
+		return true
+	}
+	mut index := bytes.len - 2
+	for index >= 0 && bytes[index] <= ` ` {
+		if index == 0 {
+			return true
+		}
+		index--
+	}
+	return bytes[index] in [`(`, `{`, `[`, `,`, `:`, `?`, `=`, `!`, `&`, `|`, `;`]
+}
+
+fn copy_regexp_template_expression(source string, start int, mut bytes []u8) !int {
+	mut i := start
+	mut in_class := false
+	for i < source.len {
+		ch := source[i]
+		bytes << ch
+		if ch == `\\` && i + 1 < source.len {
+			i++
+			bytes << source[i]
+			i++
+			continue
+		}
+		if ch == `[` {
+			in_class = true
+		} else if ch == `]` {
+			in_class = false
+		} else if ch == `/` && !in_class {
+			i++
+			for i < source.len && is_name_part(source[i]) {
+				bytes << source[i]
+				i++
+			}
+			return i
+		}
+		i++
+	}
+	return error('unterminated regexp in template expression at ${start}')
 }
 
 fn read_regexp_literal(source string, start int) !(string, string, int) {

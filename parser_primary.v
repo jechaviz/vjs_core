@@ -163,6 +163,20 @@ fn (mut p Parser) parse_postfix(base Expr) !Expr {
 			}
 			continue
 		}
+		if p.match_kind(.plus_plus) {
+			return Expr{
+				kind:  .unary
+				value: 'post++'
+				args:  [expr]
+			}
+		}
+		if p.match_kind(.minus_minus) {
+			return Expr{
+				kind:  .unary
+				value: 'post--'
+				args:  [expr]
+			}
+		}
 		break
 	}
 	return expr
@@ -273,14 +287,7 @@ fn (mut p Parser) parse_object() !Expr {
 				key_exprs << key_expr
 				if p.check(.lparen) {
 					params := p.parse_params()!
-					values << Expr{
-						kind:     .literal
-						value:    '__function__'
-						params:   params.names
-						defaults: params.defaults
-						rest:     params.rest
-						body:     with_param_prologue(p.parse_block()!, params)
-					}
+					values << p.object_method_expr(params)!
 				} else {
 					p.consume(.colon, ':')!
 					values << p.parse_expr()!
@@ -293,18 +300,33 @@ fn (mut p Parser) parse_object() !Expr {
 				values << p.parse_expr()!
 			} else {
 				key := p.consume(.name, 'object key')!.lit
-				if p.check(.lparen) {
+				if is_object_computed_accessor_start(key, p.peek()) {
+					p.consume(.lbracket, '[')!
+					key_expr := p.parse_expr()!
+					p.consume(.rbracket, ']')!
+					params := p.parse_params()!
+					keys << if key == 'get' {
+						'__computed_accessor_get__'
+					} else {
+						'__computed_accessor_set__'
+					}
+					key_exprs << key_expr
+					values << p.object_method_expr(params)!
+				} else if is_object_accessor_start(key, p.peek(), p.peek_next()) {
+					accessor_key := p.parse_object_accessor_key()!
+					params := p.parse_params()!
+					keys << if key == 'get' {
+						accessor_get_key(accessor_key)
+					} else {
+						accessor_set_key(accessor_key)
+					}
+					key_exprs << Expr{}
+					values << p.object_method_expr(params)!
+				} else if p.check(.lparen) {
 					params := p.parse_params()!
 					keys << key
 					key_exprs << Expr{}
-					values << Expr{
-						kind:     .literal
-						value:    '__function__'
-						params:   params.names
-						defaults: params.defaults
-						rest:     params.rest
-						body:     with_param_prologue(p.parse_block()!, params)
-					}
+					values << p.object_method_expr(params)!
 				} else if p.match_kind(.colon) {
 					keys << key
 					key_exprs << Expr{}
@@ -336,6 +358,33 @@ fn (mut p Parser) parse_object() !Expr {
 		keys:      keys
 		key_exprs: key_exprs
 		args:      values
+	}
+}
+
+fn is_object_computed_accessor_start(key string, current Token) bool {
+	return (key == 'get' || key == 'set') && current.kind == .lbracket
+}
+
+fn is_object_accessor_start(key string, current Token, next Token) bool {
+	return (key == 'get' || key == 'set') && (current.kind == .name || current.kind == .str)
+		&& next.kind == .lparen
+}
+
+fn (mut p Parser) parse_object_accessor_key() !string {
+	if p.match_kind(.str) {
+		return p.previous().lit
+	}
+	return p.consume(.name, 'accessor key')!.lit
+}
+
+fn (mut p Parser) object_method_expr(params ParamList) !Expr {
+	return Expr{
+		kind:     .literal
+		value:    '__function__'
+		params:   params.names
+		defaults: params.defaults
+		rest:     params.rest
+		body:     with_param_prologue(p.parse_block()!, params)
 	}
 }
 

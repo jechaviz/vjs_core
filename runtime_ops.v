@@ -3,6 +3,12 @@ module veloscript_core
 import math
 
 fn (mut runtime Runtime) unary(expr Expr) !Value {
+	if expr.value == 'post++' {
+		return runtime.postfix_update(expr.args[0], '+=')!
+	}
+	if expr.value == 'post--' {
+		return runtime.postfix_update(expr.args[0], '-=')!
+	}
 	if expr.value == 'typeof' {
 		if expr.args[0].kind == .identifier && !runtime.has_binding(expr.args[0].value) {
 			return string_value('undefined')

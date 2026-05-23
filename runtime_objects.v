@@ -500,21 +500,38 @@ fn (mut runtime Runtime) assign_index(name string, key_expr Expr, value Value) !
 
 fn (mut runtime Runtime) object(expr Expr) !Value {
 	mut fields := map[string]Value{}
+	mut hidden := map[string]Value{}
 	for index, key in expr.keys {
 		value := runtime.eval_expr(expr.args[index])!
 		if key == '__spread__' {
 			runtime.merge_object_spread(mut fields, value)!
 			continue
 		}
-		fields[runtime.object_entry_key(expr, index)!] = value
+		entry_key := runtime.object_entry_key(expr, index)!
+		if is_accessor_storage_key(entry_key) {
+			hidden[entry_key] = value
+		} else {
+			fields[entry_key] = value
+		}
 	}
-	return object_value(fields)
+	return object_value_with_hidden(fields, hidden, '')
 }
 
 fn (mut runtime Runtime) object_entry_key(expr Expr, index int) !string {
-	if expr.keys[index] != '__computed__' {
-		return expr.keys[index]
+	key := expr.keys[index]
+	if key == '__computed__' {
+		return runtime.computed_object_entry_key(expr, index)!
 	}
+	if key == '__computed_accessor_get__' {
+		return accessor_get_key(runtime.computed_object_entry_key(expr, index)!)
+	}
+	if key == '__computed_accessor_set__' {
+		return accessor_set_key(runtime.computed_object_entry_key(expr, index)!)
+	}
+	return key
+}
+
+fn (mut runtime Runtime) computed_object_entry_key(expr Expr, index int) !string {
 	if index >= expr.key_exprs.len {
 		return error('computed object key missing')
 	}
