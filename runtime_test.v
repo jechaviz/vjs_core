@@ -244,6 +244,13 @@ fn test_runtime_assignment_expression_returns_value() {
 	assert result.value.display() == '8'
 }
 
+fn test_runtime_call_assignment_target_throws_reference_error_before_rhs() {
+	source := 'var fCalled = false; var valueOfCalled = false; var gCalled = false; function f() { fCalled = true; return { valueOf: function() { valueOfCalled = true; return 1; } }; } function g() { gCalled = true; return 1; } var caught = ""; try { f() = g(); } catch (e) { caught = e.name; } caught + ":" + fCalled + ":" + valueOfCalled + ":" + gCalled;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ReferenceError:true:false:false'
+}
+
 fn test_runtime_catches_thrown_value() {
 	result := run('try { throw "boom"; } catch (err) { err; }', empty_dom(), strict_policy())
 	assert result.ok

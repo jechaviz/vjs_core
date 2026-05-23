@@ -303,6 +303,13 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			if expr.value != '' {
 				runtime.compound_assign(expr.args[0], expr.value, expr.args[1])!
 			} else {
+				if expr.args.len >= 2 && is_call_assignment_target(expr.args[0]) {
+					runtime.eval_expr(expr.args[0])!
+					if runtime.throwing {
+						return undefined_value()
+					}
+					return runtime.throw_js_error('ReferenceError', 'invalid assignment target')
+				}
 				runtime.assign(expr.args[0], runtime.eval_expr(expr.args[1])!)!
 			}
 		}
@@ -320,6 +327,10 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			}
 		}
 	}
+}
+
+fn is_call_assignment_target(expr Expr) bool {
+	return expr.kind == .call || expr.kind == .optional_call
 }
 
 fn (runtime Runtime) scoped_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
