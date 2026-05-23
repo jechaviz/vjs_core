@@ -44,6 +44,13 @@ fn test_runtime_resizable_array_buffer_rejects_bounds_and_fixed_resize() {
 	assert fixed.error.contains('not resizable')
 }
 
+fn test_runtime_array_buffer_constructor_rejects_allocation_limits() {
+	source := 'var a = ""; var b = ""; try { new ArrayBuffer(9007199254740991); } catch (e) { a = e.name; } try { new ArrayBuffer(-1); } catch (e) { b = e.name; } var c = new ArrayBuffer(-0.9).byteLength; a + ":" + b + ":" + c;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'RangeError:RangeError:0'
+}
+
 fn test_runtime_data_view_uint8_reads_and_writes() {
 	result := run('var v = new DataView(new ArrayBuffer(2)); v.setUint8(0, 257); v.setUint8(1, -1); v.getUint8(0) + ":" + v.getUint8(1) + ":" + v.byteLength;',
 		empty_dom(), strict_policy())

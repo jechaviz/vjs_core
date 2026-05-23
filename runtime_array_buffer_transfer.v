@@ -2,6 +2,8 @@ module veloscript_core
 
 import math
 
+const max_host_index_integer = 2147483647.0
+
 fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []Expr) !Value {
 	if runtime.array_buffer_is_detached(base) {
 		return error('ArrayBuffer is detached')
@@ -67,7 +69,7 @@ fn (mut runtime Runtime) to_index_value(value Value, label string) !int {
 	if integer == 0 {
 		return 0
 	}
-	if integer < 0 || integer > js_max_safe_integer {
+	if integer < 0 || integer > js_max_safe_integer || integer > max_host_index_integer {
 		runtime.throw_js_error('RangeError', '${label} out of range')
 		return 0
 	}
