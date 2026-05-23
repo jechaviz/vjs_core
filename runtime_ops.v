@@ -256,6 +256,12 @@ fn instanceof_match(left Value, right Value) bool {
 			return true
 		}
 	}
+	if left.kind == .object || left.kind == .array {
+		constructor := object_property_lookup(left, 'constructor')
+		if constructor.kind != .undefined && strict_equal(constructor, right) {
+			return true
+		}
+	}
 	return left.kind == .promise && right.kind == .func && right.text == 'Promise'
 }
 

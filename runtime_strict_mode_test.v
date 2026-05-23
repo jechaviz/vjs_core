@@ -19,8 +19,14 @@ fn test_runtime_strict_function_rejects_undeclared_assignment() {
 }
 
 fn test_runtime_strict_function_allows_declared_assignment() {
-	result := run('function f() { "use strict"; var x = 1; x = 2; return x; } f();',
-		empty_dom(), strict_policy())
+	result := run('function f() { "use strict"; var x = 1; x = 2; return x; } f();', empty_dom(),
+		strict_policy())
 	assert result.ok
 	assert result.value.display() == '2'
+}
+
+fn test_runtime_function_created_in_strict_script_preserves_strict_this() {
+	result := run('"use strict"; function f() { return this; } f();', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.kind == .undefined
 }

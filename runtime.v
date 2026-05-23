@@ -342,22 +342,25 @@ fn is_call_assignment_target(expr Expr) bool {
 }
 
 fn (runtime Runtime) scoped_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return function_value_with_closure(params, defaults, rest, body, runtime.capture_closure())
+	return function_value_with_body_strict(function_value_with_closure(params, defaults, rest,
+		body, runtime.capture_closure()), runtime.strict_mode)
 }
 
 fn (runtime Runtime) scoped_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return function_value_with_flags(function_value_with_closure(params, defaults, rest, body,
-		runtime.capture_closure()), generator_function_flag)
+	return function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode),
+		generator_function_flag)
 }
 
 fn (runtime Runtime) scoped_async_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return function_value_with_flags(function_value_with_closure(params, defaults, rest, body,
-		runtime.capture_closure()), async_function_flag)
+	return function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode), async_function_flag)
 }
 
 fn (runtime Runtime) scoped_async_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return function_value_with_flags(function_value_with_closure(params, defaults, rest, body,
-		runtime.capture_closure()), async_generator_function_flag)
+	return function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode),
+		async_generator_function_flag)
 }
 
 fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {

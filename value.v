@@ -316,6 +316,26 @@ pub fn function_value_with_flags(base Value, flags string) Value {
 	}
 }
 
+pub fn function_value_with_body_strict(base Value, strict bool) Value {
+	return Value{
+		kind:           base.kind
+		text:           base.text
+		fields:         base.fields.clone()
+		hidden:         base.hidden.clone()
+		params:         base.params.clone()
+		defaults:       base.defaults.clone()
+		rest:           base.rest
+		body:           base.body.clone()
+		closure:        base.closure
+		methods:        base.methods.clone()
+		flags:          base.flags
+		uses_arguments: base.uses_arguments
+		has_func_decls: base.has_func_decls
+		body_strict:    base.body_strict || strict
+		has_defaults:   base.has_defaults
+	}
+}
+
 pub fn value_with_fields(base Value, fields map[string]Value) Value {
 	mut merged := base.fields.clone()
 	for name, value in fields {
