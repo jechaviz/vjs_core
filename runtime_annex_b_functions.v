@@ -8,10 +8,20 @@ fn (mut runtime Runtime) predeclare_annex_b_functions(body []Stmt) {
 		runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
 	}
 	mut names := []string{}
-	append_annex_b_function_names(mut names, body, [])
+	append_annex_b_function_names(mut names, body, runtime.annex_b_parameter_blocked_names())
 	for name in names {
 		runtime.declare_var_if_missing(name, undefined_value())
 	}
+}
+
+fn (runtime Runtime) annex_b_parameter_blocked_names() []string {
+	mut names := []string{}
+	for name, blocked in runtime.annex_b_param_blocked {
+		if blocked {
+			names << name
+		}
+	}
+	return names
 }
 
 fn lexical_declared_names(body []Stmt) []string {
@@ -165,6 +175,9 @@ fn merged_names(left []string, right []string) []string {
 }
 
 fn (runtime Runtime) annex_b_function_var_binding_allowed(name string) bool {
+	if runtime.annex_b_param_blocked[name] or { false } {
+		return false
+	}
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if runtime.scopes[offset].annex_b_blocked[name] or { false } {
 			return false

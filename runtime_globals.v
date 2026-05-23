@@ -141,25 +141,34 @@ fn (mut runtime Runtime) eval_source_text(source string) !Value {
 		return fast.value
 	}
 	program := parse(source) or { return runtime.throw_syntax_error(err.msg()) }
+	saved_annex_b_param_blocked := runtime.annex_b_param_blocked.clone()
+	runtime.annex_b_param_blocked = map[string]bool{}
 	runtime.predeclare_annex_b_functions(program.stmts)
 	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()
 	for stmt in program.stmts {
 		runtime.tick()!
-		last = runtime.eval_stmt(stmt)!
+		last = runtime.eval_stmt(stmt) or {
+			runtime.annex_b_param_blocked = saved_annex_b_param_blocked.clone()
+			return err
+		}
 		if runtime.returning {
+			runtime.annex_b_param_blocked = saved_annex_b_param_blocked.clone()
 			return error('return outside function')
 		}
 		if runtime.breaking {
+			runtime.annex_b_param_blocked = saved_annex_b_param_blocked.clone()
 			return error('break outside loop')
 		}
 		if runtime.continuing {
+			runtime.annex_b_param_blocked = saved_annex_b_param_blocked.clone()
 			return error('continue outside loop')
 		}
 		if runtime.throwing {
 			break
 		}
 	}
+	runtime.annex_b_param_blocked = saved_annex_b_param_blocked.clone()
 	return last
 }
 

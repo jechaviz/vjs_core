@@ -41,6 +41,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	saved_throw_value := runtime.throw_value
 	saved_loop_depth := runtime.loop_depth
 	saved_strict_mode := runtime.strict_mode
+	saved_annex_b_param_blocked := runtime.annex_b_param_blocked.clone()
 	runtime.returning = false
 	runtime.breaking = false
 	runtime.continuing = false
@@ -49,6 +50,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.throw_value = undefined_value()
 	runtime.loop_depth = 0
 	runtime.strict_mode = runtime.strict_mode || function_strict
+	runtime.annex_b_param_blocked = annex_b_param_blockers(func.params)
 	runtime.call_depth++
 	has_closure := func.closure.len > 0
 	if has_closure {
@@ -91,6 +93,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		runtime.continuing = saved_continuing
 		runtime.loop_depth = saved_loop_depth
 		runtime.strict_mode = saved_strict_mode
+		runtime.annex_b_param_blocked = saved_annex_b_param_blocked.clone()
 		return result
 	}
 	runtime.returning = saved_returning
@@ -101,7 +104,16 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.throw_value = saved_throw_value
 	runtime.loop_depth = saved_loop_depth
 	runtime.strict_mode = saved_strict_mode
+	runtime.annex_b_param_blocked = saved_annex_b_param_blocked.clone()
 	return result
+}
+
+fn annex_b_param_blockers(params []string) map[string]bool {
+	mut blockers := map[string]bool{}
+	for param in params {
+		blockers[param] = true
+	}
+	return blockers
 }
 
 fn function_call_bindings(func Value, arg_values []Value, this_value Value) map[string]Value {

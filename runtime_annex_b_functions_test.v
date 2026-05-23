@@ -21,6 +21,13 @@ fn test_runtime_annex_b_direct_eval_keeps_existing_parameter_binding_until_execu
 	assert result.value.display() == '123:function'
 }
 
+fn test_runtime_annex_b_function_body_skips_parameter_collision() {
+	source := 'var init, after; (function(f) { init = f; if (true) function f() { return 7; } else function _f() {} after = f; }(123)); init + ":" + after;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '123:123'
+}
+
 fn test_runtime_annex_b_direct_eval_skips_lexical_collision() {
 	source := 'var init, after; (function() { eval("let f = 123; init = f; { function f() { return 7; } } after = f;"); }()); init + ":" + after;'
 	result := run(source, empty_dom(), strict_policy())
