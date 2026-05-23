@@ -167,6 +167,8 @@ fn builtin_262_object() Value {
 	return object_value_with_hidden({}, {
 		'IsHTMLDDA':    native_function_value('Test262.IsHTMLDDA', 0)
 		'createRealm':  native_function_value('Test262.createRealm', 0)
+		'evalScript':   function_with_metadata(native_function_value('Test262.evalScript', 0),
+			'evalScript', 1)
 		'nativeAssert': test262_native_assert_object()
 	}, '$262')
 }

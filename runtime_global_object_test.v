@@ -55,6 +55,13 @@ fn test_runtime_global_annex_b_function_updates_global_object_property() {
 	assert result.value.display() == 'function:function:false:true'
 }
 
+fn test_runtime_test262_eval_script_uses_global_scope() {
+	source := 'var x = 1; $262.evalScript("x = 3; var y = 4;"); x + ":" + y;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3:4'
+}
+
 fn test_runtime_global_functions_are_readable_non_enumerable() {
 	result := run('typeof parseInt + ":" + typeof globalThis.parseFloat + ":" + typeof window.isNaN + ":" + Object.keys(globalThis).includes("parseInt") + ":" + Object.getOwnPropertyNames(globalThis).includes("parseInt");',
 		empty_dom(), strict_policy())
