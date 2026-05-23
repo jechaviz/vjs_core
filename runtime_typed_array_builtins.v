@@ -29,6 +29,10 @@ fn builtin_typed_array_constructor(name string) Value {
 	return global_native_function(name).with_hidden_static_methods(hidden)
 }
 
+fn builtin_typed_array_intrinsic_constructor() Value {
+	return function_with_metadata(global_native_function('TypedArray'), 'TypedArray', 0)
+}
+
 fn typed_array_value(name string, items []Value) Value {
 	return typed_array_value_with_hidden(name, items, {})
 }
@@ -218,7 +222,7 @@ fn is_typed_array_static_native(name string) bool {
 	return false
 }
 
-fn call_typed_array_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_typed_array_static_values(name string, values []Value) !Value {
 	owner := typed_array_static_owner(name)
 	method := name.all_after('${owner}.')
 	return match method {
@@ -226,7 +230,7 @@ fn call_typed_array_static_values(name string, values []Value) !Value {
 			if values.len == 0 {
 				typed_array_value(owner, [])
 			} else {
-				typed_array_from_iterable(owner, values[0])!
+				runtime.typed_array_from_iterable_value(owner, values[0])!
 			}
 		}
 		'of' {
@@ -256,6 +260,18 @@ fn call_typed_array_static_values(name string, values []Value) !Value {
 			error('unsupported ${owner}.${method}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) typed_array_from_iterable_value(name string, source Value) !Value {
+	items := runtime.iterable_items_value(source)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut values := []Value{cap: items.len}
+	for item in items {
+		values << typed_array_element(name, item)!
+	}
+	return typed_array_value(name, values)
 }
 
 fn typed_array_static_owner(name string) string {

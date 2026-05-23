@@ -20,6 +20,20 @@ fn test_runtime_object_get_own_property_descriptor() {
 	assert result.value.display() == '3:true:true:undefined'
 }
 
+fn test_runtime_object_get_prototype_of_functions_and_typed_arrays() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); typeof T + ":" + T.name + ":" + typeof Object.getPrototypeOf(function(){}).call;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:TypedArray:function'
+}
+
+fn test_runtime_typed_array_from_iterator_method_requires_object_iterator() {
+	source := 'var items = {}; items[Symbol.iterator] = $262.IsHTMLDDA; var caught = ""; try { Int8Array.from(items); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_object_define_property_non_enumerable() {
 	result := run('var o = {a: 1}; Object.defineProperty(o, "b", {value: 2}); Object.keys(o).join(",") + ":" + Object.getOwnPropertyNames(o).join(",") + ":" + o.b;',
 		empty_dom(), strict_policy())

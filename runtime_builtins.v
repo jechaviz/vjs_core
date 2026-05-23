@@ -318,7 +318,8 @@ fn (mut runtime Runtime) iterable_items_value(base Value) ![]Value {
 				return []
 			}
 			if iterator.kind != .object {
-				return error('iterator is not an object')
+				runtime.throw_type_error('iterator is not an object')
+				return []
 			}
 			return runtime.iterator_object_items(iterator)
 		}

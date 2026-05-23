@@ -78,7 +78,7 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		return call_symbol_static_values(name.all_after('Symbol.'), args)
 	}
 	if is_typed_array_static_native(name) {
-		return call_typed_array_static_values(name, args)
+		return runtime.call_typed_array_static_values(name, args)
 	}
 	return error('unsupported static native function ${name}')
 }

@@ -135,6 +135,13 @@ fn test_runtime_for_loop_updates_state() {
 	assert result.value.display() == '6'
 }
 
+fn test_runtime_for_loop_accepts_single_statement_body() {
+	source := 'var obj = { length: 2 }; var arr = [3, 4]; for (var i = 0; i < obj.length; i++) obj[i] = arr[i]; obj[0] + ":" + obj[1];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3:4'
+}
+
 fn test_runtime_var_declaration_accepts_comma_list_seed() {
 	result := run('function f() { var a, b = 2, c; a = 1; c = 3; return a + b + c; } f();',
 		empty_dom(), strict_policy())

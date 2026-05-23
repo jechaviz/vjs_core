@@ -229,10 +229,27 @@ fn object_create_values(values []Value) !Value {
 
 fn object_get_prototype_of_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.getPrototypeOf')!
-	if base.kind != .object {
-		return error('Object.getPrototypeOf target is not object coercible')
+	return match base.kind {
+		.object {
+			object_prototype_value(base)
+		}
+		.func {
+			builtin_function_prototype_object()
+		}
+		.native_func {
+			if is_typed_array_native(base.text) {
+				builtin_typed_array_intrinsic_constructor()
+			} else {
+				builtin_function_prototype_object()
+			}
+		}
+		.array {
+			builtin_array_prototype_object()
+		}
+		else {
+			error('Object.getPrototypeOf target is not object coercible')
+		}
 	}
-	return object_prototype_value(base)
 }
 
 fn object_set_prototype_of_values(values []Value) !Value {

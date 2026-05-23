@@ -323,7 +323,7 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 		value: condition
 		init:  init
 		post:  post
-		body:  p.parse_block()!
+		body:  p.parse_stmt_body()!
 	}
 }
 
@@ -342,7 +342,7 @@ fn (mut p Parser) parse_for_await_stmt() !Stmt {
 			name:  name
 			mode:  'await_of'
 			value: value
-			body:  p.parse_block()!
+			body:  p.parse_stmt_body()!
 		}
 	}
 	if p.check(.name) && p.check_next_name('of') {
@@ -355,7 +355,7 @@ fn (mut p Parser) parse_for_await_stmt() !Stmt {
 			name:  name
 			mode:  'await_of'
 			value: value
-			body:  p.parse_block()!
+			body:  p.parse_stmt_body()!
 		}
 	}
 	return error('for await supports simple of iteration at ${p.peek().pos}')
@@ -370,7 +370,7 @@ fn (mut p Parser) parse_for_each_after_binding(name string, declare bool) !Stmt 
 		name:    name
 		mode:    mode
 		value:   value
-		body:    p.parse_block()!
+		body:    p.parse_stmt_body()!
 		declare: declare
 	}
 }
@@ -383,7 +383,7 @@ fn (mut p Parser) parse_for_each_after_pattern(target Expr, declare bool) !Stmt 
 		kind:    .for_each_stmt
 		mode:    mode
 		value:   value
-		body:    p.parse_block()!
+		body:    p.parse_stmt_body()!
 		target:  target
 		declare: declare
 	}
