@@ -228,3 +228,10 @@ fn test_runtime_array_nonnumeric_index_keys_are_object_properties() {
 	assert result.ok
 	assert result.value.display() == 'undefined:0:undefined:1'
 }
+
+fn test_runtime_array_boolean_object_keys_are_not_indices() {
+	result := run('var x = []; x[new Boolean(true)] = 1; x[new Boolean(false)] = 0; x[1] + ":" + x["true"] + ":" + x[0] + ":" + x["false"];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined:1:undefined:0'
+}
