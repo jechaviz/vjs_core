@@ -32,7 +32,8 @@ fn builtin_array_buffer_constructor() Value {
 }
 
 fn builtin_array_buffer_prototype_object() Value {
-	return object_value_with_hidden({}, {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
 		'resize':                          array_buffer_prototype_method('resize', 1)
 		'slice':                           array_buffer_prototype_method('slice', 2)
 		'sliceToImmutable':                array_buffer_prototype_method('sliceToImmutable', 2)
@@ -43,7 +44,10 @@ fn builtin_array_buffer_prototype_object() Value {
 		accessor_get_key('detached'):      array_buffer_prototype_getter('detached')
 		accessor_get_key('maxByteLength'): array_buffer_prototype_getter('maxByteLength')
 		accessor_get_key('resizable'):     array_buffer_prototype_getter('resizable')
-	}, 'ArrayBuffer.prototype')
+	}
+	hidden[tag_key] = string_value('ArrayBuffer')
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return object_value_with_hidden({}, hidden, 'ArrayBuffer.prototype')
 }
 
 fn array_buffer_prototype_method(name string, length int) Value {

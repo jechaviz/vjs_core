@@ -218,6 +218,13 @@ fn test_runtime_array_buffer_prototype_detached_getter_metadata() {
 	assert result.value.display() == 'get detached:0:false:false:false'
 }
 
+fn test_runtime_array_buffer_prototype_symbol_to_string_tag_metadata() {
+	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, Symbol.toStringTag); ArrayBuffer.prototype[Symbol.toStringTag] + ":" + desc.writable + ":" + desc.enumerable + ":" + desc.configurable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ArrayBuffer:false:false:true'
+}
+
 fn test_runtime_array_buffer_prototype_getters_throw_type_error_for_invalid_receivers() {
 	source := 'var getter = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "maxByteLength").get; var caught = 0; for (var value of [undefined, null, 42, "1", true, false, Symbol("s")]) { try { getter.call(value); } catch (e) { if (e.name === "TypeError") caught += 1; } } caught;'
 	result := run(source, empty_dom(), strict_policy())
