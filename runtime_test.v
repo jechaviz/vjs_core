@@ -279,6 +279,13 @@ fn test_runtime_call_assignment_target_matches_test262_function_wrappers() {
 	assert result.value.display() == 'ReferenceError:ReferenceError:ReferenceError:ReferenceError:ReferenceError:ReferenceError'
 }
 
+fn test_runtime_is_html_dda_annex_b_boolean_typeof_and_equality() {
+	source := 'var x = $262.IsHTMLDDA; var and_value = x && unresolved; var nullish_value = x ?? unresolved; (x ? "bad" : "ok") + ":" + (x || 2) + ":" + (and_value === x) + ":" + (!x) + ":" + (typeof x) + ":" + (x == undefined) + ":" + (x == null) + ":" + (x === undefined) + ":" + (nullish_value === x);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ok:2:true:true:undefined:true:true:false:true'
+}
+
 fn test_runtime_catches_thrown_value() {
 	result := run('try { throw "boom"; } catch (err) { err; }', empty_dom(), strict_policy())
 	assert result.ok

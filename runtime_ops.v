@@ -52,6 +52,9 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 }
 
 fn typeof_value(value Value) string {
+	if has_is_html_dda_slot(value) {
+		return 'undefined'
+	}
 	return match value.kind {
 		.undefined { 'undefined' }
 		.null { 'object' }
@@ -273,6 +276,10 @@ fn strict_equal(left Value, right Value) bool {
 
 fn loose_equal(left Value, right Value) bool {
 	if strict_equal(left, right) {
+		return true
+	}
+	if (has_is_html_dda_slot(left) && right.is_nullish())
+		|| (left.is_nullish() && has_is_html_dda_slot(right)) {
 		return true
 	}
 	if (left.kind == .undefined && right.kind == .null)

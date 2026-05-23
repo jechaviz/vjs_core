@@ -374,6 +374,9 @@ pub fn class_list_value(selector string) Value {
 }
 
 pub fn (value Value) truthy() bool {
+	if has_is_html_dda_slot(value) {
+		return false
+	}
 	return match value.kind {
 		.undefined { false }
 		.null { false }
@@ -383,6 +386,10 @@ pub fn (value Value) truthy() bool {
 		.str { value.text != '' }
 		else { true }
 	}
+}
+
+pub fn has_is_html_dda_slot(value Value) bool {
+	return value.kind == .native_func && value.text == 'Test262.IsHTMLDDA'
 }
 
 pub fn (value Value) is_nullish() bool {
