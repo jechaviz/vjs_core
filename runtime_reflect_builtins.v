@@ -277,10 +277,10 @@ fn (mut runtime Runtime) reflect_construct_values(values []Value) !Value {
 		return error('Reflect.construct argumentsList must be array-like')
 	}
 	new_target := if values.len > 2 { values[2] } else { target }
-	if !reflect_is_constructor(target) {
+	if !runtime.reflect_is_constructor_value(target) {
 		return runtime.throw_type_error('Reflect.construct target is not a constructor')
 	}
-	if !reflect_is_constructor(new_target) {
+	if !runtime.reflect_is_constructor_value(new_target) {
 		return runtime.throw_type_error('Reflect.construct newTarget is not a constructor')
 	}
 	return runtime.reflect_construct_target(target, args, new_target)
@@ -323,7 +323,7 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	} else {
 		return error('Reflect.construct target is not a constructor')
 	}
-	return reflect_apply_new_target(result, target, new_target)
+	return runtime.reflect_apply_new_target(result, target, new_target)
 }
 
 fn reflect_construct_date_values(args []Value) !Value {
@@ -425,7 +425,7 @@ fn (mut runtime Runtime) reflect_construct_user_function(func Value, arg_values 
 	result := if runtime.returning && runtime.return_value.kind == .object {
 		runtime.return_value
 	} else {
-		reflect_object_with_constructor(constructed, new_target)
+		runtime.reflect_object_with_constructor(constructed, new_target)!
 	}
 	runtime.scopes.delete(runtime.scopes.len - 1)
 	if has_closure {
@@ -457,26 +457,37 @@ fn reflect_is_constructor(value Value) bool {
 	}
 }
 
-fn reflect_apply_new_target(value Value, target Value, new_target Value) Value {
+fn (runtime Runtime) reflect_is_constructor_value(value Value) bool {
+	if is_bound_function(value) {
+		slot := int(value.number)
+		if slot < 0 || slot >= runtime.bound_functions.len {
+			return false
+		}
+		return runtime.reflect_is_constructor_value(runtime.bound_functions[slot].target)
+	}
+	return reflect_is_constructor(value)
+}
+
+fn (mut runtime Runtime) reflect_apply_new_target(value Value, target Value, new_target Value) !Value {
 	if reflect_same_constructor(target, new_target) {
 		return value
 	}
 	if value.kind != .object {
 		return value
 	}
-	return reflect_object_with_constructor(value, new_target)
+	return runtime.reflect_object_with_constructor(value, new_target)
 }
 
 fn reflect_same_constructor(left Value, right Value) bool {
 	return left.kind == right.kind && left.text == right.text
 }
 
-fn reflect_object_with_constructor(value Value, new_target Value) Value {
+fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target Value) !Value {
 	mut fields := value.fields.clone()
 	for method_name, method in reflect_constructor_methods(new_target) {
 		fields[method_name] = method
 	}
-	prototype := reflect_new_target_prototype(new_target, value.text)
+	prototype := runtime.reflect_new_target_prototype(new_target, value.text)!
 	has_proto := prototype.kind == .object
 	return Value{
 		kind:         .object
@@ -508,8 +519,8 @@ fn reflect_result_name(value Value, new_target Value) string {
 	return reflect_constructor_name(new_target)
 }
 
-fn reflect_new_target_prototype(new_target Value, constructor_name string) Value {
-	prototype := object_property_lookup(new_target, 'prototype')
+fn (mut runtime Runtime) reflect_new_target_prototype(new_target Value, constructor_name string) !Value {
+	prototype := runtime.object_get_property_value(new_target, 'prototype')!
 	if prototype.kind == .object {
 		return prototype
 	}

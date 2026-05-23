@@ -274,6 +274,13 @@ fn test_runtime_array_buffer_reflect_construct_uses_new_target_realm_prototype()
 	assert result.value.display() == 'function:0:true'
 }
 
+fn test_runtime_array_buffer_reflect_construct_uses_new_target_prototype_accessor() {
+	source := 'var first = Reflect.construct(ArrayBuffer, [8], Object); var newTarget = function() {}.bind(null); Object.defineProperty(newTarget, "prototype", { get: function() { return Array.prototype; } }); var second = Reflect.construct(ArrayBuffer, [16], newTarget); (Object.getPrototypeOf(first) === Object.prototype) + ":" + (Object.getPrototypeOf(second) === Array.prototype);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true'
+}
+
 fn test_runtime_array_buffer_slice_rejects_detached_receiver() {
 	source := 'var b = new ArrayBuffer(4); b.transferToFixedLength(5); var direct = false; var detached = b.detached; try { b.slice(); } catch (e) { direct = e.name === "TypeError"; } var viaCall = false; try { ArrayBuffer.prototype.slice.call(b); } catch (e) { viaCall = e.name === "TypeError"; } detached + ":" + direct + ":" + viaCall;'
 	result := run(source, empty_dom(), strict_policy())

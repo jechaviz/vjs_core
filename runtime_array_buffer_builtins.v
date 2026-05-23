@@ -255,7 +255,7 @@ fn (mut runtime Runtime) array_buffer_slice_species_error(receiver Value) string
 	if species.kind == .undefined || species.kind == .null {
 		return ''
 	}
-	if !reflect_is_constructor(species) {
+	if !runtime.reflect_is_constructor_value(species) {
 		return 'ArrayBuffer species constructor is not a constructor'
 	}
 	return ''
