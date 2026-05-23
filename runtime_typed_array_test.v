@@ -21,6 +21,13 @@ fn test_runtime_typed_array_byte_length_and_offset_seed() {
 	assert result.value.display() == '3:6:0:16:2'
 }
 
+fn test_runtime_typed_array_from_array_buffer_reads_and_writes_bytes() {
+	result := run('var buffer = new ArrayBuffer(4); var view = new Uint8Array(buffer); view[0] = 1; view[3] = 4; var again = new Uint8Array(buffer); again.join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-0-0-4'
+}
+
 fn test_runtime_typed_array_from_and_of_statics() {
 	result := run('var a = Uint8Array.from([256, 5]); var b = Float64Array.of(1, 2.5); a.join("-") + ":" + b.join("-") + ":" + typeof Uint8Array.from;',
 		empty_dom(), strict_policy())

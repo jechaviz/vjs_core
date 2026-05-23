@@ -3,6 +3,8 @@ module veloscript_core
 const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array',
 	'Int32Array', 'Uint32Array', 'Uint8ClampedArray', 'BigInt64Array', 'BigUint64Array',
 	'Float16Array', 'Float32Array', 'Float64Array']
+const typed_array_buffer_ref_key = '__veloscript_typed_array_buffer_ref__'
+const typed_array_byte_offset_key = '__veloscript_typed_array_byte_offset__'
 
 fn is_typed_array_constructor(name string) bool {
 	return name in typed_array_constructor_names
@@ -51,7 +53,14 @@ fn is_typed_array_value(value Value) bool {
 }
 
 fn (mut runtime Runtime) new_typed_array(name string, args []Expr) !Value {
-	return runtime.typed_array_constructor_values(name, runtime.eval_argument_values(args)!)!
+	values := runtime.eval_argument_values(args)!
+	mut result := runtime.typed_array_constructor_values(name, values)!
+	if args.len > 0 && args[0].kind == .identifier && values.len > 0
+		&& is_array_buffer_value(values[0]) {
+		byte_offset := if values.len > 1 { int(to_number(values[1])) } else { 0 }
+		result = typed_array_with_buffer_ref(result, args[0].value, byte_offset)
+	}
+	return result
 }
 
 fn typed_array_constructor_values(name string, values []Value) !Value {
@@ -90,7 +99,8 @@ fn typed_array_from_buffer(name string, values []Value) !Value {
 	} else {
 		(buffer.items.len - byte_offset) / bytes_per_element
 	}
-	mut result := typed_array_with_length(name, length)!
+	items := typed_array_items_from_buffer(name, buffer, byte_offset, length)!
+	mut result := typed_array_value(name, items)
 	if values.len > 2 && values[2].kind != .undefined {
 		result = typed_array_value_with_hidden(name, result.items, {
 			'fixedLength': bool_value(true)
@@ -99,12 +109,62 @@ fn typed_array_from_buffer(name string, values []Value) !Value {
 	return result
 }
 
+fn typed_array_items_from_buffer(name string, buffer Value, byte_offset int, length int) ![]Value {
+	bytes_per_element := typed_array_bytes(name)
+	mut items := []Value{cap: length}
+	for index in 0 .. length {
+		byte_index := byte_offset + index * bytes_per_element
+		if byte_index >= 0 && byte_index < buffer.items.len {
+			items << typed_array_element(name, buffer.items[byte_index])!
+		} else {
+			items << typed_array_zero_element(name)
+		}
+	}
+	return items
+}
+
+fn typed_array_with_buffer_ref(value Value, buffer_name string, byte_offset int) Value {
+	mut hidden := value.hidden.clone()
+	hidden[typed_array_buffer_ref_key] = string_value(buffer_name)
+	hidden[typed_array_byte_offset_key] = number_value(byte_offset)
+	return typed_array_value_with_hidden(value.text, value.items, hidden)
+}
+
 fn typed_array_with_length(name string, length int) !Value {
 	mut items := []Value{cap: length}
 	for _ in 0 .. length {
 		items << typed_array_zero_element(name)
 	}
 	return typed_array_value(name, items)
+}
+
+fn (mut runtime Runtime) sync_typed_array_buffer_ref(view Value) ! {
+	buffer_ref := view.hidden[typed_array_buffer_ref_key] or { return }
+	if buffer_ref.kind != .str {
+		return
+	}
+	buffer := runtime.lookup(buffer_ref.text) or { return }
+	if !is_array_buffer_value(buffer) {
+		return
+	}
+	byte_offset_value := view.hidden[typed_array_byte_offset_key] or { number_value(0) }
+	byte_offset := int(byte_offset_value.number)
+	bytes_per_element := typed_array_bytes(view.text)
+	mut bytes := buffer.items.clone()
+	for index, item in view.items {
+		byte_index := byte_offset + index * bytes_per_element
+		if byte_index >= 0 && byte_index < bytes.len {
+			bytes[byte_index] = typed_array_low_byte(item)
+		}
+	}
+	runtime.assign_name(buffer_ref.text, array_buffer_value_preserve_metadata(buffer, bytes))
+}
+
+fn typed_array_low_byte(value Value) Value {
+	if value.kind == .bigint {
+		return number_value(f64(int(value.text.i64()) & 0xff))
+	}
+	return number_value(to_uint8_number(to_number(value)))
 }
 
 fn typed_array_from_iterable(name string, source Value) !Value {

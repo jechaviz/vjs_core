@@ -210,3 +210,45 @@ fn test_runtime_array_buffer_prototype_getters_throw_type_error_for_invalid_rece
 	assert result.ok
 	assert result.value.display() == '7'
 }
+
+fn test_runtime_array_buffer_prototype_resize_is_not_constructor() {
+	source := 'var reflect = false; try { Reflect.construct(function(){}, [], ArrayBuffer.prototype.resize); } catch (e) { reflect = e.name === "TypeError"; } var b = new ArrayBuffer(8); var direct = false; try { new b.resize(); } catch (e) { direct = e.name === "TypeError"; } typeof ArrayBuffer.prototype.resize + ":" + ArrayBuffer.prototype.resize.name + ":" + ArrayBuffer.prototype.resize.length + ":" + reflect + ":" + direct;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:resize:1:true:true'
+}
+
+fn test_runtime_array_buffer_prototype_slice_to_immutable_rejects_invalid_receivers_before_args() {
+	source := 'var fn = ArrayBuffer.prototype.sliceToImmutable; var calls = 0; var start = { valueOf(){ calls += 1; return 0; } }; var caught = 0; for (var value of [{}, [], function(){}, ArrayBuffer.prototype, new Int8Array(8), new DataView(new ArrayBuffer(8), 0)]) { try { fn.call(value, start, start); } catch (e) { if (e.name === "TypeError") caught += 1; } } caught + ":" + calls + ":" + typeof fn + ":" + fn.name + ":" + fn.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6:0:function:sliceToImmutable:2'
+}
+
+fn test_runtime_array_buffer_slice_to_immutable_basic_copy() {
+	source := 'var source = new ArrayBuffer(4); var dest = source.sliceToImmutable(1, 3); dest.byteLength + ":" + dest.immutable + ":" + new DataView(dest).getUint8(0);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:true:0'
+}
+
+fn test_runtime_array_buffer_slice_result_has_standard_prototype() {
+	source := 'var b = new ArrayBuffer(8); b.constructor = undefined; Object.getPrototypeOf(b.slice()) === ArrayBuffer.prototype;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_array_buffer_slice_rejects_detached_receiver() {
+	source := 'var b = new ArrayBuffer(4); b.transferToFixedLength(5); var direct = false; var detached = b.detached; try { b.slice(); } catch (e) { direct = e.name === "TypeError"; } var viaCall = false; try { ArrayBuffer.prototype.slice.call(b); } catch (e) { viaCall = e.name === "TypeError"; } detached + ":" + direct + ":" + viaCall;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true'
+}
+
+fn test_runtime_array_buffer_transfer_copies_uint8_view_writes() {
+	source := 'var source = new ArrayBuffer(4); var sourceArray = new Uint8Array(source); sourceArray[0] = 1; sourceArray[1] = 2; sourceArray[2] = 3; sourceArray[3] = 4; var dest = source.transferToFixedLength(5); new Uint8Array(dest).join("-") + ":" + source.detached;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-3-4-0:true'
+}

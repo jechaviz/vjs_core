@@ -15,19 +15,30 @@ fn is_array_buffer_native(name string) bool {
 
 fn builtin_array_buffer_constructor() Value {
 	return global_native_function('ArrayBuffer').with_hidden_static_methods({
-		'isView':    static_native_function('ArrayBuffer', 'isView')
-		'prototype': builtin_array_buffer_prototype_object()
+		'isView':                                               static_native_function('ArrayBuffer',
+			'isView')
+		'prototype':                                            builtin_array_buffer_prototype_object()
 		accessor_get_key(property_key(symbol_species_value())): array_buffer_species_getter()
 	})
 }
 
 fn builtin_array_buffer_prototype_object() Value {
 	return object_value_with_hidden({}, {
+		'resize':                          array_buffer_prototype_method('resize', 1)
+		'slice':                           array_buffer_prototype_method('slice', 2)
+		'sliceToImmutable':                array_buffer_prototype_method('sliceToImmutable', 2)
+		'transfer':                        array_buffer_prototype_method('transfer', 0)
+		'transferToFixedLength':           array_buffer_prototype_method('transferToFixedLength', 0)
 		accessor_get_key('byteLength'):    array_buffer_prototype_getter('byteLength')
 		accessor_get_key('detached'):      array_buffer_prototype_getter('detached')
 		accessor_get_key('maxByteLength'): array_buffer_prototype_getter('maxByteLength')
 		accessor_get_key('resizable'):     array_buffer_prototype_getter('resizable')
 	}, 'ArrayBuffer.prototype')
+}
+
+fn array_buffer_prototype_method(name string, length int) Value {
+	return function_with_metadata(native_function_value('${array_buffer_prototype_prefix}${name}',
+		0), name, length)
 }
 
 fn array_buffer_species_getter() Value {
@@ -134,16 +145,38 @@ fn array_buffer_value_with_capacity(bytes []Value, max_byte_length int, resizabl
 }
 
 fn array_buffer_value_with_state(bytes []Value, max_byte_length int, resizable bool, detached bool) Value {
+	prototype := builtin_array_buffer_prototype_object()
 	return Value{
-		kind:   .object
-		text:   'ArrayBuffer'
-		fields: {
+		kind:         .object
+		text:         'ArrayBuffer'
+		fields:       {
 			'byteLength':    number_value(bytes.len)
 			'maxByteLength': number_value(max_byte_length)
 			'resizable':     bool_value(resizable)
 			'detached':      bool_value(detached)
 		}
-		items:  bytes.clone()
+		has_proto:    true
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
+		items:        bytes.clone()
+	}
+}
+
+fn array_buffer_value_preserve_metadata(base Value, bytes []Value) Value {
+	mut fields := base.fields.clone()
+	fields['byteLength'] = number_value(bytes.len)
+	return Value{
+		kind:         base.kind
+		text:         base.text
+		fields:       fields
+		hidden:       base.hidden.clone()
+		has_proto:    base.has_proto
+		proto_fields: base.proto_fields.clone()
+		proto_hidden: base.proto_hidden.clone()
+		extensible:   base.extensible
+		sealed:       base.sealed
+		frozen:       base.frozen
+		items:        bytes.clone()
 	}
 }
 
@@ -202,7 +235,7 @@ fn first_array_buffer_arg(values []Value) Value {
 	return undefined_value()
 }
 
-fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, receiver Value, _ []Value) !Value {
+fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	if !is_array_buffer_value(receiver) {
 		return runtime.throw_type_error('ArrayBuffer.prototype.${name} receiver is not an ArrayBuffer')
 	}
@@ -211,6 +244,8 @@ fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, 
 		'get.detached' { bool_value(array_buffer_detached(receiver)) }
 		'get.maxByteLength' { object_property_lookup(receiver, 'maxByteLength') }
 		'get.resizable' { bool_value(array_buffer_resizable(receiver)) }
+		'slice' { runtime.array_buffer_slice_values(receiver, values)! }
+		'sliceToImmutable' { runtime.array_buffer_slice_to_immutable_values(receiver, values)! }
 		else { error('unsupported ArrayBuffer.prototype.${name}') }
 	}
 }
@@ -218,21 +253,11 @@ fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, 
 fn (mut runtime Runtime) call_array_buffer_member(target Expr, base Value, args []Expr) !Value {
 	return match target.value {
 		'slice' {
-			mut start := 0
-			if args.len > 0 {
-				start = int(runtime.eval_expr(args[0])!.number)
-			}
-			mut end := base.items.len
-			if args.len > 1 {
-				end = int(runtime.eval_expr(args[1])!.number)
-			}
-			from := clamp_index(start, base.items.len)
-			to := clamp_index(end, base.items.len)
-			if to < from {
-				array_buffer_value([])
-			} else {
-				array_buffer_value(base.items[from..to])
-			}
+			runtime.array_buffer_slice_values(base, runtime.eval_argument_values(args)!)!
+		}
+		'sliceToImmutable' {
+			runtime.array_buffer_slice_to_immutable_values(base,
+				runtime.eval_argument_values(args)!)!
 		}
 		'transfer', 'transferToFixedLength' {
 			runtime.array_buffer_transfer(target, base, args)!
@@ -244,6 +269,40 @@ fn (mut runtime Runtime) call_array_buffer_member(target Expr, base Value, args 
 			error('unsupported ArrayBuffer.prototype.${target.value}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Value) !Value {
+	if !is_array_buffer_value(receiver) {
+		return runtime.throw_type_error('ArrayBuffer.prototype.slice receiver is not an ArrayBuffer')
+	}
+	if array_buffer_detached(receiver) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	start := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+	end := if values.len > 1 { int(to_number(values[1])) } else { receiver.items.len }
+	from := clamp_index(start, receiver.items.len)
+	to := clamp_index(end, receiver.items.len)
+	if to < from {
+		return array_buffer_value([])
+	}
+	return array_buffer_value(receiver.items[from..to])
+}
+
+fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, values []Value) !Value {
+	if !is_array_buffer_value(receiver) {
+		return runtime.throw_type_error('ArrayBuffer.prototype.sliceToImmutable receiver is not an ArrayBuffer')
+	}
+	if array_buffer_detached(receiver) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	start := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+	end := if values.len > 1 { int(to_number(values[1])) } else { receiver.items.len }
+	from := clamp_index(start, receiver.items.len)
+	to := clamp_index(end, receiver.items.len)
+	items := if to < from { []Value{} } else { receiver.items[from..to] }
+	return value_with_fields(array_buffer_value(items), {
+		'immutable': bool_value(true)
+	})
 }
 
 fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []Expr) !Value {

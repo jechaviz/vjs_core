@@ -174,15 +174,24 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			if index < 0 {
 				return error('negative array index')
 			}
+			stored := if is_typed_array_value(base) {
+				typed_array_element(base.text, value)!
+			} else {
+				value
+			}
 			for items.len < index {
 				items << undefined_value()
 			}
 			if index == items.len {
-				items << value
+				items << stored
 			} else {
-				items[index] = value
+				items[index] = stored
 			}
-			runtime.assign_name(name, array_value_preserve_metadata(base, items))
+			updated := array_value_preserve_metadata(base, items)
+			runtime.assign_name(name, updated)
+			if is_typed_array_value(updated) {
+				runtime.sync_typed_array_buffer_ref(updated)!
+			}
 			return value
 		}
 		.object, .func, .native_func {
