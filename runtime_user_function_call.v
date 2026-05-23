@@ -122,6 +122,11 @@ fn annex_b_param_blockers(func Value) map[string]bool {
 fn function_call_bindings(func Value, arg_values []Value, this_value Value) map[string]Value {
 	mut values := map[string]Value{}
 	values['this'] = this_value
+	if func.text != '' {
+		if _ := func.closure[func.text] {
+			values[func.text] = func
+		}
+	}
 	if func.uses_arguments {
 		values['arguments'] = arguments_value(arg_values)
 	}

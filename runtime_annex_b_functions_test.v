@@ -21,6 +21,13 @@ fn test_runtime_annex_b_block_function_named_arguments_does_not_replace_argument
 	assert result.value.display() == '[object Arguments]:undefined:[object Arguments]'
 }
 
+fn test_runtime_annex_b_direct_eval_global_block_function_keeps_block_binding() {
+	source := 'var initialBV, currentBV; eval("{ function f() { initialBV = f; f = 123; currentBV = f; return \\"decl\\"; } }"); f(); initialBV() + ":" + currentBV + ":" + f();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'decl:123:decl'
+}
+
 fn test_runtime_annex_b_direct_eval_predeclares_in_function_var_scope() {
 	source := 'var init, changed; (function() { eval("init = f; f = 123; changed = f; { function f() { return 7; } }"); }()); (init === undefined) + ":" + changed + ":" + (typeof f);'
 	result := run(source, empty_dom(), strict_policy())
