@@ -7,6 +7,13 @@ fn test_runtime_annex_b_block_function_predeclares_and_updates_var_binding() {
 	assert result.value.display() == 'true:7'
 }
 
+fn test_runtime_annex_b_block_function_updates_existing_function_binding() {
+	source := 'var after; (function() { { function f() { return "inner declaration"; } } after = f; function f() { return "outer declaration"; } }()); typeof after + ":" + after();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:inner declaration'
+}
+
 fn test_runtime_annex_b_direct_eval_predeclares_in_function_var_scope() {
 	source := 'var init, changed; (function() { eval("init = f; f = 123; changed = f; { function f() { return 7; } }"); }()); (init === undefined) + ":" + changed + ":" + (typeof f);'
 	result := run(source, empty_dom(), strict_policy())

@@ -11,21 +11,30 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 		}
 		runtime.hoist_functions(body)
 	}
-	mut last := undefined_value()
-	for child in body {
-		runtime.tick()!
-		last = runtime.eval_stmt(child) or {
-			if needs_scope {
-				runtime.scopes.delete(runtime.scopes.len - 1)
-			}
-			return err
+	result := runtime.eval_stmt_list(body) or {
+		if needs_scope {
+			runtime.scopes.delete(runtime.scopes.len - 1)
 		}
-		if runtime.returning || runtime.breaking || runtime.continuing || runtime.throwing {
-			break
-		}
+		return err
 	}
 	if needs_scope {
 		runtime.scopes.delete(runtime.scopes.len - 1)
+	}
+	return result
+}
+
+fn (mut runtime Runtime) eval_function_body(body []Stmt) !Value {
+	return runtime.eval_stmt_list(body)
+}
+
+fn (mut runtime Runtime) eval_stmt_list(body []Stmt) !Value {
+	mut last := undefined_value()
+	for child in body {
+		runtime.tick()!
+		last = runtime.eval_stmt(child)!
+		if runtime.returning || runtime.breaking || runtime.continuing || runtime.throwing {
+			break
+		}
 	}
 	return last
 }

@@ -68,7 +68,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		runtime.predeclare_annex_b_functions(func.body)
 		runtime.hoist_functions(func.body)
 	}
-	runtime.eval_block(func.body)!
+	runtime.eval_function_body(func.body)!
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { this_value }
 	result := if is_constructor {
