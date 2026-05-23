@@ -311,11 +311,11 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	} else if is_typed_array_native(target.text) {
 		result = runtime.typed_array_constructor_values(name, args)!
 	} else if is_array_buffer_native(target.text) {
-		match name {
+		match array_buffer_native_constructor_name(target.text) {
 			'ArrayBuffer' { result = runtime.array_buffer_constructor_values(args)! }
 			'SharedArrayBuffer' { result = runtime.shared_array_buffer_constructor_values(args)! }
 			'DataView' { result = data_view_constructor_values(args)! }
-			else { return error('unsupported binary constructor ${name}') }
+			else { return error('unsupported binary constructor ${target.text}') }
 		}
 	} else if is_proxy_constructor(name) {
 		result = proxy_constructor_values(args)!
@@ -475,19 +475,54 @@ fn reflect_object_with_constructor(value Value, new_target Value) Value {
 	for method_name, method in reflect_constructor_methods(new_target) {
 		fields[method_name] = method
 	}
+	prototype := reflect_new_target_prototype(new_target, value.text)
+	has_proto := prototype.kind == .object
 	return Value{
 		kind:         .object
-		text:         reflect_constructor_name(new_target)
+		text:         reflect_result_name(value, new_target)
 		fields:       fields
 		hidden:       value.hidden.clone()
-		has_proto:    value.has_proto
-		proto_fields: value.proto_fields.clone()
-		proto_hidden: value.proto_hidden.clone()
+		has_proto:    has_proto
+		proto_fields: if has_proto {
+			inherited_fields(prototype)
+		} else {
+			value.proto_fields.clone()
+		}
+		proto_hidden: if has_proto {
+			inherited_hidden(prototype)
+		} else {
+			value.proto_hidden.clone()
+		}
 		extensible:   value.extensible
 		sealed:       value.sealed
 		frozen:       value.frozen
 		items:        value.items.clone()
 	}
+}
+
+fn reflect_result_name(value Value, new_target Value) string {
+	if is_array_buffer_value(value) || is_data_view_value(value) {
+		return value.text
+	}
+	return reflect_constructor_name(new_target)
+}
+
+fn reflect_new_target_prototype(new_target Value, constructor_name string) Value {
+	prototype := object_property_lookup(new_target, 'prototype')
+	if prototype.kind == .object {
+		return prototype
+	}
+	return default_realm_prototype(value_realm(new_target), constructor_name)
+}
+
+fn default_realm_prototype(realm string, constructor_name string) Value {
+	if constructor_name == 'ArrayBuffer' && realm == other_realm_name {
+		return other_realm_array_buffer_prototype_object()
+	}
+	if constructor_name == 'ArrayBuffer' {
+		return builtin_array_buffer_prototype_object()
+	}
+	return object_value({})
 }
 
 fn reflect_constructor_methods(value Value) map[string]Value {

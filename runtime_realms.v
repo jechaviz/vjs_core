@@ -1,0 +1,43 @@
+module veloscript_core
+
+const function_realm_key = '__veloscript_function_realm'
+const default_realm_name = 'default'
+const other_realm_name = 'other'
+
+fn value_realm(value Value) string {
+	marker := value.hidden[function_realm_key] or { return default_realm_name }
+	if marker.kind == .str {
+		return marker.text
+	}
+	return default_realm_name
+}
+
+fn value_with_realm(base Value, realm string) Value {
+	mut hidden := base.hidden.clone()
+	if realm == default_realm_name {
+		hidden.delete(function_realm_key)
+	} else {
+		hidden[function_realm_key] = string_value(realm)
+	}
+	return value_with_own_properties(base, base.fields, hidden)
+}
+
+fn other_realm_function_constructor() Value {
+	return function_with_metadata(native_function_value('OtherRealm.Function', 0), 'Function', 1)
+}
+
+fn (mut runtime Runtime) other_realm_function_value(args []Value) !Value {
+	return value_with_realm(runtime.function_constructor_value(args)!, other_realm_name)
+}
+
+fn other_realm_array_buffer_constructor() Value {
+	return function_with_metadata(native_function_value('OtherRealm.ArrayBuffer', 0),
+		'ArrayBuffer', 1).with_hidden_static_methods({
+		'prototype': other_realm_array_buffer_prototype_object()
+	})
+}
+
+fn other_realm_array_buffer_prototype_object() Value {
+	return object_value_with_hidden({}, builtin_array_buffer_prototype_object().hidden,
+		'ArrayBuffer.prototype')
+}

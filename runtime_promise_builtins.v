@@ -279,6 +279,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.Function' {
 		return runtime.function_constructor_value(args)
 	}
+	if func.text == 'OtherRealm.Function' {
+		return runtime.other_realm_function_value(args)
+	}
 	if func.text == 'Global.eval' {
 		if args.len == 0 || args[0].kind != .str {
 			return if args.len == 0 { undefined_value() } else { args[0] }
@@ -304,8 +307,10 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Test262.createRealm' {
 		return object_value({
 			'global': object_value({
-				'RegExp':    other_realm_regexp_constructor()
-				'TypeError': global_native_function('TypeError')
+				'ArrayBuffer': other_realm_array_buffer_constructor()
+				'Function':    other_realm_function_constructor()
+				'RegExp':      other_realm_regexp_constructor()
+				'TypeError':   global_native_function('TypeError')
 			})
 		})
 	}
@@ -326,7 +331,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.typed_array_constructor_values(func.text.all_after('Global.'), args)
 	}
 	if is_array_buffer_native(func.text) {
-		name := func.text.all_after('Global.')
+		name := array_buffer_native_constructor_name(func.text)
 		return match name {
 			'ArrayBuffer' { runtime.array_buffer_constructor_values(args) }
 			'SharedArrayBuffer' { runtime.shared_array_buffer_constructor_values(args) }

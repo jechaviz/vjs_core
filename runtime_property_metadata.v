@@ -13,7 +13,7 @@ fn is_descriptor_storage_key(key string) bool {
 fn is_internal_storage_key(key string) bool {
 	return is_descriptor_storage_key(key) || key == regexp_realm_key || key == regexp_subclass_key
 		|| key == typed_array_buffer_ref_key || key == typed_array_byte_offset_key
-		|| key == iterator_detachment_sensitive_key
+		|| key == iterator_detachment_sensitive_key || key == function_realm_key
 }
 
 fn stored_own_property_exists(base Value, key string) bool {

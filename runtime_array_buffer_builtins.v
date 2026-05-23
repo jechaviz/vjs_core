@@ -2,67 +2,6 @@ module veloscript_core
 
 import math
 
-const array_buffer_species_getter_native = 'ArrayBuffer.Symbol.species.get'
-const array_buffer_prototype_prefix = 'ArrayBuffer.prototype.'
-
-fn is_array_buffer_constructor(name string) bool {
-	return name == 'ArrayBuffer' || name == 'SharedArrayBuffer' || name == 'DataView'
-}
-
-fn is_array_buffer_native(name string) bool {
-	return name.starts_with('Global.') && is_array_buffer_constructor(name.all_after('Global.'))
-}
-
-fn builtin_array_buffer_constructor() Value {
-	return global_native_function('ArrayBuffer').with_hidden_static_methods({
-		'isView':                                               static_native_function('ArrayBuffer',
-			'isView')
-		'prototype':                                            builtin_array_buffer_prototype_object()
-		accessor_get_key(property_key(symbol_species_value())): array_buffer_species_getter()
-	})
-}
-
-fn builtin_array_buffer_prototype_object() Value {
-	return object_value_with_hidden({}, {
-		'resize':                          array_buffer_prototype_method('resize', 1)
-		'slice':                           array_buffer_prototype_method('slice', 2)
-		'sliceToImmutable':                array_buffer_prototype_method('sliceToImmutable', 2)
-		'transfer':                        array_buffer_prototype_method('transfer', 0)
-		'transferToFixedLength':           array_buffer_prototype_method('transferToFixedLength', 0)
-		accessor_get_key('byteLength'):    array_buffer_prototype_getter('byteLength')
-		accessor_get_key('detached'):      array_buffer_prototype_getter('detached')
-		accessor_get_key('maxByteLength'): array_buffer_prototype_getter('maxByteLength')
-		accessor_get_key('resizable'):     array_buffer_prototype_getter('resizable')
-	}, 'ArrayBuffer.prototype')
-}
-
-fn array_buffer_prototype_method(name string, length int) Value {
-	return function_with_metadata(native_function_value('${array_buffer_prototype_prefix}${name}',
-		0), name, length)
-}
-
-fn array_buffer_species_getter() Value {
-	return function_with_metadata(native_function_value(array_buffer_species_getter_native, 0),
-		'get [Symbol.species]', 0)
-}
-
-fn array_buffer_prototype_getter(name string) Value {
-	return function_with_metadata(native_function_value('${array_buffer_prototype_prefix}get.${name}',
-		0), 'get ${name}', 0)
-}
-
-fn is_array_buffer_prototype_native(name string) bool {
-	return name.starts_with(array_buffer_prototype_prefix)
-}
-
-fn array_buffer_prototype_native_name(name string) string {
-	return name.all_after(array_buffer_prototype_prefix)
-}
-
-fn builtin_data_view_constructor() Value {
-	return global_native_function('DataView')
-}
-
 fn (mut runtime Runtime) new_array_buffer_like(name string, args []Expr) !Value {
 	return match name {
 		'ArrayBuffer' { runtime.array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
