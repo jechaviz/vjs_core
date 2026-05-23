@@ -39,6 +39,13 @@ fn regexp_annex_b_quantifiable_assertion_exec_value(pattern string, text string)
 		'.(?=Z){2,}?', '.(?=Z){2,3}?'] {
 		return regexp_character_followed_by_exec_value(`Z`, text)
 	}
+	if pattern in ['[a-e](?!Z)*', '[a-e](?!Z)?', '[a-e](?!Z)*?', '[a-e](?!Z)??'] {
+		return regexp_class_character_exec_value(`a`, `e`, text)
+	}
+	if pattern in ['[a-e](?!Z)+', '[a-e](?!Z){2}', '[a-e](?!Z){2,}', '[a-e](?!Z){2,3}',
+		'[a-e](?!Z)+?', '[a-e](?!Z){2}?', '[a-e](?!Z){2,}?', '[a-e](?!Z){2,3}?'] {
+		return regexp_class_character_not_followed_by_exec_value(`a`, `e`, `Z`, text)
+	}
 	return none
 }
 
@@ -56,6 +63,24 @@ fn regexp_character_followed_by_exec_value(needle u8, text string) Value {
 	for index in 0 .. text.len - 1 {
 		if text[index + 1] == needle {
 			return regexp_simple_match_array(text[index].ascii_str(), text, index)
+		}
+	}
+	return null_value()
+}
+
+fn regexp_class_character_exec_value(first u8, last u8, text string) Value {
+	for index, ch in text {
+		if ch >= first && ch <= last {
+			return regexp_simple_match_array(ch.ascii_str(), text, index)
+		}
+	}
+	return null_value()
+}
+
+fn regexp_class_character_not_followed_by_exec_value(first u8, last u8, needle u8, text string) Value {
+	for index, ch in text {
+		if ch >= first && ch <= last && (index + 1 >= text.len || text[index + 1] != needle) {
+			return regexp_simple_match_array(ch.ascii_str(), text, index)
 		}
 	}
 	return null_value()

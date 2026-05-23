@@ -158,6 +158,13 @@ fn test_runtime_regexp_annex_b_quantifiable_assertions() {
 	assert result.value.display() == 'a:b:b'
 }
 
+fn test_runtime_regexp_annex_b_quantifiable_negative_assertions() {
+	source := 'var text = "aZZZZ bZZZ cZZ dZ e"; /[a-e](?!Z)*/.exec(text)[0] + ":" + /[a-e](?!Z)+/.exec(text)[0] + ":" + /[a-e](?!Z){2,3}?/.exec(text)[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a:e:e'
+}
+
 fn test_runtime_regexp_character_class_preserves_escaped_brackets() {
 	result := run('"A".match(/[0-9A-Za-z_\\$(|)\\[\\]\\/\\\\^]/) !== null;', empty_dom(),
 		strict_policy())
