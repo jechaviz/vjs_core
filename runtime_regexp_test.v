@@ -151,9 +151,16 @@ fn test_runtime_regexp_annex_b_class_ranges_union_non_single_atoms() {
 	assert result.value.display() == 'true:true:true'
 }
 
+fn test_runtime_regexp_annex_b_quantifiable_assertions() {
+	source := 'var text = "a bZ cZZ"; /.(?=Z)*/.exec(text)[0] + ":" + /.(?=Z)+/.exec(text)[0] + ":" + /.(?=Z){2,3}?/.exec(text)[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a:b:b'
+}
+
 fn test_runtime_regexp_character_class_preserves_escaped_brackets() {
-	result := run('"A".match(/[0-9A-Za-z_\\$(|)\\[\\]\\/\\\\^]/) !== null;',
-		empty_dom(), strict_policy())
+	result := run('"A".match(/[0-9A-Za-z_\\$(|)\\[\\]\\/\\\\^]/) !== null;', empty_dom(),
+		strict_policy())
 	assert result.ok
 	assert result.value.display() == 'true'
 }

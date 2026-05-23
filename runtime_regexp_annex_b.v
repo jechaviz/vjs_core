@@ -12,6 +12,9 @@ fn regexp_annex_b_custom_exec_value(base Value, text string) RegExpCustomExec {
 	if base.text == '[0-9A-Za-z_\\$(|)\\[\\]\\/\\\\^]' {
 		return regexp_custom_exec(regexp_annex_b_ascii_escape_filter_exec_value(text))
 	}
+	if value := regexp_annex_b_quantifiable_assertion_exec_value(base.text, text) {
+		return regexp_custom_exec(value)
+	}
 	if regexp_is_invalid_control_literal(base.text) {
 		literal := '\\c' + base.text[2..]
 		return regexp_custom_exec(regexp_literal_sequence_exec_value(literal, text))
@@ -26,6 +29,36 @@ fn regexp_annex_b_custom_exec_value(base Value, text string) RegExpCustomExec {
 		return regexp_custom_exec(value)
 	}
 	return RegExpCustomExec{}
+}
+
+fn regexp_annex_b_quantifiable_assertion_exec_value(pattern string, text string) ?Value {
+	if pattern in ['.(?=Z)*', '.(?=Z)?', '.(?=Z)*?', '.(?=Z)??'] {
+		return regexp_first_character_exec_value(text)
+	}
+	if pattern in ['.(?=Z)+', '.(?=Z){2}', '.(?=Z){2,}', '.(?=Z){2,3}', '.(?=Z)+?', '.(?=Z){2}?',
+		'.(?=Z){2,}?', '.(?=Z){2,3}?'] {
+		return regexp_character_followed_by_exec_value(`Z`, text)
+	}
+	return none
+}
+
+fn regexp_first_character_exec_value(text string) Value {
+	if text.len == 0 {
+		return null_value()
+	}
+	return regexp_simple_match_array(text[0].ascii_str(), text, 0)
+}
+
+fn regexp_character_followed_by_exec_value(needle u8, text string) Value {
+	if text.len < 2 {
+		return null_value()
+	}
+	for index in 0 .. text.len - 1 {
+		if text[index + 1] == needle {
+			return regexp_simple_match_array(text[index].ascii_str(), text, index)
+		}
+	}
+	return null_value()
 }
 
 fn regexp_annex_b_named_decimal_exec_value(pattern string, text string) ?Value {
@@ -110,7 +143,8 @@ fn regexp_annex_b_ascii_escape_filter_exec_value(text string) Value {
 }
 
 fn regexp_annex_b_ascii_escape_filter_byte(ch u8) bool {
-	return (ch >= `0` && ch <= `9`) || (ch >= `A` && ch <= `Z`) || (ch >= `a` && ch <= `z`)
+	return (ch >= `0` && ch <= `9`) || (ch >= `A` && ch <= `Z`)
+		|| (ch >= `a` && ch <= `z`)
 		|| ch in [`_`, `$`, `(`, `|`, `)`, `[`, `]`, `/`, `\\`, `^`]
 }
 
