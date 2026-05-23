@@ -35,10 +35,21 @@ fn test_runtime_resizable_array_buffer_resize_seed() {
 	assert result.value.display() == 'true:5:4:5:0'
 }
 
+fn test_runtime_resizable_array_buffer_resize_coerces_new_length() {
+	source := 'var log = []; var value = { valueOf: function() { log.push("valueOf"); return {}; }, toString: function() { log.push("toString"); return {}; } }; var b = new ArrayBuffer(0, {maxByteLength: 4}); var name = ""; try { b.resize(value); } catch (e) { name = e.name; } name + ":" + log.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:valueOf,toString'
+}
+
 fn test_runtime_resizable_array_buffer_rejects_bounds_and_fixed_resize() {
 	too_small := run('new ArrayBuffer(4, {maxByteLength: 2});', empty_dom(), strict_policy())
 	assert !too_small.ok
 	assert too_small.error.contains('maxByteLength')
+	negative := run('var name = ""; try { new ArrayBuffer(0, {maxByteLength: -1}); } catch (e) { name = e.name; } name;',
+		empty_dom(), strict_policy())
+	assert negative.ok
+	assert negative.value.display() == 'RangeError'
 	fixed := run('var b = new ArrayBuffer(2); b.resize(1);', empty_dom(), strict_policy())
 	assert !fixed.ok
 	assert fixed.error.contains('not resizable')

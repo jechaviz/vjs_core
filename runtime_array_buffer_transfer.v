@@ -83,10 +83,17 @@ fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Exp
 	if !array_buffer_resizable(base) {
 		return error('ArrayBuffer is not resizable')
 	}
-	new_length := if args.len > 0 { int(to_number(runtime.eval_expr(args[0])!)) } else { 0 }
+	new_length := if args.len > 0 {
+		runtime.to_index_value(runtime.eval_expr(args[0])!, 'ArrayBuffer resize length')!
+	} else {
+		0
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
 	max_length := array_buffer_max_length(base)
 	if new_length < 0 || new_length > max_length {
-		return error('ArrayBuffer resize length out of range')
+		return runtime.throw_js_error('RangeError', 'ArrayBuffer resize length out of range')
 	}
 	mut bytes := []Value{cap: new_length}
 	limit := if new_length < base.items.len { new_length } else { base.items.len }

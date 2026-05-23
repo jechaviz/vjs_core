@@ -41,8 +41,20 @@ fn (mut runtime Runtime) array_buffer_constructor_values(values []Value) !Value 
 			return runtime.throw_js_error('RangeError', 'ArrayBuffer allocation failed')
 		}
 	}
-	return runtime.array_buffer_value_with_identity(array_buffer_constructor_value_with_length(values,
+	return runtime.array_buffer_value_with_identity(runtime.array_buffer_constructor_value_with_length(values,
 		length)!)
+}
+
+fn (mut runtime Runtime) array_buffer_constructor_value_with_length(values []Value, length int) !Value {
+	option := runtime.array_buffer_max_byte_length_option(values, length)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut bytes := []Value{cap: length}
+	for _ in 0 .. length {
+		bytes << number_value(0)
+	}
+	return array_buffer_value_with_capacity(bytes, option.max_length, option.resizable)
 }
 
 fn array_buffer_options_resizable(values []Value) bool {
@@ -62,6 +74,43 @@ fn array_buffer_max_byte_length(values []Value, length int) !int {
 		return error('ArrayBuffer maxByteLength below byteLength')
 	}
 	return max_length
+}
+
+struct ArrayBufferMaxByteLengthOption {
+	max_length int
+	resizable  bool
+}
+
+fn (mut runtime Runtime) array_buffer_max_byte_length_option(values []Value, length int) !ArrayBufferMaxByteLengthOption {
+	if values.len < 2 || values[1].kind == .undefined {
+		return ArrayBufferMaxByteLengthOption{
+			max_length: length
+		}
+	}
+	options := values[1]
+	if options.kind != .object || !has_property(options, 'maxByteLength') {
+		return ArrayBufferMaxByteLengthOption{
+			max_length: length
+		}
+	}
+	max_value := runtime.object_get_property_value(options, 'maxByteLength')!
+	if max_value.kind == .undefined {
+		return ArrayBufferMaxByteLengthOption{
+			max_length: length
+		}
+	}
+	max_length := runtime.to_index_value(max_value, 'ArrayBuffer maxByteLength')!
+	if runtime.throwing {
+		return ArrayBufferMaxByteLengthOption{}
+	}
+	if max_length < length {
+		runtime.throw_js_error('RangeError', 'ArrayBuffer maxByteLength below byteLength')
+		return ArrayBufferMaxByteLengthOption{}
+	}
+	return ArrayBufferMaxByteLengthOption{
+		max_length: max_length
+		resizable:  true
+	}
 }
 
 fn array_buffer_value(bytes []Value) Value {
