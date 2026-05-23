@@ -4,6 +4,7 @@ const generator_function_flag = 'generator'
 const async_generator_function_flag = 'async_generator'
 const generator_next_native = '__veloscript_generator_next__'
 const generator_return_native = '__veloscript_generator_return__'
+const generator_throw_native = '__veloscript_generator_throw__'
 const generator_iterator_native = '__veloscript_generator_iterator__'
 const async_generator_next_native = '__veloscript_async_generator_next__'
 const async_generator_iterator_native = '__veloscript_async_generator_iterator__'
@@ -45,6 +46,7 @@ fn is_async_generator_function(func Value) bool {
 fn is_generator_native_function(func Value) bool {
 	return func.kind == .native_func && (func.text == generator_next_native
 		|| func.text == generator_return_native
+		|| func.text == generator_throw_native
 		|| func.text == generator_iterator_native
 		|| func.text == async_generator_next_native
 		|| func.text == async_generator_iterator_native)
@@ -80,6 +82,7 @@ fn generator_object(slot int) Value {
 	mut hidden := {
 		'next':   native_function_value(generator_next_native, slot)
 		'return': native_function_value(generator_return_native, slot)
+		'throw':  native_function_value(generator_throw_native, slot)
 	}
 	hidden[property_key(symbol_iterator_value())] =
 		native_function_value(generator_iterator_native, slot)
@@ -150,6 +153,8 @@ fn (mut runtime Runtime) call_generator_native_function_values(func Value, args 
 	mut slot := runtime.generator_slots[slot_index]
 	result := if func.text == generator_return_native {
 		runtime.return_generator_slot(mut slot, args)!
+	} else if func.text == generator_throw_native {
+		runtime.throw_generator_slot(mut slot, args)!
 	} else {
 		runtime.resume_generator_slot(mut slot)!
 	}
@@ -333,6 +338,44 @@ fn (mut runtime Runtime) return_generator_slot(mut slot GeneratorSlot, args []Va
 	slot.delegate = []Value{}
 	slot.delegate_at = 0
 	return iterator_result(value, true)
+}
+
+fn (mut runtime Runtime) throw_generator_slot(mut slot GeneratorSlot, args []Value) !Value {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	if slot.done {
+		runtime.throwing = true
+		runtime.throw_value = value
+		return undefined_value()
+	}
+	if slot.delegate_active {
+		throw_method := object_property_lookup(slot.delegate_iterator, 'throw')
+		if throw_method.kind != .undefined {
+			if !is_callable(throw_method) {
+				slot.done = true
+				slot.delegate_active = false
+				return runtime.throw_type_error('iterator throw method is not callable')
+			}
+			result := runtime.call_callable_value(throw_method, [value], slot.delegate_iterator)!
+			if runtime.throwing {
+				slot.done = true
+				slot.delegate_active = false
+				return undefined_value()
+			}
+			if result.kind != .object {
+				return runtime.throw_type_error('iterator throw result is not an object')
+			}
+			if object_property_lookup(result, 'done').truthy() {
+				slot.done = true
+				slot.delegate_active = false
+			}
+			return result
+		}
+	}
+	slot.done = true
+	slot.delegate_active = false
+	runtime.throwing = true
+	runtime.throw_value = value
+	return undefined_value()
 }
 
 fn (mut runtime Runtime) collect_generator_yields(body []Stmt) ![]Value {

@@ -35,6 +35,13 @@ fn test_runtime_generator_yield_star_closes_custom_iterator_return_result_object
 	assert result.value.display() == 'undefined:false:TypeError'
 }
 
+fn test_runtime_generator_yield_star_delegates_throw_result_object() {
+	source := 'var returnCalls = 0; var iter = {[Symbol.iterator]() { return this; }, next() { return {}; }, throw: $262.IsHTMLDDA, return() { returnCalls += 1; return {done: true}; }}; var outer = (function*() { yield* iter; })(); outer.next(); var caught = ""; try { outer.throw(""); } catch (e) { caught = e.name; } caught + ":" + returnCalls;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:0'
+}
+
 fn test_runtime_generator_exposes_symbol_iterator() {
 	result := run('function* gen() { yield 1; yield 2; } var it = gen(); var again = it[Symbol.iterator](); again.next().value + ":" + it.next().value + ":" + Object.keys(it).length;',
 		empty_dom(), strict_policy())
