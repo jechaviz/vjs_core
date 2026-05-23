@@ -32,13 +32,16 @@ const iterator_to_array_native = '__veloscript_iterator_to_array__'
 const iterator_detachment_sensitive_key = '__veloscript_iterator_detachment_sensitive__'
 
 struct IteratorFactorySlot {
-	items []Value
+	items      []Value
+	source_ref string
 }
 
 struct IteratorSlot {
 mut:
 	items                []Value
 	index                int
+	done                 bool
+	source_ref           string
 	detach_epoch         int
 	detachment_sensitive bool
 }
@@ -173,9 +176,14 @@ fn string_iterator_items(text string) []Value {
 }
 
 fn (mut runtime Runtime) iterator_factory_value(items []Value) Value {
+	return runtime.iterator_factory_value_with_ref(items, '')
+}
+
+fn (mut runtime Runtime) iterator_factory_value_with_ref(items []Value, source_ref string) Value {
 	slot := runtime.iterator_factory_slots.len
 	runtime.iterator_factory_slots << IteratorFactorySlot{
-		items: items.clone()
+		items:      items.clone()
+		source_ref: source_ref
 	}
 	return native_function_value(iterator_factory_native, slot)
 }
@@ -244,17 +252,27 @@ fn (mut runtime Runtime) call_iterator_factory(func Value) !Value {
 	if slot < 0 || slot >= runtime.iterator_factory_slots.len {
 		return error('invalid iterator factory slot')
 	}
-	return runtime.iterator_object_from_items(runtime.iterator_factory_slots[slot].items)
+	factory := runtime.iterator_factory_slots[slot]
+	return runtime.iterator_object_from_items_with_ref(factory.items, factory.source_ref)
 }
 
 fn (mut runtime Runtime) iterator_object_from_items(items []Value) Value {
-	return runtime.iterator_object_from_items_with_detach(items, false)
+	return runtime.iterator_object_from_items_with_ref(items, '')
+}
+
+fn (mut runtime Runtime) iterator_object_from_items_with_ref(items []Value, source_ref string) Value {
+	return runtime.iterator_object_from_items_with_ref_and_detach(items, source_ref, false)
 }
 
 fn (mut runtime Runtime) iterator_object_from_items_with_detach(items []Value, detachment_sensitive bool) Value {
+	return runtime.iterator_object_from_items_with_ref_and_detach(items, '', detachment_sensitive)
+}
+
+fn (mut runtime Runtime) iterator_object_from_items_with_ref_and_detach(items []Value, source_ref string, detachment_sensitive bool) Value {
 	slot := runtime.iterator_slots.len
 	runtime.iterator_slots << IteratorSlot{
 		items:                items.clone()
+		source_ref:           source_ref
 		detach_epoch:         runtime.array_buffer_detach_epoch
 		detachment_sensitive: detachment_sensitive
 	}
@@ -324,11 +342,16 @@ fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
 fn (mut runtime Runtime) call_iterator_next(func Value) !Value {
 	slot := int(func.number)
 	runtime.validate_iterator_slot(slot)!
-	if runtime.iterator_slots[slot].index >= runtime.iterator_slots[slot].items.len {
+	if runtime.iterator_slots[slot].done {
+		return iterator_result(undefined_value(), true)
+	}
+	items := runtime.iterator_slot_items(slot)
+	if runtime.iterator_slots[slot].index >= items.len {
+		runtime.iterator_slots[slot].done = true
 		return iterator_result(undefined_value(), true)
 	}
 	index := runtime.iterator_slots[slot].index
-	value := runtime.iterator_slots[slot].items[index]
+	value := items[index]
 	runtime.iterator_slots[slot].index++
 	return iterator_result(value, false)
 }
@@ -482,9 +505,23 @@ fn (mut runtime Runtime) call_iterator_to_array(func Value) !Value {
 fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	runtime.validate_iterator_slot(slot)!
 	start := runtime.iterator_slots[slot].index
-	items := runtime.iterator_slots[slot].items[start..].clone()
-	runtime.iterator_slots[slot].index = runtime.iterator_slots[slot].items.len
-	return items
+	items := runtime.iterator_slot_items(slot)
+	remaining := items[start..].clone()
+	runtime.iterator_slots[slot].index = items.len
+	runtime.iterator_slots[slot].done = true
+	return remaining
+}
+
+fn (runtime Runtime) iterator_slot_items(slot int) []Value {
+	source_ref := runtime.iterator_slots[slot].source_ref
+	if source_ref != '' {
+		if source := runtime.lookup(source_ref) {
+			if source.kind == .array {
+				return source.items
+			}
+		}
+	}
+	return runtime.iterator_slots[slot].items
 }
 
 fn (runtime Runtime) validate_iterator_slot(slot int) ! {

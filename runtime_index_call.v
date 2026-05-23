@@ -6,6 +6,12 @@ fn (mut runtime Runtime) call_index_member(target Expr, args []Expr) !Value {
 	}
 	base := runtime.eval_expr(target.args[0])!
 	key := runtime.eval_expr(target.args[1])!
+	if base.kind == .array && is_symbol_iterator_key(key) {
+		source_ref := if target.args[0].kind == .identifier { target.args[0].value } else { '' }
+		method := runtime.iterator_factory_value_with_ref(base.items, source_ref)
+		return runtime.call_native_function_values_with_this(method,
+			runtime.eval_argument_values(args)!, base)
+	}
 	if base.kind == .regexp && is_symbol_split_key(key) {
 		return runtime.call_regexp_split(base, args, target.args[0])!
 	}
@@ -14,8 +20,8 @@ fn (mut runtime Runtime) call_index_member(target Expr, args []Expr) !Value {
 		return runtime.call_user_function(method, args, base, false)
 	}
 	if method.kind == .native_func {
-		return runtime.call_native_function_values_with_this(method, runtime.eval_argument_values(args)!,
-			base)
+		return runtime.call_native_function_values_with_this(method,
+			runtime.eval_argument_values(args)!, base)
 	}
 	return error('unsupported call')
 }
