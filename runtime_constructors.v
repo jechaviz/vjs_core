@@ -68,6 +68,9 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		}
 	}
 	func := runtime.eval_expr(target.args[0])!
+	if func.kind == .native_func && is_typed_array_native(func.text) {
+		return runtime.new_typed_array(func.text.all_after('Global.'), target.args[1..])!
+	}
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
 		return runtime.call_native_function(func, target.args[1..])
 	}

@@ -13,10 +13,16 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'every' { runtime.array_every_values(receiver, values) }
 		'fill' { runtime.array_fill_values(receiver, values) }
 		'filter' { runtime.array_filter_values(receiver, values) }
+		'find' { runtime.array_find_values(receiver, values) }
+		'findIndex' { runtime.array_find_index_values(receiver, values) }
+		'findLast' { runtime.array_find_last_values(receiver, values) }
+		'findLastIndex' { runtime.array_find_last_index_values(receiver, values) }
+		'forEach' { runtime.array_for_each_values(receiver, values) }
 		'includes' { runtime.array_includes_values(receiver, values) }
 		'join' { runtime.array_join_values(receiver, values) }
 		'map' { runtime.array_map_values(receiver, values) }
 		'push' { runtime.array_push_values(receiver, values) }
+		'some' { runtime.array_some_values(receiver, values) }
 		else { error('unsupported Array.prototype.${name}') }
 	}
 }
@@ -175,6 +181,9 @@ fn (mut runtime Runtime) array_like_length_value(receiver Value) !int {
 }
 
 fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
+	if is_typed_array_value(receiver) {
+		return f64(runtime.typed_array_current_length(receiver))
+	}
 	if receiver.kind == .array {
 		return f64(array_logical_length(receiver))
 	}
@@ -205,6 +214,9 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 }
 
 fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Value {
+	if is_typed_array_value(receiver) {
+		return runtime.typed_array_current_index_value(receiver, index)
+	}
 	if receiver.kind == .proxy {
 		return runtime.proxy_get(receiver, index.str())
 	}

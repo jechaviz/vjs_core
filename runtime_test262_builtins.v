@@ -20,6 +20,8 @@ fn test262_native_assert_method_map() map[string]Value {
 			'sameValue', 2)
 		'notSameValue': function_with_metadata(native_function_value('Test262.assert.notSameValue',
 			0), 'notSameValue', 2)
+		'compareArray': function_with_metadata(native_function_value('Test262.assert.compareArray',
+			0), 'compareArray', 2)
 	}
 }
 
@@ -52,6 +54,9 @@ fn (mut runtime Runtime) call_test262_assert_native(name string, args []Value) V
 		'notSameValue' {
 			runtime.test262_assert_same_value(args, false)
 		}
+		'compareArray' {
+			runtime.test262_assert_compare_array(args)
+		}
 		else {
 			runtime.throw_js_error('Test262Error', 'unsupported native assert ${method}')
 		}
@@ -81,6 +86,66 @@ fn (mut runtime Runtime) test262_assert_same_value(args []Value, expected bool) 
 	suffix := if expected { 'to be true' } else { 'to be false' }
 	return runtime.throw_js_error('Test262Error',
 		'${message}Expected SameValue(${left.display()}, ${right.display()}) ${suffix}')
+}
+
+fn (mut runtime Runtime) test262_assert_compare_array(args []Value) Value {
+	actual := if args.len > 0 { args[0] } else { undefined_value() }
+	expected := if args.len > 1 { args[1] } else { undefined_value() }
+	if !test262_compare_array_values(actual, expected) {
+		message := if args.len > 2 && args[2].kind != .undefined { args[2].display() } else { '' }
+		return runtime.throw_js_error('Test262Error', 'array contents differ ${message}')
+	}
+	return undefined_value()
+}
+
+fn test262_compare_array_values(actual Value, expected Value) bool {
+	actual_len := test262_array_like_length(actual) or { return false }
+	expected_len := test262_array_like_length(expected) or { return false }
+	if actual_len != expected_len {
+		return false
+	}
+	for index in 0 .. actual_len {
+		if !test262_same_value(test262_array_like_item(actual, index), test262_array_like_item(expected,
+			index)) {
+			return false
+		}
+	}
+	return true
+}
+
+fn test262_array_like_length(value Value) ?int {
+	return match value.kind {
+		.array {
+			array_logical_length(value)
+		}
+		.str {
+			value.text.len
+		}
+		.object, .func, .native_func {
+			length := object_property_lookup(value, 'length')
+			if length.kind == .number {
+				int(length.number)
+			} else {
+				none
+			}
+		}
+		else {
+			none
+		}
+	}
+}
+
+fn test262_array_like_item(value Value, index int) Value {
+	if value.kind == .array {
+		return object_property_lookup(value, index.str())
+	}
+	if value.kind == .str && index >= 0 && index < value.text.len {
+		return string_value(value.text[index].ascii_str())
+	}
+	if value.kind in [.object, .func, .native_func] {
+		return object_property_lookup(value, index.str())
+	}
+	return undefined_value()
 }
 
 fn test262_same_value(left Value, right Value) bool {

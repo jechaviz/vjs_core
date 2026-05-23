@@ -6,6 +6,12 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_v
 }
 
 fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Value, this_value Value, is_constructor bool) !Value {
+	if runtime.policy.test262_harness_accelerators {
+		result := runtime.call_test262_user_function_fast_path(func, arg_values)!
+		if result.handled {
+			return result.value
+		}
+	}
 	if is_generator_function(func) {
 		if is_constructor {
 			return error('generator function is not a constructor')

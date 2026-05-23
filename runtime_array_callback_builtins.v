@@ -93,25 +93,41 @@ fn array_species_source(value Value) Value {
 }
 
 fn (mut runtime Runtime) array_for_each(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
+	return runtime.array_for_each_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) array_for_each_values(receiver Value, values []Value) !Value {
+	length := runtime.array_like_length_value(receiver)!
+	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	array_arg := array_value(base.items)
-	for index, item in base.items {
-		runtime.call_array_callback(callback, this_arg, item, index, array_arg)!
+	for index in 0 .. length {
+		if !has_property(receiver, index.str()) {
+			continue
+		}
+		item := runtime.array_like_index_value(receiver, index)!
+		runtime.call_array_callback(callback, this_arg, item, index, receiver)!
 	}
 	return undefined_value()
 }
 
 fn (mut runtime Runtime) array_some(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
+	return runtime.array_some_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) array_some_values(receiver Value, values []Value) !Value {
+	length := runtime.array_like_length_value(receiver)!
+	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	array_arg := array_value(base.items)
-	for index, item in base.items {
-		if runtime.call_array_callback(callback, this_arg, item, index, array_arg)!.truthy() {
+	for index in 0 .. length {
+		if !has_property(receiver, index.str()) {
+			continue
+		}
+		item := runtime.array_like_index_value(receiver, index)!
+		if runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
 			return bool_value(true)
 		}
 	}
@@ -144,65 +160,68 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 }
 
 fn (mut runtime Runtime) array_find(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	array_arg := array_value(base.items)
-	for index, item in base.items {
-		if runtime.call_array_callback(callback, this_arg, item, index, array_arg)!.truthy() {
-			return item
-		}
-	}
-	return undefined_value()
+	return runtime.array_find_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) array_find_values(receiver Value, values []Value) !Value {
+	return runtime.array_find_forward_value(receiver, values, false)
 }
 
 fn (mut runtime Runtime) array_find_index(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	array_arg := array_value(base.items)
-	for index, item in base.items {
-		if runtime.call_array_callback(callback, this_arg, item, index, array_arg)!.truthy() {
-			return number_value(index)
-		}
-	}
-	return number_value(-1)
+	return runtime.array_find_index_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) array_find_index_values(receiver Value, values []Value) !Value {
+	return runtime.array_find_forward_value(receiver, values, true)
 }
 
 fn (mut runtime Runtime) array_find_last(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	array_arg := array_value(base.items)
-	for offset := base.items.len - 1; offset >= 0; offset-- {
-		if runtime.call_array_callback(callback, this_arg, base.items[offset], offset, array_arg)!.truthy() {
-			return base.items[offset]
-		}
-		if offset == 0 {
-			break
-		}
-	}
-	return undefined_value()
+	return runtime.array_find_last_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) array_find_last_values(receiver Value, values []Value) !Value {
+	return runtime.array_find_reverse_value(receiver, values, false)
 }
 
 fn (mut runtime Runtime) array_find_last_index(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
+	return runtime.array_find_last_index_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) array_find_last_index_values(receiver Value, values []Value) !Value {
+	return runtime.array_find_reverse_value(receiver, values, true)
+}
+
+fn (mut runtime Runtime) array_find_forward_value(receiver Value, values []Value, return_index bool) !Value {
+	length := runtime.array_like_length_value(receiver)!
+	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	array_arg := array_value(base.items)
-	for offset := base.items.len - 1; offset >= 0; offset-- {
-		if runtime.call_array_callback(callback, this_arg, base.items[offset], offset, array_arg)!.truthy() {
-			return number_value(offset)
+	for index in 0 .. length {
+		item := runtime.array_like_index_value(receiver, index)!
+		if runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
+			return if return_index { number_value(index) } else { item }
+		}
+	}
+	return if return_index { number_value(-1) } else { undefined_value() }
+}
+
+fn (mut runtime Runtime) array_find_reverse_value(receiver Value, values []Value, return_index bool) !Value {
+	length := runtime.array_like_length_value(receiver)!
+	callback, this_arg := runtime.array_callback_context_values(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	for offset := length - 1; offset >= 0; offset-- {
+		item := runtime.array_like_index_value(receiver, offset)!
+		if runtime.call_array_callback(callback, this_arg, item, offset, receiver)!.truthy() {
+			return if return_index { number_value(offset) } else { item }
 		}
 		if offset == 0 {
 			break
 		}
 	}
-	return number_value(-1)
+	return if return_index { number_value(-1) } else { undefined_value() }
 }
 
 fn (mut runtime Runtime) array_callback_context(args []Expr) !(Value, Value) {

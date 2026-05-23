@@ -22,10 +22,17 @@ fn builtin_array_prototype_object() Value {
 		'every':                                  array_prototype_native_function('every', 1)
 		'fill':                                   array_prototype_native_function('fill', 1)
 		'filter':                                 array_prototype_native_function('filter', 1)
+		'find':                                   array_prototype_native_function('find', 1)
+		'findIndex':                              array_prototype_native_function('findIndex', 1)
+		'findLast':                               array_prototype_native_function('findLast', 1)
+		'findLastIndex':                          array_prototype_native_function('findLastIndex',
+			1)
+		'forEach':                                array_prototype_native_function('forEach', 1)
 		'includes':                               array_prototype_native_function('includes', 1)
 		'join':                                   array_prototype_native_function('join', 1)
 		'map':                                    array_prototype_native_function('map', 1)
 		'push':                                   array_prototype_native_function('push', 1)
+		'some':                                   array_prototype_native_function('some', 1)
 		property_key(symbol_unscopables_value()): array_unscopables_object()
 	}, 'Array')
 }
@@ -46,10 +53,16 @@ fn array_prototype_member_value(name string) Value {
 		'every' { array_prototype_native_function('every', 1) }
 		'fill' { array_prototype_native_function('fill', 1) }
 		'filter' { array_prototype_native_function('filter', 1) }
+		'find' { array_prototype_native_function('find', 1) }
+		'findIndex' { array_prototype_native_function('findIndex', 1) }
+		'findLast' { array_prototype_native_function('findLast', 1) }
+		'findLastIndex' { array_prototype_native_function('findLastIndex', 1) }
+		'forEach' { array_prototype_native_function('forEach', 1) }
 		'includes' { array_prototype_native_function('includes', 1) }
 		'join' { array_prototype_native_function('join', 1) }
 		'map' { array_prototype_native_function('map', 1) }
 		'push' { array_prototype_native_function('push', 1) }
+		'some' { array_prototype_native_function('some', 1) }
 		else { undefined_value() }
 	}
 }

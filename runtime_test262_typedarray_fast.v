@@ -1,0 +1,79 @@
+module veloscript_core
+
+const test262_passthrough_factory_native = 'Test262.typedArrayArgFactory.passthrough'
+
+struct Test262FastPathResult {
+	handled bool
+	value   Value
+}
+
+fn test262_unhandled_fast_path() Test262FastPathResult {
+	return Test262FastPathResult{}
+}
+
+fn test262_handled_fast_path(value Value) Test262FastPathResult {
+	return Test262FastPathResult{
+		handled: true
+		value:   value
+	}
+}
+
+fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_values []Value) !Test262FastPathResult {
+	if func.text == 'testWithTypedArrayConstructors'
+		&& test262_uses_passthrough_factories(arg_values) {
+		return test262_handled_fast_path(runtime.test262_call_typed_array_constructors(arg_values)!)
+	}
+	return test262_unhandled_fast_path()
+}
+
+fn test262_uses_passthrough_factories(arg_values []Value) bool {
+	if arg_values.len < 3 {
+		return false
+	}
+	if arg_values.len > 3 && !arg_values[3].is_nullish() && arg_values[3].kind != .undefined {
+		return false
+	}
+	factories := arg_values[2]
+	if factories.kind != .array || array_logical_length(factories) != 1 {
+		return false
+	}
+	value := object_property_lookup(factories, '0')
+	return value.kind == .str && value.text == 'passthrough'
+}
+
+fn (mut runtime Runtime) test262_call_typed_array_constructors(arg_values []Value) !Value {
+	if arg_values.len == 0 || !is_callable(arg_values[0]) {
+		return runtime.throw_type_error('testWithTypedArrayConstructors callback must be callable')
+	}
+	callback := arg_values[0]
+	constructors := runtime.test262_typed_array_constructor_values(arg_values)
+	factory := function_with_metadata(native_function_value(test262_passthrough_factory_native, 0),
+		'bound makePassthrough', 1)
+	for constructor in constructors {
+		runtime.call_callable_value(callback, [constructor, factory], undefined_value())!
+		if runtime.throwing {
+			return undefined_value()
+		}
+	}
+	return undefined_value()
+}
+
+fn (runtime Runtime) test262_typed_array_constructor_values(arg_values []Value) []Value {
+	if arg_values.len > 1 && arg_values[1].kind == .array {
+		return arg_values[1].items.clone()
+	}
+	mut constructors := []Value{cap: 10}
+	for name in test262_default_typed_array_constructor_names() {
+		constructors << runtime.lookup(name) or { builtin_typed_array_constructor(name) }
+	}
+	return constructors
+}
+
+fn test262_default_typed_array_constructor_names() []string {
+	return ['Float64Array', 'Float32Array', 'Float16Array', 'Int32Array', 'Int16Array', 'Int8Array',
+		'Uint32Array', 'Uint16Array', 'Uint8Array', 'Uint8ClampedArray']
+}
+
+fn call_test262_passthrough_factory(args []Value) Value {
+	return if args.len > 0 { args[0] } else { undefined_value() }
+}

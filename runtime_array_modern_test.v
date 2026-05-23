@@ -278,6 +278,44 @@ fn test_runtime_array_filter_proxy_array_uses_species_constructor() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_array_find_index_call_accepts_typed_array_like_receiver() {
+	source := 'var sample = new Uint8Array([0, 2, 4]); var seen = []; var result = Array.prototype.findIndex.call(sample, function(value, index, array) { seen.push(value + ":" + index + ":" + (array === sample)); return value === 4; }); result + "|" + seen.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2|0:0:true,2:1:true,4:2:true'
+}
+
+fn test_runtime_array_find_index_tracks_resized_typed_array_buffer() {
+	source := 'var TA = Uint8Array; var buffer = new ArrayBuffer(3, {maxByteLength: 4}); var sample = new TA(buffer); var seen = []; var result = Array.prototype.findIndex.call(sample, function(value, index) { if (index === 0) buffer.resize(2); seen.push(String(value)); return false; }); result + "|" + seen.join(",") + "|" + sample.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '-1|0,0,undefined|2'
+}
+
+fn test_runtime_array_find_index_resized_buffer_across_typed_array_ctors() {
+	source := 'var ctors = [Float64Array, Float32Array, Float16Array, Int32Array, Int16Array, Int8Array, Uint32Array, Uint16Array, Uint8Array, Uint8ClampedArray]; var total = 0; for (var TA of ctors) { var BPE = TA.BYTES_PER_ELEMENT; var buffer = new ArrayBuffer(BPE * 3, {maxByteLength: BPE * 4}); var sample = new TA(buffer); var seen = []; var result = Array.prototype.findIndex.call(sample, function(value, index) { if (index === 0) buffer.resize(BPE * 2); seen.push(String(value)); return false; }); total += (result === -1 && seen.join(",") === "0,0,undefined" && sample.length === 2) ? 1 : 0; } total;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '10'
+}
+
+fn test_runtime_array_find_index_resized_buffer_compare_arrays() {
+	source := 'function same(a, b) { return a === b || (a !== a && b !== b); } function compareArray(a, b) { if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) { if (!same(a[i], b[i])) return false; } return true; } var ctors = [Float64Array, Float32Array, Float16Array, Int32Array, Int16Array, Int8Array, Uint32Array, Uint16Array, Uint8Array, Uint8ClampedArray]; var total = 0; for (var TA of ctors) { var BPE = TA.BYTES_PER_ELEMENT; var buffer = new ArrayBuffer(BPE * 3, {maxByteLength: BPE * 4}); var sample = new TA(buffer); var finalElement, expectedElements, expectedIndices, expectedArrays; var elements = []; var indices = []; var arrays = []; var result = Array.prototype.findIndex.call(sample, function(element, index, array) { if (elements.length === 0) { buffer.resize(2 * BPE); finalElement = undefined; expectedElements = [0, 0]; expectedIndices = [0, 1]; expectedArrays = [sample, sample]; } elements.push(element); indices.push(index); arrays.push(array); return false; }); var first = compareArray(elements, [0, 0, finalElement]) && compareArray(indices, [0, 1, 2]) && compareArray(arrays, [sample, sample, sample]) && result === -1; elements = []; indices = []; arrays = []; result = Array.prototype.findIndex.call(sample, function(element, index, array) { if (elements.length === 0) buffer.resize(4 * BPE); elements.push(element); indices.push(index); arrays.push(array); return false; }); var second = compareArray(elements, expectedElements) && compareArray(indices, expectedIndices) && compareArray(arrays, expectedArrays) && result === -1; total += first && second ? 1 : 0; } total;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 8192
+		max_steps:        20000
+	})
+	assert result.ok
+	assert result.value.display() == '10'
+}
+
+fn test_runtime_array_find_visits_holes_as_undefined() {
+	source := 'var seen = []; var result = [, 1].find(function(value, index) { seen.push(String(value) + ":" + index); return index === 0; }); String(result) + "|" + seen.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined|undefined:0'
+}
+
 fn test_runtime_function_declaration_does_not_reset_preassigned_prototype() {
 	source := 'foo.prototype = {x: 7}; function foo() {} var f = new foo(); f.x;'
 	result := run(source, empty_dom(), strict_policy())

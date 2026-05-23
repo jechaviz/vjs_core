@@ -308,6 +308,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if is_test262_assert_native(func.text) {
 		return runtime.call_test262_assert_native(func.text, args)
 	}
+	if func.text == test262_passthrough_factory_native {
+		return call_test262_passthrough_factory(args)
+	}
 	if func.text == 'Test262.createRealm' {
 		return object_value({
 			'global': object_value({
