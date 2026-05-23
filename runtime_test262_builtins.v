@@ -105,7 +105,7 @@ fn test262_compare_array_values(actual Value, expected Value) bool {
 		return false
 	}
 	for index in 0 .. actual_len {
-		if !test262_same_value(test262_array_like_item(actual, index), test262_array_like_item(expected,
+		if !test262_same_value(test262_array_like_index_value(actual, index), test262_array_like_index_value(expected,
 			index)) {
 			return false
 		}
@@ -135,9 +135,9 @@ fn test262_array_like_length(value Value) ?int {
 	}
 }
 
-fn test262_array_like_item(value Value, index int) Value {
+fn test262_array_like_index_value(value Value, index int) Value {
 	if value.kind == .array {
-		return object_property_lookup(value, index.str())
+		return test262_array_index_value(value, index)
 	}
 	if value.kind == .str && index >= 0 && index < value.text.len {
 		return string_value(value.text[index].ascii_str())
@@ -146,6 +146,13 @@ fn test262_array_like_item(value Value, index int) Value {
 		return object_property_lookup(value, index.str())
 	}
 	return undefined_value()
+}
+
+fn test262_array_index_value(value Value, index int) Value {
+	if array_index_is_materialized(value, index) {
+		return value.items[index]
+	}
+	return object_property_lookup(value, index.str())
 }
 
 fn test262_same_value(left Value, right Value) bool {
@@ -173,8 +180,8 @@ fn test262_same_array_value(left Value, right Value) bool {
 	}
 	length := array_logical_length(left)
 	for index in 0 .. length {
-		if !test262_same_value(object_property_value(left, index.str()), object_property_value(right,
-			index.str())) {
+		if !test262_same_value(test262_array_index_value(left, index), test262_array_index_value(right,
+			index)) {
 			return false
 		}
 	}
