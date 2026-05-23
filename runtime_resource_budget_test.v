@@ -25,6 +25,13 @@ fn test_array_constructor_reports_resource_budget_before_materializing() {
 	assert result.error.contains('Array constructor')
 }
 
+fn test_array_budget_uses_actual_value_footprint() {
+	result := run('Array(2).length;', empty_dom(), budget_policy())
+	assert !result.ok
+	assert result.error.contains('resource budget exceeded')
+	assert result.error.contains('Array constructor')
+}
+
 fn test_typed_array_constructor_reports_resource_budget_before_materializing() {
 	result := run('new Uint8Array(100).length;', empty_dom(), budget_policy())
 	assert !result.ok

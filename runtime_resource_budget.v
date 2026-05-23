@@ -3,7 +3,7 @@ module veloscript_core
 import runtime as host_runtime
 import time
 
-const runtime_value_estimated_bytes = 64
+const runtime_value_estimated_bytes = int(sizeof(Value))
 const runtime_activation_estimated_bytes = 384
 const runtime_process_memory_sample_ms = 100
 const runtime_process_memory_collect_ms = 250
