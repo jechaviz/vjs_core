@@ -207,3 +207,17 @@ fn test_runtime_array_iteration_snapshot_helpers() {
 	assert result.ok
 	assert result.value.display() == '0-1:x-y:0x-1y'
 }
+
+fn test_runtime_array_instances_have_standard_array_prototype() {
+	result := run('Array.prototype.isPrototypeOf(new Array()) + ":" + Array.prototype.isPrototypeOf([]) + ":" + Object.getPrototypeOf([]).push.name;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:push'
+}
+
+fn test_runtime_array_nonnumeric_index_keys_are_object_properties() {
+	result := run('var x = []; x[null] = 0; var y = []; y[undefined] = 1; x[0] + ":" + x["null"] + ":" + y[0] + ":" + y["undefined"];',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined:0:undefined:1'
+}

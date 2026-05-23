@@ -73,7 +73,7 @@ fn is_object_prototype_builtin(name string) bool {
 }
 
 fn object_prototype_chain_contains(prototype Value, value Value) bool {
-	if prototype.kind != .object || value.kind != .object || !value.has_proto {
+	if prototype.kind != .object || value.kind !in [.object, .array] || !value.has_proto {
 		return false
 	}
 	fields := inherited_fields(prototype)

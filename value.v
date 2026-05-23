@@ -146,9 +146,13 @@ pub fn object_value_with_prototype(fields map[string]Value, hidden map[string]Va
 }
 
 pub fn array_value(items []Value) Value {
+	prototype := builtin_array_prototype_object()
 	return Value{
-		kind:  .array
-		items: items.clone()
+		kind:         .array
+		has_proto:    true
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
+		items:        items.clone()
 	}
 }
 

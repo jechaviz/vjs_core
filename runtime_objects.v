@@ -137,7 +137,7 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 				return runtime.iterator_factory_value(base.items)
 			}
 			if key.kind != .number {
-				return undefined_value()
+				return object_property_lookup(base, property_key(key))
 			}
 			index := int(key.number)
 			if index >= 0 && index < base.items.len {
