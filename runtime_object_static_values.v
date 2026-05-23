@@ -119,12 +119,14 @@ fn object_define_property_values(values []Value) !Value {
 	getter := descriptor_value(descriptor, 'get')
 	setter := descriptor_value(descriptor, 'set')
 	enumerable := descriptor_value(descriptor, 'enumerable').truthy()
+	existed := stored_own_property_exists(target, key)
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()
 	if getter.kind != .undefined || setter.kind != .undefined {
 		fields.delete(key)
 		hidden.delete(key)
 		hidden.delete(descriptor_writable_key(key))
+		sync_descriptor_configurable(mut hidden, descriptor, key, existed)
 		if getter.kind != .undefined {
 			hidden[accessor_get_key(key)] = getter
 		}
@@ -134,6 +136,7 @@ fn object_define_property_values(values []Value) !Value {
 		return value_with_own_properties(target, fields, hidden)
 	}
 	sync_descriptor_writable(mut hidden, descriptor, key)
+	sync_descriptor_configurable(mut hidden, descriptor, key, existed)
 	if enumerable {
 		fields[key] = value
 		hidden.delete(key)

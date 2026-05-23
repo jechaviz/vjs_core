@@ -81,7 +81,7 @@ fn own_property(base Value, key string) OwnProperty {
 					get:          getter
 					set:          setter
 					enumerable:   false
-					configurable: configurable
+					configurable: property_descriptor_configurable(base, key, configurable)
 					accessor:     true
 				}
 			}
@@ -91,7 +91,7 @@ fn own_property(base Value, key string) OwnProperty {
 					value:        value
 					writable:     writable && property_descriptor_writable(base, key)
 					enumerable:   true
-					configurable: configurable
+					configurable: property_descriptor_configurable(base, key, configurable)
 				}
 			}
 			if value := base.hidden[key] {
@@ -99,7 +99,7 @@ fn own_property(base Value, key string) OwnProperty {
 					exists:       true
 					value:        value
 					writable:     writable && property_descriptor_writable(base, key)
-					configurable: configurable
+					configurable: property_descriptor_configurable(base, key, configurable)
 				}
 			}
 		}
@@ -111,7 +111,7 @@ fn own_property(base Value, key string) OwnProperty {
 					exists:       true
 					get:          getter
 					set:          setter
-					configurable: true
+					configurable: property_descriptor_configurable(base, key, true)
 					accessor:     true
 				}
 			}
@@ -122,7 +122,7 @@ fn own_property(base Value, key string) OwnProperty {
 					writable:     function_metadata_writable(base, key)
 						&& property_descriptor_writable(base, key)
 					enumerable:   true
-					configurable: true
+					configurable: property_descriptor_configurable(base, key, true)
 				}
 			}
 			if value := base.hidden[key] {
@@ -131,7 +131,7 @@ fn own_property(base Value, key string) OwnProperty {
 					value:        value
 					writable:     function_metadata_writable(base, key)
 						&& property_descriptor_writable(base, key)
-					configurable: true
+					configurable: property_descriptor_configurable(base, key, true)
 				}
 			}
 		}

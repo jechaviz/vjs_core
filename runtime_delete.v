@@ -22,8 +22,16 @@ fn (mut runtime Runtime) delete_named_property(name string, key string) !Value {
 	}
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
-	fields.delete(key)
-	hidden.delete(key)
+	delete_property_storage(mut fields, mut hidden, key)
 	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
 	return bool_value(true)
+}
+
+fn delete_property_storage(mut fields map[string]Value, mut hidden map[string]Value, key string) {
+	fields.delete(key)
+	hidden.delete(key)
+	hidden.delete(accessor_get_key(key))
+	hidden.delete(accessor_set_key(key))
+	hidden.delete(descriptor_writable_key(key))
+	hidden.delete(descriptor_configurable_key(key))
 }

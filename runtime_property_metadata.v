@@ -1,13 +1,19 @@
 module veloscript_core
 
 const descriptor_writable_prefix = '__veloscript_descriptor_writable__:'
+const descriptor_configurable_prefix = '__veloscript_descriptor_configurable__:'
 
 fn descriptor_writable_key(key string) string {
 	return descriptor_writable_prefix + key
 }
 
+fn descriptor_configurable_key(key string) string {
+	return descriptor_configurable_prefix + key
+}
+
 fn is_descriptor_storage_key(key string) bool {
 	return key.starts_with(descriptor_writable_prefix)
+		|| key.starts_with(descriptor_configurable_prefix)
 }
 
 fn is_internal_storage_key(key string) bool {
@@ -38,6 +44,11 @@ fn property_descriptor_writable(base Value, key string) bool {
 	return marker.truthy()
 }
 
+fn property_descriptor_configurable(base Value, key string, fallback bool) bool {
+	marker := base.hidden[descriptor_configurable_key(key)] or { return fallback }
+	return marker.truthy()
+}
+
 fn sync_descriptor_writable(mut hidden map[string]Value, descriptor Value, key string) {
 	if !stored_own_property_exists(descriptor, 'writable') {
 		return
@@ -47,4 +58,15 @@ fn sync_descriptor_writable(mut hidden map[string]Value, descriptor Value, key s
 		return
 	}
 	hidden[descriptor_writable_key(key)] = bool_value(false)
+}
+
+fn sync_descriptor_configurable(mut hidden map[string]Value, descriptor Value, key string, existed bool) {
+	if !stored_own_property_exists(descriptor, 'configurable') && existed {
+		return
+	}
+	if descriptor_value(descriptor, 'configurable').truthy() {
+		hidden.delete(descriptor_configurable_key(key))
+		return
+	}
+	hidden[descriptor_configurable_key(key)] = bool_value(false)
 }

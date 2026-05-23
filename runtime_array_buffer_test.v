@@ -197,6 +197,13 @@ fn test_runtime_array_buffer_species_getter_returns_this() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_array_buffer_species_accessor_is_configurable() {
+	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer, Symbol.species); var deleted = delete ArrayBuffer[Symbol.species]; desc.configurable + ":" + deleted + ":" + Object.hasOwn(ArrayBuffer, Symbol.species);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:false'
+}
+
 fn test_runtime_array_buffer_prototype_detached_getter_metadata() {
 	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached"); var buffer = new ArrayBuffer(0); desc.get.name + ":" + desc.get.length + ":" + Object.getOwnPropertyDescriptor(desc.get, "name").writable + ":" + Object.getOwnPropertyDescriptor(desc.get, "length").writable + ":" + desc.get.call(buffer);'
 	result := run(source, empty_dom(), strict_policy())

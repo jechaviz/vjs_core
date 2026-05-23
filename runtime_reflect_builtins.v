@@ -47,17 +47,18 @@ fn (mut runtime Runtime) reflect_delete_property(args []Expr, values []Value) !V
 	if values.len >= 2 && values[0].kind == .proxy {
 		return bool_value(runtime.proxy_delete_property(values[0], property_key(values[1]))!)
 	}
-	if values.len < 2 || values[0].kind != .object {
+	if values.len < 2 || values[0].kind !in [.object, .func, .native_func] {
 		return bool_value(false)
 	}
 	key := property_key(values[1])
-	if values[0].frozen || key in values[0].hidden {
+	property := own_property(values[0], key)
+	if property.exists && !property.configurable {
 		return bool_value(false)
 	}
 	mut fields := values[0].fields.clone()
-	fields.delete(key)
-	runtime.assign_reflect_target(args, object_value_preserve_prototype(fields, values[0].hidden,
-		values[0]))
+	mut hidden := values[0].hidden.clone()
+	delete_property_storage(mut fields, mut hidden, key)
+	runtime.assign_reflect_target(args, value_with_own_properties(values[0], fields, hidden))
 	return bool_value(true)
 }
 
