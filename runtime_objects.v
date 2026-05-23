@@ -203,9 +203,6 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	if target.kind == .identifier && target.value == 'super' {
 		return runtime.call_super_constructor(expr.args[1..])!
 	}
-	if target.kind == .identifier && is_global_builtin(target.value) {
-		return runtime.call_global_builtin(target.value, expr.args[1..])!
-	}
 	value := runtime.eval_expr(target)!
 	if value.kind == .func {
 		return runtime.call_user_function(value, expr.args[1..], undefined_value(), false)!
