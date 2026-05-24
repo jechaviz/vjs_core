@@ -15,6 +15,13 @@ fn call_symbol_member(name string, base Value) !Value {
 	}
 }
 
+fn call_symbol_prototype_native_values(name string, receiver Value) !Value {
+	if receiver.kind != .symbol {
+		return error('Symbol.prototype.${name} receiver is not a Symbol')
+	}
+	return call_symbol_member(name, receiver)
+}
+
 fn symbol_to_string_text(value Value) string {
 	return 'Symbol(${symbol_description_text(value)})'
 }

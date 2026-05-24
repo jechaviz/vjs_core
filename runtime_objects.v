@@ -80,7 +80,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			date_prototype_member_value(name)
 		}
 		.symbol {
-			symbol_member_value(name, base)
+			symbol_prototype_member_value(name, base)
 		}
 		.regexp {
 			value := runtime.object_get_property_value(base, name)!

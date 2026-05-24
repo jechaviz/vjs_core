@@ -117,6 +117,7 @@ fn builtin_symbol_object() Value {
 		'split':              symbol_split_value()
 		'species':            symbol_species_value()
 		'keyFor':             static_native_function('Symbol', 'keyFor')
+		'prototype':          builtin_symbol_prototype_object()
 		'toPrimitive':        symbol_to_primitive_value()
 		'toStringTag':        symbol_to_string_tag_value()
 		'unscopables':        symbol_unscopables_value()

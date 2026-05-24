@@ -232,6 +232,32 @@ fn boolean_prototype_native_function(name string, length int) Value {
 		length)
 }
 
+fn builtin_symbol_prototype_object() Value {
+	return object_value_with_hidden({}, {
+		'description': symbol_description_getter_value()
+		'toString':    symbol_prototype_native_function('toString', 0)
+		'valueOf':     symbol_prototype_native_function('valueOf', 0)
+	}, 'Symbol')
+}
+
+fn symbol_prototype_member_value(name string, receiver Value) Value {
+	return match name {
+		'description' { string_value(symbol_description_text(receiver)) }
+		'toString' { symbol_prototype_native_function('toString', 0) }
+		'valueOf' { symbol_prototype_native_function('valueOf', 0) }
+		else { undefined_value() }
+	}
+}
+
+fn symbol_description_getter_value() Value {
+	return string_value('')
+}
+
+fn symbol_prototype_native_function(name string, length int) Value {
+	return function_with_metadata(native_function_value('Symbol.prototype.${name}', 0), name,
+		length)
+}
+
 fn builtin_string_prototype_object() Value {
 	mut hidden := map[string]Value{}
 	for method in string_prototype_method_names() {
@@ -358,4 +384,8 @@ fn is_number_prototype_native(name string) bool {
 
 fn is_boolean_prototype_native(name string) bool {
 	return name.starts_with('Boolean.prototype.')
+}
+
+fn is_symbol_prototype_native(name string) bool {
+	return name.starts_with('Symbol.prototype.')
 }
