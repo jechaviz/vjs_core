@@ -17,8 +17,10 @@ fn builtin_function_prototype_object() Value {
 
 fn builtin_array_prototype_object() Value {
 	return object_value_with_hidden({}, {
+		'at':                                     array_prototype_native_function('at', 1)
 		'copyWithin':                             array_prototype_native_function('copyWithin', 2)
 		'concat':                                 array_prototype_native_function('concat', 1)
+		'entries':                                array_prototype_native_function('entries', 0)
 		'every':                                  array_prototype_native_function('every', 1)
 		'fill':                                   array_prototype_native_function('fill', 1)
 		'filter':                                 array_prototype_native_function('filter', 1)
@@ -29,10 +31,18 @@ fn builtin_array_prototype_object() Value {
 			1)
 		'forEach':                                array_prototype_native_function('forEach', 1)
 		'includes':                               array_prototype_native_function('includes', 1)
+		'indexOf':                                array_prototype_native_function('indexOf', 1)
 		'join':                                   array_prototype_native_function('join', 1)
+		'keys':                                   array_prototype_native_function('keys', 0)
+		'lastIndexOf':                            array_prototype_native_function('lastIndexOf', 1)
 		'map':                                    array_prototype_native_function('map', 1)
 		'push':                                   array_prototype_native_function('push', 1)
 		'some':                                   array_prototype_native_function('some', 1)
+		'toReversed':                             array_prototype_native_function('toReversed', 0)
+		'toSorted':                               array_prototype_native_function('toSorted', 1)
+		'toSpliced':                              array_prototype_native_function('toSpliced', 2)
+		'values':                                 array_prototype_native_function('values', 0)
+		'with':                                   array_prototype_native_function('with', 2)
 		property_key(symbol_unscopables_value()): array_unscopables_object()
 	}, 'Array')
 }
@@ -48,8 +58,10 @@ fn array_unscopables_object() Value {
 
 fn array_prototype_member_value(name string) Value {
 	return match name {
+		'at' { array_prototype_native_function('at', 1) }
 		'copyWithin' { array_prototype_native_function('copyWithin', 2) }
 		'concat' { array_prototype_native_function('concat', 1) }
+		'entries' { array_prototype_native_function('entries', 0) }
 		'every' { array_prototype_native_function('every', 1) }
 		'fill' { array_prototype_native_function('fill', 1) }
 		'filter' { array_prototype_native_function('filter', 1) }
@@ -59,10 +71,18 @@ fn array_prototype_member_value(name string) Value {
 		'findLastIndex' { array_prototype_native_function('findLastIndex', 1) }
 		'forEach' { array_prototype_native_function('forEach', 1) }
 		'includes' { array_prototype_native_function('includes', 1) }
+		'indexOf' { array_prototype_native_function('indexOf', 1) }
 		'join' { array_prototype_native_function('join', 1) }
+		'keys' { array_prototype_native_function('keys', 0) }
+		'lastIndexOf' { array_prototype_native_function('lastIndexOf', 1) }
 		'map' { array_prototype_native_function('map', 1) }
 		'push' { array_prototype_native_function('push', 1) }
 		'some' { array_prototype_native_function('some', 1) }
+		'toReversed' { array_prototype_native_function('toReversed', 0) }
+		'toSorted' { array_prototype_native_function('toSorted', 1) }
+		'toSpliced' { array_prototype_native_function('toSpliced', 2) }
+		'values' { array_prototype_native_function('values', 0) }
+		'with' { array_prototype_native_function('with', 2) }
 		else { undefined_value() }
 	}
 }

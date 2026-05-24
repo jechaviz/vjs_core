@@ -40,5 +40,11 @@ fn array_index_value(base Value, index int) Value {
 	if value := base.hidden[key] {
 		return value
 	}
+	if value := base.proto_fields[key] {
+		return value
+	}
+	if value := base.proto_hidden[key] {
+		return value
+	}
 	return undefined_value()
 }

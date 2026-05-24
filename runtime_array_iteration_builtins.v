@@ -8,8 +8,10 @@ fn (mut runtime Runtime) array_includes(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) call_array_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	return match name {
+		'at' { runtime.array_at_values(receiver, values) }
 		'copyWithin' { runtime.array_copy_within_values(receiver, values) }
 		'concat' { runtime.array_concat_values(receiver, values) }
+		'entries' { runtime.array_entries_values(receiver) }
 		'every' { runtime.array_every_values(receiver, values) }
 		'fill' { runtime.array_fill_values(receiver, values) }
 		'filter' { runtime.array_filter_values(receiver, values) }
@@ -19,10 +21,18 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'findLastIndex' { runtime.array_find_last_index_values(receiver, values) }
 		'forEach' { runtime.array_for_each_values(receiver, values) }
 		'includes' { runtime.array_includes_values(receiver, values) }
+		'indexOf' { runtime.array_index_of_values(receiver, values) }
 		'join' { runtime.array_join_values(receiver, values) }
+		'keys' { runtime.array_keys_values(receiver) }
+		'lastIndexOf' { runtime.array_last_index_of_values(receiver, values) }
 		'map' { runtime.array_map_values(receiver, values) }
 		'push' { runtime.array_push_values(receiver, values) }
 		'some' { runtime.array_some_values(receiver, values) }
+		'toReversed' { runtime.array_to_reversed_values(receiver) }
+		'toSorted' { runtime.array_to_sorted_values(receiver, values) }
+		'toSpliced' { runtime.array_to_spliced_values(receiver, values) }
+		'values' { runtime.array_values_values(receiver) }
+		'with' { runtime.array_with_values(receiver, values) }
 		else { error('unsupported Array.prototype.${name}') }
 	}
 }
