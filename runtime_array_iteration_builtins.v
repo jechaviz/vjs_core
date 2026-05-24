@@ -27,6 +27,8 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'lastIndexOf' { runtime.array_last_index_of_values(receiver, values) }
 		'map' { runtime.array_map_values(receiver, values) }
 		'push' { runtime.array_push_values(receiver, values) }
+		'reduce' { runtime.array_reduce_values(receiver, values) }
+		'reduceRight' { runtime.array_reduce_right_values(receiver, values) }
 		'some' { runtime.array_some_values(receiver, values) }
 		'toReversed' { runtime.array_to_reversed_values(receiver) }
 		'toSorted' { runtime.array_to_sorted_values(receiver, values) }

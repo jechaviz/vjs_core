@@ -37,6 +37,8 @@ fn builtin_array_prototype_object() Value {
 		'lastIndexOf':                            array_prototype_native_function('lastIndexOf', 1)
 		'map':                                    array_prototype_native_function('map', 1)
 		'push':                                   array_prototype_native_function('push', 1)
+		'reduce':                                 array_prototype_native_function('reduce', 1)
+		'reduceRight':                            array_prototype_native_function('reduceRight', 1)
 		'some':                                   array_prototype_native_function('some', 1)
 		'toReversed':                             array_prototype_native_function('toReversed', 0)
 		'toSorted':                               array_prototype_native_function('toSorted', 1)
@@ -77,6 +79,8 @@ fn array_prototype_member_value(name string) Value {
 		'lastIndexOf' { array_prototype_native_function('lastIndexOf', 1) }
 		'map' { array_prototype_native_function('map', 1) }
 		'push' { array_prototype_native_function('push', 1) }
+		'reduce' { array_prototype_native_function('reduce', 1) }
+		'reduceRight' { array_prototype_native_function('reduceRight', 1) }
 		'some' { array_prototype_native_function('some', 1) }
 		'toReversed' { array_prototype_native_function('toReversed', 0) }
 		'toSorted' { array_prototype_native_function('toSorted', 1) }

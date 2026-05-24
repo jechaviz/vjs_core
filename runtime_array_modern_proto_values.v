@@ -2,6 +2,11 @@ module veloscript_core
 
 import math
 
+struct ArrayReduceSeed {
+	value Value
+	index int
+}
+
 fn (mut runtime Runtime) array_at_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
 		return error('Array.prototype.at receiver is not object coercible')
@@ -101,6 +106,94 @@ fn (mut runtime Runtime) array_to_sorted_values(receiver Value, values []Value) 
 	mut items := runtime.array_like_items_value(receiver)!
 	runtime.sort_array_items(mut items, comparator)!
 	return array_value(items)
+}
+
+fn (mut runtime Runtime) array_reduce_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.reduce receiver is not object coercible')
+	}
+	if values.len == 0 || !is_callable(values[0]) {
+		return runtime.throw_type_error('array reduce callback must be a function')
+	}
+	length := runtime.array_like_length_value(receiver)!
+	mut index := 0
+	mut acc := if values.len > 1 {
+		values[1]
+	} else {
+		seed := runtime.array_first_reduce_seed(receiver, length)!
+		index = seed.index
+		seed.value
+	}
+	for index < length {
+		if has_property(receiver, index.str()) {
+			item := runtime.array_like_index_value(receiver, index)!
+			acc = runtime.call_array_reduce_callback(values[0], acc, item, index, receiver)!
+		}
+		index++
+	}
+	return acc
+}
+
+fn (mut runtime Runtime) array_reduce_right_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.reduceRight receiver is not object coercible')
+	}
+	if values.len == 0 || !is_callable(values[0]) {
+		return runtime.throw_type_error('array reduceRight callback must be a function')
+	}
+	length := runtime.array_like_length_value(receiver)!
+	mut index := length - 1
+	mut acc := if values.len > 1 {
+		values[1]
+	} else {
+		seed := runtime.array_last_reduce_seed(receiver, length)!
+		index = seed.index
+		seed.value
+	}
+	for index >= 0 {
+		if has_property(receiver, index.str()) {
+			item := runtime.array_like_index_value(receiver, index)!
+			acc = runtime.call_array_reduce_callback(values[0], acc, item, index, receiver)!
+		}
+		if index == 0 {
+			break
+		}
+		index--
+	}
+	return acc
+}
+
+fn (mut runtime Runtime) array_first_reduce_seed(receiver Value, length int) !ArrayReduceSeed {
+	mut index := 0
+	for index < length {
+		if has_property(receiver, index.str()) {
+			seed := runtime.array_like_index_value(receiver, index)!
+			return ArrayReduceSeed{
+				value: seed
+				index: index + 1
+			}
+		}
+		index++
+	}
+	return error('reduce of empty array with no initial value')
+}
+
+fn (mut runtime Runtime) array_last_reduce_seed(receiver Value, length int) !ArrayReduceSeed {
+	mut index := length - 1
+	for index >= 0 {
+		if has_property(receiver, index.str()) {
+			seed := runtime.array_like_index_value(receiver, index)!
+			return ArrayReduceSeed{
+				value: seed
+				index: index - 1
+			}
+		}
+		if index == 0 {
+			break
+		}
+		index--
+	}
+	return error('reduceRight of empty array with no initial value')
 }
 
 fn (mut runtime Runtime) array_with_values(receiver Value, values []Value) !Value {

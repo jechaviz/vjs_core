@@ -215,6 +215,13 @@ fn test_runtime_array_modern_prototype_methods_are_detachable() {
 	assert result.value.display() == 'true:2-1-3:1-2-3:3-9-2:3-8-2:2:1:2:1:x:x'
 }
 
+fn test_runtime_array_reduce_prototype_methods_are_detachable() {
+	source := 'var p = Array.prototype; var obj = {0: "a", 2: "c", length: 3}; var left = p.reduce.call(obj, (out, value, index, self) => out + value + index + (self === obj), ""); var right = p.reduceRight.call(obj, (out, value, index) => out + value + index, ""); var seeded = p.reduce.call([], (out, value) => value, "seed"); typeof p.reduce + ":" + typeof p.reduceRight + ":" + left + ":" + right + ":" + seeded;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:function:a0truec2true:c2a0:seed'
+}
+
 fn test_runtime_array_copy_within_nullish_receiver_throws_type_error() {
 	source := 'var out = ""; try { Array.prototype.copyWithin.call(undefined, 0, 0); } catch (e) { out = e.name; } out;'
 	result := run(source, empty_dom(), strict_policy())
