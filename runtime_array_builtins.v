@@ -406,7 +406,8 @@ fn (mut runtime Runtime) array_concat_append_value(mut items []Value, value Valu
 }
 
 fn (mut runtime Runtime) array_concat_spreads_value(value Value) !bool {
-	spreadable := runtime.object_get_property_value(value, property_key(symbol_is_concat_spreadable_value()))!
+	spreadable := runtime.object_get_property_value(value,
+		property_key(symbol_is_concat_spreadable_value()))!
 	if spreadable.kind != .undefined {
 		return spreadable.truthy()
 	}
@@ -414,12 +415,7 @@ fn (mut runtime Runtime) array_concat_spreads_value(value Value) !bool {
 }
 
 fn concat_single_value(value Value) Value {
-	return match value.kind {
-		.number { number_object_constructor_values([value]) }
-		.boolean { boolean_object_constructor_values([value]) }
-		.str { string_object_constructor_values([value]) }
-		else { value }
-	}
+	return value
 }
 
 fn (mut runtime Runtime) array_concat_append_items(mut items []Value, value Value) ! {

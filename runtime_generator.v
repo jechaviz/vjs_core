@@ -262,8 +262,11 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 }
 
 fn (mut runtime Runtime) start_generator_delegate(mut slot GeneratorSlot, source Value) ! {
-	if source.kind == .object || source.kind == .array || source.kind == .func
-		|| source.kind == .native_func {
+	if source.kind in [.array, .str, .set, .map] {
+		slot.delegate = runtime.iterable_items_value(source)!
+		return
+	}
+	if source.kind == .object || source.kind == .func || source.kind == .native_func {
 		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
 		if is_callable(iterator_method) {
 			iterator := runtime.call_callable_value(iterator_method, [], source)!
