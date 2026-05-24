@@ -2,9 +2,9 @@ module veloscript_core
 
 fn boolean_object_constructor_values(values []Value) Value {
 	value := if values.len > 0 { values[0] } else { undefined_value() }
-	return object_value_with_text({
+	return object_value_with_prototype({
 		'value': bool_value(value.truthy())
-	}, 'Boolean')
+	}, {}, builtin_boolean_prototype_object(), 'Boolean')
 }
 
 fn boolean_object_property_key(value Value) ?string {

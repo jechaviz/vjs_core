@@ -200,6 +200,13 @@ fn builtin_number_object() Value {
 		'isSafeInteger':     static_native_function('Number', 'isSafeInteger')
 		'parseFloat':        static_native_function('Number', 'parseFloat')
 		'parseInt':          static_native_function('Number', 'parseInt')
+		'prototype':         builtin_number_prototype_object()
+	})
+}
+
+fn builtin_boolean_object() Value {
+	return global_native_function('Boolean').with_hidden_static_methods({
+		'prototype': builtin_boolean_prototype_object()
 	})
 }
 

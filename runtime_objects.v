@@ -70,6 +70,12 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				string_prototype_member_value(name)
 			}
 		}
+		.number {
+			number_prototype_member_value(name)
+		}
+		.boolean {
+			boolean_prototype_member_value(name)
+		}
 		.date {
 			date_prototype_member_value(name)
 		}

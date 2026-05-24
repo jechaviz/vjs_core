@@ -48,6 +48,98 @@ fn (mut runtime Runtime) call_boolean_member(name string, base Value, _ []Expr) 
 	}
 }
 
+fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	number := runtime.number_prototype_receiver_value(receiver, name)!
+	return match name {
+		'toString' {
+			radix := runtime.number_radix_value(values)!
+			string_value(number_to_radix_text(number, radix))
+		}
+		'valueOf' {
+			number
+		}
+		'toFixed' {
+			digits := runtime.number_format_digits_value(values, 0)!
+			string_value(number_to_fixed_text(number, digits)!)
+		}
+		'toExponential' {
+			digits := runtime.number_format_digits_value(values, -1)!
+			string_value(number_to_exponential_text(number, digits)!)
+		}
+		'toPrecision' {
+			precision := runtime.number_precision_value(values)!
+			if precision < 0 {
+				string_value(number.display())
+			} else {
+				string_value(number_to_precision_text(number, precision)!)
+			}
+		}
+		else {
+			error('unsupported Number.prototype.${name}')
+		}
+	}
+}
+
+fn (mut runtime Runtime) call_boolean_prototype_native_values(name string, receiver Value, _ []Value) !Value {
+	value := boolean_prototype_receiver_value(receiver, name)!
+	return match name {
+		'toString' { string_value(value.display()) }
+		'valueOf' { value }
+		else { error('unsupported Boolean.prototype.${name}') }
+	}
+}
+
+fn (mut runtime Runtime) number_prototype_receiver_value(receiver Value, name string) !Value {
+	if receiver.kind == .number {
+		return receiver
+	}
+	if receiver.kind == .object && receiver.text == 'Number' {
+		value := object_property_lookup(receiver, 'value')
+		if value.kind == .number {
+			return value
+		}
+	}
+	return runtime.throw_type_error('Number.prototype.${name} receiver is not a Number')
+}
+
+fn boolean_prototype_receiver_value(receiver Value, name string) !Value {
+	if receiver.kind == .boolean {
+		return receiver
+	}
+	if receiver.kind == .object && receiver.text == 'Boolean' {
+		value := object_property_lookup(receiver, 'value')
+		if value.kind == .boolean {
+			return value
+		}
+	}
+	return error('Boolean.prototype.${name} receiver is not a Boolean')
+}
+
+fn (mut runtime Runtime) number_radix_value(values []Value) !int {
+	if values.len == 0 || values[0].kind == .undefined {
+		return 10
+	}
+	radix := int(to_number(values[0]))
+	if radix < 2 || radix > 36 {
+		return error('Number.prototype.toString radix out of range')
+	}
+	return radix
+}
+
+fn (mut runtime Runtime) number_format_digits_value(values []Value, fallback int) !int {
+	if values.len == 0 || values[0].kind == .undefined {
+		return fallback
+	}
+	return int(to_number(values[0]))
+}
+
+fn (mut runtime Runtime) number_precision_value(values []Value) !int {
+	if values.len == 0 || values[0].kind == .undefined {
+		return -1
+	}
+	return int(to_number(values[0]))
+}
+
 fn number_to_radix_text(value Value, radix int) string {
 	if radix == 10 || !is_integer_number(value.number) {
 		return value.display()

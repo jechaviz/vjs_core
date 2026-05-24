@@ -31,6 +31,14 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 		return runtime.call_string_prototype_native_values(func.text.all_after('String.prototype.'),
 			this_arg, args)
 	}
+	if is_number_prototype_native(func.text) {
+		return runtime.call_number_prototype_native_values(func.text.all_after('Number.prototype.'),
+			this_arg, args)
+	}
+	if is_boolean_prototype_native(func.text) {
+		return runtime.call_boolean_prototype_native_values(func.text.all_after('Boolean.prototype.'),
+			this_arg, args)
+	}
 	if is_array_buffer_prototype_native(func.text) {
 		return runtime.call_array_buffer_prototype_native_values(array_buffer_prototype_native_name(func.text),
 			this_arg, args)

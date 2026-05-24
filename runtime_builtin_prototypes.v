@@ -147,6 +147,51 @@ fn date_prototype_native_function(name string, length int) Value {
 	return function_with_metadata(native_function_value('Date.prototype.${name}', 0), name, length)
 }
 
+fn builtin_number_prototype_object() Value {
+	return object_value_with_hidden({}, {
+		'toExponential': number_prototype_native_function('toExponential', 1)
+		'toFixed':       number_prototype_native_function('toFixed', 1)
+		'toPrecision':   number_prototype_native_function('toPrecision', 1)
+		'toString':      number_prototype_native_function('toString', 1)
+		'valueOf':       number_prototype_native_function('valueOf', 0)
+	}, 'Number')
+}
+
+fn number_prototype_member_value(name string) Value {
+	return match name {
+		'toExponential' { number_prototype_native_function('toExponential', 1) }
+		'toFixed' { number_prototype_native_function('toFixed', 1) }
+		'toPrecision' { number_prototype_native_function('toPrecision', 1) }
+		'toString' { number_prototype_native_function('toString', 1) }
+		'valueOf' { number_prototype_native_function('valueOf', 0) }
+		else { undefined_value() }
+	}
+}
+
+fn number_prototype_native_function(name string, length int) Value {
+	return function_with_metadata(native_function_value('Number.prototype.${name}', 0), name, length)
+}
+
+fn builtin_boolean_prototype_object() Value {
+	return object_value_with_hidden({}, {
+		'toString': boolean_prototype_native_function('toString', 0)
+		'valueOf':  boolean_prototype_native_function('valueOf', 0)
+	}, 'Boolean')
+}
+
+fn boolean_prototype_member_value(name string) Value {
+	return match name {
+		'toString' { boolean_prototype_native_function('toString', 0) }
+		'valueOf' { boolean_prototype_native_function('valueOf', 0) }
+		else { undefined_value() }
+	}
+}
+
+fn boolean_prototype_native_function(name string, length int) Value {
+	return function_with_metadata(native_function_value('Boolean.prototype.${name}', 0), name,
+		length)
+}
+
 fn builtin_string_prototype_object() Value {
 	mut hidden := map[string]Value{}
 	for method in string_prototype_method_names() {
@@ -265,4 +310,12 @@ fn is_date_prototype_native(name string) bool {
 
 fn is_string_prototype_native(name string) bool {
 	return name.starts_with('String.prototype.')
+}
+
+fn is_number_prototype_native(name string) bool {
+	return name.starts_with('Number.prototype.')
+}
+
+fn is_boolean_prototype_native(name string) bool {
+	return name.starts_with('Boolean.prototype.')
 }

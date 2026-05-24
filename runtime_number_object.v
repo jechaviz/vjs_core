@@ -2,9 +2,9 @@ module veloscript_core
 
 fn number_object_constructor_values(values []Value) Value {
 	value := if values.len > 0 { values[0] } else { undefined_value() }
-	return object_value_with_text({
+	return object_value_with_prototype({
 		'value': number_value(to_number(value))
-	}, 'Number')
+	}, {}, builtin_number_prototype_object(), 'Number')
 }
 
 fn number_object_property_key(value Value) ?string {
