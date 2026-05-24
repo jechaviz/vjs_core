@@ -45,11 +45,9 @@ fn (mut runtime Runtime) to_primitive_value(value Value, hint string) !Value {
 
 fn (mut runtime Runtime) ordinary_to_primitive_value(value Value, hint string) !Value {
 	names := if hint == 'string' { ['toString', 'valueOf'] } else { ['valueOf', 'toString'] }
-	mut saw_callable := false
 	for name in names {
 		method := object_property_lookup(value, name)
 		if is_callable(method) {
-			saw_callable = true
 			primitive := runtime.call_callable_value(method, [], value)!
 			if runtime.throwing {
 				return undefined_value()
@@ -59,14 +57,8 @@ fn (mut runtime Runtime) ordinary_to_primitive_value(value Value, hint string) !
 			}
 		}
 	}
-	if saw_callable {
-		runtime.throw_type_error('Cannot convert object to primitive value')
-		return undefined_value()
-	}
-	if hint == 'string' {
-		return string_value(value.display())
-	}
-	return value
+	runtime.throw_type_error('Cannot convert object to primitive value')
+	return undefined_value()
 }
 
 fn is_primitive_value(value Value) bool {

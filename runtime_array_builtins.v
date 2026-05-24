@@ -302,18 +302,54 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 	if species_error != '' {
 		return runtime.throw_type_error(species_error)
 	}
-	runtime.guard_array_items(array_concat_result_length(receiver, values),
+	runtime.guard_array_items(runtime.array_concat_result_length_value(receiver, values)!,
 		'Array.prototype.concat')!
 	if array_concat_can_return_view(receiver, values) {
 		value := values[0]
-		return array_concat_view_value(value, array_concat_value_length(value))
+		return array_concat_view_value(value, runtime.array_concat_value_length_value(value)!)
 	}
 	mut items := []Value{}
-	array_concat_append_value(mut items, receiver)
+	runtime.array_concat_append_value(mut items, receiver)!
 	for value in values {
-		array_concat_append_value(mut items, value)
+		runtime.array_concat_append_value(mut items, value)!
 	}
 	return array_value_owned(items)
+}
+
+fn (mut runtime Runtime) array_concat_result_length_value(receiver Value, values []Value) !int {
+	mut length := runtime.array_concat_value_length_value(receiver)!
+	for value in values {
+		length += runtime.array_concat_value_length_value(value)!
+	}
+	return length
+}
+
+fn (mut runtime Runtime) array_concat_value_length_value(value Value) !int {
+	if !runtime.array_concat_spreads_value(value)! {
+		return 1
+	}
+	if is_typed_array_value(value) {
+		length_value := runtime.object_get_property_value(value, 'length')!
+		if length_value.kind != .undefined {
+			number := runtime.to_number_value(length_value)!
+			if runtime.throwing {
+				return 0
+			}
+			length := int(number)
+			return if length > 0 { length } else { 0 }
+		}
+		return runtime.typed_array_current_length(value)
+	}
+	if value.kind == .array {
+		return array_logical_length(value)
+	}
+	length_value := runtime.object_get_property_value(value, 'length')!
+	number := runtime.to_number_value(length_value)!
+	if runtime.throwing {
+		return 0
+	}
+	length := int(number)
+	return if length > 0 { length } else { 0 }
 }
 
 fn array_concat_result_length(receiver Value, values []Value) int {
@@ -361,19 +397,36 @@ fn (mut runtime Runtime) array_species_error(receiver Value) string {
 	return ''
 }
 
-fn array_concat_append_value(mut items []Value, value Value) {
-	if array_concat_spreads(value) {
-		array_concat_append_items(mut items, value)
+fn (mut runtime Runtime) array_concat_append_value(mut items []Value, value Value) ! {
+	if runtime.array_concat_spreads_value(value)! {
+		runtime.array_concat_append_items(mut items, value)!
 		return
 	}
-	items << value
+	items << concat_single_value(value)
 }
 
-fn array_concat_append_items(mut items []Value, value Value) {
+fn (mut runtime Runtime) array_concat_spreads_value(value Value) !bool {
+	spreadable := runtime.object_get_property_value(value, property_key(symbol_is_concat_spreadable_value()))!
+	if spreadable.kind != .undefined {
+		return spreadable.truthy()
+	}
+	return value.kind == .array && !is_typed_array_value(value)
+}
+
+fn concat_single_value(value Value) Value {
+	return match value.kind {
+		.number { number_object_constructor_values([value]) }
+		.boolean { boolean_object_constructor_values([value]) }
+		.str { string_object_constructor_values([value]) }
+		else { value }
+	}
+}
+
+fn (mut runtime Runtime) array_concat_append_items(mut items []Value, value Value) ! {
 	if is_typed_array_value(value) {
-		length := typed_array_concat_length(value)
+		length := runtime.array_concat_value_length_value(value)!
 		for index in 0 .. length {
-			items << typed_array_index_value(value, index)
+			items << runtime.typed_array_current_index_value(value, index)!
 		}
 		return
 	}
@@ -383,9 +436,9 @@ fn array_concat_append_items(mut items []Value, value Value) {
 		}
 		return
 	}
-	length := int(to_number(object_property_lookup(value, 'length')))
+	length := runtime.array_concat_value_length_value(value)!
 	for index in 0 .. length {
-		items << object_property_value(value, index.str())
+		items << runtime.object_get_property_value(value, index.str())!
 	}
 }
 

@@ -280,7 +280,8 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args[0].kind == .identifier && target.args[0].value == 'Object' {
 		return runtime.call_object_static(target.value, args)!
 	}
-	if target.args[0].kind == .identifier && target.args[0].value == 'Array' {
+	if target.args[0].kind == .identifier && target.args[0].value == 'Array'
+		&& is_array_static_name(target.value) {
 		return runtime.call_array_static(target.value, args)!
 	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'JSON' {

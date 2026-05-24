@@ -6,6 +6,10 @@ fn (mut runtime Runtime) call_array_static(name string, args []Expr) !Value {
 	return runtime.call_array_static_values(name, runtime.eval_argument_values(args)!)
 }
 
+fn is_array_static_name(name string) bool {
+	return name in ['from', 'fromAsync', 'isArray', 'of']
+}
+
 fn (mut runtime Runtime) call_array_static_values(name string, values []Value) !Value {
 	return runtime.call_array_static_values_with_this(name, values, undefined_value())
 }

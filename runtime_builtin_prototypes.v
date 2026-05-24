@@ -18,6 +18,7 @@ fn builtin_function_prototype_object() Value {
 fn builtin_array_prototype_object() Value {
 	return object_value_with_hidden({}, {
 		'at':                                     array_prototype_native_function('at', 1)
+		'constructor':                            global_native_function('Array')
 		'copyWithin':                             array_prototype_native_function('copyWithin', 2)
 		'concat':                                 array_prototype_native_function('concat', 1)
 		'entries':                                array_prototype_native_function('entries', 0)
