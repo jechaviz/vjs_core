@@ -127,6 +127,31 @@ fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Valu
 	return array_value(out)
 }
 
+fn (mut runtime Runtime) array_flat_map_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.flatMap receiver is not object coercible')
+	}
+	callback, this_arg := runtime.array_callback_context_values(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	length := runtime.array_like_length_value(receiver)!
+	mut out := []Value{}
+	for index in 0 .. length {
+		if !has_property(receiver, index.str()) {
+			continue
+		}
+		item := runtime.array_like_index_value(receiver, index)!
+		mapped := runtime.call_array_callback(callback, this_arg, item, index, receiver)!
+		if mapped.kind == .array {
+			out << mapped.items
+		} else {
+			out << mapped
+		}
+	}
+	return array_value(out)
+}
+
 fn (mut runtime Runtime) array_to_reversed_values(receiver Value) !Value {
 	if receiver.is_nullish() {
 		return error('Array.prototype.toReversed receiver is not object coercible')

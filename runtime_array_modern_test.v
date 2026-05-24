@@ -229,6 +229,13 @@ fn test_runtime_array_copying_prototype_methods_are_detachable() {
 	assert result.value.display() == 'function:function:bd:a-b-c-d:true:a-b-c-d'
 }
 
+fn test_runtime_array_flat_map_prototype_method_is_detachable() {
+	source := 'var p = Array.prototype; var obj = {0: 1, 2: 3, length: 3}; var ctx = {base: 10}; var out = p.flatMap.call(obj, function (value, index, self) { return [this.base + value, index + (self === obj ? 100 : 0)]; }, ctx); typeof p.flatMap + ":" + out.join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:11-100-13-102'
+}
+
 fn test_runtime_array_copy_within_nullish_receiver_throws_type_error() {
 	source := 'var out = ""; try { Array.prototype.copyWithin.call(undefined, 0, 0); } catch (e) { out = e.name; } out;'
 	result := run(source, empty_dom(), strict_policy())

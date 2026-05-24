@@ -20,6 +20,7 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'findLast' { runtime.array_find_last_values(receiver, values) }
 		'findLastIndex' { runtime.array_find_last_index_values(receiver, values) }
 		'flat' { runtime.array_flat_values(receiver, values) }
+		'flatMap' { runtime.array_flat_map_values(receiver, values) }
 		'forEach' { runtime.array_for_each_values(receiver, values) }
 		'includes' { runtime.array_includes_values(receiver, values) }
 		'indexOf' { runtime.array_index_of_values(receiver, values) }

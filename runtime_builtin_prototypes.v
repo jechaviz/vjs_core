@@ -42,6 +42,7 @@ fn builtin_array_prototype_object() Value {
 		'slice':                                  array_prototype_native_function('slice', 2)
 		'some':                                   array_prototype_native_function('some', 1)
 		'flat':                                   array_prototype_native_function('flat', 0)
+		'flatMap':                                array_prototype_native_function('flatMap', 1)
 		'toReversed':                             array_prototype_native_function('toReversed', 0)
 		'toSorted':                               array_prototype_native_function('toSorted', 1)
 		'toSpliced':                              array_prototype_native_function('toSpliced', 2)
@@ -86,6 +87,7 @@ fn array_prototype_member_value(name string) Value {
 		'slice' { array_prototype_native_function('slice', 2) }
 		'some' { array_prototype_native_function('some', 1) }
 		'flat' { array_prototype_native_function('flat', 0) }
+		'flatMap' { array_prototype_native_function('flatMap', 1) }
 		'toReversed' { array_prototype_native_function('toReversed', 0) }
 		'toSorted' { array_prototype_native_function('toSorted', 1) }
 		'toSpliced' { array_prototype_native_function('toSpliced', 2) }
