@@ -6,6 +6,13 @@ fn test_runtime_array_at_supports_negative_indexes() {
 	assert result.value.display() == '30:undefined'
 }
 
+fn test_runtime_array_at_coerces_index_and_rejects_symbol() {
+	result := run('var calls = 0; var index = { valueOf: function () { calls += 1; return 1; } }; var a = [0, 1, 2]; var caught = ""; try { a.at(Symbol()); } catch (e) { caught = e.name; } a.at(index) + ":" + calls + ":" + caught;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:1:TypeError'
+}
+
 fn test_runtime_array_flat_map_maps_and_flattens_one_level() {
 	result := run('[1, 2, 3].flatMap(x => [x, x * 2]).join("-");', empty_dom(), strict_policy())
 	assert result.ok

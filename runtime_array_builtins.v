@@ -150,12 +150,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return string_value(runtime.array_to_locale_string(base.items)!)
 		}
 		'at' {
-			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
-			real_index := relative_index(index, base.items.len)
-			if real_index < 0 || real_index >= base.items.len {
-				return undefined_value()
-			}
-			return base.items[real_index]
+			return runtime.array_at_values(base, runtime.eval_argument_values(args)!)
 		}
 		'slice' {
 			start := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }

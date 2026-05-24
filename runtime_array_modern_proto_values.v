@@ -9,18 +9,28 @@ struct ArrayReduceSeed {
 
 fn (mut runtime Runtime) array_at_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.at receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.at receiver is not object coercible')
 	}
 	length := runtime.array_like_length_value(receiver)!
 	index_number := if values.len > 0 { runtime.to_number_value(values[0])! } else { 0.0 }
 	if runtime.throwing {
 		return undefined_value()
 	}
-	real_index := relative_index(int(math.trunc(index_number)), length)
+	real_index := relative_index(to_integer_or_zero(index_number), length)
 	if real_index < 0 || real_index >= length {
 		return undefined_value()
 	}
 	return runtime.array_like_index_value(receiver, real_index)
+}
+
+fn to_integer_or_zero(number f64) int {
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if !is_finite_number(number) {
+		return if number < 0 { -2147483648 } else { 2147483647 }
+	}
+	return int(math.trunc(number))
 }
 
 fn (mut runtime Runtime) array_index_of_values(receiver Value, values []Value) !Value {

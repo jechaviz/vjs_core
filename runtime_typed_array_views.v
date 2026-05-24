@@ -22,6 +22,10 @@ fn (runtime Runtime) typed_array_current_length(view Value) int {
 		return 0
 	}
 	if object_property_lookup(view, 'fixedLength').truthy() {
+		byte_end := typed_array_byte_offset_value(view) + array_logical_length(view) * typed_array_bytes(view.text)
+		if byte_end > buffer.items.len {
+			return 0
+		}
 		return array_logical_length(view)
 	}
 	offset := typed_array_byte_offset_value(view)
@@ -40,6 +44,12 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 	}
 	if runtime.array_buffer_is_detached(buffer) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	if object_property_lookup(view, 'fixedLength').truthy() {
+		byte_end := typed_array_byte_offset_value(view) + array_logical_length(view) * typed_array_bytes(view.text)
+		if byte_end > buffer.items.len {
+			return undefined_value()
+		}
 	}
 	byte_index := typed_array_byte_offset_value(view) + index * typed_array_bytes(view.text)
 	byte_count := typed_array_bytes(view.text)
