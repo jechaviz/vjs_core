@@ -34,20 +34,86 @@ fn data_view_value_with_offset(bytes []Value, byte_offset int) Value {
 }
 
 fn data_view_value_with_buffer(bytes []Value, byte_offset int, buffer Value) Value {
+	prototype := builtin_data_view_prototype_object()
 	return Value{
-		kind:   .object
-		text:   'DataView'
-		fields: {
+		kind:         .object
+		text:         'DataView'
+		fields:       {
 			'byteLength': number_value(bytes.len)
 			'byteOffset': number_value(byte_offset)
 			'buffer':     buffer
 		}
-		items:  bytes.clone()
+		has_proto:    true
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
+		items:        bytes.clone()
 	}
 }
 
 fn is_data_view_value(value Value) bool {
 	return value.kind == .object && value.text == 'DataView'
+}
+
+fn (mut runtime Runtime) call_data_view_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	if !is_data_view_value(receiver) {
+		return runtime.throw_type_error('DataView.prototype.${name} receiver is not a DataView')
+	}
+	return match name {
+		'get.buffer' { data_view_buffer(receiver) }
+		'get.byteLength' { number_value(receiver.items.len) }
+		'get.byteOffset' { number_value(data_view_byte_offset(receiver)) }
+		'getUint8' { data_view_byte(receiver, data_view_offset_value(values, 0)!)! }
+		'getInt8' {
+			offset := data_view_offset_value(values, 0)!
+			number_value(f64(to_i8_number(int(data_view_byte(receiver, offset)!.number))))
+		}
+		'getUint16' {
+			offset := data_view_offset_value(values, 0)!
+			little := data_view_little_endian_value(values, 1)
+			number_value(f64(read_u16_bytes(receiver.items, offset, little)!))
+		}
+		'getInt16' {
+			offset := data_view_offset_value(values, 0)!
+			little := data_view_little_endian_value(values, 1)
+			number_value(f64(to_i16_number(read_u16_bytes(receiver.items, offset, little)!)))
+		}
+		'getUint32' {
+			offset := data_view_offset_value(values, 0)!
+			little := data_view_little_endian_value(values, 1)
+			number_value(f64(read_u32_bytes(receiver.items, offset, little)!))
+		}
+		'getInt32' {
+			offset := data_view_offset_value(values, 0)!
+			little := data_view_little_endian_value(values, 1)
+			number_value(f64(read_i32_bytes(receiver.items, offset, little)!))
+		}
+		'getFloat16' {
+			offset := data_view_offset_value(values, 0)!
+			little := data_view_little_endian_value(values, 1)
+			number_value(f16_value_from_bits(u16(read_u16_bytes(receiver.items, offset, little)!)))
+		}
+		'getFloat32' {
+			offset := data_view_offset_value(values, 0)!
+			little := data_view_little_endian_value(values, 1)
+			number_value(read_f32_bytes(receiver.items, offset, little)!)
+		}
+		'getFloat64' {
+			offset := data_view_offset_value(values, 0)!
+			little := data_view_little_endian_value(values, 1)
+			number_value(read_f64_bytes(receiver.items, offset, little)!)
+		}
+		'getBigInt64' {
+			offset := data_view_offset_value(values, 0)!
+			little := data_view_little_endian_value(values, 1)
+			bigint_from_signed_u64(read_u64_bytes(receiver.items, offset, little)!)
+		}
+		'getBigUint64' {
+			offset := data_view_offset_value(values, 0)!
+			little := data_view_little_endian_value(values, 1)
+			bigint_value(read_u64_bytes(receiver.items, offset, little)!.str())
+		}
+		else { error('unsupported DataView.prototype.${name}') }
+	}
 }
 
 fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []Expr) !Value {
@@ -260,6 +326,27 @@ fn data_view_little_endian(mut runtime Runtime, args []Expr, index int) !bool {
 		return false
 	}
 	return runtime.eval_expr(args[index])!.truthy()
+}
+
+fn data_view_offset_value(values []Value, index int) !int {
+	if values.len <= index {
+		return 0
+	}
+	number := to_number(values[index])
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if number < 0 || !is_finite_number(number) {
+		return error('DataView offset out of range')
+	}
+	return int(number)
+}
+
+fn data_view_little_endian_value(values []Value, index int) bool {
+	if values.len <= index {
+		return false
+	}
+	return values[index].truthy()
 }
 
 fn data_view_value_arg(mut runtime Runtime, args []Expr, index int) !Value {

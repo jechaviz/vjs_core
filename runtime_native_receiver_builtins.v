@@ -51,6 +51,10 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 		return runtime.call_array_buffer_prototype_native_values(array_buffer_prototype_native_name(func.text),
 			this_arg, args)
 	}
+	if is_data_view_prototype_native(func.text) {
+		return runtime.call_data_view_prototype_native_values(data_view_prototype_native_name(func.text),
+			this_arg, args)
+	}
 	if is_regexp_prototype_native(func.text) {
 		name := func.text.all_after('RegExp.prototype.')
 		if this_arg.kind != .regexp {

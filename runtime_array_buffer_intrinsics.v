@@ -2,6 +2,7 @@ module veloscript_core
 
 const array_buffer_species_getter_native = 'ArrayBuffer.Symbol.species.get'
 const array_buffer_prototype_prefix = 'ArrayBuffer.prototype.'
+const data_view_prototype_prefix = 'DataView.prototype.'
 
 fn is_array_buffer_constructor(name string) bool {
 	return name == 'ArrayBuffer' || name == 'SharedArrayBuffer' || name == 'DataView'
@@ -74,5 +75,46 @@ fn array_buffer_prototype_native_name(name string) string {
 }
 
 fn builtin_data_view_constructor() Value {
-	return global_native_function('DataView')
+	return global_native_function('DataView').with_hidden_static_methods({
+		'prototype': builtin_data_view_prototype_object()
+	})
+}
+
+fn builtin_data_view_prototype_object() Value {
+	mut hidden := map[string]Value{}
+	for method in data_view_getter_method_names() {
+		hidden[method] = data_view_prototype_method(method, data_view_method_length(method))
+	}
+	for getter in ['buffer', 'byteLength', 'byteOffset'] {
+		hidden[accessor_get_key(getter)] = data_view_prototype_getter(getter)
+	}
+	hidden[property_key(symbol_to_string_tag_value())] = string_value('DataView')
+	return object_value_with_hidden({}, hidden, 'DataView.prototype')
+}
+
+fn data_view_getter_method_names() []string {
+	return ['getBigInt64', 'getBigUint64', 'getFloat16', 'getFloat32', 'getFloat64', 'getInt8',
+		'getInt16', 'getInt32', 'getUint8', 'getUint16', 'getUint32']
+}
+
+fn data_view_method_length(name string) int {
+	return if name == 'getInt8' || name == 'getUint8' { 1 } else { 2 }
+}
+
+fn data_view_prototype_method(name string, length int) Value {
+	return function_with_metadata(native_function_value('${data_view_prototype_prefix}${name}', 0),
+		name, length)
+}
+
+fn data_view_prototype_getter(name string) Value {
+	return function_with_metadata(native_function_value('${data_view_prototype_prefix}get.${name}',
+		0), 'get ${name}', 0)
+}
+
+fn is_data_view_prototype_native(name string) bool {
+	return name.starts_with(data_view_prototype_prefix)
+}
+
+fn data_view_prototype_native_name(name string) string {
+	return name.all_after(data_view_prototype_prefix)
 }
