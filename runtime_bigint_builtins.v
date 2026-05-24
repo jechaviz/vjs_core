@@ -4,6 +4,7 @@ fn builtin_bigint_object() Value {
 	return global_native_function('BigInt').with_hidden_static_methods({
 		'asIntN':  static_native_function('BigInt', 'asIntN')
 		'asUintN': static_native_function('BigInt', 'asUintN')
+		'prototype': builtin_bigint_prototype_object()
 	})
 }
 
@@ -129,6 +130,52 @@ fn (mut runtime Runtime) call_bigint_member(name string, base Value, args []Expr
 		'valueOf' { base }
 		else { error('unsupported BigInt.prototype.${name}') }
 	}
+}
+
+fn builtin_bigint_prototype_object() Value {
+	return object_value_with_hidden({}, {
+		'toString': bigint_prototype_native_function('toString', 1)
+		'valueOf':  bigint_prototype_native_function('valueOf', 0)
+	}, 'BigInt')
+}
+
+fn bigint_prototype_member_value(name string) Value {
+	return match name {
+		'toString' { bigint_prototype_native_function('toString', 1) }
+		'valueOf' { bigint_prototype_native_function('valueOf', 0) }
+		else { undefined_value() }
+	}
+}
+
+fn bigint_prototype_native_function(name string, length int) Value {
+	return function_with_metadata(native_function_value('BigInt.prototype.${name}', 0), name,
+		length)
+}
+
+fn is_bigint_prototype_native(name string) bool {
+	return name.starts_with('BigInt.prototype.')
+}
+
+fn (mut runtime Runtime) call_bigint_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	if receiver.kind != .bigint {
+		return runtime.throw_type_error('BigInt.prototype.${name} receiver is not BigInt')
+	}
+	return match name {
+		'toString' { string_value(bigint_to_radix_text(receiver, bigint_radix_values(values)!)) }
+		'valueOf' { receiver }
+		else { error('unsupported BigInt.prototype.${name}') }
+	}
+}
+
+fn bigint_radix_values(values []Value) !int {
+	if values.len == 0 || values[0].kind == .undefined {
+		return 10
+	}
+	radix := int(to_number(values[0]))
+	if radix < 2 || radix > 36 {
+		return error('BigInt.prototype.toString radix out of range')
+	}
+	return radix
 }
 
 fn (mut runtime Runtime) bigint_radix_arg(args []Expr) !int {

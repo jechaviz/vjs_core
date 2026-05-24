@@ -76,6 +76,9 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 		.boolean {
 			boolean_prototype_member_value(name)
 		}
+		.bigint {
+			bigint_prototype_member_value(name)
+		}
 		.date {
 			date_prototype_member_value(name)
 		}
