@@ -429,10 +429,10 @@ fn test_runtime_array_instances_have_standard_array_prototype() {
 }
 
 fn test_runtime_array_prototype_symbol_unscopables() {
-	source := 'var u = Array.prototype[Symbol.unscopables]; Object.getPrototypeOf(u) + ":" + u.copyWithin + ":" + u.entries + ":" + u.values + ":" + Symbol.unscopables.description;'
+	source := 'var u = Array.prototype[Symbol.unscopables]; Object.getPrototypeOf(u) + ":" + u.copyWithin + ":" + u.entries + ":" + u.values + ":" + u.findLast + ":" + u.findLastIndex + ":" + u.toReversed + ":" + u.toSorted + ":" + u.toSpliced + ":" + Object.hasOwn(u, "with") + ":" + Symbol.unscopables.description;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'null:true:true:true:Symbol.unscopables'
+	assert result.value.display() == 'null:true:true:true:true:true:true:true:true:false:Symbol.unscopables'
 }
 
 fn test_runtime_array_concat_call_spreads_array_like_receiver() {

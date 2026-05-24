@@ -59,7 +59,7 @@ fn builtin_array_prototype_object() Value {
 fn array_unscopables_object() Value {
 	mut fields := map[string]Value{}
 	for name in ['copyWithin', 'entries', 'fill', 'find', 'findIndex', 'flat', 'flatMap', 'includes',
-		'keys', 'values'] {
+		'keys', 'values', 'findLast', 'findLastIndex', 'toReversed', 'toSorted', 'toSpliced'] {
 		fields[name] = bool_value(true)
 	}
 	return object_value(fields)
