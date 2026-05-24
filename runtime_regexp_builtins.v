@@ -25,15 +25,35 @@ fn builtin_regexp_constructor() Value {
 
 fn builtin_regexp_prototype_object() Value {
 	return object_value_with_hidden({}, {
-		'compile': regexp_prototype_native_function('compile', 2)
+		'compile':     regexp_prototype_native_function('compile', 2)
+		'exec':        regexp_prototype_native_function('exec', 1)
+		'test':        regexp_prototype_native_function('test', 1)
+		'toString':    regexp_prototype_native_function('toString', 0)
+		'flags':       regexp_accessor_placeholder('flags')
+		'dotAll':      regexp_accessor_placeholder('dotAll')
+		'global':      regexp_accessor_placeholder('global')
+		'hasIndices':  regexp_accessor_placeholder('hasIndices')
+		'ignoreCase':  regexp_accessor_placeholder('ignoreCase')
+		'multiline':   regexp_accessor_placeholder('multiline')
+		'source':      regexp_accessor_placeholder('source')
+		'sticky':      regexp_accessor_placeholder('sticky')
+		'unicode':     regexp_accessor_placeholder('unicode')
+		'unicodeSets': regexp_accessor_placeholder('unicodeSets')
 	}, 'RegExp')
 }
 
 fn regexp_prototype_member_value(name string) Value {
 	return match name {
 		'compile' { regexp_prototype_native_function('compile', 2) }
+		'exec' { regexp_prototype_native_function('exec', 1) }
+		'test' { regexp_prototype_native_function('test', 1) }
+		'toString' { regexp_prototype_native_function('toString', 0) }
 		else { undefined_value() }
 	}
+}
+
+fn regexp_accessor_placeholder(name string) Value {
+	return string_value(name)
 }
 
 fn regexp_prototype_native_function(name string, length int) Value {
@@ -477,10 +497,34 @@ fn regexp_decimal_escape_class_range_exec(text string) Value {
 	return null_value()
 }
 
-fn (mut runtime Runtime) call_regexp_prototype_native_values(name string, _receiver Value, values []Value) !Value {
+fn (mut runtime Runtime) call_regexp_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	return match name {
 		'compile' { regexp_with_last_index(regexp_compile_values(values)!, 0) }
+		'exec' { runtime.regexp_exec_value(receiver, values) }
+		'test' {
+			result := runtime.regexp_exec_value(receiver, values)!
+			bool_value(result.kind != .null)
+		}
+		'toString' { string_value(regexp_to_string(receiver)) }
 		else { error('unsupported RegExp.prototype.${name}') }
+	}
+}
+
+fn (mut runtime Runtime) regexp_exec_value(receiver Value, values []Value) !Value {
+	text := if values.len > 0 { runtime.to_js_string_value(values[0])! } else { 'undefined' }
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if is_regexp_decimal_escape_class_range(receiver.text) {
+		return regexp_decimal_escape_class_range_exec(text)
+	}
+	if matched := runtime.regexp_exec_match(receiver, Expr{}, text) {
+		return regexp_match_array(matched, text, receiver.flags.contains('d'), receiver.text)
+	} else {
+		if err.msg() == regexp_no_match_error {
+			return null_value()
+		}
+		return err
 	}
 }
 
