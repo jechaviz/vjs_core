@@ -7,8 +7,92 @@ fn (mut runtime Runtime) call_string_prototype_value_method(name string, text st
 		return runtime.string_html_value(name, text, values)
 	}
 	return match name {
+		'charAt' {
+			index := runtime.string_value_index(values, 0, 0.0)!
+			if index < 0 || index >= text.len { string_value('') } else { string_value(text[index].ascii_str()) }
+		}
+		'charCodeAt' {
+			index := runtime.string_value_index(values, 0, 0.0)!
+			units := utf16_code_units(text)
+			if index < 0 || index >= units.len { nan_value() } else { number_value(units[index]) }
+		}
+		'codePointAt' {
+			index := runtime.string_value_index(values, 0, 0.0)!
+			units := utf16_code_units(text)
+			if index < 0 || index >= units.len {
+				undefined_value()
+			} else {
+				number_value(utf16_code_point_at(units, index))
+			}
+		}
+		'at' {
+			index := runtime.string_value_index(values, 0, 0.0)!
+			real_index := relative_index(index, text.len)
+			if real_index < 0 || real_index >= text.len {
+				undefined_value()
+			} else {
+				string_value(text[real_index].ascii_str())
+			}
+		}
+		'indexOf' {
+			needle := runtime.string_value_arg(values, 0, 'undefined')!
+			start := clamp_string_search_offset(runtime.string_value_offset(values, 1, 0.0, false,
+				false)!, text.len)
+			number_value(string_index_of(text, needle, start))
+		}
+		'lastIndexOf' {
+			needle := runtime.string_value_arg(values, 0, 'undefined')!
+			from := clamp_string_search_offset(runtime.string_value_offset(values, 1, math.inf(1),
+				true, true)!, text.len)
+			number_value(string_last_index_of(text, needle, from))
+		}
+		'includes' {
+			needle := runtime.string_value_arg(values, 0, 'undefined')!
+			start := clamp_string_search_offset(runtime.string_value_offset(values, 1, 0.0, false,
+				false)!, text.len)
+			bool_value(string_index_of(text, needle, start) >= 0)
+		}
+		'startsWith' {
+			needle := runtime.string_value_arg(values, 0, 'undefined')!
+			start := clamp_string_search_offset(runtime.string_value_offset(values, 1, 0.0, false,
+				false)!, text.len)
+			bool_value(string_starts_with(text, needle, start))
+		}
+		'endsWith' {
+			needle := runtime.string_value_arg(values, 0, 'undefined')!
+			end := clamp_string_search_offset(runtime.string_value_offset(values, 1, f64(text.len),
+				true, false)!, text.len)
+			bool_value(string_ends_with(text, needle, end))
+		}
+		'slice' {
+			start := runtime.string_value_offset(values, 0, 0.0, false, false)!
+			end := runtime.string_value_offset(values, 1, f64(text.len), true, false)!
+			from := clamp_string_slice_offset(start, text.len)
+			to := clamp_string_slice_offset(end, text.len)
+			if to < from { string_value('') } else { runtime.guarded_string_value(text[from..to],
+				'String.prototype.slice')! }
+		}
 		'substr' {
 			runtime.string_substr_value(text, values)!
+		}
+		'substring' {
+			start := runtime.string_value_index(values, 0, 0.0)!
+			end := runtime.string_value_index(values, 1, f64(text.len))!
+			runtime.guarded_string_value(substring_string(text, start, end),
+				'String.prototype.substring')!
+		}
+		'localeCompare' {
+			other := runtime.string_value_arg(values, 0, 'undefined')!
+			number_value(locale_compare_string(text, other))
+		}
+		'concat' {
+			mut out := text
+			for value in values {
+				part := value.display()
+				runtime.guard_string_bytes(out.len + part.len, 'String.prototype.concat')!
+				out += part
+			}
+			string_value(out)
 		}
 		'trimStart', 'trimLeft' {
 			string_value(trim_string_start(text))
@@ -20,6 +104,18 @@ fn (mut runtime Runtime) call_string_prototype_value_method(name string, text st
 			string_value(text.trim_space())
 		}
 		'toString', 'valueOf' {
+			string_value(text)
+		}
+		'toLowerCase', 'toLocaleLowerCase' {
+			string_value(text.to_lower())
+		}
+		'toUpperCase', 'toLocaleUpperCase' {
+			string_value(text.to_upper())
+		}
+		'isWellFormed' {
+			bool_value(true)
+		}
+		'toWellFormed' {
 			string_value(text)
 		}
 		else {
@@ -62,4 +158,24 @@ fn (mut runtime Runtime) string_to_integer_or_default(value Value, default_value
 		return number
 	}
 	return math.trunc(number)
+}
+
+fn (mut runtime Runtime) string_value_index(values []Value, index int, default_value f64) !int {
+	number := runtime.string_value_offset(values, index, default_value, true, false)!
+	return int(number)
+}
+
+fn (mut runtime Runtime) string_value_offset(values []Value, index int, default_value f64, undefined_uses_default bool, nan_uses_default bool) !f64 {
+	if values.len <= index {
+		return default_value
+	}
+	return runtime.string_to_integer_or_default(values[index], default_value, undefined_uses_default,
+		nan_uses_default)
+}
+
+fn (mut runtime Runtime) string_value_arg(values []Value, index int, default_value string) !string {
+	if values.len <= index {
+		return default_value
+	}
+	return runtime.to_js_string_value(values[index])
 }
