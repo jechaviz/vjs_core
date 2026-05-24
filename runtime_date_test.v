@@ -62,6 +62,13 @@ fn test_runtime_date_parse_invalid_returns_nan() {
 	assert result.value.display() == 'NaN:NaN:Invalid Date:NaN:NaN'
 }
 
+fn test_runtime_date_object_argument_and_gmt_prototype_alias() {
+	result := run('var d = new Date({}); String(d.getYear()) + ":" + (Date.prototype.toGMTString === Date.prototype.toUTCString);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'NaN:true'
+}
+
 fn test_runtime_date_utc_time_getters() {
 	result := run('var d = new Date("2024-02-29T23:58:57.123Z"); d.getUTCDay() + ":" + d.getUTCHours() + ":" + d.getUTCMinutes() + ":" + d.getUTCSeconds() + ":" + d.getUTCMilliseconds();',
 		empty_dom(), strict_policy())

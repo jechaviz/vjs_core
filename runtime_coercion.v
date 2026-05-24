@@ -57,8 +57,21 @@ fn (mut runtime Runtime) ordinary_to_primitive_value(value Value, hint string) !
 			}
 		}
 	}
+	if ordinary_object_uses_default_object_to_string(value) {
+		return string_value('[object Object]')
+	}
 	runtime.throw_type_error('Cannot convert object to primitive value')
 	return undefined_value()
+}
+
+fn ordinary_object_uses_default_object_to_string(value Value) bool {
+	if value.kind != .object || value.text != '' {
+		return false
+	}
+	if stored_own_property_exists(value, 'valueOf') || stored_own_property_exists(value, 'toString') {
+		return false
+	}
+	return true
 }
 
 fn is_primitive_value(value Value) bool {

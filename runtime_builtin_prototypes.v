@@ -127,7 +127,8 @@ fn object_prototype_native_function(name string, length int) Value {
 fn builtin_date_prototype_object() Value {
 	mut hidden := map[string]Value{}
 	for method in date_prototype_method_names() {
-		hidden[method] = date_prototype_native_function(method, date_prototype_method_length(method))
+		native_name := if method == 'toUTCString' { 'toGMTString' } else { method }
+		hidden[method] = date_prototype_native_function(native_name, date_prototype_method_length(method))
 	}
 	return object_value_with_hidden({}, hidden, 'Date')
 }
