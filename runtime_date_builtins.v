@@ -106,8 +106,14 @@ fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver
 		'getYear' { date_get_year_value(receiver) }
 		'setYear' { runtime.date_set_year_value(receiver, values) }
 		'setTime' { runtime.date_set_time_value(values) }
-		'toGMTString' { string_value(date_utc_string(receiver.number)) }
-		'toUTCString' { string_value(date_utc_string(receiver.number)) }
+		'getDate', 'getDay', 'getFullYear', 'getHours', 'getMilliseconds', 'getMinutes',
+		'getMonth', 'getSeconds', 'getTime', 'getTimezoneOffset', 'getUTCDate', 'getUTCDay',
+		'getUTCFullYear', 'getUTCHours', 'getUTCMilliseconds', 'getUTCMinutes', 'getUTCMonth',
+		'getUTCSeconds', 'toDateString', 'toGMTString', 'toISOString', 'toJSON',
+		'toLocaleDateString', 'toLocaleString', 'toLocaleTimeString', 'toString',
+		'toTimeString', 'toUTCString', 'valueOf' {
+			runtime.call_date_member(name, receiver, []Expr{})
+		}
 		else { error('unsupported Date.prototype.${name}') }
 	}
 }

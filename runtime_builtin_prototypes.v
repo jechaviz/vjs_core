@@ -124,27 +124,67 @@ fn object_prototype_native_function(name string, length int) Value {
 }
 
 fn builtin_date_prototype_object() Value {
-	return object_value_with_hidden({}, {
-		'getYear':     date_prototype_native_function('getYear', 0)
-		'setTime':     date_prototype_native_function('setTime', 1)
-		'setYear':     date_prototype_native_function('setYear', 1)
-		'toGMTString': date_prototype_native_function('toGMTString', 0)
-		'toUTCString': date_prototype_native_function('toGMTString', 0)
-	}, 'Date')
+	mut hidden := map[string]Value{}
+	for method in date_prototype_method_names() {
+		hidden[method] = date_prototype_native_function(method, date_prototype_method_length(method))
+	}
+	return object_value_with_hidden({}, hidden, 'Date')
 }
 
 fn date_prototype_member_value(name string) Value {
-	return match name {
-		'getYear' { date_prototype_native_function('getYear', 0) }
-		'setTime' { date_prototype_native_function('setTime', 1) }
-		'setYear' { date_prototype_native_function('setYear', 1) }
-		'toGMTString', 'toUTCString' { date_prototype_native_function('toGMTString', 0) }
-		else { undefined_value() }
+	if name in date_prototype_method_names() {
+		native_name := if name == 'toUTCString' { 'toGMTString' } else { name }
+		return date_prototype_native_function(native_name, date_prototype_method_length(name))
 	}
+	return undefined_value()
 }
 
 fn date_prototype_native_function(name string, length int) Value {
 	return function_with_metadata(native_function_value('Date.prototype.${name}', 0), name, length)
+}
+
+fn date_prototype_method_names() []string {
+	return [
+		'getDate',
+		'getDay',
+		'getFullYear',
+		'getHours',
+		'getMilliseconds',
+		'getMinutes',
+		'getMonth',
+		'getSeconds',
+		'getTime',
+		'getTimezoneOffset',
+		'getUTCDate',
+		'getUTCDay',
+		'getUTCFullYear',
+		'getUTCHours',
+		'getUTCMilliseconds',
+		'getUTCMinutes',
+		'getUTCMonth',
+		'getUTCSeconds',
+		'getYear',
+		'setTime',
+		'setYear',
+		'toDateString',
+		'toGMTString',
+		'toISOString',
+		'toJSON',
+		'toLocaleDateString',
+		'toLocaleString',
+		'toLocaleTimeString',
+		'toString',
+		'toTimeString',
+		'toUTCString',
+		'valueOf',
+	]
+}
+
+fn date_prototype_method_length(name string) int {
+	return match name {
+		'setTime', 'setYear' { 1 }
+		else { 0 }
+	}
 }
 
 fn builtin_number_prototype_object() Value {
