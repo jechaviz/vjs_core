@@ -152,6 +152,20 @@ fn (mut runtime Runtime) array_flat_map_values(receiver Value, values []Value) !
 	return array_value(out)
 }
 
+fn (mut runtime Runtime) array_to_string_values(receiver Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.toString receiver is not object coercible')
+	}
+	return string_value(array_join_text(runtime.array_like_items_value(receiver)!, ','))
+}
+
+fn (mut runtime Runtime) array_to_locale_string_values(receiver Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.toLocaleString receiver is not object coercible')
+	}
+	return string_value(runtime.array_to_locale_string(runtime.array_like_items_value(receiver)!)!)
+}
+
 fn (mut runtime Runtime) array_to_reversed_values(receiver Value) !Value {
 	if receiver.is_nullish() {
 		return error('Array.prototype.toReversed receiver is not object coercible')

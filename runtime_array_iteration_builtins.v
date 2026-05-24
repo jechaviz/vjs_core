@@ -33,9 +33,11 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'reduceRight' { runtime.array_reduce_right_values(receiver, values) }
 		'slice' { runtime.array_slice_values(receiver, values) }
 		'some' { runtime.array_some_values(receiver, values) }
+		'toLocaleString' { runtime.array_to_locale_string_values(receiver) }
 		'toReversed' { runtime.array_to_reversed_values(receiver) }
 		'toSorted' { runtime.array_to_sorted_values(receiver, values) }
 		'toSpliced' { runtime.array_to_spliced_values(receiver, values) }
+		'toString' { runtime.array_to_string_values(receiver) }
 		'values' { runtime.array_values_values(receiver) }
 		'with' { runtime.array_with_values(receiver, values) }
 		else { error('unsupported Array.prototype.${name}') }

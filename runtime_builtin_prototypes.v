@@ -43,11 +43,15 @@ fn builtin_array_prototype_object() Value {
 		'some':                                   array_prototype_native_function('some', 1)
 		'flat':                                   array_prototype_native_function('flat', 0)
 		'flatMap':                                array_prototype_native_function('flatMap', 1)
+		'toLocaleString':                         array_prototype_native_function('toLocaleString',
+			0)
 		'toReversed':                             array_prototype_native_function('toReversed', 0)
 		'toSorted':                               array_prototype_native_function('toSorted', 1)
 		'toSpliced':                              array_prototype_native_function('toSpliced', 2)
+		'toString':                               array_prototype_native_function('toString', 0)
 		'values':                                 array_prototype_native_function('values', 0)
 		'with':                                   array_prototype_native_function('with', 2)
+		property_key(symbol_iterator_value()):     array_prototype_native_function('values', 0)
 		property_key(symbol_unscopables_value()): array_unscopables_object()
 	}, 'Array')
 }
@@ -88,9 +92,11 @@ fn array_prototype_member_value(name string) Value {
 		'some' { array_prototype_native_function('some', 1) }
 		'flat' { array_prototype_native_function('flat', 0) }
 		'flatMap' { array_prototype_native_function('flatMap', 1) }
+		'toLocaleString' { array_prototype_native_function('toLocaleString', 0) }
 		'toReversed' { array_prototype_native_function('toReversed', 0) }
 		'toSorted' { array_prototype_native_function('toSorted', 1) }
 		'toSpliced' { array_prototype_native_function('toSpliced', 2) }
+		'toString' { array_prototype_native_function('toString', 0) }
 		'values' { array_prototype_native_function('values', 0) }
 		'with' { array_prototype_native_function('with', 2) }
 		else { undefined_value() }
