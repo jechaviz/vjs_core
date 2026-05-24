@@ -39,7 +39,9 @@ fn builtin_array_prototype_object() Value {
 		'push':                                   array_prototype_native_function('push', 1)
 		'reduce':                                 array_prototype_native_function('reduce', 1)
 		'reduceRight':                            array_prototype_native_function('reduceRight', 1)
+		'slice':                                  array_prototype_native_function('slice', 2)
 		'some':                                   array_prototype_native_function('some', 1)
+		'flat':                                   array_prototype_native_function('flat', 0)
 		'toReversed':                             array_prototype_native_function('toReversed', 0)
 		'toSorted':                               array_prototype_native_function('toSorted', 1)
 		'toSpliced':                              array_prototype_native_function('toSpliced', 2)
@@ -81,7 +83,9 @@ fn array_prototype_member_value(name string) Value {
 		'push' { array_prototype_native_function('push', 1) }
 		'reduce' { array_prototype_native_function('reduce', 1) }
 		'reduceRight' { array_prototype_native_function('reduceRight', 1) }
+		'slice' { array_prototype_native_function('slice', 2) }
 		'some' { array_prototype_native_function('some', 1) }
+		'flat' { array_prototype_native_function('flat', 0) }
 		'toReversed' { array_prototype_native_function('toReversed', 0) }
 		'toSorted' { array_prototype_native_function('toSorted', 1) }
 		'toSpliced' { array_prototype_native_function('toSpliced', 2) }

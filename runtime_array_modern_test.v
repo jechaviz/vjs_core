@@ -222,6 +222,13 @@ fn test_runtime_array_reduce_prototype_methods_are_detachable() {
 	assert result.value.display() == 'function:function:a0truec2true:c2a0:seed'
 }
 
+fn test_runtime_array_copying_prototype_methods_are_detachable() {
+	source := 'var p = Array.prototype; var obj = {0: "a", 1: ["b", ["c"]], 2: "d", length: 3}; var sliced = p.slice.call(obj, -2, 3); var flat1 = p.flat.call(obj); var flat2 = p.flat.call(obj, 2); typeof p.slice + ":" + typeof p.flat + ":" + sliced[0][0] + sliced[1] + ":" + flat1.join("-") + ":" + Array.isArray(flat1[2]) + ":" + flat2.join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:function:bd:a-b-c-d:true:a-b-c-d'
+}
+
 fn test_runtime_array_copy_within_nullish_receiver_throws_type_error() {
 	source := 'var out = ""; try { Array.prototype.copyWithin.call(undefined, 0, 0); } catch (e) { out = e.name; } out;'
 	result := run(source, empty_dom(), strict_policy())

@@ -19,6 +19,7 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'findIndex' { runtime.array_find_index_values(receiver, values) }
 		'findLast' { runtime.array_find_last_values(receiver, values) }
 		'findLastIndex' { runtime.array_find_last_index_values(receiver, values) }
+		'flat' { runtime.array_flat_values(receiver, values) }
 		'forEach' { runtime.array_for_each_values(receiver, values) }
 		'includes' { runtime.array_includes_values(receiver, values) }
 		'indexOf' { runtime.array_index_of_values(receiver, values) }
@@ -29,6 +30,7 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'push' { runtime.array_push_values(receiver, values) }
 		'reduce' { runtime.array_reduce_values(receiver, values) }
 		'reduceRight' { runtime.array_reduce_right_values(receiver, values) }
+		'slice' { runtime.array_slice_values(receiver, values) }
 		'some' { runtime.array_some_values(receiver, values) }
 		'toReversed' { runtime.array_to_reversed_values(receiver) }
 		'toSorted' { runtime.array_to_sorted_values(receiver, values) }

@@ -86,6 +86,47 @@ fn (mut runtime Runtime) array_entries_values(receiver Value) !Value {
 	return array_index_entries(runtime.array_like_items_value(receiver)!)
 }
 
+fn (mut runtime Runtime) array_slice_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.slice receiver is not object coercible')
+	}
+	length := runtime.array_like_length_value(receiver)!
+	start_number := if values.len > 0 { runtime.to_number_value(values[0])! } else { 0.0 }
+	end_number := if values.len > 1 && values[1].kind != .undefined {
+		runtime.to_number_value(values[1])!
+	} else {
+		f64(length)
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
+	from := clamp_index(int(math.trunc(start_number)), length)
+	to := clamp_index(int(math.trunc(end_number)), length)
+	if to <= from {
+		return array_value([])
+	}
+	mut items := []Value{cap: to - from}
+	for index in from .. to {
+		items << runtime.array_like_index_value(receiver, index)!
+	}
+	return array_value(items)
+}
+
+fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return error('Array.prototype.flat receiver is not object coercible')
+	}
+	depth_number := if values.len > 0 { runtime.to_number_value(values[0])! } else { 1.0 }
+	if runtime.throwing {
+		return undefined_value()
+	}
+	depth := max_int(int(math.trunc(depth_number)), 0)
+	items := runtime.array_like_items_value(receiver)!
+	mut out := []Value{}
+	flatten_items(items, depth, mut out)
+	return array_value(out)
+}
+
 fn (mut runtime Runtime) array_to_reversed_values(receiver Value) !Value {
 	if receiver.is_nullish() {
 		return error('Array.prototype.toReversed receiver is not object coercible')
