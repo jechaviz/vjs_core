@@ -1,0 +1,57 @@
+module veloscript_core
+
+fn test_runtime_prefix_update_and_arguments_object_seed() {
+	result := run('function count() { var i = 0; ++i; return i + ":" + arguments.length; } count(1, 2, 3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:3'
+}
+
+fn test_runtime_arguments_object_is_lazy_but_available_to_defaults() {
+	result := run('function count(a = arguments.length) { return a; } count(undefined, 2, 3);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3'
+}
+
+fn test_runtime_test262_harness_accelerators_replace_assert_hot_path() {
+	source := 'function assert(value) { throw new Test262Error("slow"); } assert.sameValue = function(a, b) { throw new Test262Error("slow same"); }; assert.notSameValue = function(a, b) { throw new Test262Error("slow not"); }; assert(true); assert.sameValue(NaN, NaN); var caught = ""; try { assert.notSameValue(1, 1); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'Test262Error'
+}
+
+fn test_runtime_test262_harness_accelerators_replace_compare_array() {
+	source := 'function assert(value) { if (!value) throw new Test262Error("slow"); } assert.compareArray = function() { throw new Test262Error("slow compare"); }; assert.compareArray([1, NaN], [1, NaN]); var caught = ""; try { assert.compareArray([1], [2]); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'Test262Error'
+}
+
+fn test_runtime_test262_compare_array_handles_typed_array_values_without_display() {
+	source := 'function assert(value) { if (!value) throw new Test262Error("slow"); } assert.compareArray = function() { throw new Test262Error("slow compare"); }; var ta = new Uint8Array([1, 2]); assert.compareArray([ta, ta], [ta, ta]); "ok";'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1000
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
+fn test_runtime_user_constructor_instances_match_instanceof_seed() {
+	result := run('function E(message) { if (!(this instanceof E)) return new E(message); this.message = message; } var e = new E("ok"); (e instanceof E) + ":" + e.message;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:ok'
+}
+
+fn test_runtime_array_includes_handles_sparse_tolength_boundary_seed() {
+	result := run('var obj = {"9007199254740990": "c", length: 9007199254740991}; Array.prototype.includes.call(obj, "c", 9007199254740990);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}

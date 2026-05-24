@@ -1,0 +1,33 @@
+module veloscript_core
+
+fn test_runtime_dynamic_import_rejects_missing_module_in_module_mode() {
+	result := run_module_source('var out = ""; import("missing").catch(err => { out = err; }); out;',
+		'file:///app/main.js', {}, true, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'module not found missing'
+}
+
+fn test_runtime_detached_dynamic_import_rejects_missing_module_in_module_mode() {
+	result := run_module_source('var imp = import; var out = ""; imp("missing").catch(err => { out = err; }); out;',
+		'file:///app/main.js', {}, true, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'module not found missing'
+}
+
+fn test_runtime_module_named_reexport_reads_dependency_export() {
+	result := run_with_modules('import { renamed } from "bar"; renamed;', {
+		'foo': 'export const value = 11;'
+		'bar': 'export { value as renamed } from "foo";'
+	}, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '11'
+}
+
+fn test_runtime_module_export_star_reads_dependency_exports() {
+	result := run_with_modules('import { value, other } from "bar"; value + ":" + other;', {
+		'foo': 'export const value = 12; export const other = 13;'
+		'bar': 'export * from "foo";'
+	}, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '12:13'
+}

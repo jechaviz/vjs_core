@@ -1,0 +1,36 @@
+module veloscript_core
+
+fn test_runtime_data_view_rejects_out_of_range_uint8_write() {
+	result := run('var v = new DataView(new ArrayBuffer(4), 1, 2); v.setUint8(2, 1);', empty_dom(),
+		strict_policy())
+	assert !result.ok
+	assert result.error == 'DataView offset out of range'
+}
+
+fn test_runtime_data_view_offsets_coerce_nan_to_zero() {
+	result := run('var v = new DataView(new ArrayBuffer(2)); v.setUint8(undefined, 7); v.getUint8(Number("x"));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
+fn test_runtime_array_buffer_is_view() {
+	result := run('var v = new DataView(new ArrayBuffer(1)); var a = new Uint8Array([1]); ArrayBuffer.isView(v) + ":" + ArrayBuffer.isView(a) + ":" + ArrayBuffer.isView(new ArrayBuffer(1));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:false'
+}
+
+fn test_runtime_array_buffer_is_view_metadata() {
+	source := 'var name = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "name"); var length = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "length"); name.value + ":" + name.writable + ":" + name.enumerable + ":" + name.configurable + ":" + length.value + ":" + length.writable + ":" + length.enumerable + ":" + length.configurable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'isView:false:false:true:1:false:false:true'
+}
+
+fn test_runtime_array_buffer_species_getter_returns_this() {
+	source := 'var thisVal = {}; var accessor = Object.getOwnPropertyDescriptor(ArrayBuffer, Symbol.species).get; accessor.call(thisVal) === thisVal;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}

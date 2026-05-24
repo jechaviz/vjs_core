@@ -1,0 +1,57 @@
+module veloscript_core
+
+fn test_runtime_array_to_locale_string_invokes_element_methods() {
+	result := run('var a = [{toLocaleString: function () { return this.x; }, x: "A"}, null, undefined, {toLocaleString: function () { return "B"; }}]; a.toLocaleString() + ":" + [1, [2, undefined], 3].toLocaleString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'A,,,B:1,2,,3'
+}
+
+fn test_runtime_array_flat_depth() {
+	result := run('var a = [1, [2, [3, [4]]]]; var f1 = a.flat(); var f2 = a.flat(2); var f3 = a.flat(3); f1.join("-") + ":" + Array.isArray(f1[2]) + ":" + f2.join("-") + ":" + Array.isArray(f2[3]) + ":" + f3.join("-") + ":" + a.flat(0).join("|");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-3,4:true:1-2-3-4:true:1-2-3-4:1|2,3,4'
+}
+
+fn test_runtime_array_iteration_snapshot_helpers() {
+	result := run('var a = ["x", "y"]; Array.from(a.keys()).join("-") + ":" + Array.from(a.values()).join("-") + ":" + Array.from(a.entries()).map(pair => pair[0] + pair[1]).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0-1:x-y:0x-1y'
+}
+
+fn test_runtime_array_own_callable_property_uses_array_receiver() {
+	result := run('var x = new Array(0, 1, 2); x.getClass = Object.prototype.toString; x.getClass();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '[object Array]'
+}
+
+fn test_runtime_array_instances_have_standard_array_prototype() {
+	result := run('Array.prototype.isPrototypeOf(new Array()) + ":" + Array.prototype.isPrototypeOf([]) + ":" + Object.getPrototypeOf([]).push.name;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:push'
+}
+
+fn test_runtime_array_prototype_symbol_unscopables() {
+	source := 'var u = Array.prototype[Symbol.unscopables]; Object.getPrototypeOf(u) + ":" + u.copyWithin + ":" + u.entries + ":" + u.values + ":" + u.findLast + ":" + u.findLastIndex + ":" + u.toReversed + ":" + u.toSorted + ":" + u.toSpliced + ":" + Object.hasOwn(u, "with") + ":" + Symbol.unscopables.description;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'null:true:true:true:true:true:true:true:true:false:Symbol.unscopables'
+}
+
+fn test_runtime_array_concat_call_spreads_array_like_receiver() {
+	source := 'var obj = {length: "4", "1": "A", "3": "B"}; obj[Symbol.isConcatSpreadable] = true; var tail = ["C"]; var actual = Array.prototype.concat.call(obj, {length: 1, "0": "x"}, tail); actual.length + ":" + actual[0] + ":" + actual[1] + ":" + actual[3] + ":" + actual[4].length + ":" + actual[5];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '6:undefined:A:B:1:C'
+}
+
+fn test_runtime_array_concat_rejects_nonconstructor_species() {
+	source := 'var a = []; a.constructor = {}; a.constructor[Symbol.species] = parseInt; var name = ""; try { a.concat(); } catch (e) { name = e.name; } name;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError'
+}

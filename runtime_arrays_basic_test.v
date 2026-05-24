@@ -1,0 +1,45 @@
+module veloscript_core
+
+fn test_runtime_reads_array_index_and_length() {
+	result := run('var a = [1, 2, 3]; a[1] + a.length;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_assigns_array_index() {
+	result := run('var a = [1, 2]; a[1] = 5; a[1];', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_assigns_object_property() {
+	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2'
+}
+
+fn test_runtime_supports_post_increment_statement() {
+	result := run('var i = 0; i++; i;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1'
+}
+
+fn test_runtime_supports_post_increment_expression() {
+	result := run('var i = 0; var values = [4, 5]; values[i++] + ":" + i;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '4:1'
+}
+
+fn test_runtime_supports_compound_assignment() {
+	result := run('var x = 2; x += 3; x *= 2; x;', empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '10'
+}
+
+fn test_runtime_break_exits_loop() {
+	result := run('var i = 0; while (true) { i++; if (i === 3) { break; } } i;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == '3'
+}

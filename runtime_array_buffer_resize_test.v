@@ -1,0 +1,42 @@
+module veloscript_core
+
+fn test_runtime_resizable_array_buffer_resize_coerces_new_length() {
+	source := 'var log = []; var value = { valueOf: function() { log.push("valueOf"); return {}; }, toString: function() { log.push("toString"); return {}; } }; var b = new ArrayBuffer(0, {maxByteLength: 4}); var name = ""; try { b.resize(value); } catch (e) { name = e.name; } name + ":" + log.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:valueOf,toString'
+}
+
+fn test_runtime_resizable_array_buffer_rejects_bounds_and_fixed_resize() {
+	too_small := run('new ArrayBuffer(4, {maxByteLength: 2});', empty_dom(), strict_policy())
+	assert !too_small.ok
+	assert too_small.error.contains('maxByteLength')
+	negative := run('var name = ""; try { new ArrayBuffer(0, {maxByteLength: -1}); } catch (e) { name = e.name; } name;',
+		empty_dom(), strict_policy())
+	assert negative.ok
+	assert negative.value.display() == 'RangeError'
+	fixed := run('var b = new ArrayBuffer(2); b.resize(1);', empty_dom(), strict_policy())
+	assert !fixed.ok
+	assert fixed.error.contains('not resizable')
+}
+
+fn test_runtime_array_buffer_constructor_rejects_allocation_limits() {
+	source := 'var a = ""; var b = ""; try { new ArrayBuffer(9007199254740991); } catch (e) { a = e.name; } try { new ArrayBuffer(-1); } catch (e) { b = e.name; } var c = new ArrayBuffer(-0.9).byteLength; a + ":" + b + ":" + c;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'RangeError:RangeError:0'
+}
+
+fn test_runtime_data_view_uint8_reads_and_writes() {
+	result := run('var v = new DataView(new ArrayBuffer(2)); v.setUint8(0, 257); v.setUint8(1, -1); v.getUint8(0) + ":" + v.getUint8(1) + ":" + v.byteLength;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:255:2'
+}
+
+fn test_runtime_data_view_int8_reads_and_writes() {
+	result := run('var v = new DataView(new ArrayBuffer(2)); v.setInt8(0, -1); v.setInt8(1, 128); v.getInt8(0) + ":" + v.getUint8(0) + ":" + v.getInt8(1) + ":" + v.getUint8(1);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '-1:255:-128:128'
+}
