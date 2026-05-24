@@ -109,7 +109,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Float16Array':         builtin_typed_array_constructor('Float16Array')
 		'Float32Array':         builtin_typed_array_constructor('Float32Array')
 		'Float64Array':         builtin_typed_array_constructor('Float64Array')
-		'Set':                  function_value_with_name(function_value([], []), 'Set')
+		'Set':                  builtin_set_constructor()
 		'Map':                  builtin_map_constructor()
 		'WeakSet':              function_value_with_name(function_value([], []), 'WeakSet')
 		'WeakMap':              function_value_with_name(function_value([], []), 'WeakMap')

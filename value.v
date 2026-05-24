@@ -218,9 +218,13 @@ fn array_value_preserve_metadata_owned(base Value, items []Value) Value {
 }
 
 pub fn set_value(items []Value) Value {
+	prototype := builtin_set_prototype_object()
 	return Value{
-		kind:  .set
-		items: items.clone()
+		kind:         .set
+		has_proto:    true
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
+		items:        items.clone()
 	}
 }
 
@@ -233,9 +237,13 @@ pub fn weak_set_value(items []Value) Value {
 }
 
 pub fn map_value(entries []Value) Value {
+	prototype := builtin_map_prototype_object()
 	return Value{
-		kind:  .map
-		items: entries.clone()
+		kind:         .map
+		has_proto:    true
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
+		items:        entries.clone()
 	}
 }
 
