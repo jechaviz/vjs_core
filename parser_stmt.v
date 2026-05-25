@@ -95,6 +95,11 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			body: p.parse_block_after_open()!
 		}
 	}
+	if p.check(.name) && p.check_next_kind(.colon) {
+		p.advance()
+		p.advance()
+		return p.parse_stmt()
+	}
 	if p.check_name('const') || p.check_name('let') || p.check_name('var') {
 		mode := p.advance().lit
 		return p.parse_var_decl_after_keyword(mode)
@@ -287,7 +292,17 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 			if p.check_name('in') || p.check_name('of') {
 				return p.parse_for_each_after_binding(name, mode != 'var')
 			}
-			value := if p.match_kind(.assign) { p.parse_expr()! } else { Expr{} }
+			value := if p.match_kind(.assign) { p.parse_expr_without_in()! } else { Expr{} }
+			if p.check_name('in') || p.check_name('of') {
+				return p.parse_for_each_after_binding_with_init(name, mode != 'var', [
+					Stmt{
+						kind:  .var_decl
+						mode:  mode
+						name:  name
+						value: value
+					},
+				])
+			}
 			init = [
 				Stmt{
 					kind:  .var_decl
@@ -373,16 +388,30 @@ fn (mut p Parser) parse_for_await_stmt() !Stmt {
 }
 
 fn (mut p Parser) parse_for_each_after_binding(name string, declare bool) !Stmt {
+	return p.parse_for_each_after_binding_with_init(name, declare, [])
+}
+
+fn (mut p Parser) parse_for_each_after_binding_with_init(name string, declare bool, init []Stmt) !Stmt {
 	mode := p.advance().lit
-	value := p.parse_expr()!
+	value, side_effects := p.parse_for_each_value()!
 	p.consume(.rparen, ')')!
-	return Stmt{
+	stmt := Stmt{
 		kind:    .for_each_stmt
 		name:    name
 		mode:    mode
 		value:   value
 		body:    p.parse_stmt_body()!
 		declare: declare
+	}
+	if init.len == 0 && side_effects.len == 0 {
+		return stmt
+	}
+	mut body := init.clone()
+	body << side_effects
+	body << stmt
+	return Stmt{
+		kind: .block
+		body: body
 	}
 }
 
@@ -402,6 +431,27 @@ fn (mut p Parser) parse_for_each_after_pattern(target Expr, declare bool) !Stmt 
 
 fn (mut p Parser) parse_for_each_target_expr() !Expr {
 	return p.parse_unary()
+}
+
+fn (mut p Parser) parse_expr_without_in() !Expr {
+	saved := p.allow_in
+	p.allow_in = false
+	expr := p.parse_expr()!
+	p.allow_in = saved
+	return expr
+}
+
+fn (mut p Parser) parse_for_each_value() !(Expr, []Stmt) {
+	mut value := p.parse_expr()!
+	mut side_effects := []Stmt{}
+	for p.match_kind(.comma) {
+		side_effects << Stmt{
+			kind:  .expr
+			value: value
+		}
+		value = p.parse_expr()!
+	}
+	return value, side_effects
 }
 
 fn (mut p Parser) parse_binding_pattern() !Expr {

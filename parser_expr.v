@@ -223,8 +223,8 @@ fn (mut p Parser) parse_equality() !Expr {
 
 fn (mut p Parser) parse_comparison() !Expr {
 	mut expr := p.parse_shift()!
-	for p.check(.lt) || p.check(.lte) || p.check(.gt) || p.check(.gte) || p.check_name('in')
-		|| p.check_name('instanceof') {
+	for p.check(.lt) || p.check(.lte) || p.check(.gt) || p.check(.gte)
+		|| (p.allow_in && p.check_name('in')) || p.check_name('instanceof') {
 		op := p.advance().lit
 		right := p.parse_shift()!
 		expr = binary_expr(op, expr, right)

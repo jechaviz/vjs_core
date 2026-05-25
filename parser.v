@@ -3,7 +3,8 @@ module veloscript_core
 struct Parser {
 	tokens []Token
 mut:
-	index int
+	index    int
+	allow_in bool = true
 }
 
 pub fn parse(source string) !Program {
