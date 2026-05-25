@@ -33,3 +33,31 @@ fn test_runtime_regexp_annex_b_invalid_control_escape_class() {
 	assert result.ok
 	assert result.value.display() == 'true:true:true'
 }
+
+fn test_runtime_regexp_annex_b_legacy_identity_and_octal_escapes() {
+	source := '/\\8/.exec("8")[0] + ":" + (/\\30/.exec("\\x18")[0] === "\\x18") + ":" + /\\400/.exec("\\x200")[0] + ":" + (/\\00/.exec("\\x00")[0] === "\\x00") + ":" + /\\300/.exec("\\xc0")[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '8:true: 0:true:À'
+}
+
+fn test_runtime_regexp_annex_b_class_control_digit_escape() {
+	source := '/[\\c00]+/.exec("\\x0f0\\x10\\x11")[0] === "0\\x10";'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_regexp_annex_b_decimal_escape_prefers_high_backreference() {
+	source := '/(.)(.)(.)(.)(.)(.)(.)(.)\\8\\8/.exec("0123456777")[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0123456777'
+}
+
+fn test_runtime_regexp_annex_b_decimal_escape_prefers_simple_backreference() {
+	source := '/(.)\\1/.exec("a\\x01 aa")[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'aa'
+}

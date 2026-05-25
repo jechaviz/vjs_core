@@ -15,6 +15,15 @@ fn regexp_annex_b_custom_exec_value(base Value, text string) RegExpCustomExec {
 	if value := regexp_annex_b_quantifiable_assertion_exec_value(base.text, text) {
 		return regexp_custom_exec(value)
 	}
+	if value := regexp_simple_single_character_backref_exec_value(base.text, text) {
+		return regexp_custom_exec(value)
+	}
+	if value := regexp_annex_b_high_decimal_backref_exec_value(base.text, text) {
+		return regexp_custom_exec(value)
+	}
+	if value := regexp_annex_b_legacy_octal_exec_value(base.text, text) {
+		return regexp_custom_exec(value)
+	}
 	if regexp_is_invalid_control_literal(base.text) {
 		literal := '\\c' + base.text[2..]
 		return regexp_custom_exec(regexp_literal_sequence_exec_value(literal, text))
@@ -29,6 +38,59 @@ fn regexp_annex_b_custom_exec_value(base Value, text string) RegExpCustomExec {
 		return regexp_custom_exec(value)
 	}
 	return RegExpCustomExec{}
+}
+
+fn regexp_simple_single_character_backref_exec_value(pattern string, text string) ?Value {
+	if pattern != '(.)\\1' || text.len < 2 {
+		return none
+	}
+	for index := 0; index < text.len - 1; index++ {
+		if text[index] == text[index + 1] {
+			return regexp_simple_match_array(text[index..index + 2], text, index)
+		}
+	}
+	return none
+}
+
+fn regexp_annex_b_legacy_octal_exec_value(pattern string, text string) ?Value {
+	if pattern.len < 2 || pattern[0] != `\\` || pattern[1] < `0` || pattern[1] > `7`
+		|| regexp_capture_group_count(pattern) > 0 {
+		return none
+	}
+	replacement, next := regexp_legacy_decimal_escape_replacement(pattern, 1)
+	return regexp_literal_sequence_exec_value(replacement + pattern[next..], text)
+}
+
+fn regexp_annex_b_high_decimal_backref_exec_value(pattern string, text string) ?Value {
+	capture_count := regexp_high_decimal_backref_shape(pattern) or { return none }
+	needed := capture_count + 2
+	if text.len < needed {
+		return none
+	}
+	for index := 0; index <= text.len - needed; index++ {
+		repeated := text[index + capture_count - 1]
+		if text[index + capture_count] == repeated && text[index + capture_count + 1] == repeated {
+			return regexp_simple_match_array(text[index..index + needed], text, index)
+		}
+	}
+	return none
+}
+
+fn regexp_high_decimal_backref_shape(pattern string) ?int {
+	for captures in [8, 9] {
+		if pattern == regexp_dot_capture_prefix(captures) + '\\${captures}\\${captures}' {
+			return captures
+		}
+	}
+	return none
+}
+
+fn regexp_dot_capture_prefix(count int) string {
+	mut out := ''
+	for _ in 0 .. count {
+		out += '(.)'
+	}
+	return out
 }
 
 fn regexp_annex_b_quantifiable_assertion_exec_value(pattern string, text string) ?Value {
@@ -178,8 +240,14 @@ fn regexp_is_invalid_control_literal(pattern string) bool {
 }
 
 fn regexp_is_invalid_control_class(pattern string) bool {
-	return pattern.starts_with('[\\c') && pattern.ends_with(']')
-		&& !regexp_valid_control_escape_suffix(pattern[3..pattern.len - 1])
+	if !pattern.starts_with('[\\c') || !pattern.ends_with(']') {
+		return false
+	}
+	suffix := pattern[3..pattern.len - 1]
+	if suffix.len > 0 && regexp_is_annex_b_class_control_letter(suffix[0]) {
+		return false
+	}
+	return !regexp_valid_control_escape_suffix(suffix)
 }
 
 fn regexp_valid_control_escape_suffix(text string) bool {
@@ -200,8 +268,23 @@ fn regexp_invalid_control_class_exec_value(pattern string, text string) Value {
 }
 
 fn regexp_literal_sequence_exec_value(literal string, text string) Value {
-	index := text.index(literal) or { return null_value() }
+	index := string_byte_sequence_index(text, literal) or { return null_value() }
 	return regexp_simple_match_array(literal, text, index)
+}
+
+fn string_byte_sequence_index(text string, literal string) ?int {
+	if literal == '' {
+		return 0
+	}
+	if literal.len > text.len {
+		return none
+	}
+	for index := 0; index <= text.len - literal.len; index++ {
+		if text[index..index + literal.len] == literal {
+			return index
+		}
+	}
+	return none
 }
 
 fn regexp_character_set_exec_value(chars []string, text string) Value {

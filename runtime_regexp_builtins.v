@@ -8,15 +8,15 @@ const regexp_legacy_set_prefix = 'RegExp.legacy.set.'
 
 fn builtin_regexp_constructor() Value {
 	mut hidden := {
-		'escape': static_native_function('RegExp', 'escape')
+		'escape':    static_native_function('RegExp', 'escape')
 		'prototype': builtin_regexp_prototype_object()
 	}
 	for key in regexp_legacy_accessor_names() {
-		hidden[accessor_get_key(key)] = regexp_legacy_accessor_function(regexp_legacy_get_prefix,
-			key)
+		hidden[accessor_get_key(key)] =
+			regexp_legacy_accessor_function(regexp_legacy_get_prefix, key)
 		if key == 'input' || key == '$_' {
-			hidden[accessor_set_key(key)] = regexp_legacy_accessor_function(regexp_legacy_set_prefix,
-				key)
+			hidden[accessor_set_key(key)] =
+				regexp_legacy_accessor_function(regexp_legacy_set_prefix, key)
 		}
 	}
 	return global_native_function('RegExp').with_hidden_static_methods(hidden)
@@ -60,7 +60,11 @@ fn regexp_prototype_native_function(name string, length int) Value {
 }
 
 fn regexp_prototype_native_function_for_realm(realm string, name string, length int) Value {
-	prefix := if realm == regexp_other_realm { 'OtherRealm.RegExp.prototype' } else { 'RegExp.prototype' }
+	prefix := if realm == regexp_other_realm {
+		'OtherRealm.RegExp.prototype'
+	} else {
+		'RegExp.prototype'
+	}
 	return function_with_metadata(native_function_value('${prefix}.${name}', 0), name, length)
 }
 
@@ -69,8 +73,8 @@ fn is_regexp_prototype_native(name string) bool {
 }
 
 fn regexp_legacy_accessor_names() []string {
-	return ['input', '$_', 'lastMatch', '$&', 'lastParen', '$+', 'leftContext', '$`',
-		'rightContext', "$'", '$1', '$2', '$3', '$4', '$5', '$6', '$7', '$8', '$9']
+	return ['input', '$_', 'lastMatch', '$&', 'lastParen', '$+', 'leftContext', '$`', 'rightContext',
+		"$'", '$1', '$2', '$3', '$4', '$5', '$6', '$7', '$8', '$9']
 }
 
 fn regexp_legacy_accessor_function(prefix string, key string) Value {
@@ -210,6 +214,12 @@ fn regexp_annex_b_decimal_class_escapes(pattern string) string {
 	for index < pattern.len {
 		ch := pattern[index]
 		if ch == `\\` {
+			if in_class && index + 2 < pattern.len && pattern[index + 1] == `c`
+				&& regexp_is_annex_b_class_control_letter(pattern[index + 2]) {
+				out.write_string(regexp_byte_pattern_literal(pattern[index + 2] % 32))
+				index += 3
+				continue
+			}
 			if in_class && index + 1 < pattern.len && pattern[index + 1] >= `0`
 				&& pattern[index + 1] <= `7` {
 				value, next := regexp_octal_escape_value(pattern, index + 1)
@@ -238,6 +248,10 @@ fn regexp_annex_b_decimal_class_escapes(pattern string) string {
 		index++
 	}
 	return out.str()
+}
+
+fn regexp_is_annex_b_class_control_letter(ch u8) bool {
+	return (ch >= `0` && ch <= `9`) || ch == `_`
 }
 
 fn regexp_octal_escape_value(pattern string, start int) (int, int) {
@@ -387,8 +401,8 @@ fn validate_regexp_flags(flags string) ! {
 }
 
 fn is_supported_regexp_flag(flag u8) bool {
-	return flag == `d` || flag == `g` || flag == `i` || flag == `m` || flag == `s`
-		|| flag == `u` || flag == `v` || flag == `y`
+	return flag == `d` || flag == `g` || flag == `i` || flag == `m` || flag == `s` || flag == `u`
+		|| flag == `v` || flag == `y`
 }
 
 fn regexp_canonical_flags(flags string) string {
@@ -498,14 +512,22 @@ fn regexp_decimal_escape_class_range_exec(text string) Value {
 
 fn (mut runtime Runtime) call_regexp_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	return match name {
-		'compile' { regexp_with_last_index(regexp_compile_values(values)!, 0) }
-		'exec' { runtime.regexp_exec_value(receiver, values) }
+		'compile' {
+			regexp_with_last_index(regexp_compile_values(values)!, 0)
+		}
+		'exec' {
+			runtime.regexp_exec_value(receiver, values)
+		}
 		'test' {
 			result := runtime.regexp_exec_value(receiver, values)!
 			bool_value(result.kind != .null)
 		}
-		'toString' { string_value(regexp_to_string(receiver)) }
-		else { error('unsupported RegExp.prototype.${name}') }
+		'toString' {
+			string_value(regexp_to_string(receiver))
+		}
+		else {
+			error('unsupported RegExp.prototype.${name}')
+		}
 	}
 }
 
@@ -565,15 +587,11 @@ fn (mut runtime Runtime) regexp_compile_argument_values(values []Value) !Value {
 	} else {
 		''
 	}
-	validate_regexp_flags(flags) or {
-		return runtime.throw_syntax_error(err.msg())
-	}
+	validate_regexp_flags(flags) or { return runtime.throw_syntax_error(err.msg()) }
 	compiled := regexp_value(pattern, regexp_canonical_flags(flags))
 	if regexp_pattern_has_syntax_error(compiled.text, compiled.flags) {
 		return runtime.throw_syntax_error('invalid RegExp pattern')
 	}
-	compile_regexp(compiled) or {
-		return runtime.throw_syntax_error(err.msg())
-	}
+	compile_regexp(compiled) or { return runtime.throw_syntax_error(err.msg()) }
 	return compiled
 }
