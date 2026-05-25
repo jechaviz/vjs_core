@@ -512,16 +512,19 @@ fn number_literal_value(value string) f64 {
 	return clean.f64()
 }
 
+const runtime_time_guard_interval = 256
+const runtime_memory_guard_interval = 64
+
 fn (mut runtime Runtime) tick() ! {
 	runtime.steps++
 	if runtime.steps > runtime.policy.max_steps {
 		return error('step limit exceeded')
 	}
-	if runtime.policy.max_runtime_ms > 0 && runtime.steps % 64 == 0
+	if runtime.policy.max_runtime_ms > 0 && runtime.steps % runtime_time_guard_interval == 0
 		&& time.now().unix_milli() - runtime.started_at_ms > i64(runtime.policy.max_runtime_ms) {
 		return error('runtime time limit exceeded')
 	}
-	if runtime.steps % 64 == 0 {
+	if runtime.steps % runtime_memory_guard_interval == 0 {
 		runtime.guard_process_memory('runtime step ${runtime.steps}')!
 	}
 }

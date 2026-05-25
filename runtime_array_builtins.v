@@ -537,6 +537,12 @@ fn (mut runtime Runtime) array_concat_guard_append_length(acc ArrayConcatAccumul
 		runtime.throw_type_error('Array.prototype.concat length exceeds maximum safe integer')
 		return false
 	}
+	if acc.length + length <= f64(max_host_index_integer) {
+		runtime.guard_array_items(int(acc.length + length), 'Array.prototype.concat') or {
+			runtime.throw_js_error('RangeError', err.msg())
+			return false
+		}
+	}
 	return true
 }
 

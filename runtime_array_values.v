@@ -100,6 +100,14 @@ fn array_value_preserve_metadata_with_length_number(base Value, items []Value, l
 	return value_with_own_properties(updated, updated.fields, hidden)
 }
 
+fn set_array_logical_length(mut base Value, length int) {
+	if length == base.items.len {
+		base.hidden.delete(array_length_storage_key)
+		return
+	}
+	base.hidden[array_length_storage_key] = number_value(length)
+}
+
 fn array_logical_length_number(base Value) f64 {
 	stored := base.hidden[array_length_storage_key] or { return f64(base.items.len) }
 	if stored.kind != .number || stored.number < 0 {

@@ -300,9 +300,9 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 				runtime.scopes[offset].values[name].items << stored
 			}
 			if !is_typed_array_value(runtime.scopes[offset].values[name]) {
-				updated_array := runtime.scopes[offset].values[name]
-				runtime.scopes[offset].values[name] = array_value_preserve_metadata_with_length(updated_array,
-					updated_array.items, array_length_after_index_write(updated_array, index))
+				new_length := array_length_after_index_write(runtime.scopes[offset].values[name],
+					index)
+				set_array_logical_length(mut runtime.scopes[offset].values[name], new_length)
 			}
 			updated := runtime.scopes[offset].values[name]
 			if runtime.scopes[offset].is_closure {
