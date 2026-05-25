@@ -60,16 +60,13 @@ fn lexical_declared_names(body []Stmt) []string {
 }
 
 fn append_annex_b_function_names(mut names []string, body []Stmt, blocked []string) {
+	append_annex_b_direct_function_names(mut names, body, blocked)
+	nested_blocked := merged_names(merged_names(blocked, lexical_declared_names(body)),
+		direct_function_declared_names(body))
 	for stmt in body {
 		match stmt.kind {
-			.func_decl {
-				if stmt.name !in blocked {
-					names << stmt.name
-				}
-			}
 			.block {
-				append_annex_b_function_names(mut names, stmt.body, merged_names(blocked,
-					lexical_declared_names(stmt.body)))
+				append_annex_b_function_names(mut names, stmt.body, nested_blocked)
 			}
 			.if_stmt {
 				append_annex_b_function_names(mut names, stmt.body, blocked)
@@ -94,6 +91,24 @@ fn append_annex_b_function_names(mut names []string, body []Stmt, blocked []stri
 			else {}
 		}
 	}
+}
+
+fn append_annex_b_direct_function_names(mut names []string, body []Stmt, blocked []string) {
+	for stmt in body {
+		if stmt.kind == .func_decl && stmt.name !in blocked {
+			names << stmt.name
+		}
+	}
+}
+
+fn direct_function_declared_names(body []Stmt) []string {
+	mut names := []string{}
+	for stmt in body {
+		if stmt.kind == .func_decl && stmt.name !in names {
+			names << stmt.name
+		}
+	}
+	return names
 }
 
 fn body_contains_function_declaration(body []Stmt) bool {
@@ -180,6 +195,11 @@ fn (runtime Runtime) annex_b_function_var_binding_allowed(name string) bool {
 	}
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if runtime.scopes[offset].annex_b_blocked[name] or { false } {
+			return false
+		}
+		if offset != runtime.scopes.len - 1 && runtime.scopes[offset].annex_b_child_blocked[name] or {
+			false
+		} {
 			return false
 		}
 		if !runtime.scopes[offset].is_block {

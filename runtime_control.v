@@ -9,6 +9,9 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 		for name in lexical_declared_names(body) {
 			runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
 		}
+		for name in direct_function_declared_names(body) {
+			runtime.scopes[runtime.scopes.len - 1].annex_b_child_blocked[name] = true
+		}
 		runtime.hoist_functions(body)
 	}
 	result := runtime.eval_stmt_list(body) or {
