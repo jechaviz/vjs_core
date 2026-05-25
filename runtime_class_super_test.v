@@ -13,3 +13,10 @@ fn test_runtime_class_constructor_super_keeps_child_overrides() {
 	assert result.ok
 	assert result.value.display() == 'child:5:5'
 }
+
+fn test_runtime_class_extends_is_html_dda_throws_type_error() {
+	source := 'var superclass = $262.IsHTMLDDA; var prototypeGets = 0; Object.defineProperty(superclass, "prototype", { get: function() { prototypeGets += 1; } }); var caught = ""; try { class C extends superclass {} } catch (e) { caught = e.name; } caught + ":" + prototypeGets;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:0'
+}

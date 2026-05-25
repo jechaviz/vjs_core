@@ -34,3 +34,10 @@ fn test_runtime_aggregate_error_undefined_message_has_no_own_property() {
 	assert result.ok
 	assert result.value.display() == 'false:false:0'
 }
+
+fn test_runtime_aggregate_error_length_descriptor() {
+	source := 'var d = Object.getOwnPropertyDescriptor(AggregateError, "length"); d.value + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + Object.hasOwn(AggregateError, "length");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:false:false:true:true'
+}

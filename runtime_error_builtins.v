@@ -11,6 +11,13 @@ fn builtin_error_constructor() Value {
 	})
 }
 
+fn builtin_aggregate_error_constructor() Value {
+	mut hidden := global_native_function('AggregateError').hidden.clone()
+	hidden['length'] = number_value(2)
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	return global_native_function('AggregateError').with_hidden_static_methods(hidden)
+}
+
 fn call_error_static_values(name string, values []Value) !Value {
 	return match name {
 		'isError' { bool_value(values.len > 0 && is_error_object_value(values[0])) }

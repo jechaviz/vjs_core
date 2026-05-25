@@ -121,7 +121,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'DisposableStack':      builtin_disposable_stack_constructor('DisposableStack')
 		'AsyncDisposableStack': builtin_disposable_stack_constructor('AsyncDisposableStack')
 		'Error':                builtin_error_constructor()
-		'AggregateError':       global_native_function('AggregateError')
+		'AggregateError':       builtin_aggregate_error_constructor()
 		'EvalError':            global_native_function('EvalError')
 		'RangeError':           global_native_function('RangeError')
 		'ReferenceError':       global_native_function('ReferenceError')

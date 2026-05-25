@@ -389,7 +389,7 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		parent := runtime.eval_expr(stmt.target)!
 		if parent.kind != .func && !(parent.kind == .native_func
 			&& is_constructible_global_native(parent.text)) {
-			return error('parent class is not a constructor')
+			return runtime.throw_type_error('parent class is not a constructor')
 		}
 		super_constructor = parent
 		instance_super = object_value(parent.methods)
