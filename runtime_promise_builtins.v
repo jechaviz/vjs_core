@@ -282,6 +282,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.Array' {
 		return runtime.array_constructor_values(args)
 	}
+	if is_proxy_revoke_native(func.text) {
+		return runtime.proxy_revoke_native(func.text)
+	}
 	if func.text == 'OtherRealm.Function' {
 		return runtime.other_realm_function_value(args)
 	}

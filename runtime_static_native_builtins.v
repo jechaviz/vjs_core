@@ -6,7 +6,7 @@ fn is_static_native_function(name string) bool {
 		|| name.starts_with('JSON.') || name.starts_with('Error.') || name.starts_with('Iterator.')
 		|| name.starts_with('Math.') || name.starts_with('BigInt.') || name.starts_with('Number.')
 		|| name.starts_with('Object.') || name.starts_with('Map.') || name.starts_with('Promise.')
-		|| name.starts_with('Reflect.') || name.starts_with('RegExp.')
+		|| name.starts_with('Proxy.') || name.starts_with('Reflect.') || name.starts_with('RegExp.')
 		|| name.starts_with('String.') || name.starts_with('Symbol.')
 		|| is_typed_array_static_native(name)
 }
@@ -64,6 +64,13 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 	}
 	if name.starts_with('Promise.') {
 		return runtime.call_promise_static_values(name.all_after('Promise.'), args)
+	}
+	if name.starts_with('Proxy.') {
+		method := name.all_after('Proxy.')
+		if method == 'revocable' {
+			return runtime.proxy_revocable_values(args)
+		}
+		return error('unsupported Proxy.${method}')
 	}
 	if name.starts_with('Reflect.') {
 		return runtime.call_reflect_static_values(name.all_after('Reflect.'), args)

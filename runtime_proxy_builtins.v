@@ -2,9 +2,12 @@ module veloscript_core
 
 const proxy_target_key = '[[ProxyTarget]]'
 const proxy_handler_key = '[[ProxyHandler]]'
+const proxy_revocation_id_key = '[[VeloscriptProxyRevocationId]]'
 
 fn builtin_proxy_constructor() Value {
-	return global_native_function('Proxy')
+	return global_native_function('Proxy').with_hidden_static_methods({
+		'revocable': static_native_function('Proxy', 'revocable')
+	})
 }
 
 fn is_proxy_constructor(name string) bool {
@@ -46,6 +49,41 @@ fn proxy_handler(base Value) Value {
 	return base.hidden[proxy_handler_key] or { object_value({}) }
 }
 
+fn proxy_revocation_id(base Value) string {
+	marker := base.hidden[proxy_revocation_id_key] or { return '' }
+	if marker.kind == .str {
+		return marker.text
+	}
+	return ''
+}
+
+fn (runtime Runtime) proxy_is_revoked(base Value) bool {
+	id := proxy_revocation_id(base)
+	return id != '' && (runtime.proxy_revoked_ids[id] or { false })
+}
+
+fn (mut runtime Runtime) proxy_revocable_values(values []Value) !Value {
+	proxy := proxy_constructor_values(values)!
+	runtime.proxy_next_revocation_id++
+	id := runtime.proxy_next_revocation_id.str()
+	mut hidden := proxy.hidden.clone()
+	hidden[proxy_revocation_id_key] = string_value(id)
+	return object_value({
+		'proxy':  value_with_own_properties(proxy, proxy.fields, hidden)
+		'revoke': native_function_value('Proxy.revoke:${id}', 0)
+	})
+}
+
+fn is_proxy_revoke_native(name string) bool {
+	return name.starts_with('Proxy.revoke:')
+}
+
+fn (mut runtime Runtime) proxy_revoke_native(name string) Value {
+	id := name.all_after('Proxy.revoke:')
+	runtime.proxy_revoked_ids[id] = true
+	return undefined_value()
+}
+
 fn proxy_trap(handler Value, name string) Value {
 	return object_property_lookup(handler, name)
 }
@@ -55,16 +93,23 @@ fn is_proxy_trap_callable(trap Value) bool {
 }
 
 fn (mut runtime Runtime) proxy_get(base Value, key string) !Value {
+	if runtime.proxy_is_revoked(base) {
+		return runtime.throw_type_error('Proxy has been revoked')
+	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
 	trap := proxy_trap(handler, 'get')
 	if is_proxy_trap_callable(trap) {
-		return runtime.call_callable_value(trap, [target, string_value(key), base], undefined_value())
+		return runtime.call_callable_value(trap, [target, string_value(key), base],
+			undefined_value())
 	}
 	return runtime.read_member(target, key)!
 }
 
 fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key string, value Value) !Value {
+	if runtime.proxy_is_revoked(base) {
+		return runtime.throw_type_error('Proxy has been revoked')
+	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
 	trap := proxy_trap(handler, 'set')
@@ -84,6 +129,9 @@ fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key strin
 }
 
 fn (mut runtime Runtime) proxy_get_own_property_descriptor(base Value, key string) !Value {
+	if runtime.proxy_is_revoked(base) {
+		return runtime.throw_type_error('Proxy has been revoked')
+	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
 	trap := proxy_trap(handler, 'getOwnPropertyDescriptor')
@@ -94,6 +142,10 @@ fn (mut runtime Runtime) proxy_get_own_property_descriptor(base Value, key strin
 }
 
 fn (mut runtime Runtime) proxy_define_property(base Value, key string, descriptor Value) !bool {
+	if runtime.proxy_is_revoked(base) {
+		runtime.throw_type_error('Proxy has been revoked')
+		return false
+	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
 	trap := proxy_trap(handler, 'defineProperty')
@@ -106,6 +158,10 @@ fn (mut runtime Runtime) proxy_define_property(base Value, key string, descripto
 }
 
 fn (mut runtime Runtime) proxy_delete_property(base Value, key string) !bool {
+	if runtime.proxy_is_revoked(base) {
+		runtime.throw_type_error('Proxy has been revoked')
+		return false
+	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
 	trap := proxy_trap(handler, 'deleteProperty')
@@ -147,6 +203,10 @@ fn proxy_set_target_property(target Value, key string, value Value) !Value {
 }
 
 fn (mut runtime Runtime) proxy_has(base Value, key string) !bool {
+	if runtime.proxy_is_revoked(base) {
+		runtime.throw_type_error('Proxy has been revoked')
+		return false
+	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
 	trap := proxy_trap(handler, 'has')
@@ -157,6 +217,10 @@ fn (mut runtime Runtime) proxy_has(base Value, key string) !bool {
 }
 
 fn (mut runtime Runtime) proxy_own_keys(base Value) ![]Value {
+	if runtime.proxy_is_revoked(base) {
+		runtime.throw_type_error('Proxy has been revoked')
+		return []Value{}
+	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
 	trap := proxy_trap(handler, 'ownKeys')

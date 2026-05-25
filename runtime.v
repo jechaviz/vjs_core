@@ -56,6 +56,8 @@ mut:
 	array_buffer_next_id           int
 	array_buffer_detached_ids      map[string]bool
 	array_buffer_current_by_id     map[string]Value
+	proxy_next_revocation_id       int
+	proxy_revoked_ids              map[string]bool
 	eval_var_bindings              map[string]bool
 	call_depth                     int
 	async_depth                    int
@@ -86,6 +88,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		template_expr_cache:        map[string]Expr{}
 		array_buffer_detached_ids:  map[string]bool{}
 		array_buffer_current_by_id: map[string]Value{}
+		proxy_revoked_ids:          map[string]bool{}
 		eval_var_bindings:          map[string]bool{}
 		annex_b_param_blocked:      map[string]bool{}
 		current_module_url:         current_module_url
