@@ -483,6 +483,15 @@ fn (mut runtime Runtime) array_copy_within_values(receiver Value, values []Value
 	if receiver.is_nullish() {
 		return runtime.throw_type_error('Array.prototype.copyWithin receiver is not object coercible')
 	}
+	if receiver.kind == .boolean {
+		return runtime.boolean_object_constructor_values([receiver])
+	}
+	if receiver.kind == .number {
+		return runtime.number_object_constructor_values([receiver])
+	}
+	if receiver.kind == .str {
+		return runtime.string_object_constructor_values([receiver])
+	}
 	if receiver.kind != .array {
 		return receiver
 	}
