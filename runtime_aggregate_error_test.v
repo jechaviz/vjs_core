@@ -55,3 +55,10 @@ fn test_runtime_aggregate_error_reflect_construct_uses_proxy_new_target_prototyp
 	assert result.ok, result.error
 	assert result.value.display() == 'true:42'
 }
+
+fn test_runtime_aggregate_error_evaluates_message_before_errors_iterator() {
+	source := 'var seq = []; var message = { toString: function() { seq.push(1); return ""; } }; var errors = {}; errors[Symbol.iterator] = function() { seq.push(2); return { next: function() { seq.push(3); return { done: true }; } }; }; new AggregateError(errors, message); seq.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1,2,3'
+}

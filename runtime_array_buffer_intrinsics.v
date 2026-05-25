@@ -24,17 +24,21 @@ fn array_buffer_native_constructor_name(name string) string {
 }
 
 fn builtin_array_buffer_constructor() Value {
-	return global_native_function('ArrayBuffer').with_hidden_static_methods({
+	mut hidden := {
 		'isView':                                               static_native_function('ArrayBuffer',
 			'isView')
+		'length':                                               number_value(1)
 		'prototype':                                            builtin_array_buffer_prototype_object()
 		accessor_get_key(property_key(symbol_species_value())): array_buffer_species_getter()
-	})
+	}
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	return global_native_function('ArrayBuffer').with_hidden_static_methods(hidden)
 }
 
 fn builtin_array_buffer_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
+		'constructor':                     global_native_function('ArrayBuffer')
 		'resize':                          array_buffer_prototype_method('resize', 1)
 		'slice':                           array_buffer_prototype_method('slice', 2)
 		'sliceToImmutable':                array_buffer_prototype_method('sliceToImmutable', 2)

@@ -106,11 +106,11 @@ fn (mut runtime Runtime) aggregate_error_object_value_from_values(values []Value
 	source := if values.len > 0 { values[0] } else { array_value([]) }
 	message := if values.len > 1 { values[1] } else { undefined_value() }
 	options := if values.len > 2 { values[2] } else { undefined_value() }
-	errors := iterable_items(source)!
 	text := runtime.error_message_text(message)!
 	if runtime.throwing {
 		return undefined_value()
 	}
+	errors := runtime.iterable_items_value(source)!
 	return aggregate_error_object_value_with_message_text(errors, text, options,
 		message.kind != .undefined)
 }

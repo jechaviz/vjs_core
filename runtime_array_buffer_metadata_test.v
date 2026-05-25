@@ -28,9 +28,23 @@ fn test_runtime_array_buffer_is_view_metadata() {
 	assert result.value.display() == 'isView:false:false:true:1:false:false:true'
 }
 
+fn test_runtime_array_buffer_constructor_length_metadata() {
+	source := 'var d = Object.getOwnPropertyDescriptor(ArrayBuffer, "length"); d.value + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + Object.hasOwn(ArrayBuffer, "length");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:false:false:true:true'
+}
+
 fn test_runtime_array_buffer_species_getter_returns_this() {
 	source := 'var thisVal = {}; var accessor = Object.getOwnPropertyDescriptor(ArrayBuffer, Symbol.species).get; accessor.call(thisVal) === thisVal;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_array_buffer_reflect_construct_reads_new_target_prototype_before_allocation() {
+	source := 'function DummyError() {} var newTarget = function() {}.bind(null); Object.defineProperty(newTarget, "prototype", { get: function() { throw new DummyError(); } }); var caught = ""; try { Reflect.construct(ArrayBuffer, [7 * 1125899906842624], newTarget); } catch (e) { caught = e instanceof DummyError; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
 	assert result.value.display() == 'true'
 }

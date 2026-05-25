@@ -21,6 +21,13 @@ fn test_runtime_array_buffer_prototype_symbol_to_string_tag_metadata() {
 	assert result.value.display() == 'ArrayBuffer:false:false:true'
 }
 
+fn test_runtime_array_buffer_prototype_constructor_metadata() {
+	source := 'var d = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "constructor"); (ArrayBuffer.prototype.constructor === ArrayBuffer) + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:false:true'
+}
+
 fn test_runtime_array_buffer_prototype_getters_throw_type_error_for_invalid_receivers() {
 	source := 'var getter = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "maxByteLength").get; var caught = 0; for (var value of [undefined, null, 42, "1", true, false, Symbol("s")]) { try { getter.call(value); } catch (e) { if (e.name === "TypeError") caught += 1; } } caught;'
 	result := run(source, empty_dom(), strict_policy())

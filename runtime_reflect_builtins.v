@@ -313,7 +313,12 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		result = runtime.typed_array_constructor_values(name, args)!
 	} else if is_array_buffer_native(target.text) {
 		match array_buffer_native_constructor_name(target.text) {
-			'ArrayBuffer' { result = runtime.array_buffer_constructor_values(args)! }
+			'ArrayBuffer' {
+				if !reflect_same_constructor(target, new_target) {
+					runtime.reflect_new_target_prototype(new_target, 'ArrayBuffer')!
+				}
+				result = runtime.array_buffer_constructor_values(args)!
+			}
 			'SharedArrayBuffer' { result = runtime.shared_array_buffer_constructor_values(args)! }
 			'DataView' { result = data_view_constructor_values(args)! }
 			else { return error('unsupported binary constructor ${target.text}') }
