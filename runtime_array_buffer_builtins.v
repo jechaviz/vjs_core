@@ -302,6 +302,9 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	if !is_array_buffer_value(result) {
 		return runtime.throw_type_error('ArrayBuffer species constructor did not return an ArrayBuffer')
 	}
+	if same_array_buffer_identity(result, receiver) {
+		return runtime.throw_type_error('ArrayBuffer species constructor returned receiver')
+	}
 	if object_property_lookup(result, 'immutable').truthy() {
 		return runtime.throw_type_error('ArrayBuffer species constructor returned immutable ArrayBuffer')
 	}

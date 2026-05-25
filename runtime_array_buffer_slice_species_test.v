@@ -21,6 +21,13 @@ fn test_runtime_array_buffer_slice_preserves_larger_species_result_length() {
 	assert result.value.display() == '10'
 }
 
+fn test_runtime_array_buffer_slice_rejects_same_species_result() {
+	source := 'var species = {}; var b = new ArrayBuffer(8); species[Symbol.species] = function(length) { return b; }; b.constructor = species; var caught = ""; try { b.slice(); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_array_buffer_reflect_construct_uses_new_target_realm_prototype() {
 	source := 'var other = $262.createRealm().global; var C = new other.Function(); C.prototype = null; var o = Reflect.construct(ArrayBuffer, [], C); typeof C + ":" + o.byteLength + ":" + (Object.getPrototypeOf(o) === other.ArrayBuffer.prototype);'
 	result := run(source, empty_dom(), strict_policy())

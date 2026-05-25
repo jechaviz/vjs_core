@@ -44,6 +44,12 @@ fn array_buffer_identity(value Value) ?string {
 	return marker.text
 }
 
+fn same_array_buffer_identity(left Value, right Value) bool {
+	left_id := array_buffer_identity(left) or { return false }
+	right_id := array_buffer_identity(right) or { return false }
+	return left_id == right_id
+}
+
 fn (mut runtime Runtime) detach_array_buffer_value(value Value) {
 	runtime.array_buffer_detach_epoch++
 	id := array_buffer_identity(value) or { return }
