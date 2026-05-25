@@ -62,3 +62,10 @@ fn test_runtime_array_buffer_slice_result_has_standard_prototype() {
 	assert result.ok
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_array_buffer_slice_coerces_start_before_end() {
+	source := 'var b = new ArrayBuffer(8); var log = ""; var start = { valueOf: function(){ log += "start-"; return 0; } }; var end = { valueOf: function(){ log += "end"; return 8; } }; b.slice(start, end); log;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'start-end'
+}
