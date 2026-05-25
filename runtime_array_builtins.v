@@ -292,8 +292,9 @@ fn array_member_prefers_builtin(name string, method Value) bool {
 
 struct ArrayConcatAccumulator {
 mut:
-	items []Value
-	holes []int
+	items  []Value
+	fields map[string]Value
+	length int
 }
 
 fn array_concat_spreads(value Value) bool {
@@ -320,7 +321,7 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 	for value in values {
 		runtime.array_concat_append_value(mut acc, value)!
 	}
-	return array_value_with_holes(array_value_owned(acc.items), acc.holes)
+	return acc.array_value()
 }
 
 fn (runtime Runtime) array_concat_receiver_value(receiver Value) Value {
@@ -418,7 +419,7 @@ fn (mut runtime Runtime) array_concat_append_value(mut acc ArrayConcatAccumulato
 		runtime.array_concat_append_items(mut acc, value)!
 		return
 	}
-	acc.items << concat_single_value(value)
+	acc.append_value(concat_single_value(value))
 }
 
 fn (mut runtime Runtime) array_concat_spreads_value(value Value) !bool {
@@ -438,7 +439,7 @@ fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulato
 	if is_typed_array_value(value) {
 		length := runtime.array_concat_value_length_value(value)!
 		for index in 0 .. length {
-			acc.items << runtime.typed_array_current_index_value(value, index)!
+			acc.append_value(runtime.typed_array_current_index_value(value, index)!)
 		}
 		return
 	}
@@ -450,28 +451,22 @@ fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulato
 				if runtime.throwing {
 					return
 				}
-				acc.items << item
+				acc.append_value(item)
 			} else {
-				acc.holes << acc.items.len
-				acc.items << undefined_value()
+				acc.append_hole()
 			}
 		}
 		return
 	}
 	length := runtime.array_concat_value_length_value(value)!
 	for index in 0 .. length {
-		acc.items << runtime.object_get_property_value(value, index.str())!
+		key := index.str()
+		if runtime.array_concat_has_property(value, key) {
+			acc.append_value(runtime.object_get_property_value(value, key)!)
+		} else {
+			acc.append_hole()
+		}
 	}
-}
-
-fn (runtime Runtime) array_concat_has_property(value Value, key string) bool {
-	if has_property(value, key) {
-		return true
-	}
-	if value.kind == .array {
-		return runtime.current_object_prototype_property(key).kind != .undefined
-	}
-	return false
 }
 
 fn typed_array_concat_length(value Value) int {

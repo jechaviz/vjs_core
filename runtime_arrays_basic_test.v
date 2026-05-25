@@ -110,6 +110,13 @@ fn test_runtime_array_concat_copies_inherited_object_prototype_values_from_holes
 	assert result.value.display() == '2:2:false:true'
 }
 
+fn test_runtime_array_concat_keeps_spreadable_sparse_object_compact() {
+	source := 'var obj = { length: 4000 }; obj[Symbol.isConcatSpreadable] = true; var out = [].concat(obj); out.length + ":" + out.hasOwnProperty("3999") + ":" + out[3999];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4000:false:undefined'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok
