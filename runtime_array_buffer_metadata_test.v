@@ -28,6 +28,13 @@ fn test_runtime_array_buffer_is_view_accepts_empty_data_view_subclass() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_array_buffer_is_view_accepts_empty_typed_array_subclass() {
+	source := 'class TA extends Uint8Array {} var sample = new TA(0); ArrayBuffer.isView(sample);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_array_buffer_is_view_metadata() {
 	source := 'var name = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "name"); var length = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "length"); name.value + ":" + name.writable + ":" + name.enumerable + ":" + name.configurable + ":" + length.value + ":" + length.writable + ":" + length.enumerable + ":" + length.configurable;'
 	result := run(source, empty_dom(), strict_policy())

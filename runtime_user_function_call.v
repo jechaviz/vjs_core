@@ -11,6 +11,10 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		if native_super.text == 'Global.DataView' {
 			return data_view_constructor_values(arg_values)
 		}
+		if is_typed_array_native(native_super.text) {
+			return runtime.typed_array_constructor_values(native_super.text.all_after('Global.'),
+				arg_values)!
+		}
 	}
 	if runtime.policy.test262_harness_accelerators {
 		result := runtime.call_test262_user_function_fast_path(func, arg_values)!
