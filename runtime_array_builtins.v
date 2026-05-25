@@ -330,14 +330,21 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 		runtime.array_concat_append_value(mut acc, value)!
 	}
 	result := acc.array_value()
-	prototype := runtime.array_concat_species_prototype(receiver)!
+	species_result := runtime.array_concat_species_constructed(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	if prototype.kind != .undefined {
-		return array_value_with_updated_prototype(result, prototype)
+	if species_result.kind != .undefined {
+		if !species_result.extensible && array_concat_created_property_count(result) > 0 {
+			return runtime.throw_type_error('Array species result is not extensible')
+		}
+		return array_value_with_updated_prototype(result, object_prototype_value(species_result))
 	}
 	return result
+}
+
+fn array_concat_created_property_count(value Value) int {
+	return value.items.len + value.fields.len
 }
 
 fn (runtime Runtime) array_concat_receiver_value(receiver Value) Value {

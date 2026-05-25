@@ -30,7 +30,7 @@ fn (mut runtime Runtime) array_species_error(receiver Value) !string {
 	return ''
 }
 
-fn (mut runtime Runtime) array_concat_species_prototype(receiver Value) !Value {
+fn (mut runtime Runtime) array_concat_species_constructed(receiver Value) !Value {
 	if receiver.kind != .array {
 		return undefined_value()
 	}
@@ -48,13 +48,10 @@ fn (mut runtime Runtime) array_concat_species_prototype(receiver Value) !Value {
 	if runtime.throwing || species.kind == .undefined || species.kind == .null {
 		return undefined_value()
 	}
-	runtime.reflect_construct_target(species, [number_value(0)], species)!
+	constructed := runtime.reflect_construct_target(species, [
+		number_value(0)], species)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	prototype := runtime.object_get_property_value(species, 'prototype')!
-	if prototype.kind in [.object, .array, .func, .native_func, .null] {
-		return prototype
-	}
-	return undefined_value()
+	return constructed
 }
