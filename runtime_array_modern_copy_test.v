@@ -49,6 +49,13 @@ fn test_runtime_array_copy_within_detached_call_returns_updated_array() {
 	assert result.value.display() == '1-2-3-3:2'
 }
 
+fn test_runtime_array_copy_within_mutates_array_like_object() {
+	source := 'var start = Number.MAX_SAFE_INTEGER - 3; var o = {0: 0, 1: 1, 2: 2, length: Number.MAX_SAFE_INTEGER}; o[start] = -3; o[start + 2] = -1; var r = Array.prototype.copyWithin.call(o, 0, start, start + 3); r[0] + ":" + (1 in r) + ":" + r[2] + ":" + o[0] + ":" + (1 in o) + ":" + o[2];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '-3:false:-1:-3:false:-1'
+}
+
 fn test_runtime_array_modern_prototype_methods_are_detachable() {
 	source := 'var p = Array.prototype; var names = ["at", "indexOf", "lastIndexOf", "keys", "values", "entries", "toReversed", "toSorted", "toSpliced", "with"]; var readable = names.every(n => typeof p[n] === "function"); var a = [3, 1, 2]; readable + ":" + p.toReversed.call(a).join("-") + ":" + p.toSorted.call(a).join("-") + ":" + p.with.call(a, 1, 9).join("-") + ":" + p.toSpliced.call(a, 1, 1, 8).join("-") + ":" + p.at.call(a, -1) + ":" + p.indexOf.call(a, 1) + ":" + p.lastIndexOf.call([1, 2, 1], 1) + ":" + p.keys.call(["x", "y"])[1] + ":" + p.values.call(["x", "y"])[0] + ":" + p.entries.call(["x"])[0][1];'
 	result := run(source, empty_dom(), strict_policy())

@@ -33,6 +33,9 @@ fn (mut runtime Runtime) array_copy_within_values_named(receiver_name string, re
 	if receiver.kind == .str {
 		return runtime.string_object_constructor_values([receiver])
 	}
+	if receiver.kind in [.object, .func, .native_func, .proxy] {
+		return runtime.object_copy_within_values(receiver, values)
+	}
 	if receiver.kind != .array {
 		return receiver
 	}
@@ -65,6 +68,48 @@ fn (mut runtime Runtime) array_copy_within_values_named(receiver_name string, re
 	return array_value_with_holes(base, holes)
 }
 
+fn (mut runtime Runtime) object_copy_within_values(receiver Value, values []Value) !Value {
+	length := i64(runtime.array_like_length_number_value(receiver)!)
+	to := runtime.array_copy_within_index_i64(values, 0, length, 0, false)!
+	from := runtime.array_copy_within_index_i64(values, 1, length, 0, false)!
+	final := runtime.array_copy_within_index_i64(values, 2, length, length, true)!
+	count := min_i64(final - from, length - to)
+	if count <= 0 || from == to {
+		return receiver
+	}
+	mut fields := receiver.fields.clone()
+	mut hidden := receiver.hidden.clone()
+	if from < to && to < from + count {
+		mut offset := count - 1
+		for {
+			runtime.copy_object_array_like_item(receiver, mut fields, mut hidden, from + offset,
+
+				to + offset)!
+			if offset == 0 {
+				break
+			}
+			offset--
+		}
+	} else {
+		for offset := i64(0); offset < count; offset++ {
+			runtime.copy_object_array_like_item(receiver, mut fields, mut hidden, from + offset,
+
+				to + offset)!
+		}
+	}
+	return value_with_own_properties(receiver, fields, hidden)
+}
+
+fn (mut runtime Runtime) copy_object_array_like_item(receiver Value, mut fields map[string]Value, mut hidden map[string]Value, from_index i64, to_index i64) ! {
+	from_key := from_index.str()
+	to_key := to_index.str()
+	if runtime.array_concat_has_property(receiver, from_key) {
+		fields[to_key] = runtime.object_get_property_value(receiver, from_key)!
+		return
+	}
+	delete_property_storage(mut fields, mut hidden, to_key)
+}
+
 fn (mut runtime Runtime) array_copy_within_index(values []Value, index int, length int, default_value int, undefined_uses_default bool) !int {
 	if index >= values.len {
 		return default_value
@@ -90,6 +135,51 @@ fn clamp_array_copy_index(number f64, length int) int {
 		return length
 	}
 	return clamp_index(int(math.trunc(number)), length)
+}
+
+fn (mut runtime Runtime) array_copy_within_index_i64(values []Value, index int, length i64, default_value i64, undefined_uses_default bool) !i64 {
+	if index >= values.len {
+		return default_value
+	}
+	if undefined_uses_default && values[index].kind == .undefined {
+		return default_value
+	}
+	number := runtime.to_number_value(values[index])!
+	if runtime.throwing {
+		return 0
+	}
+	return clamp_array_copy_index_i64(number, length)
+}
+
+fn clamp_array_copy_index_i64(number f64, length i64) i64 {
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if !is_finite_number(number) {
+		if number < 0 {
+			return 0
+		}
+		return length
+	}
+	value := i64(math.trunc(number))
+	if value < 0 {
+		adjusted := length + value
+		if adjusted < 0 {
+			return 0
+		}
+		return adjusted
+	}
+	if value > length {
+		return length
+	}
+	return value
+}
+
+fn min_i64(left i64, right i64) i64 {
+	if left < right {
+		return left
+	}
+	return right
 }
 
 fn (mut runtime Runtime) copy_array_items_forward(receiver Value, mut items []Value, mut holes []int, from int, to int, count int) ! {

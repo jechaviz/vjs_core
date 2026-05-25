@@ -391,6 +391,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return runtime.call_proxy_member(target, base, args, optional_method)!
 	}
 	if base.kind == .func || base.kind == .native_func {
+		if has_function_member(target.value) {
+			return runtime.call_function_member(target.value, base, args)
+		}
 		prototype_method := runtime.current_function_prototype_member(target.value)
 		if prototype_method.kind == .func {
 			return runtime.call_user_function(prototype_method, args, base, false)!
@@ -401,9 +404,6 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		}
 		if is_object_prototype_builtin(target.value) {
 			return runtime.call_object_prototype_member(target.value, base, args)
-		}
-		if has_function_member(target.value) {
-			return runtime.call_function_member(target.value, base, args)
 		}
 		method := object_property_lookup(base, target.value)
 		if method.kind == .func {

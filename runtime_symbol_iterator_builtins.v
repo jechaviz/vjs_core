@@ -162,6 +162,9 @@ fn property_key(value Value) string {
 	if value.kind == .symbol {
 		return '${symbol_property_prefix}${value.text}'
 	}
+	if value.kind == .number {
+		return trim_number(value.number)
+	}
 	if key := boolean_object_property_key(value) {
 		return key
 	}
