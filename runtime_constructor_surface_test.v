@@ -28,6 +28,13 @@ fn test_runtime_native_constructor_to_string_respects_function_prototype_replace
 	assert result.value.display() == '[object Function]'
 }
 
+fn test_runtime_native_constructors_report_function_prototype_chain() {
+	source := 'Function.prototype.isPrototypeOf(Array) + ":" + Object.prototype.isPrototypeOf(Array);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
 fn test_runtime_detached_object_static_helpers() {
 	result := run('var values = globalThis.Object.values; var entries = window.Object.entries; var has = Object.hasOwn; values({a: 1, b: 2}).join("-") + ":" + entries({x: 3})[0].join("") + ":" + has({q: 1}, "q");',
 		empty_dom(), strict_policy())

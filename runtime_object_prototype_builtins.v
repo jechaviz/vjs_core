@@ -83,7 +83,13 @@ fn is_object_prototype_builtin(name string) bool {
 }
 
 fn object_prototype_chain_contains(prototype Value, value Value) bool {
-	if prototype.kind != .object || value.kind !in [.object, .array] || !value.has_proto {
+	if prototype.kind != .object {
+		return false
+	}
+	if value.kind in [.func, .native_func] {
+		return function_object_prototype_chain_contains(prototype)
+	}
+	if value.kind !in [.object, .array] || !value.has_proto {
 		return false
 	}
 	fields := inherited_fields(prototype)
@@ -104,4 +110,21 @@ fn object_prototype_chain_contains(prototype Value, value Value) bool {
 		}
 	}
 	return true
+}
+
+fn function_object_prototype_chain_contains(prototype Value) bool {
+	return is_function_prototype_object_value(prototype)
+		|| is_object_prototype_object_value(prototype)
+}
+
+fn is_function_prototype_object_value(value Value) bool {
+	return value.kind == .object && value.text == 'Function'
+		&& object_property_lookup(value, 'call').kind == .native_func
+		&& object_property_lookup(value, 'apply').kind == .native_func
+}
+
+fn is_object_prototype_object_value(value Value) bool {
+	return value.kind == .object && value.text == 'Object'
+		&& object_property_lookup(value, 'hasOwnProperty').kind == .native_func
+		&& object_property_lookup(value, 'isPrototypeOf').kind == .native_func
 }
