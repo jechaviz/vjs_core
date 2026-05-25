@@ -60,6 +60,9 @@ fn (mut runtime Runtime) ordinary_to_primitive_value(value Value, hint string) !
 	if ordinary_object_uses_default_object_to_string(value) {
 		return string_value('[object Object]')
 	}
+	if value.kind in [.func, .native_func] {
+		return string_value(value.display())
+	}
 	runtime.throw_type_error('Cannot convert object to primitive value')
 	return undefined_value()
 }

@@ -21,6 +21,12 @@ fn test_runtime_array_number_object_keys_use_array_indices() {
 	assert result.value.display() == '0:1:2:2'
 }
 
+fn test_runtime_array_at_coerces_function_index_to_zero() {
+	result := run('var a = [0, 1, 2, 3]; a.at(function() {});', empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0'
+}
+
 fn test_runtime_array_string_object_keys_use_array_indices() {
 	result := run('var x = []; x[new String("0")] = 0; x[new String("1")] = 1; x[new String("1.1")] = 2; x[0] + ":" + x[1] + ":" + x["1.1"] + ":" + x.length;',
 		empty_dom(), strict_policy())
