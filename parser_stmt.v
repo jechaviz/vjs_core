@@ -179,7 +179,17 @@ fn (mut p Parser) parse_do_while_stmt() !Stmt {
 }
 
 fn (mut p Parser) parse_expr_stmt() !Stmt {
-	expr := p.parse_expr()!
+	mut expr := p.parse_expr()!
+	if p.check(.comma) {
+		mut args := [expr]
+		for p.match_kind(.comma) {
+			args << p.parse_expr()!
+		}
+		expr = Expr{
+			kind: .group
+			args: args
+		}
+	}
 	if p.match_kind(.plus_plus) {
 		return update_stmt(expr, '+')
 	}

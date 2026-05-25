@@ -37,7 +37,7 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 			return runtime.new_date(target.args[1..])!
 		}
 		if name == 'Boolean' {
-			return boolean_object_constructor_values(runtime.eval_argument_values(target.args[1..])!)
+			return runtime.boolean_object_constructor_values(runtime.eval_argument_values(target.args[1..])!)
 		}
 		if name == 'Number' {
 			return number_object_constructor_values(runtime.eval_argument_values(target.args[1..])!)
@@ -95,7 +95,7 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 		return runtime.new_error(name, []Expr{})!
 	}
 	if name == 'Boolean' {
-		return boolean_object_constructor_values([])
+		return runtime.boolean_object_constructor_values([])
 	}
 	if name == 'Number' {
 		return number_object_constructor_values([])

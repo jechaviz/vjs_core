@@ -75,6 +75,13 @@ fn test_runtime_array_concat_propagates_spreadable_arguments_getter_errors() {
 	assert result.value.display() == 'TypeError:boom'
 }
 
+fn test_runtime_array_concat_uses_mutable_boolean_prototype_for_boxed_receivers() {
+	source := 'Boolean.prototype[Symbol.isConcatSpreadable] = true; Boolean.prototype.length = 2; Boolean.prototype[0] = 7; Boolean.prototype[1] = 8; var out = [].concat(new Boolean(true)); out.length + ":" + out[0] + ":" + out[1];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:7:8'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok
@@ -98,6 +105,12 @@ fn test_runtime_supports_compound_assignment() {
 	result := run('var x = 2; x += 3; x *= 2; x;', empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '10'
+}
+
+fn test_runtime_supports_sequence_expression_statement() {
+	result := run('var a = 0; var b = 0; a = 1, b = 2; a + ":" + b;', empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:2'
 }
 
 fn test_runtime_break_exits_loop() {
