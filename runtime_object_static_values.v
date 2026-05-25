@@ -242,6 +242,8 @@ fn object_get_prototype_of_values(values []Value) !Value {
 		.native_func {
 			if is_typed_array_native(base.text) {
 				builtin_typed_array_intrinsic_constructor()
+			} else if is_error_constructor_native_with_error_parent(base.text) {
+				builtin_error_constructor()
 			} else {
 				builtin_function_prototype_object()
 			}
@@ -253,6 +255,14 @@ fn object_get_prototype_of_values(values []Value) !Value {
 			error('Object.getPrototypeOf target is not object coercible')
 		}
 	}
+}
+
+fn is_error_constructor_native_with_error_parent(name string) bool {
+	if !name.starts_with('Global.') {
+		return false
+	}
+	constructor_name := name.all_after('Global.')
+	return constructor_name != 'Error' && is_error_constructor(constructor_name)
 }
 
 fn object_set_prototype_of_values(values []Value) !Value {

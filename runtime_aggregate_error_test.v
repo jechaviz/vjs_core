@@ -49,6 +49,13 @@ fn test_runtime_aggregate_error_prototype_inherits_error_prototype() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_aggregate_error_constructor_inherits_error_constructor() {
+	source := 'Object.getPrototypeOf(AggregateError) === Error && AggregateError.isError(new AggregateError([]));'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_aggregate_error_reflect_construct_uses_proxy_new_target_prototype() {
 	source := 'var custom = { x: 42 }; var newt = new Proxy(function() {}, { get: function(t, p) { if (p === "prototype") return custom; return t[p]; } }); var obj = Reflect.construct(AggregateError, [[]], newt); (Object.getPrototypeOf(obj) === custom) + ":" + obj.x;'
 	result := run(source, empty_dom(), strict_policy())

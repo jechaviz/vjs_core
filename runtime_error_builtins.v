@@ -19,7 +19,27 @@ fn builtin_aggregate_error_constructor() Value {
 	hidden['prototype'] = aggregate_error_prototype_object()
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	hidden[descriptor_writable_key('name')] = bool_value(false)
-	return global_native_function('AggregateError').with_hidden_static_methods(hidden)
+	return error_constructor_with_parent(global_native_function('AggregateError').with_hidden_static_methods(hidden))
+}
+
+fn builtin_native_error_constructor(name string) Value {
+	mut hidden := global_native_function(name).hidden.clone()
+	hidden['prototype'] = error_prototype_value(name)
+	return error_constructor_with_parent(global_native_function(name).with_hidden_static_methods(hidden))
+}
+
+fn error_constructor_with_parent(constructor Value) Value {
+	parent := builtin_error_constructor()
+	return Value{
+		kind:         constructor.kind
+		text:         constructor.text
+		number:       constructor.number
+		fields:       constructor.fields.clone()
+		hidden:       constructor.hidden.clone()
+		has_proto:    true
+		proto_fields: inherited_fields(parent)
+		proto_hidden: inherited_hidden(parent)
+	}
 }
 
 fn call_error_static_values(name string, values []Value) !Value {
