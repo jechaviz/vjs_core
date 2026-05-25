@@ -282,6 +282,7 @@ pub fn function_value_with_closure(params []string, defaults []Expr, rest string
 		kind:           .func
 		hidden:         {
 			'prototype': object_value({})
+			'length':    number_value(function_parameter_length(params, defaults))
 		}
 		params:         params.clone()
 		defaults:       defaults.clone()
@@ -293,6 +294,15 @@ pub fn function_value_with_closure(params []string, defaults []Expr, rest string
 		body_strict:    has_strict_directive(body)
 		has_defaults:   function_has_default_params(defaults)
 	}
+}
+
+fn function_parameter_length(params []string, defaults []Expr) int {
+	for index, _ in params {
+		if index < defaults.len && defaults[index].kind != .empty {
+			return index
+		}
+	}
+	return params.len
 }
 
 pub fn function_value_with_methods(base Value, methods map[string]Value) Value {

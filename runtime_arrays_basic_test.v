@@ -82,6 +82,13 @@ fn test_runtime_array_concat_uses_mutable_boolean_prototype_for_boxed_receivers(
 	assert result.value.display() == '2:7:8'
 }
 
+fn test_runtime_array_concat_spreads_function_own_and_prototype_values() {
+	source := 'var fn = function(a, b, c) {}; fn[Symbol.isConcatSpreadable] = true; fn[0] = 1; fn[1] = 2; fn[2] = 3; var own = [].concat(fn).join("-"); Function.prototype[Symbol.isConcatSpreadable] = true; Function.prototype[0] = 4; Function.prototype[1] = 5; var proto = [].concat(function(a, b) {}).join("-"); own + ":" + proto;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1-2-3:4-5'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok

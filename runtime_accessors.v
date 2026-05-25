@@ -33,7 +33,11 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if is_callable(getter) {
 		return runtime.call_callable_value(getter, [], base)
 	}
-	return object_property_lookup(base, key)
+	value := object_property_lookup(base, key)
+	if value.kind == .undefined && base.kind in [.func, .native_func] {
+		return runtime.current_function_prototype_member(key)
+	}
+	return value
 }
 
 fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key string, receiver Value) !Value {
@@ -44,7 +48,11 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	if is_callable(getter) {
 		return runtime.call_callable_value(getter, [], receiver)
 	}
-	return object_property_lookup(base, key)
+	value := object_property_lookup(base, key)
+	if value.kind == .undefined && base.kind in [.func, .native_func] {
+		return runtime.current_function_prototype_member(key)
+	}
+	return value
 }
 
 fn (mut runtime Runtime) object_set_property_value(base Value, key string, value Value) !bool {
