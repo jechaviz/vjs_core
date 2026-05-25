@@ -29,6 +29,10 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			}
 			value := runtime.object_get_property_value(base, name)!
 			if value.kind == .undefined {
+				prototype_value := runtime.current_function_prototype_member(name)
+				if prototype_value.kind != .undefined {
+					return prototype_value
+				}
 				function_member_value(name)
 			} else {
 				value
@@ -126,6 +130,15 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			undefined_value()
 		}
 	}
+}
+
+fn (runtime Runtime) current_function_prototype_member(name string) Value {
+	function_ctor := runtime.lookup('Function') or { return undefined_value() }
+	prototype := object_property_lookup(function_ctor, 'prototype')
+	if prototype.kind != .object {
+		return undefined_value()
+	}
+	return object_property_lookup(prototype, name)
 }
 
 fn (mut runtime Runtime) index(expr Expr) !Value {
@@ -368,6 +381,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if base.kind == .func || base.kind == .native_func {
 		if has_function_member(target.value) {
 			return runtime.call_function_member(target.value, base, args)
+		}
+		if is_object_prototype_builtin(target.value) {
+			return runtime.call_object_prototype_member(target.value, base, args)
 		}
 		method := object_property_lookup(base, target.value)
 		if method.kind == .func {

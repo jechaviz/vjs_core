@@ -14,6 +14,13 @@ fn test_runtime_detached_object_array_constructors_and_statics() {
 	assert result.value.display() == 'function:1-2:ab:x-y'
 }
 
+fn test_runtime_native_constructors_inherit_mutable_function_prototype() {
+	source := 'Function.prototype.myproperty = 1; Array.myproperty + ":" + Array.hasOwnProperty("myproperty");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:false'
+}
+
 fn test_runtime_detached_object_static_helpers() {
 	result := run('var values = globalThis.Object.values; var entries = window.Object.entries; var has = Object.hasOwn; values({a: 1, b: 2}).join("-") + ":" + entries({x: 3})[0].join("") + ":" + has({q: 1}, "q");',
 		empty_dom(), strict_policy())
