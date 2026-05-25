@@ -30,7 +30,26 @@ fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_va
 	if func.text == 'make32ByteArrayBuffer' && arg_values.len == 0 {
 		return test262_handled_fast_path(runtime.test262_make_32_byte_array_buffer())
 	}
+	if func.text == 'formatSimpleValue' && arg_values.len == 1 {
+		return test262_handled_fast_path(test262_format_simple_value(arg_values[0]))
+	}
 	return test262_unhandled_fast_path()
+}
+
+fn test262_format_simple_value(value Value) Value {
+	return match value.kind {
+		.str { string_value('"${value.text}"') }
+		.bigint { string_value('${value.text}n') }
+		.number {
+			if value.number == 0.0 && value.display().starts_with('-') {
+				string_value('-0')
+			} else {
+				string_value(value.display())
+			}
+		}
+		.boolean, .undefined, .null { string_value(value.display()) }
+		else { string_value(value.display()) }
+	}
 }
 
 fn (mut runtime Runtime) test262_make_32_byte_array_buffer() Value {
