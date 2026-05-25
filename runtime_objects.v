@@ -42,7 +42,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			if is_typed_array_value(base) && name == 'length' {
 				number_value(runtime.typed_array_current_length(base))
 			} else if name == 'length' {
-				number_value(array_logical_length(base))
+				number_value(array_logical_length_number(base))
 			} else if is_typed_array_value(base) && name == 'buffer' {
 				runtime.typed_array_buffer_receiver_value(base)
 			} else if is_typed_array_value(base) && name == 'byteLength' {
@@ -166,11 +166,20 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 				key_text := property_key(key)
 				if is_array_index_property_key(key_text) {
 					if is_typed_array_value(base) {
-						return runtime.typed_array_current_index_value(base, key_text.int())
+						if key_text.i64() > i64(max_host_index_integer) {
+							return undefined_value()
+						}
+						return runtime.typed_array_current_index_value(base, int(key_text.i64()))
 					}
 					return runtime.object_get_property_value(base, key_text)
 				}
 				return object_property_lookup(base, key_text)
+			}
+			key_text := property_key(key)
+			if is_array_index_property_key(key_text) {
+				if key_text.i64() > i64(max_host_index_integer) {
+					return runtime.object_get_property_value(base, key_text)
+				}
 			}
 			index := int(key.number)
 			if index >= 0 {

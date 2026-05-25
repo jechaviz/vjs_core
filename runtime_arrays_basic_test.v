@@ -19,6 +19,13 @@ fn test_runtime_assigning_array_index_extends_logical_length() {
 	assert result.value.display() == '101:200'
 }
 
+fn test_runtime_assigning_huge_array_index_extends_length_without_materializing() {
+	source := 'var a = []; a[2147483648] = 1; var first = a.length; a[4294967294] = 1; first + ":" + a.length + ":" + a[4294967294];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2147483649:4294967295:1'
+}
+
 fn test_runtime_assigns_array_max_uint32_as_property() {
 	result := run('var a = []; a[4294967295] = "not an array element"; a[4294967295] + ":" + a.length;',
 		empty_dom(), strict_policy())

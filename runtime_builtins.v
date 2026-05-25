@@ -242,7 +242,8 @@ fn sorted_property_keys(keys []string) []string {
 
 fn insert_array_index_key(mut keys []string, key string) {
 	mut index := 0
-	for index < keys.len && keys[index].int() < key.int() {
+	key_index := key.i64()
+	for index < keys.len && keys[index].i64() < key_index {
 		index++
 	}
 	keys.insert(index, key)
@@ -257,7 +258,7 @@ fn is_array_index_property_key(key string) bool {
 			return false
 		}
 	}
-	index := key.int()
+	index := key.i64()
 	return index >= 0 && index < 4294967295 && index.str() == key
 }
 
@@ -271,7 +272,7 @@ fn object_property_value(base Value, key string) Value {
 		}
 		.array {
 			if key == 'length' {
-				return number_value(array_logical_length(base))
+				return number_value(array_logical_length_number(base))
 			}
 			if value := base.fields[key] {
 				return value
@@ -320,7 +321,8 @@ fn (mut runtime Runtime) iteration_values(base Value, mode string) ![]Value {
 
 fn (mut runtime Runtime) iterable_items_value(base Value) ![]Value {
 	if base.kind == .object || base.kind == .func || base.kind == .native_func {
-		iterator_method := runtime.object_get_property_value(base, property_key(symbol_iterator_value()))!
+		iterator_method := runtime.object_get_property_value(base,
+			property_key(symbol_iterator_value()))!
 		if runtime.throwing {
 			return []
 		}
@@ -427,8 +429,14 @@ fn has_own_property(base Value, key string) bool {
 }
 
 fn array_index_exists(base Value, key string) bool {
-	index := key.int()
-	return index.str() == key && array_index_is_materialized(base, index)
+	if _ := base.fields[key] {
+		return true
+	}
+	index := key.i64()
+	if index.str() != key || index > i64(max_host_index_integer) {
+		return false
+	}
+	return array_index_is_materialized(base, int(index))
 }
 
 fn string_index_exists(base Value, key string) bool {

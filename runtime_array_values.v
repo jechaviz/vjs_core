@@ -55,9 +55,13 @@ fn array_value_with_prototype(items []Value, prototype Value) Value {
 }
 
 fn array_value_preserve_metadata_with_length(base Value, items []Value, length int) Value {
+	return array_value_preserve_metadata_with_length_number(base, items, f64(length))
+}
+
+fn array_value_preserve_metadata_with_length_number(base Value, items []Value, length f64) Value {
 	updated := array_value_preserve_metadata(base, items)
 	mut hidden := updated.hidden.clone()
-	if length == items.len {
+	if length == f64(items.len) {
 		hidden.delete(array_length_storage_key)
 	} else {
 		hidden[array_length_storage_key] = number_value(length)
@@ -65,9 +69,17 @@ fn array_value_preserve_metadata_with_length(base Value, items []Value, length i
 	return value_with_own_properties(updated, updated.fields, hidden)
 }
 
+fn array_logical_length_number(base Value) f64 {
+	stored := base.hidden[array_length_storage_key] or { return f64(base.items.len) }
+	if stored.kind != .number || stored.number < 0 {
+		return f64(base.items.len)
+	}
+	return stored.number
+}
+
 fn array_logical_length(base Value) int {
 	stored := base.hidden[array_length_storage_key] or { return base.items.len }
-	if stored.kind != .number || stored.number < 0 {
+	if stored.kind != .number || stored.number < 0 || stored.number > max_host_index_integer {
 		return base.items.len
 	}
 	return int(stored.number)

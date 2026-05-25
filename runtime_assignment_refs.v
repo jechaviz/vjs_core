@@ -180,18 +180,20 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 	base := runtime.lookup(name)!
 	match base.kind {
 		.array {
-			if key.kind != .number {
-				key_text := property_key(key)
-				if is_array_index_property_key(key_text) {
-					return runtime.assign_array_numeric_index(name, base, key_text.int(), value)
+			key_text := property_key(key)
+			if is_array_index_property_key(key_text) {
+				if key_text.i64() > i64(max_host_index_integer) {
+					return runtime.assign_array_sparse_index(name, base, key_text, value)
 				}
+				return runtime.assign_array_numeric_index(name, base, int(key_text.i64()), value)
+			}
+			if key.kind != .number {
 				mut fields := base.fields.clone()
 				fields[key_text] = value
 				runtime.assign_name(name, value_with_own_properties(base, fields, base.hidden))
 				return value
 			}
 			if !number_is_array_index_property(key.number) {
-				key_text := property_key(key)
 				mut fields := base.fields.clone()
 				fields[key_text] = value
 				runtime.assign_name(name, value_with_own_properties(base, fields, base.hidden))
@@ -226,6 +228,16 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 fn number_is_array_index_property(number f64) bool {
 	return is_finite_number(number) && number >= 0 && number < 4294967295.0
 		&& number == f64(int(number))
+}
+
+fn (mut runtime Runtime) assign_array_sparse_index(name string, base Value, key string, value Value) !Value {
+	mut fields := base.fields.clone()
+	fields[key] = value
+	with_field := value_with_own_properties(base, fields, base.hidden)
+	updated := array_value_preserve_metadata_with_length_number(with_field, base.items,
+		array_length_after_index_key_write(base, key))
+	runtime.assign_name(name, updated)
+	return value
 }
 
 fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, index int, value Value) !Value {
@@ -301,8 +313,21 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 }
 
 fn array_length_after_index_write(base Value, index int) int {
-	current := array_logical_length(base)
-	next := index + 1
+	return int(array_length_after_index_write_number(base, index))
+}
+
+fn array_length_after_index_write_number(base Value, index int) f64 {
+	current := array_logical_length_number(base)
+	next := f64(index + 1)
+	if next > current {
+		return next
+	}
+	return current
+}
+
+fn array_length_after_index_key_write(base Value, key string) f64 {
+	current := array_logical_length_number(base)
+	next := f64(key.i64() + 1)
 	if next > current {
 		return next
 	}
