@@ -320,10 +320,11 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Test262.createRealm' {
 		return object_value({
 			'global': object_value({
-				'ArrayBuffer': other_realm_array_buffer_constructor()
-				'Function':    other_realm_function_constructor()
-				'RegExp':      other_realm_regexp_constructor()
-				'TypeError':   global_native_function('TypeError')
+				'AggregateError': other_realm_aggregate_error_constructor()
+				'ArrayBuffer':    other_realm_array_buffer_constructor()
+				'Function':       other_realm_function_constructor()
+				'RegExp':         other_realm_regexp_constructor()
+				'TypeError':      global_native_function('TypeError')
 			})
 		})
 	}

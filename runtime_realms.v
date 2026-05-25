@@ -41,3 +41,16 @@ fn other_realm_array_buffer_prototype_object() Value {
 	return object_value_with_hidden({}, builtin_array_buffer_prototype_object().hidden,
 		'ArrayBuffer.prototype')
 }
+
+fn other_realm_aggregate_error_constructor() Value {
+	mut ctor := builtin_aggregate_error_constructor()
+	ctor = value_with_realm(ctor, other_realm_name)
+	mut hidden := ctor.hidden.clone()
+	hidden['prototype'] = other_realm_aggregate_error_prototype_object()
+	return ctor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_aggregate_error_prototype_object() Value {
+	return object_value_with_prototype({}, aggregate_error_prototype_object().hidden,
+		error_prototype_value('Error'), 'AggregateError')
+}

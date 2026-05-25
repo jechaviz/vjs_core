@@ -15,8 +15,10 @@ fn builtin_error_constructor() Value {
 fn builtin_aggregate_error_constructor() Value {
 	mut hidden := global_native_function('AggregateError').hidden.clone()
 	hidden['length'] = number_value(2)
+	hidden['name'] = string_value('AggregateError')
 	hidden['prototype'] = aggregate_error_prototype_object()
 	hidden[descriptor_writable_key('length')] = bool_value(false)
+	hidden[descriptor_writable_key('name')] = bool_value(false)
 	return global_native_function('AggregateError').with_hidden_static_methods(hidden)
 }
 

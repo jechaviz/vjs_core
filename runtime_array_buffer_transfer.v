@@ -77,8 +77,8 @@ fn (mut runtime Runtime) to_index_value(value Value, label string) !int {
 }
 
 fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Expr) !Value {
-	if runtime.array_buffer_is_detached(base) {
-		return error('ArrayBuffer is detached')
+	if object_property_lookup(base, 'immutable').truthy() {
+		return runtime.throw_type_error('ArrayBuffer is immutable')
 	}
 	if !array_buffer_resizable(base) {
 		return error('ArrayBuffer is not resizable')
@@ -90,6 +90,9 @@ fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Exp
 	}
 	if runtime.throwing {
 		return undefined_value()
+	}
+	if runtime.array_buffer_is_detached(base) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
 	max_length := array_buffer_max_length(base)
 	if new_length < 0 || new_length > max_length {

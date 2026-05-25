@@ -542,6 +542,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'ArrayBuffer' {
 		return builtin_array_buffer_prototype_object()
 	}
+	if constructor_name == 'AggregateError' && realm == other_realm_name {
+		return other_realm_aggregate_error_prototype_object()
+	}
+	if constructor_name == 'AggregateError' {
+		return aggregate_error_prototype_object()
+	}
 	return object_value({})
 }
 

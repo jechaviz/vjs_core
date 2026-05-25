@@ -249,7 +249,11 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 		return runtime.throw_type_error(species_error)
 	}
 	start := if values.len > 0 { int(to_number(values[0])) } else { 0 }
-	end := if values.len > 1 { int(to_number(values[1])) } else { receiver.items.len }
+	end := if values.len > 1 && values[1].kind != .undefined {
+		int(to_number(values[1]))
+	} else {
+		receiver.items.len
+	}
 	from := clamp_index(start, receiver.items.len)
 	to := clamp_index(end, receiver.items.len)
 	if to < from {
@@ -289,7 +293,11 @@ fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, 
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
 	start := if values.len > 0 { int(to_number(values[0])) } else { 0 }
-	end := if values.len > 1 { int(to_number(values[1])) } else { receiver.items.len }
+	end := if values.len > 1 && values[1].kind != .undefined {
+		int(to_number(values[1]))
+	} else {
+		receiver.items.len
+	}
 	from := clamp_index(start, receiver.items.len)
 	to := clamp_index(end, receiver.items.len)
 	items := if to < from { []Value{} } else { receiver.items[from..to] }
