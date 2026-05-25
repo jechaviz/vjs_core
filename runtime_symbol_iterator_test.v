@@ -35,6 +35,13 @@ fn test_runtime_array_iterator_next_length_descriptor() {
 	assert result.value.display() == '0:false:false:true'
 }
 
+fn test_runtime_array_iterator_next_rejects_inherited_receiver_without_slots() {
+	source := 'var iterator = [0][Symbol.iterator](); var object = Object.create(iterator); var caught = ""; try { object.next(); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_collection_symbol_iterators() {
 	result := run('var sit = new Set(["a", "b"])[Symbol.iterator](); var mit = new Map([["x", 1]])[Symbol.iterator](); var pair = mit.next().value; sit.next().value + ":" + pair[0] + pair[1] + ":" + mit.next().done;',
 		empty_dom(), strict_policy())

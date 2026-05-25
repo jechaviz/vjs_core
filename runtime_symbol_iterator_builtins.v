@@ -31,6 +31,7 @@ const iterator_reduce_native = '__veloscript_iterator_reduce__'
 const iterator_for_each_native = '__veloscript_iterator_for_each__'
 const iterator_to_array_native = '__veloscript_iterator_to_array__'
 const iterator_detachment_sensitive_key = '__veloscript_iterator_detachment_sensitive__'
+const iterator_slot_key = '__veloscript_iterator_slot__'
 
 struct IteratorFactorySlot {
 	items      []Value
@@ -295,6 +296,7 @@ fn (mut runtime Runtime) iterator_object_from_items_with_ref_and_detach(items []
 
 fn (mut runtime Runtime) iterator_object(slot int) Value {
 	mut hidden := iterator_prototype_hidden(slot)
+	hidden[iterator_slot_key] = number_value(slot)
 	if runtime.iterator_slots[slot].detachment_sensitive {
 		hidden[iterator_detachment_sensitive_key] = bool_value(true)
 	}
@@ -370,6 +372,20 @@ fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
 
 fn (mut runtime Runtime) call_iterator_next(func Value) !Value {
 	slot := int(func.number)
+	return runtime.call_iterator_next_slot(slot)
+}
+
+fn (mut runtime Runtime) call_iterator_next_with_receiver(func Value, receiver Value) !Value {
+	slot_value := receiver.hidden[iterator_slot_key] or {
+		return runtime.throw_type_error('Iterator.prototype.next receiver is not an iterator')
+	}
+	if slot_value.kind != .number || int(slot_value.number) != int(func.number) {
+		return runtime.throw_type_error('Iterator.prototype.next receiver is not an iterator')
+	}
+	return runtime.call_iterator_next_slot(int(slot_value.number))
+}
+
+fn (mut runtime Runtime) call_iterator_next_slot(slot int) !Value {
 	runtime.validate_iterator_slot(slot)!
 	if runtime.iterator_slots[slot].done {
 		return iterator_result(undefined_value(), true)
