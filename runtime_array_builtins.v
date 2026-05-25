@@ -338,6 +338,9 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 		if !species_result.extensible && array_concat_created_property_count(result) > 0 {
 			return runtime.throw_type_error('Array species result is not extensible')
 		}
+		if array_concat_species_blocks_created_properties(species_result, result) {
+			return runtime.throw_type_error('Array species result blocks created properties')
+		}
 		return array_value_with_updated_prototype(result, object_prototype_value(species_result))
 	}
 	return result
@@ -345,6 +348,25 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 
 fn array_concat_created_property_count(value Value) int {
 	return value.items.len + value.fields.len
+}
+
+fn array_concat_species_blocks_created_properties(species_result Value, result Value) bool {
+	for index in 0 .. result.items.len {
+		if array_concat_species_blocks_property(species_result, index.str()) {
+			return true
+		}
+	}
+	for key in result.fields.keys() {
+		if array_concat_species_blocks_property(species_result, key) {
+			return true
+		}
+	}
+	return false
+}
+
+fn array_concat_species_blocks_property(species_result Value, key string) bool {
+	property := own_property(species_result, key)
+	return property.exists && !property.configurable
 }
 
 fn (runtime Runtime) array_concat_receiver_value(receiver Value) Value {
