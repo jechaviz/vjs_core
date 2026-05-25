@@ -190,6 +190,13 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 				runtime.assign_name(name, value_with_own_properties(base, fields, base.hidden))
 				return value
 			}
+			if !number_is_array_index_property(key.number) {
+				key_text := property_key(key)
+				mut fields := base.fields.clone()
+				fields[key_text] = value
+				runtime.assign_name(name, value_with_own_properties(base, fields, base.hidden))
+				return value
+			}
 			return runtime.assign_array_numeric_index(name, base, int(key.number), value)
 		}
 		.object, .func, .native_func {
@@ -214,6 +221,11 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			return error('unsupported index assignment')
 		}
 	}
+}
+
+fn number_is_array_index_property(number f64) bool {
+	return is_finite_number(number) && number >= 0 && number < 4294967295.0
+		&& number == f64(int(number))
 }
 
 fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, index int, value Value) !Value {

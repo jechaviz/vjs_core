@@ -12,6 +12,13 @@ fn test_runtime_assigns_array_index() {
 	assert result.value.display() == '5'
 }
 
+fn test_runtime_assigns_array_max_uint32_as_property() {
+	result := run('var a = []; a[4294967295] = "not an array element"; a[4294967295] + ":" + a.length;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'not an array element:0'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok
