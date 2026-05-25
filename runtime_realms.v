@@ -26,6 +26,14 @@ fn other_realm_function_constructor() Value {
 	return function_with_metadata(native_function_value('OtherRealm.Function', 0), 'Function', 1)
 }
 
+fn other_realm_array_constructor() Value {
+	return value_with_realm(builtin_array_object(), other_realm_name)
+}
+
+fn is_array_constructor_intrinsic(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.Array'
+}
+
 fn (mut runtime Runtime) other_realm_function_value(args []Value) !Value {
 	return value_with_realm(runtime.function_constructor_value(args)!, other_realm_name)
 }

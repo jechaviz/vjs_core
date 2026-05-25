@@ -475,6 +475,9 @@ fn (mut runtime Runtime) array_species_error(receiver Value) !string {
 	if constructor.kind !in [.object, .func, .native_func] {
 		return 'Array constructor is not an object'
 	}
+	if value_realm(constructor) != default_realm_name && is_array_constructor_intrinsic(constructor) {
+		return ''
+	}
 	species := runtime.object_get_property_value(constructor, property_key(symbol_species_value()))!
 	if runtime.throwing {
 		return ''
