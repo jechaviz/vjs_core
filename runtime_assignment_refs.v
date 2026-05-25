@@ -270,6 +270,7 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 	runtime.assign_name(name, updated)
 	if is_typed_array_value(updated) {
 		runtime.sync_typed_array_buffer_ref(updated)!
+		runtime.sync_typed_array_buffer_value(updated)!
 	}
 	return value
 }
@@ -305,6 +306,7 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 			}
 			if is_typed_array_value(updated) {
 				runtime.sync_typed_array_buffer_ref(updated)!
+				runtime.sync_typed_array_buffer_value(updated)!
 			}
 			return true
 		}

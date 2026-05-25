@@ -22,7 +22,8 @@ fn (runtime Runtime) typed_array_current_length(view Value) int {
 		return 0
 	}
 	if object_property_lookup(view, 'fixedLength').truthy() {
-		byte_end := typed_array_byte_offset_value(view) + array_logical_length(view) * typed_array_bytes(view.text)
+		byte_end := typed_array_byte_offset_value(view) +
+			array_logical_length(view) * typed_array_bytes(view.text)
 		if byte_end > buffer.items.len {
 			return 0
 		}
@@ -46,7 +47,8 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
 	if object_property_lookup(view, 'fixedLength').truthy() {
-		byte_end := typed_array_byte_offset_value(view) + array_logical_length(view) * typed_array_bytes(view.text)
+		byte_end := typed_array_byte_offset_value(view) +
+			array_logical_length(view) * typed_array_bytes(view.text)
 		if byte_end > buffer.items.len {
 			return undefined_value()
 		}
@@ -76,7 +78,7 @@ fn (runtime Runtime) typed_array_buffer_receiver_value(view Value) Value {
 fn (runtime Runtime) typed_array_backing_buffer(view Value) ?Value {
 	buffer_value := view.hidden[typed_array_buffer_value_key] or { Value{} }
 	if is_array_buffer_value(buffer_value) {
-		return buffer_value
+		return runtime.current_array_buffer_value(buffer_value)
 	}
 	name := typed_array_buffer_ref_name(view) or { return none }
 	buffer := runtime.lookup(name) or { return none }

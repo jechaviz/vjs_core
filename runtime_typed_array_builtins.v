@@ -199,6 +199,29 @@ fn (mut runtime Runtime) sync_typed_array_buffer_ref(view Value) ! {
 		bytes)))
 }
 
+fn (mut runtime Runtime) sync_typed_array_buffer_value(view Value) ! {
+	buffer_value := view.hidden[typed_array_buffer_value_key] or { return }
+	if !is_array_buffer_value(buffer_value) {
+		return
+	}
+	buffer := runtime.current_array_buffer_value(buffer_value)
+	updated := typed_array_write_items_to_buffer(view, buffer)
+	runtime.array_buffer_value_preserve_identity(buffer, updated)
+}
+
+fn typed_array_write_items_to_buffer(view Value, buffer Value) Value {
+	byte_offset := typed_array_byte_offset_value(view)
+	bytes_per_element := typed_array_bytes(view.text)
+	mut bytes := buffer.items.clone()
+	for index, item in view.items {
+		byte_index := byte_offset + index * bytes_per_element
+		if byte_index >= 0 && byte_index < bytes.len {
+			bytes[byte_index] = typed_array_low_byte(item)
+		}
+	}
+	return array_buffer_value_preserve_metadata(buffer, bytes)
+}
+
 fn typed_array_low_byte(value Value) Value {
 	if value.kind == .bigint {
 		return number_value(f64(int(value.text.i64()) & 0xff))

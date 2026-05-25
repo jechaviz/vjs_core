@@ -14,6 +14,13 @@ fn test_runtime_typed_array_length_and_bytes() {
 	assert result.value.display() == '3:0:4:8:1.5'
 }
 
+fn test_runtime_typed_array_dynamic_constructor_views_share_resizable_buffer_identity() {
+	source := 'var ctor = Uint16Array; var rab = new ArrayBuffer(8, {maxByteLength: 16}); var fixed = new ctor(rab, 0, 4); var tracking = new ctor(rab, 0); var writer = new ctor(rab); writer[3] = 3; var before = Array.prototype.at.call(fixed, -1) + ":" + Array.prototype.at.call(tracking, -1); rab.resize(6); before + ":" + Array.prototype.at.call(fixed, -1) + ":" + Array.prototype.at.call(tracking, -1);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3:3:undefined:0'
+}
+
 fn test_runtime_typed_array_byte_length_and_offset_seed() {
 	result := run('var a = new Uint16Array([1, 2, 3]); var b = new Float64Array(2); a.length + ":" + a.byteLength + ":" + a.byteOffset + ":" + b.byteLength + ":" + Uint16Array.BYTES_PER_ELEMENT;',
 		empty_dom(), strict_policy())
