@@ -309,14 +309,7 @@ fn array_concat_spreads(value Value) bool {
 }
 
 fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Value {
-	species_error := runtime.array_species_error(receiver)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	if species_error != '' {
-		return runtime.throw_type_error(species_error)
-	}
-	runtime.array_concat_guard_result_length(receiver, values)!
+	species_result := runtime.array_concat_species_constructed(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -330,10 +323,6 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 		runtime.array_concat_append_value(mut acc, value)!
 	}
 	result := acc.array_value()
-	species_result := runtime.array_concat_species_constructed(receiver)!
-	if runtime.throwing {
-		return undefined_value()
-	}
 	if species_result.kind != .undefined {
 		if array_concat_created_property_count(result) == 0 {
 			return species_result
@@ -526,13 +515,20 @@ fn concat_single_value(value Value) Value {
 fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulator, value Value) ! {
 	if is_typed_array_value(value) {
 		length := runtime.array_concat_value_length_value(value)!
+		if !runtime.array_concat_guard_append_length(acc, f64(length)) {
+			return
+		}
 		for index in 0 .. length {
 			acc.append_value(runtime.typed_array_current_index_value(value, index)!)
 		}
 		return
 	}
 	if value.kind == .array {
-		for index in 0 .. array_logical_length(value) {
+		length := array_logical_length(value)
+		if !runtime.array_concat_guard_append_length(acc, f64(length)) {
+			return
+		}
+		for index in 0 .. length {
 			key := index.str()
 			if runtime.array_concat_has_property(value, key) {
 				item := runtime.object_get_property_value(value, key)!
@@ -547,6 +543,9 @@ fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulato
 		return
 	}
 	length_number := runtime.array_concat_value_length_number(value)!
+	if !runtime.array_concat_guard_append_length(acc, length_number) {
+		return
+	}
 	if length_number > max_host_index_integer {
 		runtime.array_concat_append_sparse_array_like_items(mut acc, value, length_number)!
 		return
@@ -560,6 +559,14 @@ fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulato
 			acc.append_hole()
 		}
 	}
+}
+
+fn (mut runtime Runtime) array_concat_guard_append_length(acc ArrayConcatAccumulator, length f64) bool {
+	if acc.length + length > js_max_safe_integer {
+		runtime.throw_type_error('Array.prototype.concat length exceeds maximum safe integer')
+		return false
+	}
+	return true
 }
 
 fn typed_array_concat_length(value Value) int {

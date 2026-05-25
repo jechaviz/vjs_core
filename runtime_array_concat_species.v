@@ -39,6 +39,7 @@ fn (mut runtime Runtime) array_concat_species_constructed(receiver Value) !Value
 		return undefined_value()
 	}
 	if constructor.kind !in [.object, .func, .native_func] {
+		runtime.throw_type_error('Array constructor is not an object')
 		return undefined_value()
 	}
 	if value_realm(constructor) != default_realm_name && is_array_constructor_intrinsic(constructor) {
@@ -48,8 +49,13 @@ fn (mut runtime Runtime) array_concat_species_constructed(receiver Value) !Value
 	if runtime.throwing || species.kind == .undefined || species.kind == .null {
 		return undefined_value()
 	}
+	if !runtime.reflect_is_constructor_value(species) {
+		runtime.throw_type_error('Array species constructor is not a constructor')
+		return undefined_value()
+	}
 	constructed := runtime.reflect_construct_target(species, [
-		number_value(0)], species)!
+		number_value(0),
+	], species)!
 	if runtime.throwing {
 		return undefined_value()
 	}
