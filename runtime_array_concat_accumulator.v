@@ -23,6 +23,9 @@ fn (runtime Runtime) array_concat_has_property(value Value, key string) bool {
 	if has_property(value, key) {
 		return true
 	}
+	if _ := string_object_virtual_property(value, key) {
+		return true
+	}
 	if value.kind == .array {
 		return runtime.current_object_prototype_property(key).kind != .undefined
 	}
