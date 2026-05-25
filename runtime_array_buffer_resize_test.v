@@ -20,6 +20,13 @@ fn test_runtime_resizable_array_buffer_rejects_bounds_and_fixed_resize() {
 	assert fixed.error.contains('not resizable')
 }
 
+fn test_runtime_resizable_array_buffer_resize_rejects_detached_before_resizable() {
+	source := 'var b = new ArrayBuffer(1); $262.detachArrayBuffer(b); var caught = ""; try { b.resize(); } catch (e) { caught = e.name + ":" + e.message; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:ArrayBuffer is detached'
+}
+
 fn test_runtime_array_buffer_constructor_rejects_allocation_limits() {
 	source := 'var a = ""; var b = ""; try { new ArrayBuffer(9007199254740991); } catch (e) { a = e.name; } try { new ArrayBuffer(-1); } catch (e) { b = e.name; } var c = new ArrayBuffer(-0.9).byteLength; a + ":" + b + ":" + c;'
 	result := run(source, empty_dom(), strict_policy())
