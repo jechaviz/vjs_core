@@ -21,6 +21,13 @@ fn test_runtime_array_buffer_is_view() {
 	assert result.value.display() == 'true:true:false'
 }
 
+fn test_runtime_array_buffer_is_view_accepts_empty_data_view_subclass() {
+	source := 'class DV extends DataView {} var sample = new DV(new ArrayBuffer(1), 0, 0); ArrayBuffer.isView(sample);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_array_buffer_is_view_metadata() {
 	source := 'var name = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "name"); var length = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "length"); name.value + ":" + name.writable + ":" + name.enumerable + ":" + name.configurable + ":" + length.value + ":" + length.writable + ":" + length.enumerable + ":" + length.configurable;'
 	result := run(source, empty_dom(), strict_policy())

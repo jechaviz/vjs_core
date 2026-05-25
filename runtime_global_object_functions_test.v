@@ -7,6 +7,13 @@ fn test_runtime_test262_eval_script_uses_global_scope() {
 	assert result.value.display() == '3:4'
 }
 
+fn test_runtime_test262_eval_script_rejects_lexical_collision_with_annex_b_global_function() {
+	source := 'if (true) { function test262Fn() {} } var caught = ""; try { $262.evalScript("var x; let test262Fn;"); } catch (e) { caught = e.name; } var missing = ""; try { x; } catch (e) { missing = e.name; } caught + ":" + missing;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'SyntaxError:ReferenceError'
+}
+
 fn test_runtime_global_functions_are_readable_non_enumerable() {
 	result := run('typeof parseInt + ":" + typeof globalThis.parseFloat + ":" + typeof window.isNaN + ":" + Object.keys(globalThis).includes("parseInt") + ":" + Object.getOwnPropertyNames(globalThis).includes("parseInt");',
 		empty_dom(), strict_policy())

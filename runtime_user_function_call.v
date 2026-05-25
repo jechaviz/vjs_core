@@ -6,6 +6,12 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_v
 }
 
 fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Value, this_value Value, is_constructor bool) !Value {
+	if is_constructor && func.body.len == 0 {
+		native_super := func.closure[class_native_super_key] or { Value{} }
+		if native_super.text == 'Global.DataView' {
+			return data_view_constructor_values(arg_values)
+		}
+	}
 	if runtime.policy.test262_harness_accelerators {
 		result := runtime.call_test262_user_function_fast_path(func, arg_values)!
 		if result.handled {

@@ -309,7 +309,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		if args.len == 0 || args[0].kind != .str {
 			return undefined_value()
 		}
-		return runtime.eval_source_text(args[0].text)
+		return runtime.eval_script_source_text(args[0].text)
 	}
 	if is_test262_assert_native(func.text) {
 		return runtime.call_test262_assert_native(func.text, args)

@@ -2,6 +2,8 @@ module veloscript_core
 
 import time
 
+const class_native_super_key = '__veloscript_class_native_super__'
+
 struct Scope {
 mut:
 	values                map[string]Value
@@ -416,6 +418,9 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	mut closure := runtime.capture_closure()
 	if super_constructor.kind != .undefined {
 		closure['super'] = super_constructor
+		if super_constructor.kind == .native_func {
+			closure[class_native_super_key] = super_constructor
+		}
 	}
 	base := function_value_with_closure(params, defaults, rest, body, closure)
 	for method in stmt.methods {

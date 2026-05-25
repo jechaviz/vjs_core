@@ -172,6 +172,18 @@ fn (mut runtime Runtime) eval_source_text(source string) !Value {
 	return last
 }
 
+fn (mut runtime Runtime) eval_script_source_text(source string) !Value {
+	program := parse(source) or { return runtime.throw_syntax_error(err.msg()) }
+	for name in lexical_declared_names(program.stmts) {
+		if runtime.scopes.len > 0 {
+			if _ := runtime.scopes[0].values[name] {
+				return runtime.throw_syntax_error('lexical declaration collides with global var ${name}')
+			}
+		}
+	}
+	return runtime.eval_source_text(source)
+}
+
 fn global_native_function(name string) Value {
 	return native_function_value('Global.${name}', 0)
 }
