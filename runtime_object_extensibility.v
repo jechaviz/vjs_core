@@ -63,7 +63,7 @@ fn object_is_sealed_values(values []Value) Value {
 }
 
 fn object_is_extensible_values(values []Value) Value {
-	if values.len == 0 || values[0].kind != .object {
+	if values.len == 0 || !is_object_like_prototype(values[0]) {
 		return bool_value(false)
 	}
 	return bool_value(values[0].extensible)

@@ -14,6 +14,13 @@ fn test_runtime_array_buffer_prototype_detached_getter_metadata() {
 	assert result.value.display() == 'get detached:0:false:false:false'
 }
 
+fn test_runtime_array_buffer_prototype_resize_function_is_extensible() {
+	source := 'Object.isExtensible(ArrayBuffer.prototype.resize);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_array_buffer_prototype_symbol_to_string_tag_metadata() {
 	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, Symbol.toStringTag); ArrayBuffer.prototype[Symbol.toStringTag] + ":" + desc.writable + ":" + desc.enumerable + ":" + desc.configurable;'
 	result := run(source, empty_dom(), strict_policy())
