@@ -463,8 +463,11 @@ fn (mut runtime Runtime) array_species_error(receiver Value) string {
 		return ''
 	}
 	constructor := object_property_lookup(receiver, 'constructor')
-	if constructor.kind !in [.object, .func, .native_func] {
+	if constructor.kind == .undefined {
 		return ''
+	}
+	if constructor.kind !in [.object, .func, .native_func] {
+		return 'Array constructor is not an object'
 	}
 	species := object_property_lookup(constructor, property_key(symbol_species_value()))
 	if species.kind == .undefined || species.kind == .null {
