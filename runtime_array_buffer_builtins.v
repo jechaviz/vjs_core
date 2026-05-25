@@ -208,7 +208,13 @@ fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, 
 		}
 		'get.detached' { bool_value(runtime.array_buffer_is_detached(receiver)) }
 		'get.immutable' { bool_value(object_property_lookup(receiver, 'immutable').truthy()) }
-		'get.maxByteLength' { object_property_lookup(receiver, 'maxByteLength') }
+		'get.maxByteLength' {
+			if runtime.array_buffer_is_detached(receiver) {
+				number_value(0)
+			} else {
+				object_property_lookup(receiver, 'maxByteLength')
+			}
+		}
 		'get.resizable' { bool_value(array_buffer_resizable(receiver)) }
 		'slice' { runtime.array_buffer_slice_values(receiver, values)! }
 		'sliceToImmutable' { runtime.array_buffer_slice_to_immutable_values(receiver, values)! }

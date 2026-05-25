@@ -57,10 +57,10 @@ fn test_runtime_array_buffer_constructor_name_metadata() {
 }
 
 fn test_runtime_array_buffer_detached_byte_length_is_zero() {
-	source := 'var ab = new ArrayBuffer(1); $262.detachArrayBuffer(ab); ab.byteLength;'
+	source := 'var ab = new ArrayBuffer(1); $262.detachArrayBuffer(ab); ab.byteLength + ":" + ab.maxByteLength;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == '0'
+	assert result.value.display() == '0:0'
 }
 
 fn test_runtime_array_buffer_immutable_getter_metadata() {
