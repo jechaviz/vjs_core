@@ -54,6 +54,13 @@ fn test_runtime_array_concat_boxes_primitive_receiver_only() {
 	assert result.value.display() == 'true:false:101'
 }
 
+fn test_runtime_array_concat_preserves_deleted_arguments_holes() {
+	source := 'var args = (function(a) { return arguments; })(1, 2, 3); delete args[1]; args[Symbol.isConcatSpreadable] = true; var out = [].concat(args, args); out.hasOwnProperty("1") + ":" + out[1] + ":" + out.hasOwnProperty("4") + ":" + out[4] + ":" + out.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:undefined:false:undefined:6'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok

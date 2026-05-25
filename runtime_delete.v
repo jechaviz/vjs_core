@@ -23,6 +23,10 @@ fn (mut runtime Runtime) delete_named_property(name string, key string) !Value {
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
 	delete_property_storage(mut fields, mut hidden, key)
+	if base.kind == .array && is_array_index_property_key(key)
+		&& key.i64() <= i64(max_host_index_integer) {
+		hidden[array_hole_storage_key(int(key.i64()))] = bool_value(true)
+	}
 	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
 	return bool_value(true)
 }

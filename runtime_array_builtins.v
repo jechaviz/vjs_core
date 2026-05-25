@@ -290,6 +290,12 @@ fn array_member_prefers_builtin(name string, method Value) bool {
 		&& name in ['push', 'pop', 'shift', 'unshift', 'concat', 'reverse', 'fill', 'sort', 'toSorted', 'join', 'at', 'slice', 'splice', 'map', 'flatMap', 'filter', 'forEach', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flat', 'reduce', 'reduceRight', 'toReversed', 'toSpliced', 'with', 'includes', 'indexOf', 'lastIndexOf', 'copyWithin', 'keys', 'values', 'entries']
 }
 
+struct ArrayConcatAccumulator {
+mut:
+	items []Value
+	holes []int
+}
+
 fn array_concat_spreads(value Value) bool {
 	spreadable := object_property_lookup(value, property_key(symbol_is_concat_spreadable_value()))
 	if spreadable.kind != .undefined {
@@ -309,12 +315,12 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 		value := values[0]
 		return array_concat_view_value(value, runtime.array_concat_value_length_value(value)!)
 	}
-	mut items := []Value{}
-	runtime.array_concat_append_value(mut items, array_concat_receiver_value(receiver))!
+	mut acc := ArrayConcatAccumulator{}
+	runtime.array_concat_append_value(mut acc, array_concat_receiver_value(receiver))!
 	for value in values {
-		runtime.array_concat_append_value(mut items, value)!
+		runtime.array_concat_append_value(mut acc, value)!
 	}
-	return array_value_owned(items)
+	return array_value_with_holes(array_value_owned(acc.items), acc.holes)
 }
 
 fn array_concat_receiver_value(receiver Value) Value {
@@ -407,12 +413,12 @@ fn (mut runtime Runtime) array_species_error(receiver Value) string {
 	return ''
 }
 
-fn (mut runtime Runtime) array_concat_append_value(mut items []Value, value Value) ! {
+fn (mut runtime Runtime) array_concat_append_value(mut acc ArrayConcatAccumulator, value Value) ! {
 	if runtime.array_concat_spreads_value(value)! {
-		runtime.array_concat_append_items(mut items, value)!
+		runtime.array_concat_append_items(mut acc, value)!
 		return
 	}
-	items << concat_single_value(value)
+	acc.items << concat_single_value(value)
 }
 
 fn (mut runtime Runtime) array_concat_spreads_value(value Value) !bool {
@@ -428,23 +434,29 @@ fn concat_single_value(value Value) Value {
 	return value
 }
 
-fn (mut runtime Runtime) array_concat_append_items(mut items []Value, value Value) ! {
+fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulator, value Value) ! {
 	if is_typed_array_value(value) {
 		length := runtime.array_concat_value_length_value(value)!
 		for index in 0 .. length {
-			items << runtime.typed_array_current_index_value(value, index)!
+			acc.items << runtime.typed_array_current_index_value(value, index)!
 		}
 		return
 	}
 	if value.kind == .array {
 		for index in 0 .. array_logical_length(value) {
-			items << object_property_value(value, index.str())
+			key := index.str()
+			if has_property(value, key) {
+				acc.items << object_property_value(value, key)
+			} else {
+				acc.holes << acc.items.len
+				acc.items << undefined_value()
+			}
 		}
 		return
 	}
 	length := runtime.array_concat_value_length_value(value)!
 	for index in 0 .. length {
-		items << runtime.object_get_property_value(value, index.str())!
+		acc.items << runtime.object_get_property_value(value, index.str())!
 	}
 }
 
