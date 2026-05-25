@@ -236,13 +236,16 @@ fn (mut runtime Runtime) eval_for_each_iterator_body(stmt Stmt, iterator Value) 
 		yielded = true
 		runtime.bind_for_each_value(stmt, object_property_lookup(result, 'value'))!
 		if runtime.throwing {
+			runtime.close_iterator(iterator)!
 			break
 		}
 		last = runtime.eval_block(stmt.body)!
 		if runtime.returning || runtime.throwing {
+			runtime.close_iterator(iterator)!
 			break
 		}
 		if runtime.breaking {
+			runtime.close_iterator(iterator)!
 			runtime.breaking = false
 			break
 		}
@@ -252,6 +255,24 @@ fn (mut runtime Runtime) eval_for_each_iterator_body(stmt Stmt, iterator Value) 
 	}
 	runtime.loop_depth--
 	return last
+}
+
+fn (mut runtime Runtime) close_iterator(iterator Value) ! {
+	return_method := object_property_lookup(iterator, 'return')
+	if return_method.kind == .undefined {
+		return
+	}
+	if !is_callable(return_method) {
+		runtime.throw_type_error('iterator return method is not callable')
+		return
+	}
+	result := runtime.call_callable_value(return_method, [], iterator)!
+	if runtime.throwing {
+		return
+	}
+	if result.kind != .object {
+		runtime.throw_type_error('iterator return result is not an object')
+	}
 }
 
 fn (mut runtime Runtime) bind_for_each_value(stmt Stmt, value Value) ! {

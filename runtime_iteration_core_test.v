@@ -42,6 +42,20 @@ fn test_runtime_for_of_iterates_array_values_and_string_chars() {
 	assert result.value.display() == '4:ab'
 }
 
+fn test_runtime_for_of_break_closes_custom_iterator() {
+	source := 'var calls = 0; var iter = {[Symbol.iterator]() { return this; }, next() { return {value: 1}; }, return() { calls += 1; return {}; }}; for (var x of iter) { break; } calls;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1'
+}
+
+fn test_runtime_for_of_iterator_close_requires_object_result() {
+	source := 'var iter = {[Symbol.iterator]() { return this; }, next() { return {value: 1}; }, return: $262.IsHTMLDDA}; var caught = ""; try { for (var x of iter) { break; } } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_arrow_functions_support_expression_and_block_bodies() {
 	result := run('var add = (a, b) => a + b; var inc = x => { return x + 1; }; add(2, 3) + ":" + inc(4) + ":" + (() => "ok")();',
 		empty_dom(), strict_policy())
