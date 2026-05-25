@@ -124,6 +124,13 @@ fn test_runtime_test262_same_value_uses_array_identity_not_content() {
 	assert result.value.display() == 'ok'
 }
 
+fn test_runtime_object_prototype_can_inherit_array_concat() {
+	source := 'Object.prototype.length = 2; Object.prototype.concat = Array.prototype.concat; Object.prototype[1] = 1; var x = {0: 0}; var out = x.concat(); out.length + ":" + (out[0] === x) + ":" + out[1] + ":" + out.hasOwnProperty("1");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:true:1:false'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok

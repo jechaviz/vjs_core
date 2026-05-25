@@ -366,7 +366,10 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		if is_data_view_value(base) {
 			return runtime.call_data_view_member(target, base, args)!
 		}
-		method := object_property_lookup(base, target.value)
+		method := runtime.object_get_property_value(base, target.value)!
+		if runtime.throwing {
+			return undefined_value()
+		}
 		if method.kind != .undefined {
 			if optional_method && method.is_nullish() {
 				return undefined_value()
