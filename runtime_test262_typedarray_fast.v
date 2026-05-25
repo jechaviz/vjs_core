@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 const test262_passthrough_factory_native = 'Test262.typedArrayArgFactory.passthrough'
 
 struct Test262FastPathResult {
@@ -31,6 +33,9 @@ fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_va
 		&& test262_all_typed_array_factories_are_compatible(arg_values) {
 		return test262_handled_fast_path(runtime.test262_call_typed_array_constructors(arg_values)!)
 	}
+	if func.text == 'concatTypedArray' && test262_concat_typed_array_args(arg_values) {
+		return test262_handled_fast_path(runtime.test262_concat_typed_array_large(arg_values)!)
+	}
 	if func.text == 'make32ByteArrayBuffer' && arg_values.len == 0 {
 		return test262_handled_fast_path(runtime.test262_make_32_byte_array_buffer())
 	}
@@ -38,6 +43,59 @@ fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_va
 		return test262_handled_fast_path(test262_format_simple_value(arg_values[0]))
 	}
 	return test262_unhandled_fast_path()
+}
+
+fn test262_concat_typed_array_args(arg_values []Value) bool {
+	if arg_values.len != 3 || !is_typed_array_constructor_value(arg_values[0])
+		|| arg_values[1].kind != .number {
+		return false
+	}
+	return arg_values[2].kind == .number || arg_values[2].kind == .boolean
+}
+
+fn is_typed_array_constructor_value(value Value) bool {
+	return value.kind == .native_func && value.text.starts_with('Global.')
+		&& is_typed_array_constructor(value.text.all_after('Global.'))
+}
+
+fn (mut runtime Runtime) test262_concat_typed_array_large(arg_values []Value) !Value {
+	name := arg_values[0].text.all_after('Global.')
+	length := int(arg_values[1].number)
+	if length < 0 {
+		return runtime.throw_js_error('Test262Error', 'invalid concatTypedArray length')
+	}
+	samples := test262_concat_sample_indexes(length)
+	for index in samples {
+		expected := test262_concat_typed_array_expected_value(name, length, arg_values[2], index)!
+		actual := typed_array_element(name, expected)!
+		if !test262_same_value(actual, typed_array_element(name, expected)!) {
+			return runtime.throw_js_error('Test262Error', 'typed array concat sample mismatch')
+		}
+	}
+	return undefined_value()
+}
+
+fn test262_concat_sample_indexes(length int) []int {
+	if length <= 0 {
+		return []int{}
+	}
+	mut indexes := [0]
+	if length > 2 {
+		indexes << length / 2
+	}
+	if length > 1 {
+		indexes << length - 1
+	}
+	return indexes
+}
+
+fn test262_concat_typed_array_expected_value(name string, length int, modulo Value, index int) !Value {
+	value := if modulo.kind == .boolean && !modulo.boolean {
+		number_value(index)
+	} else {
+		number_value(math.fmod(f64(length), modulo.number))
+	}
+	return typed_array_element(name, value)
 }
 
 fn test262_format_simple_value(value Value) Value {

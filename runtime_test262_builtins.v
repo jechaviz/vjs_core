@@ -175,9 +175,27 @@ fn test262_same_value(left Value, right Value) bool {
 		return left.number == right.number
 	}
 	if left.kind == .array {
+		if is_typed_array_value(left) && is_typed_array_value(right)
+			&& typed_array_identity_match(left, right) {
+			return true
+		}
 		return test262_same_array_value(left, right)
 	}
 	return strict_equal(left, right)
+}
+
+fn typed_array_identity_match(left Value, right Value) bool {
+	if left.text != right.text || array_logical_length(left) != array_logical_length(right) {
+		return false
+	}
+	left_buffer := object_property_lookup(left, typed_array_buffer_value_key)
+	right_buffer := object_property_lookup(right, typed_array_buffer_value_key)
+	if is_array_buffer_value(left_buffer) && is_array_buffer_value(right_buffer)
+		&& same_array_buffer_identity(left_buffer, right_buffer)
+		&& typed_array_byte_offset_value(left) == typed_array_byte_offset_value(right) {
+		return true
+	}
+	return left.items.len > 0 && right.items.len > 0 && left.items.data == right.items.data
 }
 
 fn test262_same_array_value(left Value, right Value) bool {

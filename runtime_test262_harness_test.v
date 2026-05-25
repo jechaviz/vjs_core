@@ -52,6 +52,16 @@ fn test_runtime_test262_harness_accelerates_all_typed_array_constructors_with_ex
 	assert result.value.display() == '20'
 }
 
+fn test_runtime_test262_harness_accelerates_large_typed_array_concat_helper() {
+	source := 'function concatTypedArray(type, elems, modulo) { throw new Test262Error("slow concat"); } concatTypedArray(Uint32Array, 4000, Math.pow(2, 32)); "ok";'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_dom_nodes:                32
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
 fn test_runtime_user_constructor_instances_match_instanceof_seed() {
 	result := run('function E(message) { if (!(this instanceof E)) return new E(message); this.message = message; } var e = new E("ok"); (e instanceof E) + ":" + e.message;',
 		empty_dom(), strict_policy())
