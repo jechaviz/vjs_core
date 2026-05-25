@@ -325,9 +325,9 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 
 fn (runtime Runtime) array_concat_receiver_value(receiver Value) Value {
 	return match receiver.kind {
-		.number { number_object_constructor_values([receiver]) }
+		.number { runtime.number_object_constructor_values([receiver]) }
 		.boolean { runtime.boolean_object_constructor_values([receiver]) }
-		.str { string_object_constructor_values([receiver]) }
+		.str { runtime.string_object_constructor_values([receiver]) }
 		else { receiver }
 	}
 }
