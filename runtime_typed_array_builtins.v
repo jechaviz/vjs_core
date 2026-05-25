@@ -195,7 +195,8 @@ fn (mut runtime Runtime) sync_typed_array_buffer_ref(view Value) ! {
 			bytes[byte_index] = typed_array_low_byte(item)
 		}
 	}
-	runtime.assign_name(buffer_ref.text, array_buffer_value_preserve_metadata(buffer, bytes))
+	runtime.assign_name(buffer_ref.text, runtime.array_buffer_value_with_identity(array_buffer_value_preserve_metadata(buffer,
+		bytes)))
 }
 
 fn typed_array_low_byte(value Value) Value {

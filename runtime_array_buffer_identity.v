@@ -3,13 +3,37 @@ module veloscript_core
 const array_buffer_identity_key = '__veloscript_array_buffer_id'
 
 fn (mut runtime Runtime) array_buffer_value_with_identity(value Value) Value {
-	if _ := value.hidden[array_buffer_identity_key] {
+	if marker := value.hidden[array_buffer_identity_key] {
+		if marker.kind == .str {
+			runtime.array_buffer_current_by_id[marker.text] = value
+		}
 		return value
 	}
 	runtime.array_buffer_next_id++
 	mut hidden := value.hidden.clone()
-	hidden[array_buffer_identity_key] = string_value(runtime.array_buffer_next_id.str())
-	return value_with_own_properties(value, value.fields, hidden)
+	id := runtime.array_buffer_next_id.str()
+	hidden[array_buffer_identity_key] = string_value(id)
+	result := value_with_own_properties(value, value.fields, hidden)
+	runtime.array_buffer_current_by_id[id] = result
+	return result
+}
+
+fn (mut runtime Runtime) array_buffer_value_preserve_identity(base Value, value Value) Value {
+	id := array_buffer_identity(base) or { return runtime.array_buffer_value_with_identity(value) }
+	mut hidden := value.hidden.clone()
+	hidden[array_buffer_identity_key] = string_value(id)
+	result := value_with_own_properties(value, value.fields, hidden)
+	runtime.array_buffer_current_by_id[id] = result
+	return result
+}
+
+fn (runtime Runtime) current_array_buffer_value(value Value) Value {
+	id := array_buffer_identity(value) or { return value }
+	current := runtime.array_buffer_current_by_id[id] or { return value }
+	if is_array_buffer_value(current) {
+		return current
+	}
+	return value
 }
 
 fn array_buffer_identity(value Value) ?string {

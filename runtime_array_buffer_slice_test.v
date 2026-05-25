@@ -49,6 +49,13 @@ fn test_runtime_array_buffer_slice_to_immutable_rejects_receiver_detached_during
 	assert result.value.display() == 'TypeError:start,end'
 }
 
+fn test_runtime_array_buffer_slice_to_immutable_rejects_receiver_shrunk_below_end() {
+	source := 'var b = new ArrayBuffer(10, {maxByteLength: 10}); var start = { valueOf(){ b.resize(9); return -7; } }; var end = { valueOf(){ b.resize(5); return -4; } }; var caught = ""; try { b.sliceToImmutable(start, end); } catch (e) { caught = e.name; } caught + ":" + b.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:5'
+}
+
 fn test_runtime_array_buffer_slice_result_has_standard_prototype() {
 	source := 'var b = new ArrayBuffer(8); b.constructor = undefined; Object.getPrototypeOf(b.slice()) === ArrayBuffer.prototype;'
 	result := run(source, empty_dom(), strict_policy())

@@ -206,8 +206,12 @@ fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, 
 				number_value(receiver.items.len)
 			}
 		}
-		'get.detached' { bool_value(runtime.array_buffer_is_detached(receiver)) }
-		'get.immutable' { bool_value(object_property_lookup(receiver, 'immutable').truthy()) }
+		'get.detached' {
+			bool_value(runtime.array_buffer_is_detached(receiver))
+		}
+		'get.immutable' {
+			bool_value(object_property_lookup(receiver, 'immutable').truthy())
+		}
 		'get.maxByteLength' {
 			if runtime.array_buffer_is_detached(receiver) {
 				number_value(0)
@@ -215,10 +219,18 @@ fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, 
 				object_property_lookup(receiver, 'maxByteLength')
 			}
 		}
-		'get.resizable' { bool_value(array_buffer_resizable(receiver)) }
-		'slice' { runtime.array_buffer_slice_values(receiver, values)! }
-		'sliceToImmutable' { runtime.array_buffer_slice_to_immutable_values(receiver, values)! }
-		else { error('unsupported ArrayBuffer.prototype.${name}') }
+		'get.resizable' {
+			bool_value(array_buffer_resizable(receiver))
+		}
+		'slice' {
+			runtime.array_buffer_slice_values(receiver, values)!
+		}
+		'sliceToImmutable' {
+			runtime.array_buffer_slice_to_immutable_values(receiver, values)!
+		}
+		else {
+			error('unsupported ArrayBuffer.prototype.${name}')
+		}
 	}
 }
 
@@ -316,7 +328,11 @@ fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, 
 	}
 	from := clamp_index_number(start, length)
 	to := clamp_index_number(end, length)
-	items := if to < from { []Value{} } else { receiver.items[from..to] }
+	current := runtime.current_array_buffer_value(receiver)
+	if current.items.len < to {
+		return runtime.throw_js_error('RangeError', 'ArrayBuffer shrank below sliceToImmutable end')
+	}
+	items := if to < from { []Value{} } else { current.items[from..to] }
 	return value_with_fields(runtime.array_buffer_value_with_identity(array_buffer_value(items)), {
 		'immutable': bool_value(true)
 	})

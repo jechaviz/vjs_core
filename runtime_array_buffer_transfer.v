@@ -104,8 +104,8 @@ fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Exp
 	for _ in limit .. new_length {
 		bytes << number_value(0)
 	}
-	runtime.assign_array_buffer_receiver(target, array_buffer_value_with_capacity(bytes,
-		max_length, true))
+	runtime.assign_array_buffer_receiver(target, runtime.array_buffer_value_preserve_identity(base, array_buffer_value_with_capacity(bytes,
+		max_length, true)))
 	return undefined_value()
 }
 
