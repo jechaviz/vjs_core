@@ -46,11 +46,6 @@ fn array_index_value(base Value, index int) Value {
 	if value := base.proto_hidden[key] {
 		return value
 	}
-	if proto := base.proto_hidden[array_indexed_prototype_storage_key] {
-		if proto.kind == .array && array_has_index_property(proto, index) {
-			return array_index_value(proto, index)
-		}
-	}
 	return undefined_value()
 }
 

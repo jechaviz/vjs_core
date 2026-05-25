@@ -58,11 +58,6 @@ fn has_property(base Value, key string) bool {
 	if has_own_property(base, key) {
 		return true
 	}
-	if base.kind == .array && is_array_index_property_key(key) {
-		if proto := base.proto_hidden[array_indexed_prototype_storage_key] {
-			return array_has_index_property(proto, key.int())
-		}
-	}
 	if base.kind in [.object, .array, .func, .native_func] {
 		if _ := base.proto_fields[key] {
 			return true
@@ -109,6 +104,13 @@ fn inherited_fields(prototype Value) map[string]Value {
 	mut fields := prototype.proto_fields.clone()
 	for key, value in prototype.fields {
 		fields[key] = value
+	}
+	if prototype.kind == .array {
+		for index, item in prototype.items {
+			if !array_index_is_hole(prototype, index) {
+				fields[index.str()] = item
+			}
+		}
 	}
 	return fields
 }
