@@ -49,6 +49,8 @@ fn (mut runtime Runtime) object_define_property(args []Expr) !Value {
 	runtime.sync_global_defined_property(values[0], values[1], values[2], result)
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, result)
+	} else if args[0].kind in [.member, .index] {
+		runtime.assign(args[0], result)!
 	}
 	return result
 }
@@ -57,6 +59,8 @@ fn (mut runtime Runtime) object_define_properties(args []Expr) !Value {
 	result := object_define_properties_values(runtime.eval_argument_values(args)!)!
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, result)
+	} else if args[0].kind in [.member, .index] {
+		runtime.assign(args[0], result)!
 	}
 	return result
 }
