@@ -462,7 +462,7 @@ pub fn (value Value) truthy() bool {
 		.undefined { false }
 		.null { false }
 		.boolean { value.boolean }
-		.number { value.number != 0 }
+		.number { value.number != 0 && value.number == value.number }
 		.bigint { value.text != '0' }
 		.str { value.text != '' }
 		else { true }
