@@ -1,22 +1,28 @@
 module veloscript_core
 
 fn (mut acc ArrayConcatAccumulator) append_value(value Value) {
-	if acc.length == acc.items.len {
+	if acc.length == f64(acc.items.len) {
 		acc.items << value
 	} else {
-		acc.fields[acc.length.str()] = value
+		acc.fields[trim_number(acc.length)] = value
 	}
-	acc.length++
+	acc.length += 1.0
 }
 
 fn (mut acc ArrayConcatAccumulator) append_hole() {
-	acc.length++
+	acc.length += 1.0
+}
+
+fn (mut acc ArrayConcatAccumulator) append_holes(count f64) {
+	if count > 0 {
+		acc.length += count
+	}
 }
 
 fn (acc ArrayConcatAccumulator) array_value() Value {
 	base := array_value_owned(acc.items)
 	with_fields := value_with_own_properties(base, acc.fields, base.hidden)
-	return array_value_preserve_metadata_with_length(with_fields, acc.items, acc.length)
+	return array_value_preserve_metadata_with_length_number(with_fields, acc.items, acc.length)
 }
 
 fn (runtime Runtime) array_concat_has_property(value Value, key string) bool {

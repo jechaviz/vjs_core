@@ -296,7 +296,7 @@ struct ArrayConcatAccumulator {
 mut:
 	items  []Value
 	fields map[string]Value
-	length int
+	length f64
 }
 
 fn array_concat_spreads(value Value) bool {
@@ -346,21 +346,13 @@ fn (mut runtime Runtime) array_concat_result_length_value(receiver Value, values
 	return length
 }
 
-fn (mut runtime Runtime) array_concat_guard_result_length(receiver Value, values []Value) !int {
+fn (mut runtime Runtime) array_concat_guard_result_length(receiver Value, values []Value) !f64 {
 	mut length := 0.0
 	length = runtime.array_concat_accumulate_length(length, receiver)!
 	for value in values {
 		length = runtime.array_concat_accumulate_length(length, value)!
 	}
-	if runtime.policy.max_array_items > 0 && length > f64(runtime.policy.max_array_items) {
-		runtime.guard_array_items(runtime.policy.max_array_items + 1, 'Array.prototype.concat')!
-	}
-	if length > 2147483647.0 {
-		return error('resource budget exceeded: Array.prototype.concat length exceeds native array capacity')
-	}
-	result := int(length)
-	runtime.guard_array_items(result, 'Array.prototype.concat')!
-	return result
+	return length
 }
 
 fn (mut runtime Runtime) array_concat_accumulate_length(length f64, value Value) !f64 {
@@ -529,7 +521,12 @@ fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulato
 		}
 		return
 	}
-	length := runtime.array_concat_value_length_value(value)!
+	length_number := runtime.array_concat_value_length_number(value)!
+	if length_number > max_host_index_integer {
+		runtime.array_concat_append_sparse_array_like_items(mut acc, value, length_number)!
+		return
+	}
+	length := int(length_number)
 	for index in 0 .. length {
 		key := index.str()
 		if runtime.array_concat_has_property(value, key) {
