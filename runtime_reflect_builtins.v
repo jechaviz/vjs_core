@@ -458,6 +458,9 @@ fn reflect_is_constructor(value Value) bool {
 }
 
 fn (runtime Runtime) reflect_is_constructor_value(value Value) bool {
+	if value.kind == .proxy {
+		return runtime.reflect_is_constructor_value(proxy_target(value))
+	}
 	if is_bound_function(value) {
 		slot := int(value.number)
 		if slot < 0 || slot >= runtime.bound_functions.len {

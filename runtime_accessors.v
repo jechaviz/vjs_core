@@ -26,6 +26,9 @@ fn is_accessor_storage_key(key string) bool {
 }
 
 fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Value {
+	if base.kind == .proxy {
+		return runtime.proxy_get(base, key)
+	}
 	getter := object_property_lookup(base, accessor_get_key(key))
 	if is_callable(getter) {
 		return runtime.call_callable_value(getter, [], base)
@@ -34,6 +37,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 }
 
 fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key string, receiver Value) !Value {
+	if base.kind == .proxy {
+		return runtime.proxy_get(base, key)
+	}
 	getter := object_property_lookup(base, accessor_get_key(key))
 	if is_callable(getter) {
 		return runtime.call_callable_value(getter, [], receiver)
