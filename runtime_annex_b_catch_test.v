@@ -27,3 +27,10 @@ fn test_runtime_annex_b_if_function_with_empty_else_statement() {
 	assert result.ok, result.error
 	assert result.value.display() == 'function:5'
 }
+
+fn test_runtime_var_hoisting_reaches_catch_body_before_strict_assignment() {
+	source := '"use strict"; foo = "prior"; try { throw new Error(); } catch (foo) { var foo = "catch"; } foo;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'prior'
+}

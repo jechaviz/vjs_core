@@ -71,6 +71,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	if func.has_defaults {
 		runtime.apply_default_params(func, arg_values.len)!
 	}
+	runtime.predeclare_var_declarations(func.body)
 	if func.has_func_decls {
 		runtime.predeclare_annex_b_functions(func.body)
 		runtime.hoist_functions(func.body)

@@ -125,6 +125,7 @@ pub fn run_module_source(source string, url string, modules map[string]string, s
 fn (mut runtime Runtime) eval_program(program Program) !Value {
 	runtime.strict_mode = has_strict_directive(program.stmts)
 	runtime.bind_static_imports(program.stmts)!
+	runtime.predeclare_var_declarations(program.stmts)
 	runtime.predeclare_annex_b_functions(program.stmts)
 	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()
