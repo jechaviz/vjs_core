@@ -9,6 +9,16 @@ fn (mut runtime Runtime) new_array_buffer_like(name string, args []Expr) !Value 
 	}
 }
 
+fn (mut runtime Runtime) new_array_buffer_like_values(native_name string, values []Value) !Value {
+	name := array_buffer_native_constructor_name(native_name)
+	return match name {
+		'ArrayBuffer' { runtime.array_buffer_constructor_values(values) }
+		'SharedArrayBuffer' { runtime.shared_array_buffer_constructor_values(values) }
+		'DataView' { data_view_constructor_values(values) }
+		else { error('unsupported binary constructor ${name}') }
+	}
+}
+
 fn array_buffer_constructor_values(values []Value) !Value {
 	length := if values.len > 0 { int(to_number(values[0])) } else { 0 }
 	if length < 0 {

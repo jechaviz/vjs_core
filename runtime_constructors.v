@@ -13,6 +13,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	}
 	func := runtime.eval_expr(target)!
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		if is_array_buffer_native(func.text) {
+			return runtime.new_array_buffer_like_values(func.text, []Value{})!
+		}
 		return runtime.call_native_function(func, []Expr{})
 	}
 	if func.kind != .func {
@@ -72,6 +75,10 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		return runtime.new_typed_array(func.text.all_after('Global.'), target.args[1..])!
 	}
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		if is_array_buffer_native(func.text) {
+			return runtime.new_array_buffer_like_values(func.text,
+				runtime.eval_argument_values(target.args[1..])!)!
+		}
 		return runtime.call_native_function(func, target.args[1..])
 	}
 	if func.kind != .func {
@@ -122,6 +129,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	}
 	func := runtime.lookup(name)!
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		if is_array_buffer_native(func.text) {
+			return runtime.new_array_buffer_like_values(func.text, []Value{})!
+		}
 		return runtime.call_native_function(func, []Expr{})
 	}
 	if func.kind != .func {

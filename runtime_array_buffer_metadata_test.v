@@ -56,6 +56,20 @@ fn test_runtime_array_buffer_constructor_name_metadata() {
 	assert result.value.display() == 'ArrayBuffer:false:false:true'
 }
 
+fn test_runtime_array_buffer_call_requires_new() {
+	source := 'var caught = ""; try { ArrayBuffer(10); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
+fn test_runtime_array_buffer_alias_constructs_with_new() {
+	source := 'var C = ArrayBuffer; var ab = new C(3); ab.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3'
+}
+
 fn test_runtime_array_buffer_detached_byte_length_is_zero() {
 	source := 'var ab = new ArrayBuffer(1); $262.detachArrayBuffer(ab); ab.byteLength + ":" + ab.maxByteLength;'
 	result := run(source, empty_dom(), strict_policy())

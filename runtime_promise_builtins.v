@@ -345,13 +345,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.typed_array_constructor_values(func.text.all_after('Global.'), args)
 	}
 	if is_array_buffer_native(func.text) {
-		name := array_buffer_native_constructor_name(func.text)
-		return match name {
-			'ArrayBuffer' { runtime.array_buffer_constructor_values(args) }
-			'SharedArrayBuffer' { runtime.shared_array_buffer_constructor_values(args) }
-			'DataView' { data_view_constructor_values(args) }
-			else { error('unsupported binary constructor ${name}') }
-		}
+		return runtime.throw_type_error('${array_buffer_native_constructor_name(func.text)} constructor requires new')
 	}
 	if is_proxy_native(func.text) {
 		return proxy_constructor_values(args)
