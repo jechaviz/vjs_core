@@ -61,6 +61,13 @@ fn test_runtime_array_concat_preserves_deleted_arguments_holes() {
 	assert result.value.display() == 'false:undefined:false:undefined:6'
 }
 
+fn test_runtime_array_concat_propagates_spreadable_arguments_getter_errors() {
+	source := 'var args = (function(a) { return arguments; })(1); Object.defineProperty(args, 0, { get: function() { throw new TypeError("boom"); } }); args[Symbol.isConcatSpreadable] = true; var caught = ""; try { [].concat(args); } catch (e) { caught = e.name + ":" + e.message; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:boom'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok

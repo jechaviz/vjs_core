@@ -446,7 +446,11 @@ fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulato
 		for index in 0 .. array_logical_length(value) {
 			key := index.str()
 			if has_property(value, key) {
-				acc.items << object_property_value(value, key)
+				item := runtime.object_get_property_value(value, key)!
+				if runtime.throwing {
+					return
+				}
+				acc.items << item
 			} else {
 				acc.holes << acc.items.len
 				acc.items << undefined_value()
