@@ -119,6 +119,9 @@ fn object_define_property_values(values []Value) !Value {
 	getter := descriptor_value(descriptor, 'get')
 	setter := descriptor_value(descriptor, 'set')
 	enumerable := descriptor_value(descriptor, 'enumerable').truthy()
+	if target.kind == .array && key == 'length' && value.kind == .number {
+		return array_value_preserve_metadata_with_length_number(target, target.items, value.number)
+	}
 	existed := stored_own_property_exists(target, key)
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()

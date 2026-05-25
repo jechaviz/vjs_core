@@ -33,6 +33,13 @@ fn test_runtime_array_length_assignment_coerces_number_object_and_deletes_indexe
 	assert result.value.display() == '4:undefined:3:6:undefined'
 }
 
+fn test_runtime_array_define_property_length_updates_logical_length() {
+	source := 'var args = (function(a) { return arguments; })(1, 2, 3); Object.defineProperty(args, "length", { value: 6 }); args[Symbol.isConcatSpreadable] = true; var out = [].concat(args); out.length + ":" + out[0] + ":" + out[3];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '6:1:undefined'
+}
+
 fn test_runtime_assigns_array_max_uint32_as_property() {
 	result := run('var a = []; a[4294967295] = "not an array element"; a[4294967295] + ":" + a.length;',
 		empty_dom(), strict_policy())
