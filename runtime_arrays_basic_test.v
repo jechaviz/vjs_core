@@ -19,6 +19,13 @@ fn test_runtime_assigns_array_max_uint32_as_property() {
 	assert result.value.display() == 'not an array element:0'
 }
 
+fn test_runtime_array_to_string_respects_prototype_replacement() {
+	source := 'Array.prototype.toString = Object.prototype.toString; var empty = Array(); var filled = Array(0, 1, 2); empty.toString() + ":" + filled.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object Array]:[object Array]'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok
