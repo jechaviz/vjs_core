@@ -378,24 +378,6 @@ fn (mut runtime Runtime) array_concat_result_length_value(receiver Value, values
 	return length
 }
 
-fn (mut runtime Runtime) array_concat_guard_result_length(receiver Value, values []Value) !f64 {
-	mut length := 0.0
-	length = runtime.array_concat_accumulate_length(length, receiver)!
-	for value in values {
-		length = runtime.array_concat_accumulate_length(length, value)!
-	}
-	return length
-}
-
-fn (mut runtime Runtime) array_concat_accumulate_length(length f64, value Value) !f64 {
-	next := runtime.array_concat_value_length_number(value)!
-	if length + next > js_max_safe_integer {
-		runtime.throw_type_error('Array.prototype.concat length exceeds maximum safe integer')
-		return length
-	}
-	return length + next
-}
-
 fn (mut runtime Runtime) array_concat_value_length_value(value Value) !int {
 	if !runtime.array_concat_spreads_value(value)! {
 		return 1
@@ -463,28 +445,6 @@ fn to_length_number(number f64) f64 {
 	return math.floor(number)
 }
 
-fn array_concat_result_length(receiver Value, values []Value) int {
-	mut length := array_concat_value_length(receiver)
-	for value in values {
-		length += array_concat_value_length(value)
-	}
-	return length
-}
-
-fn array_concat_value_length(value Value) int {
-	if array_concat_spreads(value) {
-		if is_typed_array_value(value) {
-			return typed_array_concat_length(value)
-		}
-		if value.kind == .array {
-			return array_logical_length(value)
-		}
-		length := int(to_number(object_property_lookup(value, 'length')))
-		return if length > 0 { length } else { 0 }
-	}
-	return 1
-}
-
 fn array_concat_can_return_view(receiver Value, values []Value) bool {
 	return receiver.kind == .array && array_logical_length(receiver) == 0 && values.len == 1
 		&& is_typed_array_value(values[0]) && array_concat_spreads(values[0])
@@ -504,12 +464,23 @@ fn (mut runtime Runtime) array_concat_spreads_value(value Value) !bool {
 	if spreadable.kind != .undefined {
 		return spreadable.truthy()
 	}
-	source := array_species_source(value)
-	return source.kind == .array && !is_typed_array_value(source)
+	return runtime.array_concat_default_is_array(value)!
 }
 
 fn concat_single_value(value Value) Value {
 	return value
+}
+
+fn (mut runtime Runtime) array_concat_default_is_array(value Value) !bool {
+	mut source := value
+	for source.kind == .proxy {
+		if runtime.proxy_is_revoked(source) {
+			runtime.throw_type_error('Proxy has been revoked')
+			return false
+		}
+		source = proxy_target(source)
+	}
+	return source.kind == .array && !is_typed_array_value(source)
 }
 
 fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulator, value Value) ! {

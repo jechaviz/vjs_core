@@ -100,10 +100,17 @@ fn (mut runtime Runtime) proxy_get(base Value, key string) !Value {
 	handler := proxy_handler(base)
 	trap := proxy_trap(handler, 'get')
 	if is_proxy_trap_callable(trap) {
-		return runtime.call_callable_value(trap, [target, string_value(key), base],
-			undefined_value())
+		return runtime.call_callable_value(trap, [target, proxy_property_key_value(key),
+			base], undefined_value())
 	}
 	return runtime.read_member(target, key)!
+}
+
+fn proxy_property_key_value(key string) Value {
+	if is_symbol_property_key(key) {
+		return symbol_from_property_key(key)
+	}
+	return string_value(key)
 }
 
 fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key string, value Value) !Value {
