@@ -70,6 +70,13 @@ fn test_runtime_array_buffer_immutable_getter_metadata() {
 	assert result.value.display() == 'function:TypeError'
 }
 
+fn test_runtime_array_buffer_immutable_getter_returns_boolean_slot() {
+	source := 'var ab = new ArrayBuffer(1); var iab = ab.transferToImmutable(); $262.detachArrayBuffer(ab); ab.immutable + ":" + iab.immutable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:true'
+}
+
 fn test_runtime_array_buffer_species_getter_returns_this() {
 	source := 'var thisVal = {}; var accessor = Object.getOwnPropertyDescriptor(ArrayBuffer, Symbol.species).get; accessor.call(thisVal) === thisVal;'
 	result := run(source, empty_dom(), strict_policy())
