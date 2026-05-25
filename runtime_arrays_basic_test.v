@@ -26,6 +26,13 @@ fn test_runtime_assigning_huge_array_index_extends_length_without_materializing(
 	assert result.value.display() == '2147483649:4294967295:1'
 }
 
+fn test_runtime_array_length_assignment_coerces_number_object_and_deletes_indexes() {
+	source := 'var a = []; a[1] = 1; a[3] = 3; a[5] = 5; a.length = 4; var first = a.length + ":" + a[5] + ":" + a[3]; a.length = new Number(6); first + ":" + a.length + ":" + a[5];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4:undefined:3:6:undefined'
+}
+
 fn test_runtime_assigns_array_max_uint32_as_property() {
 	result := run('var a = []; a[4294967295] = "not an array element"; a[4294967295] + ":" + a.length;',
 		empty_dom(), strict_policy())

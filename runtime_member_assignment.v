@@ -106,35 +106,48 @@ fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, pro
 }
 
 fn (mut runtime Runtime) assign_array_length_member(name string, base Value, value Value) !Value {
-	length := runtime.array_length_assignment_index(value)
+	length := runtime.array_length_assignment_number(value)!
 	if runtime.throwing {
 		return undefined_value()
 	}
 	if name == '' {
 		return value
 	}
-	runtime.guard_array_items(length, 'Array length assignment') or {
-		return runtime.throw_js_error('RangeError', 'Invalid array length')
+	if length <= max_host_index_integer {
+		runtime.guard_array_items(int(length), 'Array length assignment') or {
+			return runtime.throw_js_error('RangeError', 'Invalid array length')
+		}
 	}
 	mut items := base.items.clone()
-	if length < items.len {
-		items = items[..length].clone()
+	if length < f64(items.len) {
+		items = items[..int(length)].clone()
 	}
-	runtime.assign_name(name, array_value_preserve_metadata_with_length(base, items, length))
+	mut fields := base.fields.clone()
+	delete_array_index_fields_at_or_above(mut fields, length)
+	with_fields := value_with_own_properties(base, fields, base.hidden)
+	runtime.assign_name(name, array_value_preserve_metadata_with_length_number(with_fields, items,
+		length))
 	return value
 }
 
-fn (mut runtime Runtime) array_length_assignment_index(value Value) int {
-	number := to_number(value)
-	if is_nan_number(number) || !is_finite_number(number) || number < 0 || number > 4294967295.0
-		|| number > max_host_index_integer {
+fn (mut runtime Runtime) array_length_assignment_number(value Value) !f64 {
+	number := runtime.to_number_value(value)!
+	if is_nan_number(number) || !is_finite_number(number) || number < 0 || number > 4294967295.0 {
 		runtime.throw_js_error('RangeError', 'Invalid array length')
-		return 0
+		return 0.0
 	}
-	length := int(number)
-	if f64(length) != number {
+	truncated := f64(i64(number))
+	if truncated != number {
 		runtime.throw_js_error('RangeError', 'Invalid array length')
-		return 0
+		return 0.0
 	}
-	return length
+	return number
+}
+
+fn delete_array_index_fields_at_or_above(mut fields map[string]Value, length f64) {
+	for key in fields.keys() {
+		if is_array_index_property_key(key) && f64(key.i64()) >= length {
+			fields.delete(key)
+		}
+	}
 }
