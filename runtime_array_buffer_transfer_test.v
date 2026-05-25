@@ -27,3 +27,15 @@ fn test_runtime_array_buffer_transfer_rejects_immutable_after_length_coercion() 
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError:len'
 }
+
+fn test_runtime_array_buffer_transfer_to_immutable_new_length_fast_path() {
+	source := 'var goodLengths = []; ab.transferToImmutable(objLength); var badOrdinaryToPrimitive = true;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 2048
+		max_steps:        1
+		max_runtime_ms:   1
+		max_dom_nodes:    128
+	})
+	assert result.ok
+	assert result.diagnostics[0] == 'veloscript.phase=array_buffer_transfer_to_immutable_fast'
+}
