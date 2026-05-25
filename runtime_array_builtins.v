@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 fn array_constructor_values(values []Value) Value {
 	if values.len == 1 && values[0].kind == .number && is_array_length(values[0].number) {
 		return array_value_preserve_metadata_with_length(array_value([]), [], int(values[0].number))
@@ -302,7 +304,8 @@ fn array_concat_spreads(value Value) bool {
 	if spreadable.kind != .undefined {
 		return spreadable.truthy()
 	}
-	return value.kind == .array && !is_typed_array_value(value)
+	source := array_species_source(value)
+	return source.kind == .array && !is_typed_array_value(source)
 }
 
 fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Value {
@@ -310,8 +313,10 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 	if species_error != '' {
 		return runtime.throw_type_error(species_error)
 	}
-	runtime.guard_array_items(runtime.array_concat_result_length_value(receiver, values)!,
-		'Array.prototype.concat')!
+	runtime.array_concat_guard_result_length(receiver, values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if array_concat_can_return_view(receiver, values) {
 		value := values[0]
 		return array_concat_view_value(value, runtime.array_concat_value_length_value(value)!)
@@ -341,6 +346,32 @@ fn (mut runtime Runtime) array_concat_result_length_value(receiver Value, values
 	return length
 }
 
+fn (mut runtime Runtime) array_concat_guard_result_length(receiver Value, values []Value) !int {
+	mut length := 0.0
+	length = runtime.array_concat_accumulate_length(length, receiver)!
+	for value in values {
+		length = runtime.array_concat_accumulate_length(length, value)!
+	}
+	if runtime.policy.max_array_items > 0 && length > f64(runtime.policy.max_array_items) {
+		runtime.guard_array_items(runtime.policy.max_array_items + 1, 'Array.prototype.concat')!
+	}
+	if length > 2147483647.0 {
+		return error('resource budget exceeded: Array.prototype.concat length exceeds native array capacity')
+	}
+	result := int(length)
+	runtime.guard_array_items(result, 'Array.prototype.concat')!
+	return result
+}
+
+fn (mut runtime Runtime) array_concat_accumulate_length(length f64, value Value) !f64 {
+	next := runtime.array_concat_value_length_number(value)!
+	if length + next > js_max_safe_integer {
+		runtime.throw_type_error('Array.prototype.concat length exceeds maximum safe integer')
+		return length
+	}
+	return length + next
+}
+
 fn (mut runtime Runtime) array_concat_value_length_value(value Value) !int {
 	if !runtime.array_concat_spreads_value(value)! {
 		return 1
@@ -367,6 +398,45 @@ fn (mut runtime Runtime) array_concat_value_length_value(value Value) !int {
 	}
 	length := int(number)
 	return if length > 0 { length } else { 0 }
+}
+
+fn (mut runtime Runtime) array_concat_value_length_number(value Value) !f64 {
+	if !runtime.array_concat_spreads_value(value)! {
+		return 1.0
+	}
+	if is_typed_array_value(value) {
+		length_value := runtime.object_get_property_value(value, 'length')!
+		if length_value.kind != .undefined {
+			number := runtime.to_number_value(length_value)!
+			if runtime.throwing {
+				return 0.0
+			}
+			return to_length_number(number)
+		}
+		return f64(runtime.typed_array_current_length(value))
+	}
+	if value.kind == .array {
+		return f64(array_logical_length(value))
+	}
+	length_value := runtime.object_get_property_value(value, 'length')!
+	number := runtime.to_number_value(length_value)!
+	if runtime.throwing {
+		return 0.0
+	}
+	return to_length_number(number)
+}
+
+fn to_length_number(number f64) f64 {
+	if !is_finite_number(number) {
+		return if number > 0 { js_max_safe_integer } else { 0.0 }
+	}
+	if number <= 0.0 {
+		return 0.0
+	}
+	if number > js_max_safe_integer {
+		return js_max_safe_integer
+	}
+	return math.floor(number)
 }
 
 fn array_concat_result_length(receiver Value, values []Value) int {
@@ -428,7 +498,8 @@ fn (mut runtime Runtime) array_concat_spreads_value(value Value) !bool {
 	if spreadable.kind != .undefined {
 		return spreadable.truthy()
 	}
-	return value.kind == .array && !is_typed_array_value(value)
+	source := array_species_source(value)
+	return source.kind == .array && !is_typed_array_value(source)
 }
 
 fn concat_single_value(value Value) Value {
