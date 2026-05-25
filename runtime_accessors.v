@@ -34,11 +34,17 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		return runtime.call_callable_value(getter, [], base)
 	}
 	value := object_property_lookup(base, key)
+	if value.kind == .undefined && has_own_property(base, key) {
+		return value
+	}
 	if value.kind == .undefined && base.kind in [.func, .native_func] {
 		return runtime.current_function_prototype_member(key)
 	}
 	if value.kind == .undefined && base.kind == .regexp {
 		return runtime.current_regexp_prototype_property(key)
+	}
+	if value.kind == .undefined && base.kind in [.object, .array] {
+		return runtime.current_object_prototype_property(key)
 	}
 	return value
 }
@@ -52,11 +58,17 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		return runtime.call_callable_value(getter, [], receiver)
 	}
 	value := object_property_lookup(base, key)
+	if value.kind == .undefined && has_own_property(base, key) {
+		return value
+	}
 	if value.kind == .undefined && base.kind in [.func, .native_func] {
 		return runtime.current_function_prototype_member(key)
 	}
 	if value.kind == .undefined && base.kind == .regexp {
 		return runtime.current_regexp_prototype_property(key)
+	}
+	if value.kind == .undefined && base.kind in [.object, .array] {
+		return runtime.current_object_prototype_property(key)
 	}
 	return value
 }

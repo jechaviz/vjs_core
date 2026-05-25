@@ -103,6 +103,13 @@ fn test_runtime_array_concat_spreads_regexp_own_and_prototype_values() {
 	assert result.value.display() == '1-2:3-4'
 }
 
+fn test_runtime_array_concat_copies_inherited_object_prototype_values_from_holes() {
+	source := 'var a = [0]; a.length = 3; Object.prototype[2] = 2; var b = a.concat(); a[2] + ":" + b[2] + ":" + b.hasOwnProperty("1") + ":" + b.hasOwnProperty("2");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:2:false:true'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok

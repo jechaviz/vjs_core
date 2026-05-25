@@ -445,7 +445,7 @@ fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulato
 	if value.kind == .array {
 		for index in 0 .. array_logical_length(value) {
 			key := index.str()
-			if has_property(value, key) {
+			if runtime.array_concat_has_property(value, key) {
 				item := runtime.object_get_property_value(value, key)!
 				if runtime.throwing {
 					return
@@ -462,6 +462,16 @@ fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulato
 	for index in 0 .. length {
 		acc.items << runtime.object_get_property_value(value, index.str())!
 	}
+}
+
+fn (runtime Runtime) array_concat_has_property(value Value, key string) bool {
+	if has_property(value, key) {
+		return true
+	}
+	if value.kind == .array {
+		return runtime.current_object_prototype_property(key).kind != .undefined
+	}
+	return false
 }
 
 fn typed_array_concat_length(value Value) int {
