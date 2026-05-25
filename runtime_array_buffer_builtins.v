@@ -305,8 +305,15 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	if object_property_lookup(result, 'immutable').truthy() {
 		return runtime.throw_type_error('ArrayBuffer species constructor returned immutable ArrayBuffer')
 	}
+	if result.items.len < items.len {
+		return runtime.throw_type_error('ArrayBuffer species constructor returned too small ArrayBuffer')
+	}
+	mut result_items := result.items.clone()
+	for index, item in items {
+		result_items[index] = item
+	}
 	return runtime.array_buffer_value_with_identity(array_buffer_value_preserve_metadata(result,
-		items))
+		result_items))
 }
 
 fn (mut runtime Runtime) array_buffer_slice_species_constructor(receiver Value) !Value {
