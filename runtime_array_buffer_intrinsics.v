@@ -28,10 +28,12 @@ fn builtin_array_buffer_constructor() Value {
 		'isView':                                               static_native_function('ArrayBuffer',
 			'isView')
 		'length':                                               number_value(1)
+		'name':                                                 string_value('ArrayBuffer')
 		'prototype':                                            builtin_array_buffer_prototype_object()
 		accessor_get_key(property_key(symbol_species_value())): array_buffer_species_getter()
 	}
 	hidden[descriptor_writable_key('length')] = bool_value(false)
+	hidden[descriptor_writable_key('name')] = bool_value(false)
 	return global_native_function('ArrayBuffer').with_hidden_static_methods(hidden)
 }
 
@@ -47,6 +49,7 @@ fn builtin_array_buffer_prototype_object() Value {
 		'transferToFixedLength':           array_buffer_prototype_method('transferToFixedLength', 0)
 		accessor_get_key('byteLength'):    array_buffer_prototype_getter('byteLength')
 		accessor_get_key('detached'):      array_buffer_prototype_getter('detached')
+		accessor_get_key('immutable'):     array_buffer_prototype_getter('immutable')
 		accessor_get_key('maxByteLength'): array_buffer_prototype_getter('maxByteLength')
 		accessor_get_key('resizable'):     array_buffer_prototype_getter('resizable')
 	}

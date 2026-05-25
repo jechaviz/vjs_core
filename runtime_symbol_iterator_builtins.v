@@ -334,7 +334,10 @@ fn iterator_prototype_method(native_name string, slot int, name string, length i
 }
 
 fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
-	next := object_property_lookup(iterator, 'next')
+	next := runtime.object_get_property_value(iterator, 'next')!
+	if runtime.throwing {
+		return []
+	}
 	if !is_callable(next) {
 		runtime.throw_type_error('iterator next method is not callable')
 		return []
@@ -349,10 +352,18 @@ fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
 			runtime.throw_type_error('iterator next result is not an object')
 			return items
 		}
-		if object_property_lookup(result, 'done').truthy() {
+		done := runtime.object_get_property_value(result, 'done')!
+		if runtime.throwing {
+			return items
+		}
+		if done.truthy() {
 			break
 		}
-		items << object_property_lookup(result, 'value')
+		value := runtime.object_get_property_value(result, 'value')!
+		if runtime.throwing {
+			return items
+		}
+		items << value
 	}
 	return items
 }

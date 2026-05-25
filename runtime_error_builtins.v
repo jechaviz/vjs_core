@@ -103,14 +103,19 @@ fn aggregate_error_prototype_object() Value {
 }
 
 fn (mut runtime Runtime) aggregate_error_object_value_from_values(values []Value) !Value {
-	source := if values.len > 0 { values[0] } else { array_value([]) }
+	source := if values.len > 0 { values[0] } else { undefined_value() }
 	message := if values.len > 1 { values[1] } else { undefined_value() }
 	options := if values.len > 2 { values[2] } else { undefined_value() }
 	text := runtime.error_message_text(message)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	errors := runtime.iterable_items_value(source)!
+	errors := runtime.iterable_items_value(source) or {
+		return runtime.throw_type_error(err.msg())
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
 	return aggregate_error_object_value_with_message_text(errors, text, options,
 		message.kind != .undefined)
 }

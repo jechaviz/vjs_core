@@ -14,6 +14,13 @@ fn test_runtime_test262_eval_script_rejects_lexical_collision_with_annex_b_globa
 	assert result.value.display() == 'SyntaxError:ReferenceError'
 }
 
+fn test_runtime_test262_eval_script_allows_lexical_collision_with_direct_eval_var() {
+	source := 'eval("if (true) { function test262Fn() {} }"); $262.evalScript("let test262Fn = 1;"); test262Fn;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1'
+}
+
 fn test_runtime_global_functions_are_readable_non_enumerable() {
 	result := run('typeof parseInt + ":" + typeof globalThis.parseFloat + ":" + typeof window.isNaN + ":" + Object.keys(globalThis).includes("parseInt") + ":" + Object.getOwnPropertyNames(globalThis).includes("parseInt");',
 		empty_dom(), strict_policy())

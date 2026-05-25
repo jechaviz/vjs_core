@@ -62,3 +62,17 @@ fn test_runtime_aggregate_error_evaluates_message_before_errors_iterator() {
 	assert result.ok, result.error
 	assert result.value.display() == '1,2,3'
 }
+
+fn test_runtime_aggregate_error_iterable_to_list_uses_accessors() {
+	source := 'var count = 0; var values = []; var errors = {}; errors[Symbol.iterator] = function() { return { next: function() { count += 1; return { done: count === 3, get value() { values.push(count); } }; } }; }; new AggregateError(errors); count + ":" + values.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3:1,2'
+}
+
+fn test_runtime_aggregate_error_requires_errors_iterable() {
+	source := 'var caught = ""; try { new AggregateError(); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}

@@ -200,11 +200,42 @@ fn regexp_compiled_pattern(pattern string, flags string) !string {
 	annex_pattern := regexp_annex_b_identity_escapes(pattern, flags)
 	decimal_pattern := regexp_annex_b_decimal_class_escapes(annex_pattern)
 	class_pattern := regexp_annex_b_class_range_unions(decimal_pattern, flags)
-	compiled_pattern := regexp_pattern_without_named_groups(class_pattern)
+	extended_pattern := regexp_annex_b_extended_pattern_chars(class_pattern)
+	compiled_pattern := regexp_pattern_without_named_groups(extended_pattern)
 	if compiled_flags == '' {
 		return compiled_pattern
 	}
 	return '(?${compiled_flags})${compiled_pattern}'
+}
+
+fn regexp_annex_b_extended_pattern_chars(pattern string) string {
+	mut out := strings.new_builder(pattern.len)
+	mut in_class := false
+	mut index := 0
+	for index < pattern.len {
+		ch := pattern[index]
+		if ch == `\\` && index + 1 < pattern.len {
+			out.write_u8(ch)
+			out.write_u8(pattern[index + 1])
+			index += 2
+			continue
+		}
+		if ch == `[` {
+			in_class = true
+		} else if ch == `]` {
+			if in_class {
+				in_class = false
+			} else {
+				out.write_u8(`\\`)
+			}
+		} else if !in_class && (ch == `}` || (ch == `{` && (index + 1 >= pattern.len
+			|| pattern[index + 1] < `0` || pattern[index + 1] > `9`))) {
+			out.write_u8(`\\`)
+		}
+		out.write_u8(ch)
+		index++
+	}
+	return out.str()
 }
 
 fn regexp_annex_b_decimal_class_escapes(pattern string) string {

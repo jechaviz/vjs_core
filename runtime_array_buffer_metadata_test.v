@@ -42,6 +42,27 @@ fn test_runtime_array_buffer_constructor_length_metadata() {
 	assert result.value.display() == '1:false:false:true:true'
 }
 
+fn test_runtime_array_buffer_constructor_name_metadata() {
+	source := 'var d = Object.getOwnPropertyDescriptor(ArrayBuffer, "name"); ArrayBuffer.name + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ArrayBuffer:false:false:true'
+}
+
+fn test_runtime_array_buffer_detached_byte_length_is_zero() {
+	source := 'var ab = new ArrayBuffer(1); $262.detachArrayBuffer(ab); ab.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0'
+}
+
+fn test_runtime_array_buffer_immutable_getter_metadata() {
+	source := 'var getter = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "immutable").get; var bad = ""; try { getter.call(1); } catch (e) { bad = e.name; } typeof getter + ":" + bad;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:TypeError'
+}
+
 fn test_runtime_array_buffer_species_getter_returns_this() {
 	source := 'var thisVal = {}; var accessor = Object.getOwnPropertyDescriptor(ArrayBuffer, Symbol.species).get; accessor.call(thisVal) === thisVal;'
 	result := run(source, empty_dom(), strict_policy())

@@ -320,7 +320,10 @@ fn (mut runtime Runtime) iteration_values(base Value, mode string) ![]Value {
 
 fn (mut runtime Runtime) iterable_items_value(base Value) ![]Value {
 	if base.kind == .object || base.kind == .func || base.kind == .native_func {
-		iterator_method := object_property_lookup(base, property_key(symbol_iterator_value()))
+		iterator_method := runtime.object_get_property_value(base, property_key(symbol_iterator_value()))!
+		if runtime.throwing {
+			return []
+		}
 		if is_callable(iterator_method) {
 			iterator := runtime.call_callable_value(iterator_method, [], base)!
 			if runtime.throwing {
@@ -331,6 +334,10 @@ fn (mut runtime Runtime) iterable_items_value(base Value) ![]Value {
 				return []
 			}
 			return runtime.iterator_object_items(iterator)
+		}
+		if iterator_method.kind != .undefined {
+			runtime.throw_type_error('iterator method is not callable')
+			return []
 		}
 	}
 	if base.kind == .array || base.kind == .str

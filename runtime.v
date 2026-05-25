@@ -55,6 +55,7 @@ mut:
 	array_buffer_detach_epoch      int
 	array_buffer_next_id           int
 	array_buffer_detached_ids      map[string]bool
+	eval_var_bindings             map[string]bool
 	call_depth                     int
 	async_depth                    int
 	loop_depth                     int
@@ -83,6 +84,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		module_cache:              map[string]Value{}
 		template_expr_cache:       map[string]Expr{}
 		array_buffer_detached_ids: map[string]bool{}
+		eval_var_bindings:        map[string]bool{}
 		annex_b_param_blocked:     map[string]bool{}
 		current_module_url:        current_module_url
 		strict_modules:            strict_modules

@@ -199,8 +199,15 @@ fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, 
 		return runtime.throw_type_error('ArrayBuffer.prototype.${name} receiver is a SharedArrayBuffer')
 	}
 	return match name {
-		'get.byteLength' { number_value(receiver.items.len) }
+		'get.byteLength' {
+			if runtime.array_buffer_is_detached(receiver) {
+				number_value(0)
+			} else {
+				number_value(receiver.items.len)
+			}
+		}
 		'get.detached' { bool_value(runtime.array_buffer_is_detached(receiver)) }
+		'get.immutable' { object_property_lookup(receiver, 'immutable') }
 		'get.maxByteLength' { object_property_lookup(receiver, 'maxByteLength') }
 		'get.resizable' { bool_value(array_buffer_resizable(receiver)) }
 		'slice' { runtime.array_buffer_slice_values(receiver, values)! }

@@ -132,7 +132,16 @@ fn (mut runtime Runtime) eval_builtin(args []Expr) !Value {
 	if values.len == 0 || values[0].kind != .str {
 		return if values.len == 0 { undefined_value() } else { values[0] }
 	}
-	return runtime.eval_source_text(values[0].text)
+	return runtime.eval_direct_source_text(values[0].text)
+}
+
+fn (mut runtime Runtime) eval_direct_source_text(source string) !Value {
+	program := parse(source) or { return runtime.throw_syntax_error(err.msg()) }
+	result := runtime.eval_source_text(source)!
+	if !runtime.throwing {
+		runtime.mark_eval_var_bindings(program.stmts)
+	}
+	return result
 }
 
 fn (mut runtime Runtime) eval_source_text(source string) !Value {
@@ -177,11 +186,24 @@ fn (mut runtime Runtime) eval_script_source_text(source string) !Value {
 	for name in lexical_declared_names(program.stmts) {
 		if runtime.scopes.len > 0 {
 			if _ := runtime.scopes[0].values[name] {
-				return runtime.throw_syntax_error('lexical declaration collides with global var ${name}')
+				if !(runtime.eval_var_bindings[name] or { false }) {
+					return runtime.throw_syntax_error('lexical declaration collides with global var ${name}')
+				}
 			}
 		}
 	}
 	return runtime.eval_source_text(source)
+}
+
+fn (mut runtime Runtime) mark_eval_var_bindings(body []Stmt) {
+	for name in var_declared_names(body) {
+		runtime.eval_var_bindings[name] = true
+	}
+	mut annex_names := []string{}
+	append_annex_b_function_names(mut annex_names, body, [])
+	for name in annex_names {
+		runtime.eval_var_bindings[name] = true
+	}
 }
 
 fn global_native_function(name string) Value {

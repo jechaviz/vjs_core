@@ -289,7 +289,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		if args.len == 0 || args[0].kind != .str {
 			return if args.len == 0 { undefined_value() } else { args[0] }
 		}
-		return runtime.eval_source_text(args[0].text)
+		return runtime.eval_direct_source_text(args[0].text)
 	}
 	if func.text == 'Test262.IsHTMLDDA' {
 		return null_value()
