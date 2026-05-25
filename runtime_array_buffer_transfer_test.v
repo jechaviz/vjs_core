@@ -20,3 +20,10 @@ fn test_runtime_array_buffer_transfer_rejects_detached_with_type_error() {
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError'
 }
+
+fn test_runtime_array_buffer_transfer_rejects_immutable_after_length_coercion() {
+	source := 'var calls = []; var b = new ArrayBuffer(4).transferToImmutable(); var caught = ""; try { b.transferToFixedLength({ valueOf(){ calls.push("len"); return 1; } }); } catch (e) { caught = e.name; } caught + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:len'
+}

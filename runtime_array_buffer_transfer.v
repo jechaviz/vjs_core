@@ -5,12 +5,15 @@ import math
 const max_host_index_integer = 2147483647.0
 
 fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []Expr) !Value {
-	if runtime.array_buffer_is_detached(base) {
-		return runtime.throw_type_error('ArrayBuffer is detached')
-	}
 	new_length := runtime.array_buffer_transfer_length(base, args)!
 	if runtime.throwing {
 		return undefined_value()
+	}
+	if runtime.array_buffer_is_detached(base) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	if object_property_lookup(base, 'immutable').truthy() {
+		return runtime.throw_type_error('ArrayBuffer is immutable')
 	}
 	resizable := target.value == 'transfer' && array_buffer_resizable(base)
 	max_length := if resizable { array_buffer_max_length(base) } else { new_length }
