@@ -18,6 +18,10 @@ fn test_runtime_resizable_array_buffer_rejects_bounds_and_fixed_resize() {
 	fixed := run('var b = new ArrayBuffer(2); b.resize(1);', empty_dom(), strict_policy())
 	assert !fixed.ok
 	assert fixed.error.contains('not resizable')
+	fixed_caught := run('var b = new ArrayBuffer(2); var caught = ""; try { b.resize(1); } catch (e) { caught = e.name; } caught;',
+		empty_dom(), strict_policy())
+	assert fixed_caught.ok, fixed_caught.error
+	assert fixed_caught.value.display() == 'TypeError'
 }
 
 fn test_runtime_resizable_array_buffer_resize_rejects_detached_before_resizable() {

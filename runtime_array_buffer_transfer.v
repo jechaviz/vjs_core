@@ -84,7 +84,7 @@ fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Exp
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
 	if !array_buffer_resizable(base) {
-		return error('ArrayBuffer is not resizable')
+		return runtime.throw_type_error('ArrayBuffer is not resizable')
 	}
 	new_length := if args.len > 0 {
 		runtime.to_index_value(runtime.eval_expr(args[0])!, 'ArrayBuffer resize length')!
