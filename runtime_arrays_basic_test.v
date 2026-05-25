@@ -117,6 +117,13 @@ fn test_runtime_array_concat_keeps_spreadable_sparse_object_compact() {
 	assert result.value.display() == '4000:false:undefined'
 }
 
+fn test_runtime_test262_same_value_uses_array_identity_not_content() {
+	source := 'var x = [0, 1]; var y = x.concat(); assert.notSameValue(y, x); "ok";'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok

@@ -179,9 +179,14 @@ fn test262_same_value(left Value, right Value) bool {
 			&& typed_array_identity_match(left, right) {
 			return true
 		}
-		return test262_same_array_value(left, right)
+		return array_identity_match(left, right)
 	}
 	return strict_equal(left, right)
+}
+
+fn array_identity_match(left Value, right Value) bool {
+	return left.items.len == right.items.len && left.items.data == right.items.data
+		&& array_logical_length(left) == array_logical_length(right)
 }
 
 fn typed_array_identity_match(left Value, right Value) bool {
