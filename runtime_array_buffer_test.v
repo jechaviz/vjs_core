@@ -34,3 +34,10 @@ fn test_runtime_resizable_array_buffer_resize_seed() {
 	assert result.ok
 	assert result.value.display() == 'true:5:4:5:0'
 }
+
+fn test_runtime_array_buffer_reflect_construct_validates_max_length_before_new_target_prototype() {
+	source := 'var newTarget = Object.defineProperty(function(){}.bind(null), "prototype", { get: function() { throw new Test262Error(); } }); var caught = ""; try { Reflect.construct(ArrayBuffer, [10, {maxByteLength: 0}], newTarget); } catch (e) { caught = e.name + ":" + (e.constructor === RangeError); } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:true'
+}

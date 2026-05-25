@@ -314,9 +314,6 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	} else if is_array_buffer_native(target.text) {
 		match array_buffer_native_constructor_name(target.text) {
 			'ArrayBuffer' {
-				if !reflect_same_constructor(target, new_target) {
-					runtime.reflect_new_target_prototype(new_target, 'ArrayBuffer')!
-				}
 				result = runtime.array_buffer_constructor_values(args)!
 			}
 			'SharedArrayBuffer' { result = runtime.shared_array_buffer_constructor_values(args)! }
