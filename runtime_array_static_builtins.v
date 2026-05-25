@@ -174,6 +174,9 @@ fn (mut runtime Runtime) array_from_async_collect(values []Value) !Value {
 }
 
 fn (mut runtime Runtime) array_from_source_items(source Value) ![]Value {
+	if is_typed_array_value(source) {
+		return runtime.array_like_items(source)
+	}
 	if is_array_like_source(source) {
 		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
 		if !iterator_method.is_nullish() {
@@ -216,6 +219,19 @@ fn array_like_items(source Value) []Value {
 }
 
 fn (mut runtime Runtime) array_like_items(source Value) ![]Value {
+	if is_typed_array_value(source) {
+		if _ := source.hidden[typed_array_buffer_value_key] {
+			runtime.guard_array_items(source.items.len, 'array-like materialization')!
+			return source.items.clone()
+		}
+		length := runtime.typed_array_current_length(source)
+		runtime.guard_array_items(length, 'array-like materialization')!
+		mut items := []Value{cap: length}
+		for index in 0 .. length {
+			items << runtime.typed_array_current_index_value(source, index)!
+		}
+		return items
+	}
 	length := array_like_length(source)
 	runtime.guard_array_items(length, 'array-like materialization')!
 	return array_like_items(source)

@@ -74,6 +74,10 @@ fn (runtime Runtime) typed_array_buffer_receiver_value(view Value) Value {
 }
 
 fn (runtime Runtime) typed_array_backing_buffer(view Value) ?Value {
+	buffer_value := view.hidden[typed_array_buffer_value_key] or { Value{} }
+	if is_array_buffer_value(buffer_value) {
+		return buffer_value
+	}
 	name := typed_array_buffer_ref_name(view) or { return none }
 	buffer := runtime.lookup(name) or { return none }
 	if !is_array_buffer_value(buffer) {

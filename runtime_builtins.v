@@ -449,3 +449,23 @@ fn clamp_index(value int, length int) int {
 	}
 	return value
 }
+
+fn clamp_index_number(value f64, length int) int {
+	if is_nan_number(value) {
+		return 0
+	}
+	if value == math.inf(1) {
+		return length
+	}
+	if value == math.inf(-1) {
+		return 0
+	}
+	truncated := math.trunc(value)
+	if truncated >= f64(length) {
+		return length
+	}
+	if truncated <= f64(-length) {
+		return 0
+	}
+	return clamp_index(int(truncated), length)
+}

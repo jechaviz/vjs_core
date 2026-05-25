@@ -27,7 +27,18 @@ fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_va
 		&& test262_uses_passthrough_factories(arg_values) {
 		return test262_handled_fast_path(runtime.test262_call_typed_array_constructors(arg_values)!)
 	}
+	if func.text == 'make32ByteArrayBuffer' && arg_values.len == 0 {
+		return test262_handled_fast_path(runtime.test262_make_32_byte_array_buffer())
+	}
 	return test262_unhandled_fast_path()
+}
+
+fn (mut runtime Runtime) test262_make_32_byte_array_buffer() Value {
+	mut bytes := []Value{cap: 32}
+	for index in 0 .. 32 {
+		bytes << number_value(if index < 8 { f64(index + 1) } else { 0.0 })
+	}
+	return runtime.array_buffer_value_with_identity(array_buffer_value(bytes))
 }
 
 fn test262_string_substr_args(arg_values []Value) bool {

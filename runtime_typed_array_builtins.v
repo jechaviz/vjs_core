@@ -4,6 +4,7 @@ const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 
 	'Int32Array', 'Uint32Array', 'Uint8ClampedArray', 'BigInt64Array', 'BigUint64Array',
 	'Float16Array', 'Float32Array', 'Float64Array']
 const typed_array_buffer_ref_key = '__veloscript_typed_array_buffer_ref__'
+const typed_array_buffer_value_key = '__veloscript_typed_array_buffer_value__'
 const typed_array_byte_offset_key = '__veloscript_typed_array_byte_offset__'
 
 fn is_typed_array_constructor(name string) bool {
@@ -118,10 +119,11 @@ fn typed_array_from_buffer(name string, values []Value) !Value {
 	}
 	items := typed_array_items_from_buffer(name, buffer, byte_offset, length)!
 	mut result := typed_array_value(name, items)
+	result = typed_array_with_buffer_value(result, buffer, byte_offset)
 	if values.len > 2 && values[2].kind != .undefined {
-		result = typed_array_value_with_hidden(name, result.items, {
-			'fixedLength': bool_value(true)
-		})
+		mut hidden := result.hidden.clone()
+		hidden['fixedLength'] = bool_value(true)
+		result = typed_array_value_with_hidden(name, result.items, hidden)
 	}
 	return result
 }
@@ -143,6 +145,13 @@ fn typed_array_items_from_buffer(name string, buffer Value, byte_offset int, len
 fn typed_array_with_buffer_ref(value Value, buffer_name string, byte_offset int) Value {
 	mut hidden := value.hidden.clone()
 	hidden[typed_array_buffer_ref_key] = string_value(buffer_name)
+	hidden[typed_array_byte_offset_key] = number_value(byte_offset)
+	return typed_array_value_with_hidden(value.text, value.items, hidden)
+}
+
+fn typed_array_with_buffer_value(value Value, buffer Value, byte_offset int) Value {
+	mut hidden := value.hidden.clone()
+	hidden[typed_array_buffer_value_key] = buffer
 	hidden[typed_array_byte_offset_key] = number_value(byte_offset)
 	return typed_array_value_with_hidden(value.text, value.items, hidden)
 }

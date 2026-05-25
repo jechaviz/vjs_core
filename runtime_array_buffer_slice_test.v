@@ -21,6 +21,20 @@ fn test_runtime_array_buffer_slice_to_immutable_basic_copy() {
 	assert result.value.display() == '2:true:0'
 }
 
+fn test_runtime_array_from_typed_array_reads_identifier_backing_buffer() {
+	source := 'var ab = new ArrayBuffer(2); var view = new Uint8Array(ab); view[0] = 7; var arr = Array.from(new Uint8Array(ab)); arr.length + ":" + arr[0] + ":" + arr.slice(0, true).length + ":" + arr.slice(0, true)[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:7:1:7'
+}
+
+fn test_runtime_array_buffer_slice_to_immutable_typed_array_view_reads_buffer_contents() {
+	source := 'var ab = new ArrayBuffer(32); var view = new Uint8Array(ab); for (var i = 0; i < 8; i++) view[i] = i + 1; var dest = ab.sliceToImmutable(0, true); Array.from(new Uint8Array(ab)).slice(0, true).join(",") + ":" + Array.from(new Uint8Array(dest)).join(",") + ":" + dest.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:1:1'
+}
+
 fn test_runtime_array_buffer_slice_to_immutable_rejects_test262_detached_receiver() {
 	source := 'var calls = 0; var b = new ArrayBuffer(4); var start = { valueOf(){ calls += 1; return 0; } }; $262.detachArrayBuffer(b); var caught = false; try { b.sliceToImmutable(start, 1); } catch (e) { caught = e.name === "TypeError"; } caught + ":" + calls + ":" + Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached").get.call(b);'
 	result := run(source, empty_dom(), strict_policy())

@@ -248,14 +248,14 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	if species_error != '' {
 		return runtime.throw_type_error(species_error)
 	}
-	start := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+	start := if values.len > 0 { to_number(values[0]) } else { 0.0 }
 	end := if values.len > 1 && values[1].kind != .undefined {
-		int(to_number(values[1]))
+		to_number(values[1])
 	} else {
-		receiver.items.len
+		f64(receiver.items.len)
 	}
-	from := clamp_index(start, receiver.items.len)
-	to := clamp_index(end, receiver.items.len)
+	from := clamp_index_number(start, receiver.items.len)
+	to := clamp_index_number(end, receiver.items.len)
 	if to < from {
 		return runtime.array_buffer_value_with_identity(array_buffer_value([]))
 	}
@@ -292,14 +292,14 @@ fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, 
 	if runtime.array_buffer_is_detached(receiver) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
-	start := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+	start := if values.len > 0 { to_number(values[0]) } else { 0.0 }
 	end := if values.len > 1 && values[1].kind != .undefined {
-		int(to_number(values[1]))
+		to_number(values[1])
 	} else {
-		receiver.items.len
+		f64(receiver.items.len)
 	}
-	from := clamp_index(start, receiver.items.len)
-	to := clamp_index(end, receiver.items.len)
+	from := clamp_index_number(start, receiver.items.len)
+	to := clamp_index_number(end, receiver.items.len)
 	items := if to < from { []Value{} } else { receiver.items[from..to] }
 	return value_with_fields(runtime.array_buffer_value_with_identity(array_buffer_value(items)), {
 		'immutable': bool_value(true)
