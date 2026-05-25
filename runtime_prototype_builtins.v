@@ -58,6 +58,11 @@ fn has_property(base Value, key string) bool {
 	if has_own_property(base, key) {
 		return true
 	}
+	if base.kind == .array && is_array_index_property_key(key) {
+		if proto := base.proto_hidden[array_indexed_prototype_storage_key] {
+			return array_has_index_property(proto, key.int())
+		}
+	}
 	if base.kind in [.object, .array, .func, .native_func] {
 		if _ := base.proto_fields[key] {
 			return true
@@ -78,6 +83,9 @@ fn has_property(base Value, key string) bool {
 fn object_prototype_value(base Value) Value {
 	if !base.has_proto {
 		return null_value()
+	}
+	if proto := base.proto_hidden[array_indexed_prototype_storage_key] {
+		return proto
 	}
 	return object_value_with_hidden(base.proto_fields, base.proto_hidden, '')
 }
@@ -109,6 +117,9 @@ fn inherited_hidden(prototype Value) map[string]Value {
 	mut hidden := prototype.proto_hidden.clone()
 	for key, value in prototype.hidden {
 		hidden[key] = value
+	}
+	if prototype.kind == .array {
+		hidden[array_indexed_prototype_storage_key] = prototype
 	}
 	return hidden
 }

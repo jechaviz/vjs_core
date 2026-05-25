@@ -274,11 +274,14 @@ fn object_set_prototype_of_values(values []Value) !Value {
 	}
 	target := values[0]
 	prototype := values[1]
-	if target.kind != .object {
+	if !is_object_like_prototype(target) {
 		return error('Object.setPrototypeOf target is not object coercible')
 	}
 	if !is_object_like_prototype(prototype) && prototype.kind != .null {
 		return error('Object.setPrototypeOf prototype must be object or null')
+	}
+	if target.kind == .array {
+		return array_value_with_updated_prototype(target, prototype)
 	}
 	return object_with_updated_prototype(target, prototype)
 }

@@ -46,5 +46,36 @@ fn array_index_value(base Value, index int) Value {
 	if value := base.proto_hidden[key] {
 		return value
 	}
+	if proto := base.proto_hidden[array_indexed_prototype_storage_key] {
+		if proto.kind == .array && array_has_index_property(proto, index) {
+			return array_index_value(proto, index)
+		}
+	}
 	return undefined_value()
+}
+
+fn array_has_index_property(base Value, index int) bool {
+	if index < 0 {
+		return false
+	}
+	if array_index_is_materialized(base, index) {
+		return true
+	}
+	key := index.str()
+	if _ := base.fields[key] {
+		return true
+	}
+	if _ := base.hidden[key] {
+		return true
+	}
+	if _ := base.proto_fields[key] {
+		return true
+	}
+	if _ := base.proto_hidden[key] {
+		return true
+	}
+	if proto := base.proto_hidden[array_indexed_prototype_storage_key] {
+		return proto.kind == .array && array_has_index_property(proto, index)
+	}
+	return false
 }

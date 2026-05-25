@@ -2,6 +2,7 @@ module veloscript_core
 
 const array_length_storage_key = '__veloscript_array_length__'
 const array_hole_storage_prefix = '__veloscript_array_hole__:'
+const array_indexed_prototype_storage_key = '__veloscript_array_indexed_prototype__'
 
 fn array_hole_storage_key(index int) string {
 	return '${array_hole_storage_prefix}${index}'
