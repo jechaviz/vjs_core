@@ -309,7 +309,10 @@ fn array_concat_spreads(value Value) bool {
 }
 
 fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Value {
-	species_error := runtime.array_species_error(receiver)
+	species_error := runtime.array_species_error(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if species_error != '' {
 		return runtime.throw_type_error(species_error)
 	}
@@ -458,18 +461,24 @@ fn array_concat_can_return_view(receiver Value, values []Value) bool {
 		&& is_typed_array_value(values[0]) && array_concat_spreads(values[0])
 }
 
-fn (mut runtime Runtime) array_species_error(receiver Value) string {
+fn (mut runtime Runtime) array_species_error(receiver Value) !string {
 	if receiver.kind != .array {
 		return ''
 	}
-	constructor := object_property_lookup(receiver, 'constructor')
+	constructor := runtime.object_get_property_value(receiver, 'constructor')!
+	if runtime.throwing {
+		return ''
+	}
 	if constructor.kind == .undefined {
 		return ''
 	}
 	if constructor.kind !in [.object, .func, .native_func] {
 		return 'Array constructor is not an object'
 	}
-	species := object_property_lookup(constructor, property_key(symbol_species_value()))
+	species := runtime.object_get_property_value(constructor, property_key(symbol_species_value()))!
+	if runtime.throwing {
+		return ''
+	}
 	if species.kind == .undefined || species.kind == .null {
 		return ''
 	}
