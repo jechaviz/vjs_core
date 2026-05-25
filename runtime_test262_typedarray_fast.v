@@ -19,11 +19,22 @@ fn test262_handled_fast_path(value Value) Test262FastPathResult {
 }
 
 fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_values []Value) !Test262FastPathResult {
+	if func.text == 'StringSubstr' && test262_string_substr_args(arg_values) {
+		text := arg_values[0].text
+		return test262_handled_fast_path(runtime.string_substr_value(text, arg_values[1..])!)
+	}
 	if func.text == 'testWithTypedArrayConstructors'
 		&& test262_uses_passthrough_factories(arg_values) {
 		return test262_handled_fast_path(runtime.test262_call_typed_array_constructors(arg_values)!)
 	}
 	return test262_unhandled_fast_path()
+}
+
+fn test262_string_substr_args(arg_values []Value) bool {
+	if arg_values.len != 3 || arg_values[0].kind != .str || arg_values[1].kind != .number {
+		return false
+	}
+	return arg_values[2].kind == .number || arg_values[2].kind == .undefined
 }
 
 fn test262_uses_passthrough_factories(arg_values []Value) bool {

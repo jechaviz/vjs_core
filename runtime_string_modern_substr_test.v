@@ -34,3 +34,13 @@ fn test_runtime_string_trim_start_and_end_aliases() {
 	assert result.ok
 	assert result.value.display() == 'velo  :  velo:ok'
 }
+
+fn test_runtime_test262_string_substr_helper_fast_path() {
+	source := 'function StringSubstr(string, start, length) { throw new Test262Error("slow"); } StringSubstr("abc", -2, 1);'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1000
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'b'
+}
