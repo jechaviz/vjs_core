@@ -69,24 +69,24 @@ fn append_annex_b_function_names(mut names []string, body []Stmt, blocked []stri
 				append_annex_b_function_names(mut names, stmt.body, nested_blocked)
 			}
 			.if_stmt {
-				append_annex_b_function_names(mut names, stmt.body, blocked)
-				append_annex_b_function_names(mut names, stmt.else_body, blocked)
+				append_annex_b_function_names(mut names, stmt.body, nested_blocked)
+				append_annex_b_function_names(mut names, stmt.else_body, nested_blocked)
 			}
 			.switch_stmt {
 				for item in stmt.cases {
-					append_annex_b_function_names(mut names, item.body, merged_names(blocked,
+					append_annex_b_function_names(mut names, item.body, merged_names(nested_blocked,
 						lexical_declared_names(item.body)))
 				}
 			}
 			.try_stmt {
-				append_annex_b_function_names(mut names, stmt.body, blocked)
+				append_annex_b_function_names(mut names, stmt.body, nested_blocked)
 				catch_blocked := if stmt.target.kind != .empty {
-					binding_pattern_bound_names(stmt.target)
+					merged_names(nested_blocked, binding_pattern_bound_names(stmt.target))
 				} else {
-					blocked
+					nested_blocked
 				}
 				append_annex_b_function_names(mut names, stmt.else_body, catch_blocked)
-				append_annex_b_function_names(mut names, stmt.post, blocked)
+				append_annex_b_function_names(mut names, stmt.post, nested_blocked)
 			}
 			else {}
 		}

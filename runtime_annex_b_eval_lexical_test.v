@@ -27,3 +27,10 @@ fn test_runtime_undefined_identifier_throws_reference_error() {
 	assert result.ok, result.error
 	assert result.value.display() == 'ReferenceError:undefined'
 }
+
+fn test_runtime_annex_b_direct_eval_skips_if_function_block_lexical_collision() {
+	source := 'var seen = ""; (function() { eval("{ let f = 1; if (true) function f() { return 2; } else function _f() {} } try { f; } catch (e) { seen = e.name + \\":\\" + typeof f; }"); }()); seen;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ReferenceError:undefined'
+}
