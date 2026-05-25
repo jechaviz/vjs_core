@@ -6,7 +6,7 @@ const max_host_index_integer = 2147483647.0
 
 fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []Expr) !Value {
 	if runtime.array_buffer_is_detached(base) {
-		return error('ArrayBuffer is detached')
+		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
 	new_length := runtime.array_buffer_transfer_length(base, args)!
 	if runtime.throwing {

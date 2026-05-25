@@ -13,3 +13,10 @@ fn test_runtime_array_buffer_transfer_to_immutable_rejects_bad_lengths() {
 	assert result.ok
 	assert result.value.display() == 'RangeError:TypeError'
 }
+
+fn test_runtime_array_buffer_transfer_rejects_detached_with_type_error() {
+	source := 'var b = new ArrayBuffer(1); $262.detachArrayBuffer(b); var caught = ""; try { b.transferToFixedLength(); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
