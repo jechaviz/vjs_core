@@ -42,6 +42,13 @@ fn test_runtime_array_buffer_slice_to_immutable_rejects_test262_detached_receive
 	assert result.value.display() == 'true:0:true'
 }
 
+fn test_runtime_array_buffer_slice_to_immutable_rejects_receiver_detached_during_bounds() {
+	source := 'var b = new ArrayBuffer(8); var calls = []; var start = { valueOf(){ calls.push("start"); return 0; } }; var end = { valueOf(){ $262.detachArrayBuffer(b); calls.push("end"); return 1; } }; var caught = ""; try { b.sliceToImmutable(start, end); } catch (e) { caught = e.name; } caught + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:start,end'
+}
+
 fn test_runtime_array_buffer_slice_result_has_standard_prototype() {
 	source := 'var b = new ArrayBuffer(8); b.constructor = undefined; Object.getPrototypeOf(b.slice()) === ArrayBuffer.prototype;'
 	result := run(source, empty_dom(), strict_policy())

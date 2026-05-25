@@ -298,14 +298,24 @@ fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, 
 	if runtime.array_buffer_is_detached(receiver) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
-	start := if values.len > 0 { to_number(values[0]) } else { 0.0 }
-	end := if values.len > 1 && values[1].kind != .undefined {
-		to_number(values[1])
-	} else {
-		f64(receiver.items.len)
+	length := receiver.items.len
+	start := if values.len > 0 { runtime.to_number_value(values[0])! } else { 0.0 }
+	if runtime.throwing {
+		return undefined_value()
 	}
-	from := clamp_index_number(start, receiver.items.len)
-	to := clamp_index_number(end, receiver.items.len)
+	end := if values.len > 1 && values[1].kind != .undefined {
+		runtime.to_number_value(values[1])!
+	} else {
+		f64(length)
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if runtime.array_buffer_is_detached(receiver) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	from := clamp_index_number(start, length)
+	to := clamp_index_number(end, length)
 	items := if to < from { []Value{} } else { receiver.items[from..to] }
 	return value_with_fields(runtime.array_buffer_value_with_identity(array_buffer_value(items)), {
 		'immutable': bool_value(true)
