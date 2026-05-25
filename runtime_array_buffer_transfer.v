@@ -15,14 +15,15 @@ fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []E
 	if object_property_lookup(base, 'immutable').truthy() {
 		return runtime.throw_type_error('ArrayBuffer is immutable')
 	}
-	resizable := target.value == 'transfer' && array_buffer_resizable(base)
-	max_length := if resizable { array_buffer_max_length(base) } else { new_length }
+	current := runtime.current_array_buffer_value(base)
+	resizable := target.value == 'transfer' && array_buffer_resizable(current)
+	max_length := if resizable { array_buffer_max_length(current) } else { new_length }
 	if new_length > max_length {
 		return runtime.throw_js_error('RangeError', 'ArrayBuffer transfer length out of range')
 	}
 	mut bytes := []Value{cap: new_length}
-	limit := if new_length < base.items.len { new_length } else { base.items.len }
-	bytes << base.items[..limit]
+	limit := if new_length < current.items.len { new_length } else { current.items.len }
+	bytes << current.items[..limit]
 	for _ in limit .. new_length {
 		bytes << number_value(0)
 	}
@@ -38,11 +39,11 @@ fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []E
 
 fn (mut runtime Runtime) array_buffer_transfer_length(base Value, args []Expr) !int {
 	if args.len == 0 {
-		return base.items.len
+		return runtime.current_array_buffer_value(base).items.len
 	}
 	value := runtime.eval_expr(args[0])!
 	if value.kind == .undefined {
-		return base.items.len
+		return runtime.current_array_buffer_value(base).items.len
 	}
 	return runtime.to_index_value(value, 'ArrayBuffer transfer length')!
 }

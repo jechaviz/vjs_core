@@ -443,7 +443,16 @@ fn (mut runtime Runtime) typed_array_set_from_base64(target Expr, base Value, ar
 
 fn (mut runtime Runtime) typed_array_slice(base Value, args []Expr) !Value {
 	start := if args.len > 0 { int(to_number(runtime.eval_expr(args[0])!)) } else { 0 }
-	end := if args.len > 1 { int(to_number(runtime.eval_expr(args[1])!)) } else { base.items.len }
+	end := if args.len > 1 {
+		end_value := runtime.eval_expr(args[1])!
+		if end_value.kind == .undefined {
+			base.items.len
+		} else {
+			int(to_number(end_value))
+		}
+	} else {
+		base.items.len
+	}
 	from := clamp_index(start, base.items.len)
 	to := clamp_index(end, base.items.len)
 	if to < from {
