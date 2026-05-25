@@ -27,7 +27,8 @@ fn (runtime Runtime) array_concat_has_property(value Value, key string) bool {
 		return true
 	}
 	if value.kind == .array {
-		return runtime.current_object_prototype_property(key).kind != .undefined
+		return runtime.current_array_prototype_property(key).kind != .undefined
+			|| runtime.current_object_prototype_property(key).kind != .undefined
 	}
 	if value.kind in [.func, .native_func] {
 		return runtime.current_function_prototype_member(key).kind != .undefined

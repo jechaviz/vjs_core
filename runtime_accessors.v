@@ -43,6 +43,12 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if value.kind == .undefined && base.kind == .regexp {
 		return runtime.current_regexp_prototype_property(key)
 	}
+	if value.kind == .undefined && base.kind == .array {
+		array_prototype_value := runtime.current_array_prototype_property(key)
+		if array_prototype_value.kind != .undefined {
+			return array_prototype_value
+		}
+	}
 	if value.kind == .undefined && base.kind in [.object, .array] {
 		return runtime.current_object_prototype_property(key)
 	}
@@ -66,6 +72,12 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	}
 	if value.kind == .undefined && base.kind == .regexp {
 		return runtime.current_regexp_prototype_property(key)
+	}
+	if value.kind == .undefined && base.kind == .array {
+		array_prototype_value := runtime.current_array_prototype_property(key)
+		if array_prototype_value.kind != .undefined {
+			return array_prototype_value
+		}
 	}
 	if value.kind == .undefined && base.kind in [.object, .array] {
 		return runtime.current_object_prototype_property(key)
