@@ -47,6 +47,13 @@ fn test_runtime_array_to_string_respects_prototype_replacement() {
 	assert result.value.display() == '[object Array]:[object Array]'
 }
 
+fn test_runtime_array_concat_boxes_primitive_receiver_only() {
+	source := 'var fromReceiver = Array.prototype.concat.call(101); var fromArg = [].concat(101); (fromReceiver[0] instanceof Number) + ":" + (fromArg[0] instanceof Number) + ":" + fromArg[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:101'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok

@@ -310,11 +310,20 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 		return array_concat_view_value(value, runtime.array_concat_value_length_value(value)!)
 	}
 	mut items := []Value{}
-	runtime.array_concat_append_value(mut items, receiver)!
+	runtime.array_concat_append_value(mut items, array_concat_receiver_value(receiver))!
 	for value in values {
 		runtime.array_concat_append_value(mut items, value)!
 	}
 	return array_value_owned(items)
+}
+
+fn array_concat_receiver_value(receiver Value) Value {
+	return match receiver.kind {
+		.number { number_object_constructor_values([receiver]) }
+		.boolean { boolean_object_constructor_values([receiver]) }
+		.str { string_object_constructor_values([receiver]) }
+		else { receiver }
+	}
 }
 
 fn (mut runtime Runtime) array_concat_result_length_value(receiver Value, values []Value) !int {
