@@ -41,3 +41,10 @@ fn test_runtime_aggregate_error_length_descriptor() {
 	assert result.ok, result.error
 	assert result.value.display() == '2:false:false:true:true'
 }
+
+fn test_runtime_aggregate_error_prototype_inherits_error_prototype() {
+	source := 'Object.getPrototypeOf(AggregateError.prototype) === Error.prototype;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}

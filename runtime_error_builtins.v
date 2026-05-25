@@ -7,13 +7,15 @@ fn is_error_constructor(name string) bool {
 
 fn builtin_error_constructor() Value {
 	return global_native_function('Error').with_hidden_static_methods({
-		'isError': static_native_function('Error', 'isError')
+		'isError':   static_native_function('Error', 'isError')
+		'prototype': error_prototype_value('Error')
 	})
 }
 
 fn builtin_aggregate_error_constructor() Value {
 	mut hidden := global_native_function('AggregateError').hidden.clone()
 	hidden['length'] = number_value(2)
+	hidden['prototype'] = aggregate_error_prototype_object()
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	return global_native_function('AggregateError').with_hidden_static_methods(hidden)
 }
@@ -90,6 +92,14 @@ fn error_prototype_value(name string) Value {
 		'constructor': global_native_function(name)
 		'message':     string_value('')
 	}, '')
+}
+
+fn aggregate_error_prototype_object() Value {
+	return object_value_with_prototype({}, {
+		'constructor': global_native_function('AggregateError')
+		'message':     string_value('')
+		'name':        string_value('AggregateError')
+	}, error_prototype_value('Error'), 'AggregateError')
 }
 
 fn (mut runtime Runtime) aggregate_error_object_value_from_values(values []Value) !Value {
