@@ -54,6 +54,36 @@ fn array_value_with_prototype(items []Value, prototype Value) Value {
 	}
 }
 
+fn array_value_with_updated_prototype(base Value, prototype Value) Value {
+	if prototype.kind == .null {
+		return Value{
+			kind:       .array
+			text:       base.text
+			fields:     base.fields.clone()
+			hidden:     base.hidden.clone()
+			extensible: base.extensible
+			sealed:     base.sealed
+			frozen:     base.frozen
+			items:      base.items.clone()
+			flags:      base.flags
+		}
+	}
+	return Value{
+		kind:         .array
+		text:         base.text
+		fields:       base.fields.clone()
+		hidden:       base.hidden.clone()
+		has_proto:    is_object_like_prototype(prototype)
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
+		extensible:   base.extensible
+		sealed:       base.sealed
+		frozen:       base.frozen
+		items:        base.items.clone()
+		flags:        base.flags
+	}
+}
+
 fn array_value_preserve_metadata_with_length(base Value, items []Value, length int) Value {
 	return array_value_preserve_metadata_with_length_number(base, items, f64(length))
 }

@@ -329,7 +329,15 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 	for value in values {
 		runtime.array_concat_append_value(mut acc, value)!
 	}
-	return acc.array_value()
+	result := acc.array_value()
+	prototype := runtime.array_concat_species_prototype(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if prototype.kind != .undefined {
+		return array_value_with_updated_prototype(result, prototype)
+	}
+	return result
 }
 
 fn (runtime Runtime) array_concat_receiver_value(receiver Value) Value {
@@ -459,36 +467,6 @@ fn array_concat_value_length(value Value) int {
 fn array_concat_can_return_view(receiver Value, values []Value) bool {
 	return receiver.kind == .array && array_logical_length(receiver) == 0 && values.len == 1
 		&& is_typed_array_value(values[0]) && array_concat_spreads(values[0])
-}
-
-fn (mut runtime Runtime) array_species_error(receiver Value) !string {
-	if receiver.kind != .array {
-		return ''
-	}
-	constructor := runtime.object_get_property_value(receiver, 'constructor')!
-	if runtime.throwing {
-		return ''
-	}
-	if constructor.kind == .undefined {
-		return ''
-	}
-	if constructor.kind !in [.object, .func, .native_func] {
-		return 'Array constructor is not an object'
-	}
-	if value_realm(constructor) != default_realm_name && is_array_constructor_intrinsic(constructor) {
-		return ''
-	}
-	species := runtime.object_get_property_value(constructor, property_key(symbol_species_value()))!
-	if runtime.throwing {
-		return ''
-	}
-	if species.kind == .undefined || species.kind == .null {
-		return ''
-	}
-	if !runtime.reflect_is_constructor_value(species) {
-		return 'Array species constructor is not a constructor'
-	}
-	return ''
 }
 
 fn (mut runtime Runtime) array_concat_append_value(mut acc ArrayConcatAccumulator, value Value) ! {

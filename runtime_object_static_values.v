@@ -252,7 +252,7 @@ fn object_get_prototype_of_values(values []Value) !Value {
 			}
 		}
 		.array {
-			builtin_array_prototype_object()
+			object_prototype_value(base)
 		}
 		else {
 			error('Object.getPrototypeOf target is not object coercible')

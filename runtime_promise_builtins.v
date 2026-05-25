@@ -324,6 +324,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 				'Array':          other_realm_array_constructor()
 				'ArrayBuffer':    other_realm_array_buffer_constructor()
 				'Function':       other_realm_function_constructor()
+				'Object':         other_realm_object_constructor()
 				'RegExp':         other_realm_regexp_constructor()
 				'TypeError':      global_native_function('TypeError')
 			})
