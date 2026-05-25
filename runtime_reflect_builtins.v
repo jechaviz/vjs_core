@@ -316,9 +316,15 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 			'ArrayBuffer' {
 				result = runtime.array_buffer_constructor_values(args)!
 			}
-			'SharedArrayBuffer' { result = runtime.shared_array_buffer_constructor_values(args)! }
-			'DataView' { result = data_view_constructor_values(args)! }
-			else { return error('unsupported binary constructor ${target.text}') }
+			'SharedArrayBuffer' {
+				result = runtime.shared_array_buffer_constructor_values(args)!
+			}
+			'DataView' {
+				result = data_view_constructor_values(args)!
+			}
+			else {
+				return error('unsupported binary constructor ${target.text}')
+			}
 		}
 	} else if is_proxy_constructor(name) {
 		result = proxy_constructor_values(args)!
@@ -380,7 +386,10 @@ fn (mut runtime Runtime) reflect_construct_promise_values(args []Value) !Value {
 
 fn (mut runtime Runtime) reflect_construct_user_function(func Value, arg_values []Value, new_target Value) !Value {
 	mut values := map[string]Value{}
-	values['this'] = object_value({})
+	values['this'] = runtime.reflect_object_with_constructor(object_value({}), new_target)!
+	if func.uses_arguments {
+		values['arguments'] = arguments_value(arg_values)
+	}
 	for index, param in func.params {
 		values[param] = if index < arg_values.len {
 			arg_values[index]
@@ -424,7 +433,7 @@ fn (mut runtime Runtime) reflect_construct_user_function(func Value, arg_values 
 	runtime.eval_block(func.body)!
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { object_value({}) }
-	result := if runtime.returning && runtime.return_value.kind == .object {
+	result := if runtime.returning && is_object_like_prototype(runtime.return_value) {
 		runtime.return_value
 	} else {
 		runtime.reflect_object_with_constructor(constructed, new_target)!

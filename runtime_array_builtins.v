@@ -335,6 +335,9 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 		return undefined_value()
 	}
 	if species_result.kind != .undefined {
+		if array_concat_created_property_count(result) == 0 {
+			return species_result
+		}
 		if !species_result.extensible && array_concat_created_property_count(result) > 0 {
 			return runtime.throw_type_error('Array species result is not extensible')
 		}

@@ -90,7 +90,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { this_value }
 	result := if is_constructor {
-		if runtime.returning && runtime.return_value.kind == .object {
+		if runtime.returning && is_object_like_prototype(runtime.return_value) {
 			runtime.return_value
 		} else {
 			attach_constructed_instance(constructed, func)
