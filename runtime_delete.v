@@ -13,7 +13,7 @@ fn (mut runtime Runtime) delete_target(target Expr) !Value {
 
 fn (mut runtime Runtime) delete_named_property(name string, key string) !Value {
 	base := runtime.lookup(name)!
-	if base.kind !in [.object, .array, .func, .native_func] {
+	if base.kind !in [.object, .array, .func, .native_func, .regexp] {
 		return bool_value(true)
 	}
 	property := own_property(base, key)

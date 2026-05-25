@@ -219,6 +219,10 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
 			return value
 		}
+		.regexp {
+			runtime.assign_named_regexp_member(name, base, property_key(key), value)!
+			return value
+		}
 		else {
 			return error('unsupported index assignment')
 		}

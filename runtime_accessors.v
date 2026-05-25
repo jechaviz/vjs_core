@@ -37,6 +37,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if value.kind == .undefined && base.kind in [.func, .native_func] {
 		return runtime.current_function_prototype_member(key)
 	}
+	if value.kind == .undefined && base.kind == .regexp {
+		return runtime.current_regexp_prototype_property(key)
+	}
 	return value
 }
 
@@ -51,6 +54,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	value := object_property_lookup(base, key)
 	if value.kind == .undefined && base.kind in [.func, .native_func] {
 		return runtime.current_function_prototype_member(key)
+	}
+	if value.kind == .undefined && base.kind == .regexp {
+		return runtime.current_regexp_prototype_property(key)
 	}
 	return value
 }

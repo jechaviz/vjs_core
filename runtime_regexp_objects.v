@@ -48,6 +48,11 @@ fn regexp_prototype_member_value(name string) Value {
 	}
 }
 
+fn (runtime Runtime) current_regexp_prototype_property(name string) Value {
+	prototype := runtime.current_constructor_prototype('RegExp', builtin_regexp_prototype_object())
+	return prototype.fields[name] or { undefined_value() }
+}
+
 fn regexp_accessor_placeholder(name string) Value {
 	return string_value(name)
 }

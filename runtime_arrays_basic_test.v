@@ -96,6 +96,13 @@ fn test_runtime_array_concat_spreads_function_own_and_prototype_values() {
 	assert result.value.display() == '1-2-3:4-5'
 }
 
+fn test_runtime_array_concat_spreads_regexp_own_and_prototype_values() {
+	source := 'var re = /abc/; re[Symbol.isConcatSpreadable] = true; re[0] = 1; re[1] = 2; re.length = 2; var own = [].concat(re).join("-"); RegExp.prototype[Symbol.isConcatSpreadable] = true; RegExp.prototype.length = 2; RegExp.prototype[0] = 3; RegExp.prototype[1] = 4; var proto = [].concat(/x/).join("-"); own + ":" + proto;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1-2:3-4'
+}
+
 fn test_runtime_assigns_object_property() {
 	result := run('var o = {a: 1}; o.b = 2; o["b"];', empty_dom(), strict_policy())
 	assert result.ok
