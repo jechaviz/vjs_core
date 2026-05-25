@@ -42,6 +42,16 @@ fn test_runtime_test262_compare_array_handles_typed_array_values_without_display
 	assert result.value.display() == 'ok'
 }
 
+fn test_runtime_test262_harness_accelerates_all_typed_array_constructors_with_excludes() {
+	source := 'function testWithAllTypedArrayConstructors(f, constructors, include, exclude) { throw new Test262Error("slow factories"); } var seen = 0; testWithAllTypedArrayConstructors(function(TA, makeArg) { var view = new TA(makeArg(2)); seen += view.length; }, null, null, ["immutable"]); seen;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_dom_nodes:                32
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '20'
+}
+
 fn test_runtime_user_constructor_instances_match_instanceof_seed() {
 	result := run('function E(message) { if (!(this instanceof E)) return new E(message); this.message = message; } var e = new E("ok"); (e instanceof E) + ":" + e.message;',
 		empty_dom(), strict_policy())

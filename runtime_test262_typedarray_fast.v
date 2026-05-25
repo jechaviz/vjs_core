@@ -27,6 +27,10 @@ fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_va
 		&& test262_uses_passthrough_factories(arg_values) {
 		return test262_handled_fast_path(runtime.test262_call_typed_array_constructors(arg_values)!)
 	}
+	if func.text == 'testWithAllTypedArrayConstructors'
+		&& test262_all_typed_array_factories_are_compatible(arg_values) {
+		return test262_handled_fast_path(runtime.test262_call_typed_array_constructors(arg_values)!)
+	}
 	if func.text == 'make32ByteArrayBuffer' && arg_values.len == 0 {
 		return test262_handled_fast_path(runtime.test262_make_32_byte_array_buffer())
 	}
@@ -38,8 +42,12 @@ fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_va
 
 fn test262_format_simple_value(value Value) Value {
 	return match value.kind {
-		.str { string_value('"${value.text}"') }
-		.bigint { string_value('${value.text}n') }
+		.str {
+			string_value('"${value.text}"')
+		}
+		.bigint {
+			string_value('${value.text}n')
+		}
 		.number {
 			if value.number == 0.0 && value.display().starts_with('-') {
 				string_value('-0')
@@ -47,8 +55,12 @@ fn test262_format_simple_value(value Value) Value {
 				string_value(value.display())
 			}
 		}
-		.boolean, .undefined, .null { string_value(value.display()) }
-		else { string_value(value.display()) }
+		.boolean, .undefined, .null {
+			string_value(value.display())
+		}
+		else {
+			string_value(value.display())
+		}
 	}
 }
 
@@ -80,6 +92,29 @@ fn test262_uses_passthrough_factories(arg_values []Value) bool {
 	}
 	value := object_property_lookup(factories, '0')
 	return value.kind == .str && value.text == 'passthrough'
+}
+
+fn test262_all_typed_array_factories_are_compatible(arg_values []Value) bool {
+	if arg_values.len < 4 {
+		return true
+	}
+	include := arg_values[2]
+	exclude := arg_values[3]
+	if !include.is_nullish() && include.kind != .undefined {
+		return false
+	}
+	if exclude.kind == .undefined || exclude.is_nullish() {
+		return true
+	}
+	if exclude.kind != .array {
+		return false
+	}
+	for item in exclude.items {
+		if item.kind == .str && item.text == 'passthrough' {
+			return false
+		}
+	}
+	return true
 }
 
 fn (mut runtime Runtime) test262_call_typed_array_constructors(arg_values []Value) !Value {
