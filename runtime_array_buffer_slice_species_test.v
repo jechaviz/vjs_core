@@ -7,6 +7,13 @@ fn test_runtime_array_buffer_slice_rejects_nonconstructor_species() {
 	assert result.value.display() == '123:true:true'
 }
 
+fn test_runtime_array_buffer_slice_rejects_immutable_species_result_after_bounds() {
+	source := 'var calls = []; var species = {}; var b = new ArrayBuffer(8); species[Symbol.species] = function(length) { calls.push("species:" + length); return b.sliceToImmutable(); }; b.constructor = species; var start = { valueOf(){ calls.push("start"); return 1; } }; var end = { valueOf(){ calls.push("end"); return 2; } }; var caught = ""; try { b.slice(start, end); } catch (e) { caught = e.name; } caught + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:start,end,species:1'
+}
+
 fn test_runtime_array_buffer_reflect_construct_uses_new_target_realm_prototype() {
 	source := 'var other = $262.createRealm().global; var C = new other.Function(); C.prototype = null; var o = Reflect.construct(ArrayBuffer, [], C); typeof C + ":" + o.byteLength + ":" + (Object.getPrototypeOf(o) === other.ArrayBuffer.prototype);'
 	result := run(source, empty_dom(), strict_policy())

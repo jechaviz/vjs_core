@@ -262,10 +262,6 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	if runtime.array_buffer_is_detached(receiver) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
-	species_error := runtime.array_buffer_slice_species_error(receiver)
-	if species_error != '' {
-		return runtime.throw_type_error(species_error)
-	}
 	length := receiver.items.len
 	start := if values.len > 0 { runtime.to_number_value(values[0])! } else { 0.0 }
 	if runtime.throwing {
@@ -291,16 +287,35 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	if current.items.len < to {
 		return runtime.throw_js_error('RangeError', 'ArrayBuffer shrank below slice end')
 	}
-	return runtime.array_buffer_value_with_identity(array_buffer_value(current.items[from..to]))
+	items := current.items[from..to]
+	species := runtime.array_buffer_slice_species_constructor(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if reflect_same_constructor(species, global_native_function('ArrayBuffer')) {
+		return runtime.array_buffer_value_with_identity(array_buffer_value(items))
+	}
+	result := runtime.reflect_construct_target(species, [number_value(items.len)], species)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !is_array_buffer_value(result) {
+		return runtime.throw_type_error('ArrayBuffer species constructor did not return an ArrayBuffer')
+	}
+	if object_property_lookup(result, 'immutable').truthy() {
+		return runtime.throw_type_error('ArrayBuffer species constructor returned immutable ArrayBuffer')
+	}
+	return runtime.array_buffer_value_with_identity(array_buffer_value_preserve_metadata(result,
+		items))
 }
 
-fn (mut runtime Runtime) array_buffer_slice_species_error(receiver Value) string {
+fn (mut runtime Runtime) array_buffer_slice_species_constructor(receiver Value) !Value {
 	constructor := object_property_lookup(receiver, 'constructor')
 	if constructor.kind == .undefined {
-		return ''
+		return global_native_function('ArrayBuffer')
 	}
 	if constructor.kind !in [.object, .func, .native_func] {
-		return 'ArrayBuffer constructor property is not an object'
+		return runtime.throw_type_error('ArrayBuffer constructor property is not an object')
 	}
 	mut species := object_property_lookup(constructor, property_key(symbol_species_value()))
 	if species.kind == .undefined {
@@ -309,12 +324,12 @@ fn (mut runtime Runtime) array_buffer_slice_species_error(receiver Value) string
 		}
 	}
 	if species.kind == .undefined || species.kind == .null {
-		return ''
+		return global_native_function('ArrayBuffer')
 	}
 	if !runtime.reflect_is_constructor_value(species) {
-		return 'ArrayBuffer species constructor is not a constructor'
+		return runtime.throw_type_error('ArrayBuffer species constructor is not a constructor')
 	}
-	return ''
+	return species
 }
 
 fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, values []Value) !Value {
