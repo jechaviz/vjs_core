@@ -12,6 +12,13 @@ fn test_runtime_assigns_array_index() {
 	assert result.value.display() == '5'
 }
 
+fn test_runtime_assigning_array_index_extends_logical_length() {
+	result := run('var a = Array(100); a[100] = 1; var first = a.length; a[199] = 1; first + ":" + a.length;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '101:200'
+}
+
 fn test_runtime_assigns_array_max_uint32_as_property() {
 	result := run('var a = []; a[4294967295] = "not an array element"; a[4294967295] + ":" + a.length;',
 		empty_dom(), strict_policy())

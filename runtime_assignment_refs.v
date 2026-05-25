@@ -249,7 +249,12 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 	} else {
 		items[index] = stored
 	}
-	updated := array_value_preserve_metadata(base, items)
+	updated := if is_typed_array_value(base) {
+		array_value_preserve_metadata(base, items)
+	} else {
+		array_value_preserve_metadata_with_length(base, items, array_length_after_index_write(base,
+			index))
+	}
 	runtime.assign_name(name, updated)
 	if is_typed_array_value(updated) {
 		runtime.sync_typed_array_buffer_ref(updated)!
@@ -277,6 +282,11 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 				}
 				runtime.scopes[offset].values[name].items << stored
 			}
+			if !is_typed_array_value(runtime.scopes[offset].values[name]) {
+				updated_array := runtime.scopes[offset].values[name]
+				runtime.scopes[offset].values[name] = array_value_preserve_metadata_with_length(updated_array,
+					updated_array.items, array_length_after_index_write(updated_array, index))
+			}
 			updated := runtime.scopes[offset].values[name]
 			if runtime.scopes[offset].is_closure {
 				runtime.propagate_closure_assignment(name, updated, offset - 1)
@@ -288,4 +298,13 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 		}
 	}
 	return false
+}
+
+fn array_length_after_index_write(base Value, index int) int {
+	current := array_logical_length(base)
+	next := index + 1
+	if next > current {
+		return next
+	}
+	return current
 }
