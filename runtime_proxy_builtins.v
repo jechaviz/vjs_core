@@ -3,6 +3,7 @@ module veloscript_core
 const proxy_target_key = '[[ProxyTarget]]'
 const proxy_handler_key = '[[ProxyHandler]]'
 const proxy_revocation_id_key = '[[VeloscriptProxyRevocationId]]'
+const proxy_target_ref_key = '[[VeloscriptProxyTargetRef]]'
 
 fn builtin_proxy_constructor() Value {
 	return global_native_function('Proxy').with_hidden_static_methods({
@@ -19,7 +20,13 @@ fn is_proxy_native(name string) bool {
 }
 
 fn (mut runtime Runtime) new_proxy(args []Expr) !Value {
-	return proxy_constructor_values(runtime.eval_argument_values(args)!)!
+	if args.len < 2 {
+		return error('Proxy requires target and handler')
+	}
+	target := runtime.eval_expr(args[0])!
+	handler := runtime.eval_expr(args[1])!
+	target_ref := if args[0].kind == .identifier { args[0].value } else { '' }
+	return proxy_constructor_values_with_ref(target, handler, target_ref)
 }
 
 fn proxy_constructor_values(values []Value) !Value {
@@ -37,12 +44,30 @@ fn proxy_constructor_values(values []Value) !Value {
 	return proxy_value(target, handler)
 }
 
+fn proxy_constructor_values_with_ref(target Value, handler Value, target_ref string) !Value {
+	proxy := proxy_constructor_values([target, handler])!
+	if target_ref == '' {
+		return proxy
+	}
+	mut hidden := proxy.hidden.clone()
+	hidden[proxy_target_ref_key] = string_value(target_ref)
+	return value_with_own_properties(proxy, proxy.fields, hidden)
+}
+
 fn is_proxy_object_like(value Value) bool {
 	return value.kind in [.object, .array, .func, .native_func, .proxy]
 }
 
 fn proxy_target(base Value) Value {
 	return base.hidden[proxy_target_key] or { undefined_value() }
+}
+
+fn (runtime Runtime) proxy_target_live(base Value) Value {
+	ref := base.hidden[proxy_target_ref_key] or { return proxy_target(base) }
+	if ref.kind != .str {
+		return proxy_target(base)
+	}
+	return runtime.lookup(ref.text) or { proxy_target(base) }
 }
 
 fn proxy_handler(base Value) Value {

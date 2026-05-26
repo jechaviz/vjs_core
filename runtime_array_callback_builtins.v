@@ -67,7 +67,7 @@ fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Va
 }
 
 fn (mut runtime Runtime) array_filter_result(receiver Value, items []Value) !Value {
-	source := array_species_source(receiver)
+	source := runtime.array_species_source(receiver)
 	if source.kind != .array {
 		return runtime.array_value(items)
 	}
@@ -106,7 +106,7 @@ fn (mut runtime Runtime) array_filter_result(receiver Value, items []Value) !Val
 }
 
 fn (mut runtime Runtime) array_filter_species_preflight(receiver Value) ! {
-	source := array_species_source(receiver)
+	source := runtime.array_species_source(receiver)
 	if source.kind != .array {
 		return
 	}
@@ -141,6 +141,14 @@ fn array_species_source(value Value) Value {
 	mut current := value
 	for current.kind == .proxy {
 		current = proxy_target(current)
+	}
+	return current
+}
+
+fn (runtime Runtime) array_species_source(value Value) Value {
+	mut current := value
+	for current.kind == .proxy {
+		current = runtime.proxy_target_live(current)
 	}
 	return current
 }
