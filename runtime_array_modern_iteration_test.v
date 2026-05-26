@@ -28,6 +28,13 @@ fn test_runtime_array_flat_positive_infinity_flattens_all_depths() {
 	assert result.value.display() == '1-2-3-4'
 }
 
+fn test_runtime_array_flat_depth_conversion_abrupts() {
+	result := run('var caught = 0; try { [].flat(Symbol()); } catch (e) { if (e.name === "TypeError") caught++; } try { [].flat(Object.create(null)); } catch (e) { if (e.name === "TypeError") caught++; } caught;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2'
+}
+
 fn test_runtime_array_flat_nullish_receivers_throw_type_error() {
 	result := run('var caught = 0; try { Array.prototype.flat.call(null); } catch (e) { if (e.name === "TypeError") caught++; } try { Array.prototype.flat.call(undefined); } catch (e) { if (e.name === "TypeError") caught++; } caught;',
 		empty_dom(), strict_policy())

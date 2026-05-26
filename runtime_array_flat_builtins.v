@@ -5,7 +5,15 @@ fn (mut runtime Runtime) array_flat(base Value, args []Expr) !Value {
 		1
 	} else {
 		depth_value := runtime.eval_expr(args[0])!
-		if depth_value.kind == .undefined { 1 } else { array_flat_depth_from_number(to_number(depth_value)) }
+		if depth_value.kind == .undefined {
+			1
+		} else {
+			depth_number := runtime.to_number_value(depth_value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			array_flat_depth_from_number(depth_number)
+		}
 	}
 	length := runtime.array_like_length_value(base)!
 	runtime.array_filter_species_preflight(base)!

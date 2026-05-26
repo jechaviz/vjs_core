@@ -71,6 +71,9 @@ fn ordinary_object_uses_default_object_to_string(value Value) bool {
 	if value.kind != .object || value.text != '' {
 		return false
 	}
+	if !value.has_proto {
+		return false
+	}
 	if stored_own_property_exists(value, 'valueOf') || stored_own_property_exists(value, 'toString') {
 		return false
 	}
