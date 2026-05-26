@@ -136,7 +136,7 @@ fn object_define_property_values(values []Value) !Value {
 		if setter.kind != .undefined {
 			hidden[accessor_set_key(key)] = setter
 		}
-		return value_with_own_properties(target, fields, hidden)
+		return object_define_property_result(target, fields, hidden, key)
 	}
 	sync_descriptor_writable(mut hidden, descriptor, key)
 	sync_descriptor_configurable(mut hidden, descriptor, key, existed)
@@ -147,7 +147,16 @@ fn object_define_property_values(values []Value) !Value {
 		hidden[key] = value
 		fields.delete(key)
 	}
-	return value_with_own_properties(target, fields, hidden)
+	return object_define_property_result(target, fields, hidden, key)
+}
+
+fn object_define_property_result(target Value, fields map[string]Value, hidden map[string]Value, key string) Value {
+	updated := value_with_own_properties(target, fields, hidden)
+	if target.kind == .array && is_array_index_property_key(key) {
+		return array_value_preserve_metadata_with_length_number(updated, updated.items, array_length_after_index_key_write(target,
+			key))
+	}
+	return updated
 }
 
 fn own_property_symbols(base Value) ![]Value {

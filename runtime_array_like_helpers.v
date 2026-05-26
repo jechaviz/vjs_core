@@ -20,7 +20,8 @@ fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 		return stored_own_property_exists(prototype, key)
 	}
 	if receiver.kind in [.object, .func, .native_func, .date] {
-		return runtime.current_object_prototype_property(key).kind != .undefined
+		return stored_own_property_exists(runtime.current_constructor_prototype('Object',
+			builtin_object_prototype_object()), key)
 	}
 	return false
 }
@@ -35,9 +36,9 @@ fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Valu
 	if receiver.kind == .array {
 		return runtime.array_like_array_index_value(receiver, index)
 	}
-	if receiver.kind == .object || receiver.kind == .array || receiver.kind == .func
-		|| receiver.kind == .native_func || receiver.kind == .date {
-		return runtime.object_get_property_value(receiver, index.str())
+	if receiver.kind == .object || receiver.kind == .func || receiver.kind == .native_func
+		|| receiver.kind == .date {
+		return runtime.array_like_object_index_value(receiver, index)
 	}
 	if receiver.kind == .str {
 		item := runtime.read_index(receiver, number_value(index))!
@@ -61,6 +62,18 @@ fn (mut runtime Runtime) array_like_array_index_value(receiver Value, index int)
 		return runtime.object_get_property_value(prototype, key)
 	}
 	return undefined_value()
+}
+
+fn (mut runtime Runtime) array_like_object_index_value(receiver Value, index int) !Value {
+	key := index.str()
+	if has_own_property(receiver, key) {
+		return runtime.object_get_property_value(receiver, key)
+	}
+	prototype := runtime.current_constructor_prototype('Object', builtin_object_prototype_object())
+	if stored_own_property_exists(prototype, key) {
+		return runtime.object_get_property_value(prototype, key)
+	}
+	return runtime.object_get_property_value(receiver, key)
 }
 
 fn (runtime Runtime) array_like_primitive_prototype(receiver Value) ?Value {
