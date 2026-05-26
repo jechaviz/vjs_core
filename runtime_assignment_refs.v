@@ -108,6 +108,8 @@ fn (mut runtime Runtime) member_assignment_ref(target Expr) !AssignmentRef {
 	} else if (base.kind == .object || base.kind == .func || base.kind == .native_func)
 		&& name != '' {
 		'object_member'
+	} else if base.kind == .date && name != '' {
+		'own_member'
 	} else if base.kind == .proxy && name != '' {
 		'proxy_member'
 	} else if base.kind == .regexp && name != '' && target.value == 'lastIndex' {
@@ -150,6 +152,11 @@ fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Val
 		}
 		'object_member' {
 			runtime.assign_named_object_member(reference.name, reference.base, reference.property,
+				value)!
+			return value
+		}
+		'own_member' {
+			runtime.assign_named_own_member(reference.name, reference.base, reference.property,
 				value)!
 			return value
 		}
@@ -201,22 +208,9 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			}
 			return runtime.assign_array_numeric_index(name, base, int(key.number), value)
 		}
-		.object, .func, .native_func {
+		.object, .func, .native_func, .date {
 			key_text := property_key(key)
-			if runtime.object_set_property_value(base, key_text, value)! {
-				return value
-			}
-			if !object_allows_property_write(base, key_text) {
-				return value
-			}
-			mut fields := base.fields.clone()
-			mut hidden := base.hidden.clone()
-			if key_text in hidden {
-				hidden[key_text] = value
-			} else {
-				fields[key_text] = value
-			}
-			runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+			runtime.assign_named_own_member(name, base, key_text, value)!
 			return value
 		}
 		.regexp {

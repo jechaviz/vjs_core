@@ -31,6 +31,10 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		runtime.assign_named_object_member(base_expr.value, base, target.value, value)!
 		return handled_member_assign(value)
 	}
+	if base_expr.kind == .identifier && base.kind == .date {
+		runtime.assign_named_own_member(base_expr.value, base, target.value, value)!
+		return handled_member_assign(value)
+	}
 	if base_expr.kind == .identifier && base.kind == .regexp {
 		runtime.assign_named_regexp_member(base_expr.value, base, target.value, value)!
 		return handled_member_assign(value)
@@ -75,6 +79,23 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 	if is_private_name(property) {
 		hidden[property] = value
 	} else if property in hidden {
+		hidden[property] = value
+	} else {
+		fields[property] = value
+	}
+	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+}
+
+fn (mut runtime Runtime) assign_named_own_member(name string, base Value, property string, value Value) ! {
+	if runtime.object_set_property_value(base, property, value)! {
+		return
+	}
+	if !object_allows_property_write(base, property) {
+		return
+	}
+	mut fields := base.fields.clone()
+	mut hidden := base.hidden.clone()
+	if property in hidden {
 		hidden[property] = value
 	} else {
 		fields[property] = value

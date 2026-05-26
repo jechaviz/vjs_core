@@ -86,6 +86,10 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			bigint_prototype_member_value(name)
 		}
 		.date {
+			value := runtime.object_get_property_value(base, name)!
+			if value.kind != .undefined || stored_own_property_exists(base, name) {
+				return value
+			}
 			date_prototype_member_value(name)
 		}
 		.symbol {
@@ -209,6 +213,9 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 			} else {
 				runtime.object_get_property_value(base, property_key(key))!
 			}
+		}
+		.date {
+			runtime.object_get_property_value(base, property_key(key))!
 		}
 		.set, .map {
 			if is_symbol_iterator_key(key) && base.text != 'WeakSet' && base.text != 'WeakMap' {

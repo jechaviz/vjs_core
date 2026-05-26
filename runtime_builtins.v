@@ -416,6 +416,9 @@ fn has_own_property(base Value, key string) bool {
 		.regexp {
 			return key == 'lastIndex' || stored_own_property_exists(base, key)
 		}
+		.date {
+			return stored_own_property_exists(base, key)
+		}
 		.proxy {
 			return has_property(proxy_target(base), key)
 		}

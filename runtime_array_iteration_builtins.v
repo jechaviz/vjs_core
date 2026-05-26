@@ -238,7 +238,7 @@ fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Valu
 		return runtime.proxy_get(receiver, index.str())
 	}
 	if receiver.kind == .object || receiver.kind == .array || receiver.kind == .func
-		|| receiver.kind == .native_func {
+		|| receiver.kind == .native_func || receiver.kind == .date {
 		return runtime.object_get_property_value(receiver, index.str())
 	}
 	return runtime.read_index(receiver, number_value(index))!

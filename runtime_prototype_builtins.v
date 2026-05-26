@@ -58,7 +58,7 @@ fn has_property(base Value, key string) bool {
 	if has_own_property(base, key) {
 		return true
 	}
-	if base.kind in [.object, .array, .func, .native_func] {
+	if base.kind in [.object, .array, .func, .native_func, .date] {
 		if _ := base.proto_fields[key] {
 			return true
 		}
