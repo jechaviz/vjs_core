@@ -96,19 +96,22 @@ fn (mut runtime Runtime) array_from_constructed_result(items []Value, constructo
 		if runtime.throwing {
 			return undefined_value()
 		}
-		return array_from_fill_constructed(base, items)
+		return runtime.array_from_fill_constructed(base, items)!
 	}
 	if constructor.kind == .native_func && constructor.text == 'Global.Object' {
-		return array_from_fill_constructed(object_value_with_hidden({}, {
+		return runtime.array_from_fill_constructed(object_value_with_hidden({}, {
 			'constructor': constructor
 		}, ''), items)
 	}
 	return runtime.array_value(items)
 }
 
-fn array_from_fill_constructed(base Value, items []Value) Value {
+fn (mut runtime Runtime) array_from_fill_constructed(base Value, items []Value) !Value {
 	if base.kind == .array && items.len == 0 {
 		return base
+	}
+	if !base.extensible && items.len > 0 {
+		return runtime.throw_type_error('Array species result is not extensible')
 	}
 	if base.kind == .array {
 		return array_value_preserve_metadata(base, items)

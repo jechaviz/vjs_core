@@ -112,7 +112,7 @@ fn (mut runtime Runtime) array_filter_result(receiver Value, items []Value) !Val
 		if runtime.throwing {
 			return undefined_value()
 		}
-		return array_from_fill_constructed(base, items)
+		return runtime.array_from_fill_constructed(base, items)!
 	}
 	return runtime.array_value(items)
 }
