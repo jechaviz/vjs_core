@@ -36,6 +36,7 @@ fn (mut runtime Runtime) array_filter(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Value {
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	length := runtime.array_like_length_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
@@ -46,11 +47,12 @@ fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Va
 	}
 	mut filtered := []Value{}
 	for index in 0 .. length {
-		if !runtime.array_like_has_property(receiver, index.str()) {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		if !runtime.array_like_has_property(current_receiver, index.str()) {
 			continue
 		}
-		item := runtime.array_like_index_value(receiver, index)!
-		if runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
 			filtered << item
 		}
 	}

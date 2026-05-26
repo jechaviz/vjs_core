@@ -82,6 +82,13 @@ fn test_runtime_array_fill_call_propagates_object_setter_throw() {
 	assert result.value.display() == 'TypeError:boom'
 }
 
+fn test_runtime_array_filter_observes_callback_added_indices() {
+	source := 'var src = [1, 2, , 4, 5]; var out = src.filter(function() { src[2] = 3; src[5] = 6; return true; }); out.length + ":" + out.join("-") + ":" + src.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5:1-2-3-4-5:6'
+}
+
 fn test_runtime_array_concat_boxes_primitive_receiver_only() {
 	source := 'var fromReceiver = Array.prototype.concat.call(101); var fromArg = [].concat(101); (fromReceiver[0] instanceof Number) + ":" + (fromArg[0] instanceof Number) + ":" + fromArg[0];'
 	result := run(source, empty_dom(), strict_policy())
