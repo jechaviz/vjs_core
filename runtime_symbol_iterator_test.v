@@ -35,6 +35,13 @@ fn test_runtime_array_keys_values_return_iterators() {
 	assert result.value.display() == '0:false:x:false'
 }
 
+fn test_runtime_array_entries_nullish_receiver_throws_type_error() {
+	source := 'var caught = ""; try { Array.prototype.entries.call(null); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_array_iterator_prototype_to_string_tag_descriptor() {
 	source := 'var proto = Object.getPrototypeOf([][Symbol.iterator]()); var desc = Object.getOwnPropertyDescriptor(proto, Symbol.toStringTag); proto[Symbol.toStringTag] + ":" + desc.writable + ":" + desc.enumerable + ":" + desc.configurable + ":" + typeof proto.next;'
 	result := run(source, empty_dom(), strict_policy())

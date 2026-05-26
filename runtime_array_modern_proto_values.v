@@ -77,7 +77,7 @@ fn (mut runtime Runtime) array_last_index_of_values(receiver Value, values []Val
 
 fn (mut runtime Runtime) array_keys_values(receiver Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.keys receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.keys receiver is not object coercible')
 	}
 	if is_typed_array_value(receiver) {
 		return runtime.iterator_object_from_source_with_kind(receiver, 'key', true)
@@ -88,7 +88,7 @@ fn (mut runtime Runtime) array_keys_values(receiver Value) !Value {
 
 fn (mut runtime Runtime) array_values_values(receiver Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.values receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.values receiver is not object coercible')
 	}
 	if is_typed_array_value(receiver) {
 		return runtime.iterator_object_from_source_with_kind(receiver, '', true)
@@ -99,7 +99,7 @@ fn (mut runtime Runtime) array_values_values(receiver Value) !Value {
 
 fn (mut runtime Runtime) array_entries_values(receiver Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.entries receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.entries receiver is not object coercible')
 	}
 	if is_typed_array_value(receiver) {
 		return runtime.iterator_object_from_source_with_kind(receiver, 'entry', true)
