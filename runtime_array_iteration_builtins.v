@@ -267,7 +267,7 @@ fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Valu
 		return array_fill_array(object_receiver, value, start, final)
 	}
 	if object_receiver.kind in [.object, .func, .native_func] {
-		return array_fill_object(object_receiver, value, start, final)
+		return runtime.array_fill_object(object_receiver, value, start, final)
 	}
 	return object_receiver
 }
@@ -378,12 +378,19 @@ fn array_fill_array(receiver Value, value Value, start f64, final f64) Value {
 	return array_value_preserve_metadata(with_holes_removed, items)
 }
 
-fn array_fill_object(receiver Value, value Value, start f64, final f64) Value {
+fn (mut runtime Runtime) array_fill_object(receiver Value, value Value, start f64, final f64) !Value {
 	mut fields := receiver.fields.clone()
 	mut hidden := receiver.hidden.clone()
 	mut index := start
 	for index < final {
 		key := trim_number(index)
+		if runtime.object_set_property_value(receiver, key, value)! {
+			if runtime.throwing {
+				return undefined_value()
+			}
+			index += 1.0
+			continue
+		}
 		fields[key] = value
 		hidden.delete(key)
 		index += 1.0
