@@ -61,6 +61,15 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 	return typed_array_element(view.text, buffer.items[byte_index])!
 }
 
+fn (mut runtime Runtime) typed_array_current_items(view Value) ![]Value {
+	length := runtime.typed_array_current_length(view)
+	mut items := []Value{cap: length}
+	for index in 0 .. length {
+		items << runtime.typed_array_current_index_value(view, index)!
+	}
+	return items
+}
+
 fn typed_array_index_value(view Value, index int) Value {
 	if index < 0 || index >= array_logical_length(view) {
 		return undefined_value()

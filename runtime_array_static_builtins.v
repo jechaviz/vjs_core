@@ -220,10 +220,6 @@ fn array_like_items(source Value) []Value {
 
 fn (mut runtime Runtime) array_like_items(source Value) ![]Value {
 	if is_typed_array_value(source) {
-		if _ := source.hidden[typed_array_buffer_value_key] {
-			runtime.guard_array_items(source.items.len, 'array-like materialization')!
-			return source.items.clone()
-		}
 		length := runtime.typed_array_current_length(source)
 		runtime.guard_array_items(length, 'array-like materialization')!
 		mut items := []Value{cap: length}

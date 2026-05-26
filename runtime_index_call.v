@@ -8,7 +8,12 @@ fn (mut runtime Runtime) call_index_member(target Expr, args []Expr) !Value {
 	key := runtime.eval_expr(target.args[1])!
 	if base.kind == .array && is_symbol_iterator_key(key) {
 		source_ref := if target.args[0].kind == .identifier { target.args[0].value } else { '' }
-		method := runtime.iterator_factory_value_with_ref(base.items, source_ref)
+		items := if is_typed_array_value(base) {
+			runtime.typed_array_current_items(base)!
+		} else {
+			base.items
+		}
+		method := runtime.iterator_factory_value_with_ref(items, source_ref)
 		return runtime.call_native_function_values_with_this(method,
 			runtime.eval_argument_values(args)!, base)
 	}

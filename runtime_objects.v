@@ -160,6 +160,9 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 	return match base.kind {
 		.array {
 			if is_symbol_iterator_key(key) {
+				if is_typed_array_value(base) {
+					return runtime.iterator_factory_value(runtime.typed_array_current_items(base)!)
+				}
 				return runtime.iterator_factory_value(base.items)
 			}
 			if key.kind != .number {
