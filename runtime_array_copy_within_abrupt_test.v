@@ -27,3 +27,10 @@ fn test_runtime_array_copy_within_proxy_has_abrupt() {
 	assert result.ok
 	assert result.value.display() == 'TypeError:boom'
 }
+
+fn test_runtime_array_copy_within_setter_abrupt() {
+	source := 'var caught = ""; var o = {"0": true, length: 43}; Object.defineProperty(o, "42", { set: function() { throw new TypeError("boom"); } }); try { Array.prototype.copyWithin.call(o, 42, 0); } catch (e) { caught = e.name + ":" + e.message; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:boom'
+}

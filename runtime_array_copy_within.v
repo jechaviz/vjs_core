@@ -107,7 +107,21 @@ fn (mut runtime Runtime) copy_object_array_like_item(receiver Value, mut fields 
 	from_key := from_index.str()
 	to_key := to_index.str()
 	if runtime.copy_object_has_source(receiver, from_key)! {
-		fields[to_key] = runtime.object_get_property_value(receiver, from_key)!
+		value := runtime.object_get_property_value(receiver, from_key)!
+		if runtime.throwing {
+			return
+		}
+		if receiver.kind == .proxy {
+			runtime.proxy_set_member('', receiver, to_key, value)!
+			return
+		}
+		if runtime.object_set_property_value(receiver, to_key, value)! {
+			return
+		}
+		if runtime.throwing {
+			return
+		}
+		fields[to_key] = value
 		return
 	}
 	if receiver.kind == .proxy {
