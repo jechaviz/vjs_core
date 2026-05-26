@@ -26,6 +26,13 @@ fn test_runtime_assigning_huge_array_index_extends_length_without_materializing(
 	assert result.value.display() == '2147483649:4294967295:1'
 }
 
+fn test_runtime_array_prototype_is_exotic_array_object() {
+	source := 'Array.prototype[2] = 42; Array.prototype.length + ":" + Array.prototype[0] + ":" + Array.prototype[1] + ":" + Array.prototype[2] + ":" + ({}).toString.call(Array.prototype);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3:undefined:undefined:42:[object Array]'
+}
+
 fn test_runtime_array_length_assignment_coerces_number_object_and_deletes_indexes() {
 	source := 'var a = []; a[1] = 1; a[3] = 3; a[5] = 5; a.length = 4; var first = a.length + ":" + a[5] + ":" + a[3]; a.length = new Number(6); first + ":" + a.length + ":" + a[5];'
 	result := run(source, empty_dom(), strict_policy())
@@ -52,6 +59,20 @@ fn test_runtime_array_to_string_respects_prototype_replacement() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
 	assert result.value.display() == '[object Array]:[object Array]'
+}
+
+fn test_runtime_array_fill_call_boxes_boolean_without_rebinding_literal() {
+	source := 'var boxed = Array.prototype.fill.call(true); (boxed instanceof Boolean) + ":" + true;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_array_fill_materializes_holes_in_range() {
+	source := 'var a = [, , , , 0]; a.fill(8, 1, 3); a[0] + ":" + a[1] + ":" + a[2] + ":" + a[3] + ":" + a[4];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'undefined:8:8:undefined:0'
 }
 
 fn test_runtime_array_concat_boxes_primitive_receiver_only() {

@@ -16,7 +16,11 @@ fn builtin_function_prototype_object() Value {
 }
 
 fn builtin_array_prototype_object() Value {
-	return object_value_with_hidden({}, {
+	object_prototype := builtin_object_prototype_object()
+	return Value{
+		kind:         .array
+		text:         'Array'
+		hidden:       {
 		'at':                                     array_prototype_native_function('at', 1)
 		'constructor':                            global_native_function('Array')
 		'copyWithin':                             array_prototype_native_function('copyWithin', 2)
@@ -54,7 +58,12 @@ fn builtin_array_prototype_object() Value {
 		'with':                                   array_prototype_native_function('with', 2)
 		property_key(symbol_iterator_value()):     array_prototype_native_function('values', 0)
 		property_key(symbol_unscopables_value()): array_unscopables_object()
-	}, 'Array')
+	}
+		has_proto:    true
+		proto_fields: inherited_fields(object_prototype)
+		proto_hidden: inherited_hidden(object_prototype)
+		items:        []Value{}
+	}
 }
 
 fn array_unscopables_object() Value {

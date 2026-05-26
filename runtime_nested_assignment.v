@@ -65,6 +65,41 @@ fn set_nested_member_property(base Value, props []string, value Value) !Value {
 
 fn value_with_member_property(base Value, prop string, value Value) !Value {
 	if base.kind == .array {
+		if prop == 'length' {
+			length := f64(i64(to_number(value)))
+			if length < 0 || length > 4294967295.0 || length != to_number(value) {
+				return error('Invalid array length')
+			}
+			mut items := base.items.clone()
+			if length < f64(items.len) {
+				items = items[..int(length)].clone()
+			}
+			mut fields := base.fields.clone()
+			delete_array_index_fields_at_or_above(mut fields, length)
+			with_fields := value_with_own_properties(base, fields, base.hidden)
+			return array_value_preserve_metadata_with_length_number(with_fields, items, length)
+		}
+		if is_array_index_property_key(prop) {
+			if prop.i64() > i64(max_host_index_integer) {
+				mut fields := base.fields.clone()
+				fields[prop] = value
+				with_field := value_with_own_properties(base, fields, base.hidden)
+				return array_value_preserve_metadata_with_length_number(with_field, base.items,
+					array_length_after_index_key_write(base, prop))
+			}
+			index := int(prop.i64())
+			mut items := base.items.clone()
+			for items.len < index {
+				items << undefined_value()
+			}
+			if index == items.len {
+				items << value
+			} else {
+				items[index] = value
+			}
+			return array_value_preserve_metadata_with_length(base, items, array_length_after_index_write(base,
+				index))
+		}
 		mut fields := base.fields.clone()
 		mut hidden := base.hidden.clone()
 		if is_private_name(prop) || prop in hidden {

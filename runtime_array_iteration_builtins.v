@@ -245,7 +245,8 @@ fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Valu
 	if receiver.is_nullish() {
 		return runtime.throw_type_error('Array.prototype.fill receiver is not object coercible')
 	}
-	length := runtime.array_like_length_number_value(receiver)!
+	object_receiver := runtime.array_fill_object_receiver(receiver)
+	length := runtime.array_like_length_number_value(object_receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -254,18 +255,27 @@ fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Valu
 	final := runtime.array_fill_index(values, 2, length, length, true)!
 	count := final - start
 	if count <= 0 {
-		return receiver
+		return object_receiver
 	}
 	if count > f64(runtime.policy.max_array_items) {
 		return runtime.throw_js_error('RangeError', 'Array.prototype.fill range too large')
 	}
-	if receiver.kind == .array {
-		return array_fill_array(receiver, value, start, final)
+	if object_receiver.kind == .array {
+		return array_fill_array(object_receiver, value, start, final)
 	}
-	if receiver.kind in [.object, .func, .native_func] {
-		return array_fill_object(receiver, value, start, final)
+	if object_receiver.kind in [.object, .func, .native_func] {
+		return array_fill_object(object_receiver, value, start, final)
 	}
-	return receiver
+	return object_receiver
+}
+
+fn (runtime Runtime) array_fill_object_receiver(receiver Value) Value {
+	return match receiver.kind {
+		.boolean { runtime.boolean_object_constructor_values([receiver]) }
+		.number { runtime.number_object_constructor_values([receiver]) }
+		.str { runtime.string_object_constructor_values([receiver]) }
+		else { receiver }
+	}
 }
 
 fn (mut runtime Runtime) array_fill_index(values []Value, index int, length f64, default_value f64, undefined_uses_default bool) !f64 {
@@ -308,12 +318,16 @@ fn clamp_array_fill_index(number f64, length f64) f64 {
 
 fn array_fill_array(receiver Value, value Value, start f64, final f64) Value {
 	mut items := receiver.items.clone()
+	mut hidden := receiver.hidden.clone()
 	mut index := start
 	for index < final && index < f64(items.len) {
-		items[int(index)] = value
+		item_index := int(index)
+		items[item_index] = value
+		hidden.delete(array_hole_storage_key(item_index))
 		index += 1.0
 	}
-	return array_value_preserve_metadata(receiver, items)
+	with_holes_removed := value_with_own_properties(receiver, receiver.fields, hidden)
+	return array_value_preserve_metadata(with_holes_removed, items)
 }
 
 fn array_fill_object(receiver Value, value Value, start f64, final f64) Value {

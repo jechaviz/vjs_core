@@ -45,10 +45,21 @@ fn (mut runtime Runtime) function_call_member_values(target Value, values []Valu
 	if runtime.throwing {
 		return result
 	}
-	if should_write_back_call_receiver(target) && arg_exprs.len > 0 && arg_exprs[0].kind == .identifier {
+	if should_write_back_call_receiver(target) && arg_exprs.len > 0
+		&& call_receiver_writeback_name(arg_exprs[0]) != '' {
 		runtime.assign_name(arg_exprs[0].value, result)
 	}
 	return result
+}
+
+fn call_receiver_writeback_name(expr Expr) string {
+	if expr.kind != .identifier {
+		return ''
+	}
+	if expr.value in ['true', 'false', 'null', 'undefined', 'NaN', 'Infinity'] {
+		return ''
+	}
+	return expr.value
 }
 
 fn should_write_back_call_receiver(target Value) bool {

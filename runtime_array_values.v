@@ -20,7 +20,7 @@ fn array_index_is_materialized(base Value, index int) bool {
 fn (runtime Runtime) current_array_prototype() Value {
 	array_ctor := runtime.lookup('Array') or { return builtin_array_prototype_object() }
 	prototype := object_property_lookup(array_ctor, 'prototype')
-	if prototype.kind == .object {
+	if is_object_like_prototype(prototype) {
 		return prototype
 	}
 	return builtin_array_prototype_object()
