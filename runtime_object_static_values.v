@@ -230,7 +230,9 @@ fn object_create_values(values []Value) !Value {
 	prototype := if values.len > 0 { values[0] } else { null_value() }
 	mut result := Value{}
 	if prototype.kind == .null {
-		result = object_value({})
+		result = object_value_with_hidden({}, {
+			null_prototype_object_key: bool_value(true)
+		}, '')
 	} else if !is_object_like_prototype(prototype) {
 		return error('Object.create prototype must be object or null')
 	} else {

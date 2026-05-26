@@ -1,5 +1,7 @@
 module veloscript_core
 
+const null_prototype_object_key = '[[VeloscriptNullPrototype]]'
+
 fn (mut runtime Runtime) to_number_value(value Value) !f64 {
 	primitive := runtime.to_primitive_value(value, 'number')!
 	if runtime.throwing {
@@ -71,7 +73,7 @@ fn ordinary_object_uses_default_object_to_string(value Value) bool {
 	if value.kind != .object || value.text != '' {
 		return false
 	}
-	if !value.has_proto {
+	if object_property_lookup(value, null_prototype_object_key).truthy() {
 		return false
 	}
 	if stored_own_property_exists(value, 'valueOf') || stored_own_property_exists(value, 'toString') {
