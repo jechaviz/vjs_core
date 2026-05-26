@@ -114,6 +114,15 @@ fn test_runtime_test262_harness_accelerates_filter_resizable_buffer_file_shape()
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_filter_grow_mid_file_shape() {
+	source := 'function ResizeMidIteration(n) { CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); return false; } for (let ctor of ctors) { const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); resizeTo = 5 * ctor.BYTES_PER_ELEMENT; assert.compareArray(values, [4, 6]); }'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
 fn test_runtime_test262_harness_accelerates_create_rab_for_test() {
 	source := 'function CreateRabForTest(ctor) { throw new Test262Error("slow rab"); } var rab = CreateRabForTest(Uint16Array); var view = new Uint16Array(rab); view.length + ":" + view[0] + ":" + view[1] + ":" + view[2] + ":" + view[3] + ":" + rab.maxByteLength;'
 	result := run(source, empty_dom(), RuntimePolicy{
