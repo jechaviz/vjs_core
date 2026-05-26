@@ -68,6 +68,13 @@ fn test_runtime_array_filter_rejects_non_extensible_species_target() {
 	assert result.value.display() == 'TypeError'
 }
 
+fn test_runtime_array_filter_rejects_non_configurable_species_index() {
+	source := 'function C() { Object.defineProperty(this, "0", { value: 0, configurable: false, writable: true }); } var a = [1]; a.constructor = {}; a.constructor[Symbol.species] = C; try { a.filter(function() { return true; }); "no"; } catch (e) { e.name; }'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_array_filter_species_uses_live_native_constructor_alias() {
 	source := 'var a = []; function C() {} var O = $262.createRealm().global.Object; a.constructor = O; O[Symbol.species] = C; var out = a.filter(function() { return true; }); Object.getPrototypeOf(out) === C.prototype;'
 	result := run(source, empty_dom(), test262_policy())

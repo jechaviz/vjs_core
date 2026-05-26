@@ -113,6 +113,12 @@ fn (mut runtime Runtime) array_from_fill_constructed(base Value, items []Value) 
 	if !base.extensible && items.len > 0 {
 		return runtime.throw_type_error('Array species result is not extensible')
 	}
+	for index in 0 .. items.len {
+		property := own_property(base, index.str())
+		if property.exists && !property.configurable {
+			return runtime.throw_type_error('Array species result blocks created properties')
+		}
+	}
 	if base.kind == .array {
 		return array_value_preserve_metadata(base, items)
 	}
