@@ -110,6 +110,16 @@ fn (mut runtime Runtime) copy_object_array_like_item(receiver Value, mut fields 
 		fields[to_key] = runtime.object_get_property_value(receiver, from_key)!
 		return
 	}
+	if receiver.kind == .proxy {
+		deleted := runtime.proxy_delete_property(receiver, to_key)!
+		if runtime.throwing {
+			return
+		}
+		if !deleted {
+			runtime.throw_type_error('Proxy deleteProperty trap returned false')
+		}
+		return
+	}
 	delete_property_storage(mut fields, mut hidden, to_key)
 }
 

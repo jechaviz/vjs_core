@@ -56,6 +56,13 @@ fn test_runtime_array_copy_within_mutates_array_like_object() {
 	assert result.value.display() == '-3:false:-1:-3:false:-1'
 }
 
+fn test_runtime_array_copy_within_proxy_delete_abrupt() {
+	source := 'var caught = ""; var o = {"42": true, length: 43}; var p = new Proxy(o, { deleteProperty: function(t, prop) { if (prop === "42") throw new TypeError("boom"); } }); try { Array.prototype.copyWithin.call(p, 42, 0); } catch (e) { caught = e.name + ":" + e.message; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:boom'
+}
+
 fn test_runtime_array_modern_prototype_methods_are_detachable() {
 	source := 'var p = Array.prototype; var names = ["at", "indexOf", "lastIndexOf", "keys", "values", "entries", "toReversed", "toSorted", "toSpliced", "with"]; var readable = names.every(n => typeof p[n] === "function"); var a = [3, 1, 2]; readable + ":" + p.toReversed.call(a).join("-") + ":" + p.toSorted.call(a).join("-") + ":" + p.with.call(a, 1, 9).join("-") + ":" + p.toSpliced.call(a, 1, 1, 8).join("-") + ":" + p.at.call(a, -1) + ":" + p.indexOf.call(a, 1) + ":" + p.lastIndexOf.call([1, 2, 1], 1) + ":" + p.keys.call(["x", "y"])[1] + ":" + p.values.call(["x", "y"])[0] + ":" + p.entries.call(["x"])[0][1];'
 	result := run(source, empty_dom(), strict_policy())
