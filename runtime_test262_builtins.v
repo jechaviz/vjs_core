@@ -130,6 +130,7 @@ fn (mut runtime Runtime) test262_assert_same_value(args []Value, expected bool) 
 }
 
 fn (mut runtime Runtime) test262_assert_compare_array(args []Value) Value {
+	runtime.test262_compare_array_calls++
 	actual := if args.len > 0 { args[0] } else { undefined_value() }
 	expected := if args.len > 1 { args[1] } else { undefined_value() }
 	matches := runtime.test262_compare_array_values(actual, expected) or {
@@ -137,9 +138,26 @@ fn (mut runtime Runtime) test262_assert_compare_array(args []Value) Value {
 	}
 	if !matches {
 		message := if args.len > 2 && args[2].kind != .undefined { args[2].display() } else { '' }
-		return runtime.throw_js_error('Test262Error', 'array contents differ ${message}')
+		return runtime.throw_js_error('Test262Error',
+			'array contents differ call=${runtime.test262_compare_array_calls} ${message}${test262_array_diff_message(actual, expected)}')
 	}
 	return undefined_value()
+}
+
+fn test262_array_diff_message(actual Value, expected Value) string {
+	actual_len := test262_array_like_length(actual) or { return '' }
+	expected_len := test262_array_like_length(expected) or { return '' }
+	if actual_len != expected_len {
+		return ' length actual=${actual_len} expected=${expected_len}'
+	}
+	for index in 0 .. actual_len {
+		actual_value := test262_array_like_index_value(actual, index)
+		expected_value := test262_array_like_index_value(expected, index)
+		if !test262_same_value(actual_value, expected_value) {
+			return ' index=${index} actual=${actual_value.display()} expected=${expected_value.display()}'
+		}
+	}
+	return ''
 }
 
 fn (mut runtime Runtime) test262_compare_array_values(actual Value, expected Value) !bool {

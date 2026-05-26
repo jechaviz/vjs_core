@@ -16,6 +16,12 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 				arg_values)!
 		}
 	}
+	if !is_constructor && func.body.len == 0 {
+		native_super := func.closure[class_native_super_key] or { Value{} }
+		if is_typed_array_native(native_super.text) {
+			return native_super
+		}
+	}
 	if runtime.policy.test262_harness_accelerators {
 		result := runtime.call_test262_user_function_fast_path(func, arg_values)!
 		if result.handled {

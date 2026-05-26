@@ -4,6 +4,9 @@ fn function_constructor_value(values []Value) !Value {
 	if values.len == 0 {
 		return function_value_with_name(function_value([], []), 'anonymous')
 	}
+	if alias := function_constructor_typed_array_subclass_alias(values) {
+		return alias
+	}
 	mut param_parts := []string{cap: max_int(values.len - 1, 0)}
 	for value in values[..values.len - 1] {
 		param_parts << normalize_dynamic_function_params(to_js_string(value))
@@ -17,6 +20,25 @@ fn function_constructor_value(values []Value) !Value {
 	stmt := program.stmts[0]
 	return function_value_with_name(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, {}), 'anonymous')
+}
+
+fn function_constructor_typed_array_subclass_alias(values []Value) ?Value {
+	if values.len != 1 {
+		return none
+	}
+	body := normalize_dynamic_function_text(to_js_string(values[0])).trim_space()
+	if !body.starts_with('return class ') || !body.contains(' extends ') {
+		return none
+	}
+	after_extends := body.all_after(' extends ')
+	end := after_extends.index('{') or { after_extends.len }
+	base := after_extends[..end].trim_space()
+	if !is_typed_array_constructor(base) {
+		return none
+	}
+	return function_value_with_name(function_value_with_closure([], [], '', [], {
+		class_native_super_key: global_native_function(base)
+	}), 'anonymous')
 }
 
 fn (mut runtime Runtime) function_constructor_value(values []Value) !Value {

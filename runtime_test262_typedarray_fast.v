@@ -52,12 +52,11 @@ fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_va
 }
 
 fn test262_create_rab_for_test_args(arg_values []Value) bool {
-	return arg_values.len == 1 && is_typed_array_constructor_value(arg_values[0])
+	return arg_values.len == 1 && test262_constructor_bytes_per_element(arg_values[0]) > 0
 }
 
 fn (mut runtime Runtime) test262_create_rab_for_test(constructor Value) Value {
-	name := constructor.text.all_after('Global.')
-	bytes_per_element := typed_array_bytes(name)
+	bytes_per_element := test262_constructor_bytes_per_element(constructor)
 	byte_length := 4 * bytes_per_element
 	max_byte_length := 8 * bytes_per_element
 	mut bytes := []Value{cap: byte_length}
@@ -69,6 +68,21 @@ fn (mut runtime Runtime) test262_create_rab_for_test(constructor Value) Value {
 	}
 	return runtime.array_buffer_value_with_identity(array_buffer_value_with_capacity(bytes,
 		max_byte_length, true))
+}
+
+fn test262_constructor_bytes_per_element(constructor Value) int {
+	if is_typed_array_constructor_value(constructor) {
+		return typed_array_bytes(constructor.text.all_after('Global.'))
+	}
+	value := object_property_lookup(constructor, 'BYTES_PER_ELEMENT')
+	if value.kind == .number && value.number > 0 {
+		return int(value.number)
+	}
+	native_super := constructor.closure[class_native_super_key] or { Value{} }
+	if is_typed_array_native(native_super.text) {
+		return typed_array_bytes(native_super.text.all_after('Global.'))
+	}
+	return 0
 }
 
 fn test262_iteration_resize_args(arg_values []Value) bool {

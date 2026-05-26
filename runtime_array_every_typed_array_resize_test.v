@@ -20,3 +20,38 @@ fn test_runtime_array_every_sparse_array_skips_large_holes() {
 	assert result.ok, result.report()
 	assert result.value.display() == 'true:0,1,2,3,4,5,999999'
 }
+
+fn test_runtime_array_every_resizable_buffer_growth_snapshots_length() {
+	source := 'function cb(n) { values.push(n); if (values.length == resizeAfter) rab.resize(resizeTo); return true; } var rab = new ArrayBuffer(4, {maxByteLength: 8}); var w = new Uint8Array(rab); for (var i = 0; i < 4; i++) w[i] = 2 * i; var resizeAfter = 2; var resizeTo = 5; var values = []; var fixed = new Uint8Array(rab, 0, 4); var a = Array.prototype.every.call(fixed, cb) + ":" + values.join(","); values = []; var tracking = new Uint8Array(rab, 0); var b = Array.prototype.every.call(tracking, cb) + ":" + values.join(","); a + "|" + b;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true:0,2,4,6|true:0,2,4,6,0'
+}
+
+fn test_runtime_array_every_resizable_buffer_growth_dynamic_constructor() {
+	source := 'function cb(n) { values.push(n); if (values.length == resizeAfter) rab.resize(resizeTo); return true; } var TA = Uint8Array; var rab = new ArrayBuffer(4 * TA.BYTES_PER_ELEMENT, {maxByteLength: 8 * TA.BYTES_PER_ELEMENT}); var w = new TA(rab); for (var i = 0; i < 4; i++) w[i] = 2 * i; var resizeAfter = 2; var resizeTo = 5 * TA.BYTES_PER_ELEMENT; var values = []; var fixed = new TA(rab, 0, 4); var a = Array.prototype.every.call(fixed, cb) + ":" + values.join(","); rab = new ArrayBuffer(4 * TA.BYTES_PER_ELEMENT, {maxByteLength: 8 * TA.BYTES_PER_ELEMENT}); w = new TA(rab); for (var j = 0; j < 4; j++) w[j] = 2 * j; values = []; var tracking = new TA(rab, 0); var b = Array.prototype.every.call(tracking, cb) + ":" + values.join(","); a + "|" + b;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true:0,2,4,6|true:0,2,4,6'
+}
+
+fn test_runtime_array_every_resizable_buffer_growth_let_closure() {
+	source := 'let values; let rab; let resizeAfter; let resizeTo; function cb(n) { values.push(n); if (values.length == resizeAfter) rab.resize(resizeTo); return true; } let TA = Uint8Array; rab = new ArrayBuffer(4 * TA.BYTES_PER_ELEMENT, {maxByteLength: 8 * TA.BYTES_PER_ELEMENT}); let w = new TA(rab); for (let i = 0; i < 4; i++) w[i] = 2 * i; resizeAfter = 2; resizeTo = 5 * TA.BYTES_PER_ELEMENT; values = []; let fixed = new TA(rab, 0, 4); Array.prototype.every.call(fixed, cb); values.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '0,2,4,6'
+}
+
+fn test_runtime_array_every_resizable_bigint_buffer_growth_converts_callback_values() {
+	source := 'function cb(n) { values.push(typeof n == "bigint" ? Number(n) : n); if (values.length == 2) rab.resize(5 * TA.BYTES_PER_ELEMENT); return true; } var TA = BigInt64Array; var rab = new ArrayBuffer(4 * TA.BYTES_PER_ELEMENT, {maxByteLength: 8 * TA.BYTES_PER_ELEMENT}); var w = new TA(rab); for (var i = 0; i < 4; i++) w[i] = BigInt(i * 2); var values = []; var fixed = new TA(rab, 0, 4); Array.prototype.every.call(fixed, cb); values.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '0,2,4,6'
+}
+
+fn test_runtime_array_every_dynamic_constructor_from_for_of_binding() {
+	source := 'let values; let rab; let resizeAfter; let resizeTo; function cb(n) { values.push(n); if (values.length == resizeAfter) rab.resize(resizeTo); return true; } for (let ctor of [Uint8Array]) { rab = new ArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, {maxByteLength: 8 * ctor.BYTES_PER_ELEMENT}); let w = new ctor(rab); for (let i = 0; i < 4; i++) w[i] = 2 * i; values = []; resizeAfter = 2; resizeTo = 5 * ctor.BYTES_PER_ELEMENT; let fixed = new ctor(rab, 0, 4); Array.prototype.every.call(fixed, cb); } values.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '0,2,4,6'
+}

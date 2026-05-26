@@ -65,6 +65,7 @@ mut:
 	switch_depth                   int
 	strict_mode                    bool
 	annex_b_param_blocked          map[string]bool
+	test262_compare_array_calls    int
 }
 
 pub fn new_runtime(policy RuntimePolicy, dom DomSnapshot) !Runtime {
