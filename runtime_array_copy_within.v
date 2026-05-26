@@ -120,6 +120,11 @@ fn (mut runtime Runtime) copy_object_array_like_item(receiver Value, mut fields 
 		}
 		return
 	}
+	property := own_property(receiver, to_key)
+	if property.exists && !property.configurable {
+		runtime.throw_type_error('Cannot delete non-configurable property')
+		return
+	}
 	delete_property_storage(mut fields, mut hidden, to_key)
 }
 
