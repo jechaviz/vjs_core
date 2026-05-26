@@ -242,6 +242,12 @@ fn (mut runtime Runtime) array_like_length_from_value(length_value Value) !f64 {
 }
 
 fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
+	if receiver.kind == .array {
+		if has_own_property(receiver, key) {
+			return true
+		}
+		return runtime.current_array_prototype_property(key).kind != .undefined
+	}
 	if has_property(receiver, key) {
 		return true
 	}
