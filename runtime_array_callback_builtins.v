@@ -151,16 +151,52 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 		return runtime.array_every_sparse_values(receiver, callback, this_arg, length_number)
 	}
 	length := int(length_number)
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	for index in 0 .. length {
-		if !runtime.array_like_has_property(receiver, index.str()) {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		if !runtime.array_like_has_property(current_receiver, index.str()) {
 			continue
 		}
-		item := runtime.array_like_index_value(receiver, index)!
-		if !runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if !runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
 			return bool_value(false)
 		}
 	}
 	return bool_value(true)
+}
+
+fn (runtime Runtime) array_callback_receiver_ref(receiver Value) string {
+	if receiver.kind != .array {
+		return ''
+	}
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		for name, value in runtime.scopes[offset].values {
+			if value.kind == .array && array_identity_match(value, receiver) {
+				return name
+			}
+		}
+		if offset == 0 {
+			break
+		}
+	}
+	return ''
+}
+
+fn (runtime Runtime) array_callback_live_receiver(receiver Value, ref_name string) Value {
+	if ref_name == '' {
+		return receiver
+	}
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if value := runtime.scopes[offset].values[ref_name] {
+			if value.kind == .array {
+				return value
+			}
+		}
+		if offset == 0 {
+			break
+		}
+	}
+	return receiver
 }
 
 fn (mut runtime Runtime) array_every_sparse_values(receiver Value, callback Value, this_arg Value, length_number f64) !Value {
