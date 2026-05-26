@@ -92,6 +92,14 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 }
 
 fn own_data_property_value(base Value, key string) ?Value {
+	if base.kind == .array && is_array_index_property_key(key) {
+		index := int(key.i64())
+		has_own_accessor := accessor_get_key(key) in base.hidden
+			|| accessor_set_key(key) in base.hidden
+		if !has_own_accessor && array_index_is_materialized(base, index) {
+			return base.items[index]
+		}
+	}
 	if value := base.fields[key] {
 		return value
 	}
