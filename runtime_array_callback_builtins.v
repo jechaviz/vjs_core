@@ -71,10 +71,11 @@ fn (mut runtime Runtime) array_filter_result(receiver Value, items []Value) !Val
 	if source.kind != .array {
 		return runtime.array_value(items)
 	}
-	constructor := runtime.object_get_property_value(source, 'constructor')!
+	mut constructor := runtime.object_get_property_value(source, 'constructor')!
 	if runtime.throwing {
 		return undefined_value()
 	}
+	constructor = runtime.array_species_live_constructor(constructor)
 	if constructor.kind == .undefined {
 		return runtime.array_value(items)
 	}
@@ -91,9 +92,8 @@ fn (mut runtime Runtime) array_filter_result(receiver Value, items []Value) !Val
 	if !runtime.reflect_is_constructor_value(species) {
 		return runtime.throw_type_error('Array species constructor is not a constructor')
 	}
-	if species.kind == .func {
-		base := runtime.call_user_function_values(species, [number_value(0)],
-			constructor_this_value(species), true)!
+	if species.kind in [.func, .native_func] {
+		base := runtime.reflect_construct_target(species, [number_value(0)], species)!
 		if runtime.throwing {
 			return undefined_value()
 		}
@@ -107,10 +107,11 @@ fn (mut runtime Runtime) array_filter_species_preflight(receiver Value) ! {
 	if source.kind != .array {
 		return
 	}
-	constructor := runtime.object_get_property_value(source, 'constructor')!
+	mut constructor := runtime.object_get_property_value(source, 'constructor')!
 	if runtime.throwing {
 		return
 	}
+	constructor = runtime.array_species_live_constructor(constructor)
 	if constructor.kind == .undefined {
 		return
 	}
@@ -136,6 +137,29 @@ fn array_species_source(value Value) Value {
 		current = proxy_target(current)
 	}
 	return current
+}
+
+fn (runtime Runtime) array_species_live_constructor(constructor Value) Value {
+	if constructor.kind != .native_func {
+		return constructor
+	}
+	species_key := property_key(symbol_species_value())
+	if stored_own_property_exists(constructor, species_key) {
+		return constructor
+	}
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		for _, candidate in runtime.scopes[offset].values {
+			if candidate.kind == constructor.kind && candidate.text == constructor.text
+				&& value_realm(candidate) == value_realm(constructor)
+				&& stored_own_property_exists(candidate, species_key) {
+				return candidate
+			}
+		}
+		if offset == 0 {
+			break
+		}
+	}
+	return constructor
 }
 
 fn (mut runtime Runtime) array_for_each(base Value, args []Expr) !Value {

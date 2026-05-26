@@ -134,11 +134,15 @@ pub fn object_value_with_hidden(fields map[string]Value, hidden map[string]Value
 }
 
 pub fn object_value_with_prototype(fields map[string]Value, hidden map[string]Value, prototype Value, text string) Value {
+	mut own_hidden := hidden.clone()
+	if is_object_like_prototype(prototype) {
+		own_hidden[object_prototype_storage_key] = prototype
+	}
 	return Value{
 		kind:         .object
 		text:         text
 		fields:       fields.clone()
-		hidden:       hidden.clone()
+		hidden:       own_hidden
 		has_proto:    is_object_like_prototype(prototype)
 		proto_fields: inherited_fields(prototype)
 		proto_hidden: inherited_hidden(prototype)

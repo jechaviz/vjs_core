@@ -22,7 +22,8 @@ fn is_internal_storage_key(key string) bool {
 		|| key == typed_array_byte_offset_key
 		|| key == iterator_detachment_sensitive_key || key == function_realm_key
 		|| key == array_buffer_identity_key || key == array_length_storage_key
-		|| key == class_native_super_key || is_property_ref_key(key)
+		|| key == object_prototype_storage_key || key == class_native_super_key
+		|| is_property_ref_key(key)
 }
 
 fn stored_own_property_exists(base Value, key string) bool {

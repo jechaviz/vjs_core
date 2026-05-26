@@ -503,11 +503,15 @@ fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target
 	}
 	prototype := runtime.reflect_new_target_prototype(new_target, value.text)!
 	has_proto := prototype.kind == .object
+	mut hidden := value.hidden.clone()
+	if has_proto {
+		hidden[object_prototype_storage_key] = prototype
+	}
 	return Value{
 		kind:         .object
 		text:         reflect_result_name(value, new_target)
 		fields:       fields
-		hidden:       value.hidden.clone()
+		hidden:       hidden
 		has_proto:    has_proto
 		proto_fields: if has_proto {
 			inherited_fields(prototype)

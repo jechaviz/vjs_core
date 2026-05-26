@@ -79,7 +79,13 @@ fn object_prototype_value(base Value) Value {
 	if !base.has_proto {
 		return null_value()
 	}
+	if proto := base.hidden[object_prototype_storage_key] {
+		return proto
+	}
 	if proto := base.proto_hidden[array_indexed_prototype_storage_key] {
+		return proto
+	}
+	if proto := base.proto_hidden[object_prototype_storage_key] {
 		return proto
 	}
 	return object_value_with_hidden(base.proto_fields, base.proto_hidden, '')
@@ -119,6 +125,9 @@ fn inherited_hidden(prototype Value) map[string]Value {
 	mut hidden := prototype.proto_hidden.clone()
 	for key, value in prototype.hidden {
 		hidden[key] = value
+	}
+	if is_object_like_prototype(prototype) {
+		hidden[object_prototype_storage_key] = prototype
 	}
 	if prototype.kind == .array {
 		hidden[array_indexed_prototype_storage_key] = prototype

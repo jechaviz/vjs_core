@@ -40,6 +40,27 @@ fn test_runtime_new_arrays_keep_exotic_array_prototype_link() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_constructed_objects_preserve_custom_prototype_identity() {
+	source := 'function C() {} var o = new C(); Object.getPrototypeOf(o) === C.prototype;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_array_filter_species_preserves_custom_prototype() {
+	source := 'var a = []; function C() {} a.constructor = {}; a.constructor[Symbol.species] = C; var out = a.filter(function() { return true; }); Object.getPrototypeOf(out) === C.prototype;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_array_filter_species_uses_live_native_constructor_alias() {
+	source := 'var a = []; function C() {} var O = $262.createRealm().global.Object; a.constructor = O; O[Symbol.species] = C; var out = a.filter(function() { return true; }); Object.getPrototypeOf(out) === C.prototype;'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_array_length_assignment_coerces_number_object_and_deletes_indexes() {
 	source := 'var a = []; a[1] = 1; a[3] = 3; a[5] = 5; a.length = 4; var first = a.length + ":" + a[5] + ":" + a[3]; a.length = new Number(6); first + ":" + a.length + ":" + a[5];'
 	result := run(source, empty_dom(), strict_policy())
