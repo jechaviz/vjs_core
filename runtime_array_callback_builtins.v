@@ -124,7 +124,11 @@ fn (mut runtime Runtime) array_filter_species_preflight(receiver Value) ! {
 	if source.kind != .array {
 		return
 	}
-	mut constructor := runtime.object_get_property_value(source, 'constructor')!
+	mut constructor := if receiver.kind == .proxy {
+		runtime.proxy_get(receiver, 'constructor')!
+	} else {
+		runtime.object_get_property_value(source, 'constructor')!
+	}
 	if runtime.throwing {
 		return
 	}

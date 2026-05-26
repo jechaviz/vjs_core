@@ -267,7 +267,11 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			undefined_value()
 		}
 		.block {
-			runtime.eval_block(stmt.body)!
+			if stmt.mode == 'decl_list' {
+				runtime.eval_stmt_list(stmt.body)!
+			} else {
+				runtime.eval_block(stmt.body)!
+			}
 		}
 	}
 }

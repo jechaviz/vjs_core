@@ -257,6 +257,7 @@ fn (mut p Parser) parse_var_decl_after_keyword(mode string) !Stmt {
 	}
 	return Stmt{
 		kind: .block
+		mode: 'decl_list'
 		body: decls
 	}
 }

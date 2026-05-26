@@ -35,6 +35,13 @@ fn test_runtime_array_flat_nullish_receivers_throw_type_error() {
 	assert result.value.display() == '2'
 }
 
+fn test_runtime_multi_lexical_declaration_keeps_bindings_in_outer_scope() {
+	result := run('const a = [], b = []; a.push("x"); b.push("y"); a[0] + ":" + b[0];',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'x:y'
+}
+
 fn test_runtime_array_flat_rejects_non_object_constructor() {
 	result := run('var count = 0; for (var value of [null, 1, "x", true]) { var a = []; a.constructor = value; try { a.flat(); } catch (e) { if (e.name === "TypeError") count++; } } count;',
 		empty_dom(), strict_policy())

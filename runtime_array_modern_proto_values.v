@@ -138,10 +138,6 @@ fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Valu
 	if receiver.is_nullish() {
 		return runtime.throw_type_error('Array.prototype.flat receiver is not object coercible')
 	}
-	runtime.array_filter_species_preflight(receiver)!
-	if runtime.throwing {
-		return undefined_value()
-	}
 	depth_number := if values.len == 0 || values[0].kind == .undefined {
 		1.0
 	} else {
@@ -151,9 +147,13 @@ fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Valu
 		return undefined_value()
 	}
 	depth := array_flat_depth_from_number(depth_number)
-	items := runtime.array_like_items_value(receiver)!
+	length := runtime.array_like_length_value(receiver)!
+	runtime.array_filter_species_preflight(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	mut out := []Value{}
-	flatten_items(items, depth, mut out)
+	runtime.flatten_array_like_items_with_length(receiver, depth, length, mut out)!
 	return array_value(out)
 }
 
