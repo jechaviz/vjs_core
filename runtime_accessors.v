@@ -29,6 +29,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if base.kind == .proxy {
 		return runtime.proxy_get(base, key)
 	}
+	if value := own_data_property_value(base, key) {
+		return value
+	}
 	getter := object_property_lookup(base, accessor_get_key(key))
 	if is_callable(getter) {
 		return runtime.call_callable_value(getter, [], base)
@@ -59,6 +62,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	if base.kind == .proxy {
 		return runtime.proxy_get(base, key)
 	}
+	if value := own_data_property_value(base, key) {
+		return value
+	}
 	getter := object_property_lookup(base, accessor_get_key(key))
 	if is_callable(getter) {
 		return runtime.call_callable_value(getter, [], receiver)
@@ -83,6 +89,16 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		return runtime.current_object_prototype_property(key)
 	}
 	return value
+}
+
+fn own_data_property_value(base Value, key string) ?Value {
+	if value := base.fields[key] {
+		return value
+	}
+	if value := base.hidden[key] {
+		return value
+	}
+	return none
 }
 
 fn (mut runtime Runtime) object_set_property_value(base Value, key string, value Value) !bool {
