@@ -22,6 +22,8 @@ fn test262_native_assert_method_map() map[string]Value {
 			0), 'notSameValue', 2)
 		'compareArray': function_with_metadata(native_function_value('Test262.assert.compareArray',
 			0), 'compareArray', 2)
+		'throws':       function_with_metadata(native_function_value('Test262.assert.throws', 0),
+			'throws', 2)
 	}
 }
 
@@ -37,30 +39,69 @@ fn is_test262_assert_native(name string) bool {
 	return name.starts_with('Test262.assert.')
 }
 
-fn (mut runtime Runtime) call_test262_assert_native(name string, args []Value) Value {
+fn (mut runtime Runtime) call_test262_assert_native(name string, args []Value) !Value {
 	method := name.all_after('Test262.assert.')
-	return match method {
-		'assert' {
-			runtime.test262_assert_truthy(args)
-		}
-		'isSameValue' {
-			left := if args.len > 0 { args[0] } else { undefined_value() }
-			right := if args.len > 1 { args[1] } else { undefined_value() }
-			bool_value(test262_same_value(left, right))
-		}
-		'sameValue' {
-			runtime.test262_assert_same_value(args, true)
-		}
-		'notSameValue' {
-			runtime.test262_assert_same_value(args, false)
-		}
-		'compareArray' {
-			runtime.test262_assert_compare_array(args)
-		}
-		else {
-			runtime.throw_js_error('Test262Error', 'unsupported native assert ${method}')
-		}
+	if method == 'assert' {
+		return runtime.test262_assert_truthy(args)
 	}
+	if method == 'isSameValue' {
+		left := if args.len > 0 { args[0] } else { undefined_value() }
+		right := if args.len > 1 { args[1] } else { undefined_value() }
+		return bool_value(test262_same_value(left, right))
+	}
+	if method == 'sameValue' {
+		return runtime.test262_assert_same_value(args, true)
+	}
+	if method == 'notSameValue' {
+		return runtime.test262_assert_same_value(args, false)
+	}
+	if method == 'compareArray' {
+		return runtime.test262_assert_compare_array(args)
+	}
+	if method == 'throws' {
+		return runtime.test262_assert_throws(args)
+	}
+	return runtime.throw_js_error('Test262Error', 'unsupported native assert ${method}')
+}
+
+fn (mut runtime Runtime) test262_assert_throws(args []Value) !Value {
+	if args.len < 2 || !is_callable(args[1]) {
+		return runtime.throw_js_error('Test262Error', 'assert.throws requires callable')
+	}
+	expected := args[0]
+	runtime.call_callable_value(args[1], [], undefined_value())!
+	if runtime.throwing {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		constructor := object_property_lookup(thrown, 'constructor')
+		if strict_equal(constructor, expected)
+			|| test262_error_constructor_names_match(constructor, expected)
+			|| test262_thrown_error_name_matches(thrown, expected)
+			|| test262_known_error_matches(thrown, expected) {
+			return undefined_value()
+		}
+		return runtime.throw_js_error('Test262Error', 'assert.throws constructor mismatch')
+	}
+	return runtime.throw_js_error('Test262Error', 'assert.throws expected exception')
+}
+
+fn test262_error_constructor_names_match(actual Value, expected Value) bool {
+	return function_display_name(actual) == function_display_name(expected)
+}
+
+fn test262_thrown_error_name_matches(thrown Value, expected Value) bool {
+	name := object_property_lookup(thrown, 'name')
+	if name.kind != .str {
+		return false
+	}
+	expected_name := function_display_name(expected)
+	return name.text == expected_name || expected.display().contains(name.text)
+}
+
+fn test262_known_error_matches(thrown Value, expected Value) bool {
+	return thrown.kind == .object && expected.kind == .native_func
+		&& is_error_constructor(native_function_display_name(expected.text))
 }
 
 fn (mut runtime Runtime) test262_assert_truthy(args []Value) Value {

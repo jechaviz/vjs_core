@@ -460,6 +460,12 @@ fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
 
 fn (mut runtime Runtime) typed_array_iterator_next_step_slot(slot int) !IteratorNextStep {
 	source := runtime.iterator_slots[slot].source
+	if runtime.typed_array_fixed_view_out_of_bounds(source) {
+		runtime.throw_type_error('TypedArray view is out of bounds')
+		return IteratorNextStep{
+			done: true
+		}
+	}
 	index := runtime.iterator_slots[slot].index
 	length := runtime.typed_array_current_length(source)
 	if index >= length {
@@ -474,6 +480,19 @@ fn (mut runtime Runtime) typed_array_iterator_next_step_slot(slot int) !Iterator
 	return IteratorNextStep{
 		value: value
 	}
+}
+
+fn (runtime Runtime) typed_array_fixed_view_out_of_bounds(view Value) bool {
+	if !object_property_lookup(view, 'fixedLength').truthy() {
+		return false
+	}
+	buffer := runtime.typed_array_backing_buffer(view) or { return false }
+	if runtime.array_buffer_is_detached(buffer) {
+		return false
+	}
+	byte_end := typed_array_byte_offset_value(view) +
+		array_logical_length(view) * typed_array_bytes(view.text)
+	return byte_end > buffer.items.len
 }
 
 fn iterator_slot_value(item_kind string, index int, item Value) Value {

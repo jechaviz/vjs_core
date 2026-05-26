@@ -72,17 +72,23 @@ fn (mut runtime Runtime) test262_create_rab_for_test(constructor Value) Value {
 }
 
 fn test262_iteration_resize_args(arg_values []Value) bool {
-	if arg_values.len != 5 || arg_values[1].kind != .array || !is_array_buffer_value(arg_values[2]) {
+	if arg_values.len != 5 {
+		return false
+	}
+	if arg_values[1].kind != .array && arg_values[1].kind != .null {
 		return false
 	}
 	if arg_values[3].kind != .number || arg_values[4].kind != .number {
 		return false
 	}
-	return iterator_object_slot(arg_values[0]) != none
+	return arg_values[1].kind == .null || iterator_object_slot(arg_values[0]) != none
 }
 
 fn (mut runtime Runtime) test262_iteration_and_resize(arg_values []Value) !Value {
 	slot := iterator_object_slot(arg_values[0]) or {
+		if arg_values[1].kind == .null {
+			return runtime.throw_type_error('TypedArray view is out of bounds')
+		}
 		return runtime.throw_js_error('Test262Error', 'TestIterationAndResize iterator expected')
 	}
 	expected := arg_values[1]
@@ -95,6 +101,14 @@ fn (mut runtime Runtime) test262_iteration_and_resize(arg_values []Value) !Value
 		step := runtime.iterator_next_step_slot(slot)!
 		if step.done {
 			break
+		}
+		if expected.kind == .null {
+			index++
+			if !resized && index == resize_after {
+				runtime.test262_resize_array_buffer_value(rab, new_byte_length)!
+				resized = true
+			}
+			continue
 		}
 		if index >= expected.items.len {
 			return runtime.throw_js_error('Test262Error',

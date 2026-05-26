@@ -99,7 +99,9 @@ fn (mut runtime Runtime) error_object_value_with_options_from_js(name string, me
 }
 
 fn error_object_value_with_message_text(name string, text string, options Value) Value {
-	mut hidden := map[string]Value{}
+	mut hidden := {
+		'constructor': global_native_function(name)
+	}
 	if error_options_has_cause(options) {
 		hidden['cause'] = object_property_lookup(options, 'cause')
 	}
@@ -132,9 +134,7 @@ fn (mut runtime Runtime) aggregate_error_object_value_from_values(values []Value
 	if runtime.throwing {
 		return undefined_value()
 	}
-	errors := runtime.iterable_items_value(source) or {
-		return runtime.throw_type_error(err.msg())
-	}
+	errors := runtime.iterable_items_value(source) or { return runtime.throw_type_error(err.msg()) }
 	if runtime.throwing {
 		return undefined_value()
 	}
