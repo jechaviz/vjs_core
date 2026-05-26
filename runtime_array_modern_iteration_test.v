@@ -56,6 +56,13 @@ fn test_runtime_array_flat_rejects_non_object_constructor() {
 	assert result.value.display() == '4'
 }
 
+fn test_runtime_array_flat_rejects_non_extensible_species_target() {
+	result := run('function C() { Object.preventExtensions(this); } var a = [1]; a.constructor = {}; a.constructor[Symbol.species] = C; try { a.flat(); "no"; } catch (e) { e.name; }',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_array_iteration_snapshot_helpers() {
 	result := run('var a = ["x", "y"]; Array.from(a.keys()).join("-") + ":" + Array.from(a.values()).join("-") + ":" + Array.from(a.entries()).map(pair => pair[0] + pair[1]).join("-");',
 		empty_dom(), strict_policy())

@@ -23,7 +23,7 @@ fn (mut runtime Runtime) array_flat(base Value, args []Expr) !Value {
 	mut out := []Value{}
 	runtime.flatten_array_like_items_with_length(base, if depth < 0 { 0 } else { depth }, length,
 		mut out)!
-	return array_value(out)
+	return runtime.array_filter_result(base, out)
 }
 
 fn (mut runtime Runtime) flatten_array_like_items(source Value, depth int, mut out []Value) ! {

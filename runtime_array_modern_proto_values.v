@@ -154,7 +154,7 @@ fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Valu
 	}
 	mut out := []Value{}
 	runtime.flatten_array_like_items_with_length(receiver, depth, length, mut out)!
-	return array_value(out)
+	return runtime.array_filter_result(receiver, out)
 }
 
 fn array_flat_depth_from_number(depth_number f64) int {
