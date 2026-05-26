@@ -49,6 +49,13 @@ fn test_runtime_array_every_call_accepts_date_array_like() {
 	assert result.value.display() == 'false'
 }
 
+fn test_runtime_array_every_call_accepts_regexp_array_like() {
+	source := 'var obj = new RegExp(); obj.length = 1; obj[0] = 1; Array.prototype.every.call(obj, function(val, idx, self) { return !(self instanceof RegExp); });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false'
+}
+
 fn test_runtime_array_every_noncallable_callback_throws_type_error() {
 	source := 'var out = ""; try { new Array(10).every(true); } catch (e) { out = e.name; } out;'
 	result := run(source, empty_dom(), strict_policy())

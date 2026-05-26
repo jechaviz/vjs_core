@@ -250,6 +250,12 @@ fn instanceof_match(left Value, right Value) bool {
 	if left.kind == .date && right.kind == .func && right.text == 'Date' {
 		return true
 	}
+	if left.kind == .regexp && right.kind == .native_func && right.text == 'Global.RegExp' {
+		return true
+	}
+	if left.kind == .regexp && right.kind == .func && right.text == 'RegExp' {
+		return true
+	}
 	if (left.kind == .object || left.kind == .array) && left.text != '' {
 		if right.kind == .func && left.text == right.text {
 			return true
