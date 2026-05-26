@@ -270,13 +270,18 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return runtime.array_copy_within(target, base, args)!
 		}
 		'keys' {
-			return array_index_keys(base.items.len)
+			source_ref := array_iterator_source_ref(target)
+			return runtime.iterator_object_from_items_with_ref_and_kind(base.items, source_ref,
+				'key')
 		}
 		'values' {
-			return array_value(base.items)
+			source_ref := array_iterator_source_ref(target)
+			return runtime.iterator_object_from_items_with_ref_and_kind(base.items, source_ref, '')
 		}
 		'entries' {
-			return array_index_entries(base.items)
+			source_ref := array_iterator_source_ref(target)
+			return runtime.iterator_object_from_items_with_ref_and_kind(base.items, source_ref,
+				'entry')
 		}
 		else {
 			if is_object_prototype_builtin(target.value) {
@@ -290,6 +295,13 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 fn array_member_prefers_builtin(name string, method Value) bool {
 	return is_object_prototype_native(method.text)
 		&& name in ['push', 'pop', 'shift', 'unshift', 'concat', 'reverse', 'fill', 'sort', 'toSorted', 'join', 'at', 'slice', 'splice', 'map', 'flatMap', 'filter', 'forEach', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flat', 'reduce', 'reduceRight', 'toReversed', 'toSpliced', 'with', 'includes', 'indexOf', 'lastIndexOf', 'copyWithin', 'keys', 'values', 'entries']
+}
+
+fn array_iterator_source_ref(target Expr) string {
+	if target.args.len > 0 && target.args[0].kind == .identifier {
+		return target.args[0].value
+	}
+	return ''
 }
 
 struct ArrayConcatAccumulator {

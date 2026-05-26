@@ -21,6 +21,20 @@ fn test_runtime_array_symbol_iterator_observes_growth_until_done() {
 	assert result.value.display() == 'a:false:undefined:true:undefined:true'
 }
 
+fn test_runtime_array_entries_next_observes_growth_until_done() {
+	source := 'var array = []; var iterator = array.entries(); array.push("a"); var first = iterator.next(); var exhausted = iterator.next(); array.push("b"); var after = iterator.next(); first.value[0] + ":" + first.value[1] + ":" + first.done + ":" + exhausted.done + ":" + after.done;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:a:false:true:true'
+}
+
+fn test_runtime_array_keys_values_return_iterators() {
+	source := 'var array = ["x"]; var key = array.keys().next(); var value = array.values().next(); key.value + ":" + key.done + ":" + value.value + ":" + value.done;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:false:x:false'
+}
+
 fn test_runtime_array_iterator_prototype_to_string_tag_descriptor() {
 	source := 'var proto = Object.getPrototypeOf([][Symbol.iterator]()); var desc = Object.getOwnPropertyDescriptor(proto, Symbol.toStringTag); proto[Symbol.toStringTag] + ":" + desc.writable + ":" + desc.enumerable + ":" + desc.configurable + ":" + typeof proto.next;'
 	result := run(source, empty_dom(), strict_policy())

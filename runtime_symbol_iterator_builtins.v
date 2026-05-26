@@ -43,6 +43,7 @@ mut:
 	items                []Value
 	index                int
 	done                 bool
+	item_kind            string
 	source_ref           string
 	detach_epoch         int
 	detachment_sensitive bool
@@ -287,9 +288,20 @@ fn (mut runtime Runtime) iterator_object_from_items_with_detach(items []Value, d
 }
 
 fn (mut runtime Runtime) iterator_object_from_items_with_ref_and_detach(items []Value, source_ref string, detachment_sensitive bool) Value {
+	return runtime.iterator_object_from_items_with_ref_kind_and_detach(items, source_ref, '',
+		detachment_sensitive)
+}
+
+fn (mut runtime Runtime) iterator_object_from_items_with_ref_and_kind(items []Value, source_ref string, item_kind string) Value {
+	return runtime.iterator_object_from_items_with_ref_kind_and_detach(items, source_ref,
+		item_kind, false)
+}
+
+fn (mut runtime Runtime) iterator_object_from_items_with_ref_kind_and_detach(items []Value, source_ref string, item_kind string, detachment_sensitive bool) Value {
 	slot := runtime.iterator_slots.len
 	runtime.iterator_slots << IteratorSlot{
 		items:                items.clone()
+		item_kind:            item_kind
 		source_ref:           source_ref
 		detach_epoch:         runtime.array_buffer_detach_epoch
 		detachment_sensitive: detachment_sensitive
@@ -399,9 +411,17 @@ fn (mut runtime Runtime) call_iterator_next_slot(slot int) !Value {
 		return iterator_result(undefined_value(), true)
 	}
 	index := runtime.iterator_slots[slot].index
-	value := items[index]
+	value := iterator_slot_value(runtime.iterator_slots[slot].item_kind, index, items[index])
 	runtime.iterator_slots[slot].index++
 	return iterator_result(value, false)
+}
+
+fn iterator_slot_value(item_kind string, index int, item Value) Value {
+	return match item_kind {
+		'key' { number_value(index) }
+		'entry' { array_value([number_value(index), item]) }
+		else { item }
+	}
 }
 
 fn (mut runtime Runtime) call_iterator_map(func Value, values []Value) !Value {

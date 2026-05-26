@@ -95,7 +95,11 @@ fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	runtime.validate_iterator_slot(slot)!
 	start := runtime.iterator_slots[slot].index
 	items := runtime.iterator_slot_items(slot)
-	remaining := items[start..].clone()
+	item_kind := runtime.iterator_slots[slot].item_kind
+	mut remaining := []Value{cap: items.len - start}
+	for index in start .. items.len {
+		remaining << iterator_slot_value(item_kind, index, items[index])
+	}
 	runtime.iterator_slots[slot].index = items.len
 	runtime.iterator_slots[slot].done = true
 	return remaining
