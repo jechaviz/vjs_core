@@ -33,6 +33,9 @@ fn (mut runtime Runtime) array_copy_within_values_named(receiver_name string, re
 	if receiver.kind == .str {
 		return runtime.string_object_constructor_values([receiver])
 	}
+	if is_typed_array_value(receiver) {
+		return runtime.typed_array_copy_within_values(receiver, values)
+	}
 	if receiver.kind in [.object, .func, .native_func, .proxy] {
 		return runtime.object_copy_within_values(receiver, values)
 	}

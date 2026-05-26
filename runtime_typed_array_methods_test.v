@@ -7,6 +7,20 @@ fn test_runtime_typed_array_copy_within_preserves_brand_seed() {
 	assert result.value.display() == '1-1-2-4:true:1:true'
 }
 
+fn test_runtime_array_copy_within_call_updates_resizable_typed_array_buffer() {
+	source := 'var rab = new ArrayBuffer(4, {maxByteLength: 8}); var fixed = new Uint8Array(rab, 0, 4); var fixedOffset = new Uint8Array(rab, 2, 2); var tracking = new Uint8Array(rab, 0); var trackingOffset = new Uint8Array(rab, 2); var write = new Uint8Array(rab); for (var i = 0; i < 4; i++) write[i] = i; Array.prototype.copyWithin.call(fixed, 0, 2); var a = Array.from(fixed).join("-"); for (var i = 0; i < 4; i++) write[i] = i; Array.prototype.copyWithin.call(fixedOffset, 0, 1); var b = Array.from(fixedOffset).join("-"); for (var i = 0; i < 4; i++) write[i] = i; Array.prototype.copyWithin.call(tracking, 0, 2); var c = Array.from(tracking).join("-"); Array.prototype.copyWithin.call(trackingOffset, 0, 1); var d = Array.from(trackingOffset).join("-"); a + ":" + b + ":" + c + ":" + d;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2-3-2-3:3-3:2-3-2-3:3-3'
+}
+
+fn test_runtime_array_copy_within_call_tracks_resizable_typed_array_shrink() {
+	source := 'var rab = new ArrayBuffer(4, {maxByteLength: 8}); var fixed = new Uint8Array(rab, 0, 4); var fixedOffset = new Uint8Array(rab, 2, 2); var tracking = new Uint8Array(rab, 0); var trackingOffset = new Uint8Array(rab, 2); var write = new Uint8Array(rab); rab.resize(3); for (var i = 0; i < 3; i++) write[i] = i; var a = Array.from(fixed).join("-") + "/" + Array.from(fixedOffset).join("-"); Array.prototype.copyWithin.call(fixed, 0, 1); Array.prototype.copyWithin.call(fixedOffset, 0, 1); var b = Array.from(fixed).join("-") + "/" + Array.from(fixedOffset).join("-"); var c = Array.from(tracking).join("-"); Array.prototype.copyWithin.call(tracking, 0, 1); var d = Array.from(tracking).join("-"); Array.prototype.copyWithin.call(trackingOffset, 0, 1); var e = Array.from(trackingOffset).join("-"); a + ":" + b + ":" + c + ":" + d + ":" + e;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '/:/:0-1-2:1-2-2:2'
+}
+
 fn test_runtime_typed_array_reverse_preserves_brand_seed() {
 	result := run('var a = new Uint8Array([1, 2, 3]); var returned = a.reverse(); a.join("-") + ":" + (a instanceof Uint8Array) + ":" + a.BYTES_PER_ELEMENT + ":" + (returned === a);',
 		empty_dom(), strict_policy())
