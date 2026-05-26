@@ -53,7 +53,7 @@ fn (mut runtime Runtime) flatten_array_like_items_with_length(source Value, dept
 
 fn (runtime Runtime) array_flat_should_flatten(value Value) bool {
 	if value.kind == .array {
-		return true
+		return !is_typed_array_value(value)
 	}
 	if value.kind != .proxy {
 		return false
@@ -62,5 +62,5 @@ fn (runtime Runtime) array_flat_should_flatten(value Value) bool {
 	for target.kind == .proxy {
 		target = runtime.proxy_target_live(target)
 	}
-	return target.kind == .array
+	return target.kind == .array && !is_typed_array_value(target)
 }

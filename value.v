@@ -154,6 +154,9 @@ pub fn array_value(items []Value) Value {
 	return Value{
 		kind:         .array
 		has_proto:    true
+		hidden:       {
+			object_prototype_storage_key: prototype
+		}
 		proto_fields: inherited_fields(prototype)
 		proto_hidden: inherited_hidden(prototype)
 		items:        items.clone()

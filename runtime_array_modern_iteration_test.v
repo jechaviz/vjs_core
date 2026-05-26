@@ -63,6 +63,13 @@ fn test_runtime_array_flat_rejects_non_extensible_species_target() {
 	assert result.value.display() == 'TypeError'
 }
 
+fn test_runtime_array_flat_map_does_not_flatten_array_like_or_typed_array() {
+	result := run('var obj = { length: 1, 0: "a" }; var ta = new Int32Array(2); var arr = [obj, ta]; var out = arr.flatMap(x => x); (out[0] === obj) + ":" + (out[1] === ta) + ":" + out.length;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:2'
+}
+
 fn test_runtime_array_iteration_snapshot_helpers() {
 	result := run('var a = ["x", "y"]; Array.from(a.keys()).join("-") + ":" + Array.from(a.values()).join("-") + ":" + Array.from(a.entries()).map(pair => pair[0] + pair[1]).join("-");',
 		empty_dom(), strict_policy())

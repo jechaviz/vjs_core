@@ -92,6 +92,11 @@ fn object_prototype_chain_contains(prototype Value, value Value) bool {
 	if value.kind !in [.object, .array] || !value.has_proto {
 		return false
 	}
+	if stored := value.hidden[object_prototype_storage_key] {
+		if strict_equal(stored, prototype) {
+			return true
+		}
+	}
 	fields := inherited_fields(prototype)
 	hidden := inherited_hidden(prototype)
 	if fields.len == 0 && hidden.len == 0 {

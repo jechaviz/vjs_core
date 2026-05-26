@@ -21,6 +21,7 @@ fn builtin_array_prototype_object() Value {
 		kind:         .array
 		text:         'Array'
 		hidden:       {
+		array_prototype_identity_key:             string_value('Array.prototype')
 		'at':                                     array_prototype_native_function('at', 1)
 		'constructor':                            global_native_function('Array')
 		'copyWithin':                             array_prototype_native_function('copyWithin', 2)

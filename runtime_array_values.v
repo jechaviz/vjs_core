@@ -3,6 +3,7 @@ module veloscript_core
 const array_length_storage_key = '__veloscript_array_length__'
 const array_hole_storage_prefix = '__veloscript_array_hole__:'
 const array_indexed_prototype_storage_key = '__veloscript_array_indexed_prototype__'
+const array_prototype_identity_key = '__veloscript_array_prototype_identity__'
 const object_prototype_storage_key = '__veloscript_object_prototype__'
 
 fn array_hole_storage_key(index int) string {
@@ -49,6 +50,13 @@ fn array_value_with_holes(base Value, holes []int) Value {
 fn array_value_with_prototype(items []Value, prototype Value) Value {
 	return Value{
 		kind:         .array
+		hidden:       if is_object_like_prototype(prototype) {
+			{
+				object_prototype_storage_key: prototype
+			}
+		} else {
+			map[string]Value{}
+		}
 		has_proto:    is_object_like_prototype(prototype)
 		proto_fields: inherited_fields(prototype)
 		proto_hidden: inherited_hidden(prototype)

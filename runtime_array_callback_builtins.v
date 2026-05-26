@@ -16,21 +16,7 @@ fn (mut runtime Runtime) array_map(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_flat_map(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	array_arg := array_value(base.items)
-	mut mapped := []Value{}
-	for index, item in base.items {
-		value := runtime.call_array_callback(callback, this_arg, item, index, array_arg)!
-		if value.kind == .array {
-			mapped << value.items
-		} else {
-			mapped << value
-		}
-	}
-	return array_value(mapped)
+	return runtime.array_flat_map_values(base, runtime.eval_argument_values(args)!)
 }
 
 fn (mut runtime Runtime) array_filter(base Value, args []Expr) !Value {

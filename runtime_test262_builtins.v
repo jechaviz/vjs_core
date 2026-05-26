@@ -244,6 +244,11 @@ fn test262_same_value(left Value, right Value) bool {
 }
 
 fn array_identity_match(left Value, right Value) bool {
+	left_marker := left.hidden[array_prototype_identity_key] or { undefined_value() }
+	right_marker := right.hidden[array_prototype_identity_key] or { undefined_value() }
+	if left_marker.kind == .str && right_marker.kind == .str && left_marker.text == right_marker.text {
+		return true
+	}
 	return left.items.len == right.items.len && left.items.data == right.items.data
 		&& array_logical_length(left) == array_logical_length(right)
 }

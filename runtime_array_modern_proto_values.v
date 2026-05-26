@@ -178,13 +178,19 @@ fn (mut runtime Runtime) array_flat_map_values(receiver Value, values []Value) !
 	length := runtime.array_like_length_value(receiver)!
 	mut out := []Value{}
 	for index in 0 .. length {
-		if !has_property(receiver, index.str()) {
+		key := index.str()
+		exists := if receiver.kind == .proxy {
+			runtime.proxy_has(receiver, key)!
+		} else {
+			runtime.array_like_has_property(receiver, key)
+		}
+		if !exists {
 			continue
 		}
 		item := runtime.array_like_index_value(receiver, index)!
 		mapped := runtime.call_array_callback(callback, this_arg, item, index, receiver)!
-		if mapped.kind == .array {
-			out << mapped.items
+		if runtime.array_flat_should_flatten(mapped) {
+			runtime.flatten_array_like_items(mapped, 0, mut out)!
 		} else {
 			out << mapped
 		}
