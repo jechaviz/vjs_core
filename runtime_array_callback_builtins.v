@@ -160,6 +160,9 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 			continue
 		}
 		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
 		if !runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
 			return bool_value(false)
 		}
