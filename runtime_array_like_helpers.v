@@ -1,0 +1,120 @@
+module veloscript_core
+
+fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
+	if receiver.kind == .array {
+		if has_own_property(receiver, key) {
+			return true
+		}
+		return stored_own_property_exists(runtime.current_array_prototype(), key)
+	}
+	if has_property(receiver, key) {
+		return true
+	}
+	if array_like_string_object_index_exists(receiver, key) {
+		return true
+	}
+	if receiver.kind == .str && array_like_string_index_exists(receiver.text, key) {
+		return true
+	}
+	if prototype := runtime.array_like_primitive_prototype(receiver) {
+		return stored_own_property_exists(prototype, key)
+	}
+	if receiver.kind in [.object, .func, .native_func, .date] {
+		return runtime.current_object_prototype_property(key).kind != .undefined
+	}
+	return false
+}
+
+fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Value {
+	if is_typed_array_value(receiver) {
+		return runtime.typed_array_current_index_value(receiver, index)
+	}
+	if receiver.kind == .proxy {
+		return runtime.proxy_get(receiver, index.str())
+	}
+	if receiver.kind == .array {
+		return runtime.array_like_array_index_value(receiver, index)
+	}
+	if receiver.kind == .object || receiver.kind == .array || receiver.kind == .func
+		|| receiver.kind == .native_func || receiver.kind == .date {
+		return runtime.object_get_property_value(receiver, index.str())
+	}
+	if receiver.kind == .str {
+		item := runtime.read_index(receiver, number_value(index))!
+		if item.kind != .undefined {
+			return item
+		}
+	}
+	if prototype := runtime.array_like_primitive_prototype(receiver) {
+		return object_property_lookup(prototype, index.str())
+	}
+	return runtime.read_index(receiver, number_value(index))!
+}
+
+fn (mut runtime Runtime) array_like_array_index_value(receiver Value, index int) !Value {
+	key := index.str()
+	if has_own_property(receiver, key) {
+		return runtime.object_get_property_value(receiver, key)
+	}
+	prototype := runtime.current_array_prototype()
+	if stored_own_property_exists(prototype, key) {
+		return runtime.object_get_property_value(prototype, key)
+	}
+	return undefined_value()
+}
+
+fn (runtime Runtime) array_like_primitive_prototype(receiver Value) ?Value {
+	return match receiver.kind {
+		.boolean {
+			runtime.current_constructor_prototype('Boolean', builtin_boolean_prototype_object())
+		}
+		.number {
+			runtime.current_constructor_prototype('Number', builtin_number_prototype_object())
+		}
+		.str {
+			runtime.current_constructor_prototype('String', builtin_string_prototype_object())
+		}
+		else {
+			none
+		}
+	}
+}
+
+fn array_like_string_index_exists(text string, key string) bool {
+	if !is_array_index_property_key(key) {
+		return false
+	}
+	index := int(key.i64())
+	return index >= 0 && index < text.len
+}
+
+fn array_like_string_object_index_exists(receiver Value, key string) bool {
+	if receiver.kind != .object || receiver.text != 'String' {
+		return false
+	}
+	inner := object_property_lookup(receiver, 'value')
+	if inner.kind != .str {
+		return false
+	}
+	return array_like_string_index_exists(inner.text, key)
+}
+
+fn array_like_sparse_indices(receiver Value, length_number f64) []int {
+	mut seen := map[int]bool{}
+	collect_sparse_index_keys(receiver.fields, length_number, mut seen)
+	collect_sparse_index_keys(receiver.hidden, length_number, mut seen)
+	collect_sparse_index_keys(receiver.proto_fields, length_number, mut seen)
+	collect_sparse_index_keys(receiver.proto_hidden, length_number, mut seen)
+	mut indices := seen.keys()
+	indices.sort()
+	return indices
+}
+
+fn collect_sparse_index_keys(values map[string]Value, length_number f64, mut seen map[int]bool) {
+	for key in values.keys() {
+		if !decimal_index_key_in_range(key, 0.0, length_number) {
+			continue
+		}
+		seen[int(key.i64())] = true
+	}
+}
