@@ -7,6 +7,13 @@ fn test_runtime_array_every_tracks_resizable_typed_array_shrink() {
 	assert result.value.display() == 'true:0,0:2'
 }
 
+fn test_runtime_array_fill_call_updates_resizable_typed_array_buffer() {
+	source := 'var buffer = new ArrayBuffer(4, {maxByteLength: 8}); var sample = new Uint8Array(buffer); Array.prototype.fill.call(sample, 7, 1, 3); Array.from(new Uint8Array(buffer)).join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '0,7,7,0'
+}
+
 fn test_runtime_array_every_snapshots_typed_array_length_before_growth() {
 	source := 'var buffer = new ArrayBuffer(2, {maxByteLength: 4}); var sample = new Uint8Array(buffer); var elements = []; var result = Array.prototype.every.call(sample, function(element, index) { if (index === 0) buffer.resize(4); elements.push(String(element)); return true; }); result + ":" + elements.join(",") + ":" + sample.length;'
 	result := run(source, empty_dom(), strict_policy())

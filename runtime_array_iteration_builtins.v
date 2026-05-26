@@ -260,6 +260,9 @@ fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Valu
 	if count > f64(runtime.policy.max_array_items) {
 		return runtime.throw_js_error('RangeError', 'Array.prototype.fill range too large')
 	}
+	if is_typed_array_value(object_receiver) {
+		return runtime.array_fill_typed_array(object_receiver, value, start, final)
+	}
 	if object_receiver.kind == .array {
 		return array_fill_array(object_receiver, value, start, final)
 	}
@@ -267,6 +270,51 @@ fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Valu
 		return array_fill_object(object_receiver, value, start, final)
 	}
 	return object_receiver
+}
+
+fn (mut runtime Runtime) array_fill_typed_array(receiver Value, value Value, start f64, final f64) !Value {
+	stored := typed_array_element(receiver.text, value)!
+	length := runtime.typed_array_current_length(receiver)
+	from := int(start)
+	to := int(final)
+	if length == 0 || from >= to {
+		return receiver
+	}
+	mut items := receiver.items.clone()
+	mut buffer := runtime.typed_array_backing_buffer(receiver) or {
+		for index in from .. to {
+			if index >= 0 && index < items.len {
+				items[index] = stored
+			}
+		}
+		return array_value_preserve_metadata_with_length(receiver, items, length)
+	}
+	if runtime.array_buffer_is_detached(buffer) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	mut bytes := buffer.items.clone()
+	byte_offset := typed_array_byte_offset_value(receiver)
+	element_size := typed_array_bytes(receiver.text)
+	mut index := from
+	for index < to {
+		if index >= 0 && index < length {
+			if index < items.len {
+				items[index] = stored
+			}
+			byte_index := byte_offset + index * element_size
+			if byte_index >= 0 && byte_index < bytes.len {
+				bytes[byte_index] = typed_array_low_byte(stored)
+			}
+		}
+		index++
+	}
+	updated_buffer := runtime.array_buffer_value_preserve_identity(buffer, array_buffer_value_preserve_metadata(buffer,
+		bytes))
+	if ref := typed_array_buffer_ref_name(receiver) {
+		runtime.assign_name(ref, updated_buffer)
+	}
+	updated := array_value_preserve_metadata_with_length(receiver, items, length)
+	return updated
 }
 
 fn (runtime Runtime) array_fill_object_receiver(receiver Value) Value {
