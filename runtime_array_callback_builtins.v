@@ -82,6 +82,9 @@ fn (mut runtime Runtime) array_filter_result(receiver Value, items []Value) !Val
 	if constructor.kind !in [.object, .func, .native_func] {
 		return runtime.throw_type_error('Array constructor is not an object')
 	}
+	if value_realm(constructor) != default_realm_name && is_array_constructor_intrinsic(constructor) {
+		return runtime.array_value(items)
+	}
 	species := runtime.object_get_property_value(constructor, property_key(symbol_species_value()))!
 	if runtime.throwing {
 		return undefined_value()
@@ -117,6 +120,9 @@ fn (mut runtime Runtime) array_filter_species_preflight(receiver Value) ! {
 	}
 	if constructor.kind !in [.object, .func, .native_func] {
 		runtime.throw_type_error('Array constructor is not an object')
+		return
+	}
+	if value_realm(constructor) != default_realm_name && is_array_constructor_intrinsic(constructor) {
 		return
 	}
 	species := runtime.object_get_property_value(constructor, property_key(symbol_species_value()))!
