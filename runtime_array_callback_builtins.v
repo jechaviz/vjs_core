@@ -71,14 +71,20 @@ fn (mut runtime Runtime) array_filter_result(receiver Value, items []Value) !Val
 	if source.kind != .array {
 		return runtime.array_value(items)
 	}
-	constructor := object_property_lookup(source, 'constructor')
+	constructor := runtime.object_get_property_value(source, 'constructor')!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if constructor.kind == .undefined {
 		return runtime.array_value(items)
 	}
 	if constructor.kind !in [.object, .func, .native_func] {
 		return runtime.throw_type_error('Array constructor is not an object')
 	}
-	species := object_property_lookup(constructor, property_key(symbol_species_value()))
+	species := runtime.object_get_property_value(constructor, property_key(symbol_species_value()))!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if species.kind == .undefined || species.kind == .null {
 		return runtime.array_value(items)
 	}
@@ -101,7 +107,10 @@ fn (mut runtime Runtime) array_filter_species_preflight(receiver Value) ! {
 	if source.kind != .array {
 		return
 	}
-	constructor := object_property_lookup(source, 'constructor')
+	constructor := runtime.object_get_property_value(source, 'constructor')!
+	if runtime.throwing {
+		return
+	}
 	if constructor.kind == .undefined {
 		return
 	}
@@ -109,7 +118,10 @@ fn (mut runtime Runtime) array_filter_species_preflight(receiver Value) ! {
 		runtime.throw_type_error('Array constructor is not an object')
 		return
 	}
-	species := object_property_lookup(constructor, property_key(symbol_species_value()))
+	species := runtime.object_get_property_value(constructor, property_key(symbol_species_value()))!
+	if runtime.throwing {
+		return
+	}
 	if species.kind == .undefined || species.kind == .null {
 		return
 	}

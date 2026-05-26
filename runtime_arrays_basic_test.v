@@ -110,6 +110,13 @@ fn test_runtime_array_filter_rejects_non_object_constructor_before_callback() {
 	assert result.value.display() == 'TypeError:0'
 }
 
+fn test_runtime_array_filter_propagates_constructor_getter_before_callback() {
+	source := 'var calls = 0; var a = [1]; Object.defineProperty(a, "constructor", { get: function() { throw new RangeError("boom"); } }); var caught = ""; try { a.filter(function() { calls++; return true; }); } catch (e) { caught = e.name; } caught + ":" + calls;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:0'
+}
+
 fn test_runtime_array_concat_boxes_primitive_receiver_only() {
 	source := 'var fromReceiver = Array.prototype.concat.call(101); var fromArg = [].concat(101); (fromReceiver[0] instanceof Number) + ":" + (fromArg[0] instanceof Number) + ":" + fromArg[0];'
 	result := run(source, empty_dom(), strict_policy())
