@@ -316,6 +316,26 @@ fn array_like_string_object_index_exists(receiver Value, key string) bool {
 	return array_like_string_index_exists(inner.text, key)
 }
 
+fn array_like_sparse_indices(receiver Value, length_number f64) []int {
+	mut seen := map[int]bool{}
+	collect_sparse_index_keys(receiver.fields, length_number, mut seen)
+	collect_sparse_index_keys(receiver.hidden, length_number, mut seen)
+	collect_sparse_index_keys(receiver.proto_fields, length_number, mut seen)
+	collect_sparse_index_keys(receiver.proto_hidden, length_number, mut seen)
+	mut indices := seen.keys()
+	indices.sort()
+	return indices
+}
+
+fn collect_sparse_index_keys(values map[string]Value, length_number f64, mut seen map[int]bool) {
+	for key in values.keys() {
+		if !decimal_index_key_in_range(key, 0.0, length_number) {
+			continue
+		}
+		seen[int(key.i64())] = true
+	}
+}
+
 fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
 		return runtime.throw_type_error('Array.prototype.fill receiver is not object coercible')

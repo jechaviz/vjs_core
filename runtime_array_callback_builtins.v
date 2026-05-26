@@ -139,7 +139,7 @@ fn (mut runtime Runtime) array_every(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Value {
-	length := runtime.array_like_length_value(receiver)!
+	length_number := runtime.array_like_length_number_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -147,10 +147,24 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if length_number > f64(runtime.policy.max_array_items) && receiver.kind == .object {
+		return runtime.array_every_sparse_values(receiver, callback, this_arg, length_number)
+	}
+	length := int(length_number)
 	for index in 0 .. length {
 		if !runtime.array_like_has_property(receiver, index.str()) {
 			continue
 		}
+		item := runtime.array_like_index_value(receiver, index)!
+		if !runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
+			return bool_value(false)
+		}
+	}
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) array_every_sparse_values(receiver Value, callback Value, this_arg Value, length_number f64) !Value {
+	for index in array_like_sparse_indices(receiver, length_number) {
 		item := runtime.array_like_index_value(receiver, index)!
 		if !runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
 			return bool_value(false)
