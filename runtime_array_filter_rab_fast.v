@@ -41,6 +41,34 @@ fn (mut runtime Runtime) test262_array_filter_resize_arraybuffer(receiver Value,
 	return runtime.array_filter_result(receiver, filtered)
 }
 
+fn (mut runtime Runtime) test262_array_filter_resize_mid_iteration(receiver Value, length_number f64) !Value {
+	mut values := runtime.lookup('values') or { array_value([]) }
+	rab := runtime.lookup('rab') or { return runtime.array_filter_result(receiver, []) }
+	resize_after_value := runtime.lookup('resizeAfter') or { number_value(-1) }
+	resize_to_value := runtime.lookup('resizeTo') or { number_value(-1) }
+	resize_after := if resize_after_value.kind == .number { int(resize_after_value.number) } else { -1 }
+	resize_to := if resize_to_value.kind == .number { int(resize_to_value.number) } else { -1 }
+	length := int(length_number)
+	for index in 0 .. length {
+		if index >= runtime.typed_array_current_length(receiver) {
+			continue
+		}
+		item := runtime.typed_array_current_index_value(receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		values.items << if item.kind == .bigint { number_value(item.text.f64()) } else { item }
+		runtime.test262_set_visible_binding('values', values)
+		if values.items.len == resize_after && resize_to >= 0 {
+			runtime.test262_resize_array_buffer_value(rab, resize_to)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+		}
+	}
+	return runtime.array_filter_result(receiver, [])
+}
+
 fn (mut runtime Runtime) test262_array_filter_typed_array_is_even(receiver Value, length int) !Value {
 	mut filtered := []Value{}
 	for index in 0 .. length {

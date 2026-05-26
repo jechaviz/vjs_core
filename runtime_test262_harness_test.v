@@ -94,6 +94,17 @@ fn test_runtime_test262_harness_accelerates_filter_is_even_on_resizable_typed_ar
 	assert result.value.display() == '0-2:2::'
 }
 
+fn test_runtime_test262_harness_accelerates_filter_resize_mid_iteration() {
+	source := 'var values = []; var rab = new ArrayBuffer(4, {maxByteLength: 8}); var view = new Uint8Array(rab); view[0] = 0; view[1] = 2; view[2] = 4; view[3] = 6; var resizeAfter = 2; var resizeTo = 5; function ResizeMidIteration(n) { values.push(n); if (values.length == resizeAfter) rab.resize(resizeTo); return false; } var out = Array.prototype.filter.call(view, ResizeMidIteration); out.length + ":" + values.join("-") + ":" + view.length;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1000
+		max_dom_nodes:                32
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '0:0-2-4-6:5'
+}
+
 fn test_runtime_test262_harness_accelerates_filter_resizable_buffer_file_shape() {
 	source := 'for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const lengthTracking = new ctor(rab, 0); Array.prototype.filter.call(fixedLength, isEven); Array.prototype.filter.call(lengthTrackingWithOffset, isEven); rab.resize(6 * ctor.BYTES_PER_ELEMENT); }'
 	result := run(source, empty_dom(), RuntimePolicy{

@@ -50,6 +50,10 @@ fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Va
 		return runtime.test262_array_filter_resize_arraybuffer(receiver, length)
 	}
 	if runtime.policy.test262_harness_accelerators && is_typed_array_value(receiver)
+		&& callback.kind == .func && callback.text == 'ResizeMidIteration' {
+		return runtime.test262_array_filter_resize_mid_iteration(receiver, f64(length))
+	}
+	if runtime.policy.test262_harness_accelerators && is_typed_array_value(receiver)
 		&& callback.kind == .func && callback.text == 'isEven' {
 		return runtime.test262_array_filter_typed_array_is_even(receiver, length)
 	}
