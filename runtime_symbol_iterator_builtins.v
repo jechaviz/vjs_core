@@ -38,12 +38,18 @@ struct IteratorFactorySlot {
 	source_ref string
 }
 
+struct IteratorNextStep {
+	value Value
+	done  bool
+}
+
 struct IteratorSlot {
 mut:
 	items                []Value
 	index                int
 	done                 bool
 	item_kind            string
+	source               Value
 	source_ref           string
 	detach_epoch         int
 	detachment_sensitive bool
@@ -297,11 +303,22 @@ fn (mut runtime Runtime) iterator_object_from_items_with_ref_and_kind(items []Va
 		item_kind, false)
 }
 
+fn (mut runtime Runtime) iterator_object_from_source_with_kind(source Value, item_kind string, detachment_sensitive bool) Value {
+	return runtime.iterator_object_from_source_items_ref_kind_and_detach(source, [], '', item_kind,
+		detachment_sensitive)
+}
+
 fn (mut runtime Runtime) iterator_object_from_items_with_ref_kind_and_detach(items []Value, source_ref string, item_kind string, detachment_sensitive bool) Value {
+	return runtime.iterator_object_from_source_items_ref_kind_and_detach(undefined_value(), items,
+		source_ref, item_kind, detachment_sensitive)
+}
+
+fn (mut runtime Runtime) iterator_object_from_source_items_ref_kind_and_detach(source Value, items []Value, source_ref string, item_kind string, detachment_sensitive bool) Value {
 	slot := runtime.iterator_slots.len
 	runtime.iterator_slots << IteratorSlot{
 		items:                items.clone()
 		item_kind:            item_kind
+		source:               source
 		source_ref:           source_ref
 		detach_epoch:         runtime.array_buffer_detach_epoch
 		detachment_sensitive: detachment_sensitive
@@ -321,6 +338,14 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 
 fn iterator_detachment_sensitive(iterator Value) bool {
 	return object_property_lookup(iterator, iterator_detachment_sensitive_key).truthy()
+}
+
+fn iterator_object_slot(iterator Value) ?int {
+	slot_value := iterator.hidden[iterator_slot_key] or { return none }
+	if slot_value.kind != .number {
+		return none
+	}
+	return int(slot_value.number)
 }
 
 fn iterator_prototype_hidden(slot int) map[string]Value {
@@ -401,19 +426,54 @@ fn (mut runtime Runtime) call_iterator_next_with_receiver(func Value, receiver V
 }
 
 fn (mut runtime Runtime) call_iterator_next_slot(slot int) !Value {
-	runtime.validate_iterator_slot(slot)!
-	if runtime.iterator_slots[slot].done {
+	step := runtime.iterator_next_step_slot(slot)!
+	if step.done {
 		return iterator_result(undefined_value(), true)
 	}
-	items := runtime.iterator_slot_items(slot)
+	return iterator_result(step.value, false)
+}
+
+fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
+	runtime.validate_iterator_slot(slot)!
+	if runtime.iterator_slots[slot].done {
+		return IteratorNextStep{
+			done: true
+		}
+	}
+	if is_typed_array_value(runtime.iterator_slots[slot].source) {
+		return runtime.typed_array_iterator_next_step_slot(slot)
+	}
+	items := runtime.iterator_slot_items(slot)!
 	if runtime.iterator_slots[slot].index >= items.len {
 		runtime.iterator_slots[slot].done = true
-		return iterator_result(undefined_value(), true)
+		return IteratorNextStep{
+			done: true
+		}
 	}
 	index := runtime.iterator_slots[slot].index
 	value := iterator_slot_value(runtime.iterator_slots[slot].item_kind, index, items[index])
 	runtime.iterator_slots[slot].index++
-	return iterator_result(value, false)
+	return IteratorNextStep{
+		value: value
+	}
+}
+
+fn (mut runtime Runtime) typed_array_iterator_next_step_slot(slot int) !IteratorNextStep {
+	source := runtime.iterator_slots[slot].source
+	index := runtime.iterator_slots[slot].index
+	length := runtime.typed_array_current_length(source)
+	if index >= length {
+		runtime.iterator_slots[slot].done = true
+		return IteratorNextStep{
+			done: true
+		}
+	}
+	item := runtime.typed_array_current_index_value(source, index)!
+	value := iterator_slot_value(runtime.iterator_slots[slot].item_kind, index, item)
+	runtime.iterator_slots[slot].index++
+	return IteratorNextStep{
+		value: value
+	}
 }
 
 fn iterator_slot_value(item_kind string, index int, item Value) Value {

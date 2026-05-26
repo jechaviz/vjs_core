@@ -414,26 +414,18 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'indexOf' { runtime.array_index_of(base, args) }
 		'lastIndexOf' { runtime.array_last_index_of(base, args) }
 		'keys' { runtime.typed_array_keys(base) }
-		'values' { runtime.iterator_object_from_items_with_detach(base.items, true) }
+		'values' { runtime.iterator_object_from_source_with_kind(base, '', true) }
 		'entries' { runtime.typed_array_entries(base) }
 		else { error('unsupported ${base.text}.prototype.${target.value}') }
 	}
 }
 
 fn (mut runtime Runtime) typed_array_keys(base Value) Value {
-	mut items := []Value{cap: base.items.len}
-	for index in 0 .. base.items.len {
-		items << number_value(index)
-	}
-	return runtime.iterator_object_from_items_with_detach(items, true)
+	return runtime.iterator_object_from_source_with_kind(base, 'key', true)
 }
 
 fn (mut runtime Runtime) typed_array_entries(base Value) Value {
-	mut entries := []Value{cap: base.items.len}
-	for index, item in base.items {
-		entries << array_value([number_value(index), item])
-	}
-	return runtime.iterator_object_from_items_with_detach(entries, true)
+	return runtime.iterator_object_from_source_with_kind(base, 'entry', true)
 }
 
 fn typed_array_to_hex(base Value) !Value {

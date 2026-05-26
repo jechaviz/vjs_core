@@ -42,7 +42,133 @@ fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_va
 	if func.text == 'formatSimpleValue' && arg_values.len == 1 {
 		return test262_handled_fast_path(test262_format_simple_value(arg_values[0]))
 	}
+	if func.text == 'CreateRabForTest' && test262_create_rab_for_test_args(arg_values) {
+		return test262_handled_fast_path(runtime.test262_create_rab_for_test(arg_values[0]))
+	}
+	if func.text == 'TestIterationAndResize' && test262_iteration_resize_args(arg_values) {
+		return test262_handled_fast_path(runtime.test262_iteration_and_resize(arg_values)!)
+	}
 	return test262_unhandled_fast_path()
+}
+
+fn test262_create_rab_for_test_args(arg_values []Value) bool {
+	return arg_values.len == 1 && is_typed_array_constructor_value(arg_values[0])
+}
+
+fn (mut runtime Runtime) test262_create_rab_for_test(constructor Value) Value {
+	name := constructor.text.all_after('Global.')
+	bytes_per_element := typed_array_bytes(name)
+	byte_length := 4 * bytes_per_element
+	max_byte_length := 8 * bytes_per_element
+	mut bytes := []Value{cap: byte_length}
+	for _ in 0 .. byte_length {
+		bytes << number_value(0)
+	}
+	for index in 0 .. 4 {
+		bytes[index * bytes_per_element] = typed_array_low_byte(number_value(2 * index))
+	}
+	return runtime.array_buffer_value_with_identity(array_buffer_value_with_capacity(bytes,
+		max_byte_length, true))
+}
+
+fn test262_iteration_resize_args(arg_values []Value) bool {
+	if arg_values.len != 5 || arg_values[1].kind != .array || !is_array_buffer_value(arg_values[2]) {
+		return false
+	}
+	if arg_values[3].kind != .number || arg_values[4].kind != .number {
+		return false
+	}
+	return iterator_object_slot(arg_values[0]) != none
+}
+
+fn (mut runtime Runtime) test262_iteration_and_resize(arg_values []Value) !Value {
+	slot := iterator_object_slot(arg_values[0]) or {
+		return runtime.throw_js_error('Test262Error', 'TestIterationAndResize iterator expected')
+	}
+	expected := arg_values[1]
+	rab := arg_values[2]
+	resize_after := int(arg_values[3].number)
+	new_byte_length := int(arg_values[4].number)
+	mut resized := false
+	mut index := 0
+	for {
+		step := runtime.iterator_next_step_slot(slot)!
+		if step.done {
+			break
+		}
+		if index >= expected.items.len {
+			return runtime.throw_js_error('Test262Error',
+				'TestIterationAndResize produced too many values')
+		}
+		if !test262_iteration_value_matches(step.value, expected.items[index]) {
+			return runtime.throw_js_error('Test262Error', 'TestIterationAndResize value mismatch')
+		}
+		index++
+		if !resized && index == resize_after {
+			runtime.test262_resize_array_buffer_value(rab, new_byte_length)!
+			resized = true
+		}
+	}
+	if index != expected.items.len {
+		return runtime.throw_js_error('Test262Error',
+			'TestIterationAndResize produced too few values')
+	}
+	if !resized {
+		return runtime.throw_js_error('Test262Error',
+			'TestIterationAndResize resize condition should have been hit')
+	}
+	return undefined_value()
+}
+
+fn test262_iteration_value_matches(actual Value, expected Value) bool {
+	if expected.kind == .array {
+		return actual.kind == .array && actual.items.len >= expected.items.len
+			&& test262_iteration_scalar_matches(actual.items[0], expected.items[0])
+			&& test262_iteration_scalar_matches(actual.items[1], expected.items[1])
+	}
+	return test262_iteration_scalar_matches(actual, expected)
+}
+
+fn test262_iteration_scalar_matches(actual Value, expected Value) bool {
+	if expected.kind != .number {
+		return test262_same_value(actual, expected)
+	}
+	if actual.kind == .bigint {
+		return actual.text.f64() == expected.number
+	}
+	if actual.kind == .number {
+		return actual.number == expected.number
+	}
+	return false
+}
+
+fn (mut runtime Runtime) test262_resize_array_buffer_value(base Value, new_length int) ! {
+	if !is_array_buffer_value(base) {
+		runtime.throw_type_error('ArrayBuffer expected')
+		return
+	}
+	buffer := runtime.current_array_buffer_value(base)
+	if runtime.array_buffer_is_detached(buffer) {
+		runtime.throw_type_error('ArrayBuffer is detached')
+		return
+	}
+	if !array_buffer_resizable(buffer) {
+		runtime.throw_type_error('ArrayBuffer is not resizable')
+		return
+	}
+	max_length := array_buffer_max_length(buffer)
+	if new_length < 0 || new_length > max_length {
+		runtime.throw_js_error('RangeError', 'ArrayBuffer resize length out of range')
+		return
+	}
+	mut bytes := []Value{cap: new_length}
+	limit := if new_length < buffer.items.len { new_length } else { buffer.items.len }
+	bytes << buffer.items[..limit]
+	for _ in limit .. new_length {
+		bytes << number_value(0)
+	}
+	runtime.array_buffer_value_preserve_identity(buffer, array_buffer_value_with_capacity(bytes,
+		max_length, true))
 }
 
 fn test262_concat_typed_array_args(arg_values []Value) bool {

@@ -211,6 +211,9 @@ fn is_lazy_for_of_iterator(value Value) bool {
 }
 
 fn (mut runtime Runtime) eval_for_each_iterator_body(stmt Stmt, iterator Value) !Value {
+	if slot := iterator_object_slot(iterator) {
+		return runtime.eval_for_each_iterator_slot_body(stmt, iterator, slot)
+	}
 	mut last := undefined_value()
 	next := object_property_lookup(iterator, 'next')
 	detach_epoch := runtime.array_buffer_detach_epoch
@@ -235,6 +238,45 @@ fn (mut runtime Runtime) eval_for_each_iterator_body(stmt Stmt, iterator Value) 
 		}
 		yielded = true
 		runtime.bind_for_each_value(stmt, object_property_lookup(result, 'value'))!
+		if runtime.throwing {
+			runtime.close_iterator(iterator)!
+			break
+		}
+		last = runtime.eval_block(stmt.body)!
+		if runtime.returning || runtime.throwing {
+			runtime.close_iterator(iterator)!
+			break
+		}
+		if runtime.breaking {
+			runtime.close_iterator(iterator)!
+			runtime.breaking = false
+			break
+		}
+		if runtime.continuing {
+			runtime.continuing = false
+		}
+	}
+	runtime.loop_depth--
+	return last
+}
+
+fn (mut runtime Runtime) eval_for_each_iterator_slot_body(stmt Stmt, iterator Value, slot int) !Value {
+	mut last := undefined_value()
+	detach_epoch := runtime.array_buffer_detach_epoch
+	detachment_sensitive := iterator_detachment_sensitive(iterator)
+	mut yielded := false
+	runtime.loop_depth++
+	for {
+		if yielded && detachment_sensitive && runtime.array_buffer_detach_epoch > detach_epoch {
+			runtime.throw_type_error('ArrayBuffer is detached')
+			break
+		}
+		step := runtime.iterator_next_step_slot(slot)!
+		if step.done {
+			break
+		}
+		yielded = true
+		runtime.bind_for_each_value(stmt, step.value)!
 		if runtime.throwing {
 			runtime.close_iterator(iterator)!
 			break

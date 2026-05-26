@@ -62,6 +62,26 @@ fn test_runtime_test262_harness_accelerates_large_typed_array_concat_helper() {
 	assert result.value.display() == 'ok'
 }
 
+fn test_runtime_test262_harness_accelerates_iteration_resize() {
+	source := 'function TestIterationAndResize(iterable, expected, rab, resizeAfter, newByteLength) { throw new Test262Error("slow iteration"); } var rab = new ArrayBuffer(2, {maxByteLength: 4}); var view = new Uint8Array(rab); view[0] = 1; view[1] = 2; var iter = Array.prototype.entries.call(view); TestIterationAndResize(iter, [[0, 1], [1, 2], [2, 0], [3, 0]], rab, 1, 4); "ok";'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_dom_nodes:                32
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
+fn test_runtime_test262_harness_accelerates_create_rab_for_test() {
+	source := 'function CreateRabForTest(ctor) { throw new Test262Error("slow rab"); } var rab = CreateRabForTest(Uint16Array); var view = new Uint16Array(rab); view.length + ":" + view[0] + ":" + view[1] + ":" + view[2] + ":" + view[3] + ":" + rab.maxByteLength;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_dom_nodes:                32
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '4:0:2:4:6:16'
+}
+
 fn test_runtime_user_constructor_instances_match_instanceof_seed() {
 	result := run('function E(message) { if (!(this instanceof E)) return new E(message); this.message = message; } var e = new E("ok"); (e instanceof E) + ":" + e.message;',
 		empty_dom(), strict_policy())

@@ -21,6 +21,13 @@ fn test_runtime_repeated_typed_array_detach_iterators_start_fresh() {
 	assert result.value.display() == '1:1:1'
 }
 
+fn test_runtime_typed_array_entries_observe_resizable_buffer_growth() {
+	source := 'var b = new ArrayBuffer(4, {maxByteLength: 6}); var view = new Uint8Array(b); view[0] = 1; view[1] = 2; view[2] = 3; view[3] = 4; var iter = Array.prototype.entries.call(view); var a = iter.next().value; b.resize(6); var c = iter.next().value; var d = iter.next().value; var e = iter.next().value; var f = iter.next().value; var g = iter.next().value; a[0] + "=" + a[1] + "," + c[0] + "=" + c[1] + "," + d[0] + "=" + d[1] + "," + e[0] + "=" + e[1] + "," + f[0] + "=" + f[1] + "," + g[0] + "=" + g[1];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0=1,1=2,2=3,3=4,4=0,5=0'
+}
+
 fn test_runtime_arrow_assert_throws_typed_array_detach_iterator_preserves_body_count() {
 	source := 'function $DETACHBUFFER(buffer) { $262.detachArrayBuffer(buffer); } function assertThrows(fn) { try { fn(); return "none"; } catch (e) { return e.name; } } var typedArray = new Uint8Array(5); var i = 0; var name = assertThrows(() => { for (let key of typedArray.keys()) { $DETACHBUFFER(typedArray.buffer); i++; } }); name + ":" + i;'
 	result := run(source, empty_dom(), strict_policy())

@@ -94,7 +94,7 @@ fn (mut runtime Runtime) call_iterator_to_array(func Value) !Value {
 fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	runtime.validate_iterator_slot(slot)!
 	start := runtime.iterator_slots[slot].index
-	items := runtime.iterator_slot_items(slot)
+	items := runtime.iterator_slot_items(slot)!
 	item_kind := runtime.iterator_slots[slot].item_kind
 	mut remaining := []Value{cap: items.len - start}
 	for index in start .. items.len {
@@ -105,12 +105,16 @@ fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	return remaining
 }
 
-fn (runtime Runtime) iterator_slot_items(slot int) []Value {
+fn (mut runtime Runtime) iterator_slot_items(slot int) ![]Value {
+	source := runtime.iterator_slots[slot].source
+	if is_typed_array_value(source) {
+		return runtime.typed_array_current_items(source)
+	}
 	source_ref := runtime.iterator_slots[slot].source_ref
 	if source_ref != '' {
-		if source := runtime.lookup(source_ref) {
-			if source.kind == .array {
-				return source.items
+		if ref_source := runtime.lookup(source_ref) {
+			if ref_source.kind == .array {
+				return ref_source.items
 			}
 		}
 	}
