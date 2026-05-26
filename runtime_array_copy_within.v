@@ -56,7 +56,7 @@ fn (mut runtime Runtime) array_copy_within_values_named(receiver_name string, re
 		effective_receiver.items[..truncated_len], effective_length)
 	final := runtime.array_copy_within_index(values, 2, length, length, true)!
 	count := min_int(final - from, length - to)
-	if count <= 0 || from == to {
+	if count <= 0 {
 		return copy_receiver
 	}
 	mut items := copy_receiver.items.clone()
@@ -77,7 +77,7 @@ fn (mut runtime Runtime) object_copy_within_values(receiver Value, values []Valu
 	from := runtime.array_copy_within_index_i64(values, 1, length, 0, false)!
 	final := runtime.array_copy_within_index_i64(values, 2, length, length, true)!
 	count := min_i64(final - from, length - to)
-	if count <= 0 || from == to {
+	if count <= 0 {
 		return receiver
 	}
 	mut fields := receiver.fields.clone()

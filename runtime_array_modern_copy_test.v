@@ -70,6 +70,13 @@ fn test_runtime_array_copy_within_delete_non_configurable_abrupt() {
 	assert result.value.display() == 'TypeError'
 }
 
+fn test_runtime_array_copy_within_same_index_observes_getter() {
+	source := 'var caught = ""; var o = {length: 1}; Object.defineProperty(o, "0", { get: function() { throw new TypeError("boom"); } }); try { Array.prototype.copyWithin.call(o, 0, 0); } catch (e) { caught = e.name + ":" + e.message; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:boom'
+}
+
 fn test_runtime_array_modern_prototype_methods_are_detachable() {
 	source := 'var p = Array.prototype; var names = ["at", "indexOf", "lastIndexOf", "keys", "values", "entries", "toReversed", "toSorted", "toSpliced", "with"]; var readable = names.every(n => typeof p[n] === "function"); var a = [3, 1, 2]; readable + ":" + p.toReversed.call(a).join("-") + ":" + p.toSorted.call(a).join("-") + ":" + p.with.call(a, 1, 9).join("-") + ":" + p.toSpliced.call(a, 1, 1, 8).join("-") + ":" + p.at.call(a, -1) + ":" + p.indexOf.call(a, 1) + ":" + p.lastIndexOf.call([1, 2, 1], 1) + ":" + p.keys.call(["x", "y"])[1] + ":" + p.values.call(["x", "y"])[0] + ":" + p.entries.call(["x"])[0][1];'
 	result := run(source, empty_dom(), strict_policy())
