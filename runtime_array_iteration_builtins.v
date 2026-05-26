@@ -207,6 +207,11 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	if receiver.kind == .str {
 		return f64(receiver.text.len)
 	}
+	if receiver.kind == .boolean {
+		length_value := object_property_lookup(runtime.current_constructor_prototype('Boolean',
+			builtin_boolean_prototype_object()), 'length')
+		return runtime.array_like_length_from_value(length_value)!
+	}
 	length_value := if receiver.kind == .proxy {
 		runtime.proxy_get(receiver, 'length')!
 	} else if receiver.kind in [.object, .array, .func, .native_func] {
@@ -214,6 +219,10 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	} else {
 		object_property_lookup(receiver, 'length')
 	}
+	return runtime.array_like_length_from_value(length_value)
+}
+
+fn (mut runtime Runtime) array_like_length_from_value(length_value Value) !f64 {
 	number := runtime.to_number_value(length_value)!
 	if runtime.throwing {
 		return 0.0
@@ -230,6 +239,17 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	return math.trunc(number)
 }
 
+fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
+	if has_property(receiver, key) {
+		return true
+	}
+	if receiver.kind == .boolean {
+		return stored_own_property_exists(runtime.current_constructor_prototype('Boolean',
+			builtin_boolean_prototype_object()), key)
+	}
+	return false
+}
+
 fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Value {
 	if is_typed_array_value(receiver) {
 		return runtime.typed_array_current_index_value(receiver, index)
@@ -240,6 +260,10 @@ fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Valu
 	if receiver.kind == .object || receiver.kind == .array || receiver.kind == .func
 		|| receiver.kind == .native_func || receiver.kind == .date {
 		return runtime.object_get_property_value(receiver, index.str())
+	}
+	if receiver.kind == .boolean {
+		return object_property_lookup(runtime.current_constructor_prototype('Boolean',
+			builtin_boolean_prototype_object()), index.str())
 	}
 	return runtime.read_index(receiver, number_value(index))!
 }

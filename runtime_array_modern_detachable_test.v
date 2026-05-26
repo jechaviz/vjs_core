@@ -56,6 +56,13 @@ fn test_runtime_array_every_call_accepts_regexp_array_like() {
 	assert result.value.display() == 'false'
 }
 
+fn test_runtime_array_every_call_observes_boolean_prototype_array_like() {
+	source := 'var accessed = false; Boolean.prototype[0] = 1; Boolean.prototype.length = 1; var result = Array.prototype.every.call(false, function(val, idx, self) { accessed = true; return self instanceof Boolean; }); result + ":" + accessed;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
 fn test_runtime_array_every_noncallable_callback_throws_type_error() {
 	source := 'var out = ""; try { new Array(10).every(true); } catch (e) { out = e.name; } out;'
 	result := run(source, empty_dom(), strict_policy())

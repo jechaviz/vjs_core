@@ -46,7 +46,7 @@ fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Va
 	}
 	mut filtered := []Value{}
 	for index in 0 .. length {
-		if !has_property(receiver, index.str()) {
+		if !runtime.array_like_has_property(receiver, index.str()) {
 			continue
 		}
 		item := runtime.array_like_index_value(receiver, index)!
@@ -103,7 +103,7 @@ fn (mut runtime Runtime) array_for_each_values(receiver Value, values []Value) !
 		return undefined_value()
 	}
 	for index in 0 .. length {
-		if !has_property(receiver, index.str()) {
+		if !runtime.array_like_has_property(receiver, index.str()) {
 			continue
 		}
 		item := runtime.array_like_index_value(receiver, index)!
@@ -123,7 +123,7 @@ fn (mut runtime Runtime) array_some_values(receiver Value, values []Value) !Valu
 		return undefined_value()
 	}
 	for index in 0 .. length {
-		if !has_property(receiver, index.str()) {
+		if !runtime.array_like_has_property(receiver, index.str()) {
 			continue
 		}
 		item := runtime.array_like_index_value(receiver, index)!
@@ -148,7 +148,7 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 		return undefined_value()
 	}
 	for index in 0 .. length {
-		if !has_property(receiver, index.str()) {
+		if !runtime.array_like_has_property(receiver, index.str()) {
 			continue
 		}
 		item := runtime.array_like_index_value(receiver, index)!
@@ -242,8 +242,17 @@ fn (mut runtime Runtime) call_array_callback(callback Value, this_arg Value, ite
 	return runtime.call_callable_value(callback, [
 		item,
 		number_value(index),
-		array_arg,
+		runtime.array_callback_receiver(array_arg),
 	], this_arg)
+}
+
+fn (runtime Runtime) array_callback_receiver(value Value) Value {
+	return match value.kind {
+		.boolean { runtime.boolean_object_constructor_values([value]) }
+		.number { runtime.number_object_constructor_values([value]) }
+		.str { runtime.string_object_constructor_values([value]) }
+		else { value }
+	}
 }
 
 fn (mut runtime Runtime) call_array_reduce_callback(callback Value, acc Value, item Value, index int, array_arg Value) !Value {
