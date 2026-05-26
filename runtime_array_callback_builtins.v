@@ -149,7 +149,7 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 		return undefined_value()
 	}
 	post_length_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
-	if length_number > f64(runtime.policy.max_array_items) && post_length_receiver.kind == .object {
+	if length_number >= f64(runtime.policy.max_array_items) && post_length_receiver.kind in [.array, .object] {
 		return runtime.array_every_sparse_values(post_length_receiver, callback, this_arg,
 			length_number)
 	}

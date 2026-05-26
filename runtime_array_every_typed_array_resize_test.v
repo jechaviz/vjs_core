@@ -13,3 +13,10 @@ fn test_runtime_array_every_snapshots_typed_array_length_before_growth() {
 	assert result.ok, result.report()
 	assert result.value.display() == 'true:0,0:4'
 }
+
+fn test_runtime_array_every_sparse_array_skips_large_holes() {
+	source := 'var arr = [0, 1, true, null, new Object(), "five"]; arr[999999] = -6.6; var seen = []; var result = arr.every(function(value, index, object) { seen.push(index); return arguments.length === 3 && object === arr; }); result + ":" + seen.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true:0,1,2,3,4,5,999999'
+}

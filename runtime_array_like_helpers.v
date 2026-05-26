@@ -118,6 +118,13 @@ fn array_like_string_object_index_exists(receiver Value, key string) bool {
 
 fn array_like_sparse_indices(receiver Value, length_number f64) []int {
 	mut seen := map[int]bool{}
+	if receiver.kind == .array {
+		for index in 0 .. min_int(receiver.items.len, int(length_number)) {
+			if !array_index_is_hole(receiver, index) {
+				seen[index] = true
+			}
+		}
+	}
 	collect_sparse_index_keys(receiver.fields, length_number, mut seen)
 	collect_sparse_index_keys(receiver.hidden, length_number, mut seen)
 	collect_sparse_index_keys(receiver.proto_fields, length_number, mut seen)
