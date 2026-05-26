@@ -70,6 +70,35 @@ fn (mut runtime Runtime) typed_array_current_items(view Value) ![]Value {
 	return items
 }
 
+fn (mut runtime Runtime) typed_array_set_current_index(view Value, index int, value Value) !Value {
+	stored := typed_array_element(view.text, value)!
+	length := runtime.typed_array_current_length(view)
+	if index < 0 || index >= length {
+		return view
+	}
+	mut updated_items := view.items.clone()
+	if index < updated_items.len {
+		updated_items[index] = stored
+	}
+	updated := array_value_preserve_metadata_with_length(view, updated_items, length)
+	buffer := runtime.typed_array_backing_buffer(view) or { return updated }
+	if runtime.array_buffer_is_detached(buffer) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	byte_index := typed_array_byte_offset_value(view) + index * typed_array_bytes(view.text)
+	if byte_index < 0 || byte_index >= buffer.items.len {
+		return updated
+	}
+	mut bytes := buffer.items.clone()
+	bytes[byte_index] = typed_array_low_byte(stored)
+	updated_buffer := runtime.array_buffer_value_preserve_identity(buffer, array_buffer_value_preserve_metadata(buffer,
+		bytes))
+	if ref := typed_array_buffer_ref_name(view) {
+		runtime.assign_name(ref, updated_buffer)
+	}
+	return updated
+}
+
 fn typed_array_index_value(view Value, index int) Value {
 	if index < 0 || index >= array_logical_length(view) {
 		return undefined_value()

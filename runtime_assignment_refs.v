@@ -284,13 +284,8 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 		if _ := runtime.scopes[offset].values[name] {
 			current := runtime.scopes[offset].values[name]
 			if is_typed_array_value(current) {
-				current_length := runtime.typed_array_current_length(current)
-				if index < current_length {
-					mut current_items := runtime.typed_array_current_items(current)!
-					current_items[index] = stored
-					runtime.scopes[offset].values[name] = array_value_preserve_metadata_with_length(current,
-						current_items, current_length)
-				}
+				runtime.scopes[offset].values[name] = runtime.typed_array_set_current_index(current,
+					index, stored)!
 			} else if array_index_is_materialized(current, index) {
 				runtime.scopes[offset].values[name].items[index] = stored
 			} else if index == current.items.len {
