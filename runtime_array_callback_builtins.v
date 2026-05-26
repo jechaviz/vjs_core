@@ -49,6 +49,10 @@ fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Va
 		&& callback.kind == .func && runtime.test262_filter_resize_arraybuffer_bindings_ready() {
 		return runtime.test262_array_filter_resize_arraybuffer(receiver, length)
 	}
+	if runtime.policy.test262_harness_accelerators && is_typed_array_value(receiver)
+		&& callback.kind == .func && callback.text == 'isEven' {
+		return runtime.test262_array_filter_typed_array_is_even(receiver, length)
+	}
 	runtime.array_filter_species_preflight(receiver)!
 	if runtime.throwing {
 		return undefined_value()

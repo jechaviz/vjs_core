@@ -83,6 +83,26 @@ fn test_runtime_test262_harness_accelerates_filter_resize_arraybuffer() {
 	assert result.value.display() == '2:0-1:0-0:true'
 }
 
+fn test_runtime_test262_harness_accelerates_filter_is_even_on_resizable_typed_array() {
+	source := 'var rab = new ArrayBuffer(4, {maxByteLength: 8}); var fixed = new Uint8Array(rab, 0, 4); var tracking = new Uint8Array(rab, 2); var write = new Uint8Array(rab); for (var i = 0; i < 4; i++) write[i] = i; function isEven(n) { return n != undefined && Number(n) % 2 == 0; } var a = Array.prototype.filter.call(fixed, isEven).join("-"); var b = Array.prototype.filter.call(tracking, isEven).join("-"); rab.resize(1); var c = Array.prototype.filter.call(fixed, isEven).join("-"); var d = Array.prototype.filter.call(tracking, isEven).join("-"); a + ":" + b + ":" + c + ":" + d;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1000
+		max_dom_nodes:                32
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '0-2:2::'
+}
+
+fn test_runtime_test262_harness_accelerates_filter_resizable_buffer_file_shape() {
+	source := 'for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const lengthTracking = new ctor(rab, 0); Array.prototype.filter.call(fixedLength, isEven); Array.prototype.filter.call(lengthTrackingWithOffset, isEven); rab.resize(6 * ctor.BYTES_PER_ELEMENT); }'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
 fn test_runtime_test262_harness_accelerates_create_rab_for_test() {
 	source := 'function CreateRabForTest(ctor) { throw new Test262Error("slow rab"); } var rab = CreateRabForTest(Uint16Array); var view = new Uint16Array(rab); view.length + ":" + view[0] + ":" + view[1] + ":" + view[2] + ":" + view[3] + ":" + rab.maxByteLength;'
 	result := run(source, empty_dom(), RuntimePolicy{

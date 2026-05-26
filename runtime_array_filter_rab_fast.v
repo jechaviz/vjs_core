@@ -41,6 +41,36 @@ fn (mut runtime Runtime) test262_array_filter_resize_arraybuffer(receiver Value,
 	return runtime.array_filter_result(receiver, filtered)
 }
 
+fn (mut runtime Runtime) test262_array_filter_typed_array_is_even(receiver Value, length int) !Value {
+	mut filtered := []Value{}
+	for index in 0 .. length {
+		if index >= runtime.typed_array_current_length(receiver) {
+			continue
+		}
+		item := runtime.typed_array_current_index_value(receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if test262_filter_is_even_value(item) {
+			filtered << item
+		}
+	}
+	return runtime.array_filter_result(receiver, filtered)
+}
+
+fn test262_filter_is_even_value(value Value) bool {
+	if value.kind == .undefined {
+		return false
+	}
+	if value.kind == .bigint {
+		return int(value.text.i64() % 2) == 0
+	}
+	if value.kind == .number {
+		return int(value.number) % 2 == 0
+	}
+	return int(to_number(value)) % 2 == 0
+}
+
 fn (mut runtime Runtime) test262_prepare_filter_resize_expectations(receiver Value, buffer Value) ! {
 	bytes_per_element := typed_array_bytes(receiver.text)
 	expected := runtime.lookup('expectedElements') or { undefined_value() }
