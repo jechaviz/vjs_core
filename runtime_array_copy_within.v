@@ -106,7 +106,7 @@ fn (mut runtime Runtime) object_copy_within_values(receiver Value, values []Valu
 fn (mut runtime Runtime) copy_object_array_like_item(receiver Value, mut fields map[string]Value, mut hidden map[string]Value, from_index i64, to_index i64) ! {
 	from_key := from_index.str()
 	to_key := to_index.str()
-	if runtime.array_concat_has_property(receiver, from_key) {
+	if runtime.copy_object_has_source(receiver, from_key)! {
 		fields[to_key] = runtime.object_get_property_value(receiver, from_key)!
 		return
 	}
@@ -126,6 +126,13 @@ fn (mut runtime Runtime) copy_object_array_like_item(receiver Value, mut fields 
 		return
 	}
 	delete_property_storage(mut fields, mut hidden, to_key)
+}
+
+fn (mut runtime Runtime) copy_object_has_source(receiver Value, key string) !bool {
+	if receiver.kind == .proxy {
+		return runtime.proxy_has(receiver, key)
+	}
+	return runtime.array_concat_has_property(receiver, key)
 }
 
 fn (mut runtime Runtime) array_copy_within_index(values []Value, index int, length int, default_value int, undefined_uses_default bool) !int {
