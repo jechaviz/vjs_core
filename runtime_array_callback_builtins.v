@@ -373,14 +373,19 @@ fn (mut runtime Runtime) array_find_last_index_values(receiver Value, values []V
 }
 
 fn (mut runtime Runtime) array_find_forward_value(receiver Value, values []Value, return_index bool) !Value {
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	length := runtime.array_like_length_value(receiver)!
 	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
 	for index in 0 .. length {
-		item := runtime.array_like_index_value(receiver, index)!
-		if runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
 			return if return_index { number_value(index) } else { item }
 		}
 	}
@@ -388,14 +393,19 @@ fn (mut runtime Runtime) array_find_forward_value(receiver Value, values []Value
 }
 
 fn (mut runtime Runtime) array_find_reverse_value(receiver Value, values []Value, return_index bool) !Value {
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	length := runtime.array_like_length_value(receiver)!
 	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
 	for offset := length - 1; offset >= 0; offset-- {
-		item := runtime.array_like_index_value(receiver, offset)!
-		if runtime.call_array_callback(callback, this_arg, item, offset, receiver)!.truthy() {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		item := runtime.array_like_index_value(current_receiver, offset)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if runtime.call_array_callback(callback, this_arg, item, offset, current_receiver)!.truthy() {
 			return if return_index { number_value(offset) } else { item }
 		}
 		if offset == 0 {

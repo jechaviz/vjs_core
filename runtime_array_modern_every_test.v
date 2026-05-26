@@ -49,6 +49,13 @@ fn test_runtime_array_find_index_call_accepts_typed_array_like_receiver() {
 	assert result.value.display() == '2|0:0:true,2:1:true,4:2:true'
 }
 
+fn test_runtime_array_find_observes_live_mutated_indices() {
+	source := 'var arr = ["Shoes", "Car", "Bike"]; var seen = []; arr.find(function(value) { if (seen.length === 0) arr.splice(1, 1); seen.push(String(value)); }); seen.join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'Shoes|Bike|undefined'
+}
+
 fn test_runtime_array_find_index_tracks_resized_typed_array_buffer() {
 	source := 'var TA = Uint8Array; var buffer = new ArrayBuffer(3, {maxByteLength: 4}); var sample = new TA(buffer); var seen = []; var result = Array.prototype.findIndex.call(sample, function(value, index) { if (index === 0) buffer.resize(2); seen.push(String(value)); return false; }); result + "|" + seen.join(",") + "|" + sample.length;'
 	result := run(source, empty_dom(), strict_policy())
