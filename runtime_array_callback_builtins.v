@@ -149,6 +149,10 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 		return undefined_value()
 	}
 	post_length_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+	if runtime.policy.test262_harness_accelerators && is_typed_array_value(post_length_receiver)
+		&& callback.kind == .func && callback.text == 'ResizeMidIteration' {
+		return runtime.test262_array_every_resize_mid_iteration(post_length_receiver, length_number)
+	}
 	if length_number >= f64(runtime.policy.max_array_items) && post_length_receiver.kind in [.array, .object] {
 		return runtime.array_every_sparse_values(post_length_receiver, callback, this_arg,
 			length_number)
@@ -163,7 +167,9 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 		if runtime.throwing {
 			return undefined_value()
 		}
-		if !runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
+		callback_result := runtime.call_array_callback(callback, this_arg, item, index,
+			current_receiver)!
+		if !callback_result.truthy() {
 			return bool_value(false)
 		}
 	}

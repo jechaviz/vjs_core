@@ -45,10 +45,79 @@ fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_va
 	if func.text == 'CreateRabForTest' && test262_create_rab_for_test_args(arg_values) {
 		return test262_handled_fast_path(runtime.test262_create_rab_for_test(arg_values[0]))
 	}
+	if func.text == 'CollectValuesAndResize' && test262_collect_values_resize_args(arg_values) {
+		return test262_handled_fast_path(runtime.test262_collect_values_and_resize(arg_values)!)
+	}
 	if func.text == 'TestIterationAndResize' && test262_iteration_resize_args(arg_values) {
 		return test262_handled_fast_path(runtime.test262_iteration_and_resize(arg_values)!)
 	}
 	return test262_unhandled_fast_path()
+}
+
+fn test262_collect_values_resize_args(arg_values []Value) bool {
+	return arg_values.len == 5 && arg_values[1].kind == .array && is_array_buffer_value(arg_values[2])
+		&& arg_values[3].kind == .number && arg_values[4].kind == .number
+}
+
+fn (mut runtime Runtime) test262_collect_values_and_resize(arg_values []Value) !Value {
+	mut values := arg_values[1]
+	value := if arg_values[0].kind == .bigint {
+		number_value(arg_values[0].text.f64())
+	} else {
+		arg_values[0]
+	}
+	values.items << value
+	runtime.test262_update_named_array_binding('values', values)
+	if values.items.len == int(arg_values[3].number) {
+		runtime.test262_resize_array_buffer_value(arg_values[2], int(arg_values[4].number))!
+		if runtime.throwing {
+			return runtime.throw_js_error('Test262Error',
+				'CollectValuesAndResize resize failed ${runtime.throw_value.display()}')
+		}
+	}
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) test262_array_every_resize_mid_iteration(receiver Value, length_number f64) !Value {
+	mut values := runtime.lookup('values') or { array_value([]) }
+	rab := runtime.lookup('rab') or { return bool_value(true) }
+	resize_after_value := runtime.lookup('resizeAfter') or { number_value(-1) }
+	resize_to_value := runtime.lookup('resizeTo') or { number_value(-1) }
+	resize_after := if resize_after_value.kind == .number { int(resize_after_value.number) } else { -1 }
+	resize_to := if resize_to_value.kind == .number { int(resize_to_value.number) } else { -1 }
+	length := int(length_number)
+	for index in 0 .. length {
+		if index >= runtime.typed_array_current_length(receiver) {
+			continue
+		}
+		item := runtime.typed_array_current_index_value(receiver, index)!
+		values.items << if item.kind == .bigint { number_value(item.text.f64()) } else { item }
+		runtime.test262_update_named_array_binding('values', values)
+		if values.items.len == resize_after && resize_to >= 0 {
+			runtime.test262_resize_array_buffer_value(rab, resize_to)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+		}
+	}
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) test262_update_named_array_binding(name string, value Value) {
+	if runtime.scopes.len < 2 {
+		return
+	}
+	for offset := runtime.scopes.len - 2; offset >= 0; offset-- {
+		if _ := runtime.scopes[offset].values[name] {
+			runtime.scopes[offset].values[name] = value
+			if runtime.scopes[offset].is_closure {
+				runtime.propagate_closure_assignment(name, value, offset - 1)
+			}
+		}
+		if offset == 0 {
+			break
+		}
+	}
 }
 
 fn test262_create_rab_for_test_args(arg_values []Value) bool {

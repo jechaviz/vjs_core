@@ -36,9 +36,12 @@ fn function_constructor_typed_array_subclass_alias(values []Value) ?Value {
 	if !is_typed_array_constructor(base) {
 		return none
 	}
-	return function_value_with_name(function_value_with_closure([], [], '', [], {
-		class_native_super_key: global_native_function(base)
+	alias := function_value_with_name(function_value_with_closure([], [], '', [], {
+		class_native_super_key: builtin_typed_array_constructor(base)
 	}), 'anonymous')
+	return alias.with_hidden_static_methods({
+		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(base))
+	})
 }
 
 fn (mut runtime Runtime) function_constructor_value(values []Value) !Value {
