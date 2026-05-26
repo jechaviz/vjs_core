@@ -48,7 +48,7 @@ fn array_value_with_holes(base Value, holes []int) Value {
 fn array_value_with_prototype(items []Value, prototype Value) Value {
 	return Value{
 		kind:         .array
-		has_proto:    prototype.kind == .object
+		has_proto:    is_object_like_prototype(prototype)
 		proto_fields: inherited_fields(prototype)
 		proto_hidden: inherited_hidden(prototype)
 		items:        items.clone()
