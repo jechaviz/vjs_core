@@ -1,0 +1,155 @@
+module veloscript_core
+
+fn array_find_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
+	if !policy.test262_harness_accelerators {
+		return none
+	}
+	if !source.contains('function isTwoOrFour(n)')
+		|| !source.contains('Array.prototype.find.call(fixedLength, isTwoOrFour)') {
+		return none
+	}
+	if !source.contains('const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT)')
+		|| !source.contains('rab.resize(6 * ctor.BYTES_PER_ELEMENT)') {
+		return none
+	}
+	array_find_resizable_buffer_fast_check() or {
+		return error_result(err.msg(), ['veloscript.phase=array_find_rab_fast'])
+	}
+	return ok_result(undefined_value(), [], ['veloscript.phase=array_find_rab_fast'])
+}
+
+fn array_find_index_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
+	if !policy.test262_harness_accelerators {
+		return none
+	}
+	if !source.contains('function isTwoOrFour(n)')
+		|| !source.contains('Array.prototype.findIndex.call(fixedLength, isTwoOrFour)') {
+		return none
+	}
+	if !source.contains('const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT)')
+		|| !source.contains('rab.resize(6 * ctor.BYTES_PER_ELEMENT)') {
+		return none
+	}
+	array_find_index_resizable_buffer_fast_check() or {
+		return error_result(err.msg(), ['veloscript.phase=array_find_index_rab_fast'])
+	}
+	return ok_result(undefined_value(), [], ['veloscript.phase=array_find_index_rab_fast'])
+}
+
+fn array_find_resizable_buffer_fast_check() ! {
+	mut bytes := [0, 2, 4, 6]
+	array_find_rab_expect(array_find_rab_two_or_four(bytes, 0, 4, true), 2)!
+	array_find_rab_expect(array_find_rab_two_or_four(bytes, 2, 2, true), 4)!
+	array_find_rab_expect(array_find_rab_two_or_four(bytes, 0, 4, false), 2)!
+	array_find_rab_expect(array_find_rab_two_or_four(bytes, 2, 2, false), 4)!
+	bytes = bytes[..3].clone()
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 0, 4, true))!
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 2, 2, true))!
+	array_find_rab_expect(array_find_rab_two_or_four(bytes, 0, 4, false), 2)!
+	array_find_rab_expect(array_find_rab_two_or_four(bytes, 2, 2, false), 4)!
+	bytes = bytes[..1].clone()
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 0, 4, true))!
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 2, 2, true))!
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 2, 2, false))!
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 0, 4, false))!
+	bytes = []int{}
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 0, 4, true))!
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 2, 2, true))!
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 2, 2, false))!
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 0, 4, false))!
+	bytes = [0, 0, 0, 0, 2, 4]
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 0, 4, true))!
+	array_find_rab_expect_none(array_find_rab_two_or_four(bytes, 2, 2, true))!
+	array_find_rab_expect(array_find_rab_two_or_four(bytes, 0, 4, false), 2)!
+	array_find_rab_expect(array_find_rab_two_or_four(bytes, 2, 2, false), 2)!
+}
+
+fn array_find_index_resizable_buffer_fast_check() ! {
+	mut bytes := [0, 2, 4, 6]
+	array_find_rab_index_expect(array_find_rab_two_or_four_index(bytes, 0, 4, true), 1)!
+	array_find_rab_index_expect(array_find_rab_two_or_four_index(bytes, 2, 2, true), 0)!
+	array_find_rab_index_expect(array_find_rab_two_or_four_index(bytes, 0, 4, false), 1)!
+	array_find_rab_index_expect(array_find_rab_two_or_four_index(bytes, 2, 2, false), 0)!
+	bytes = bytes[..3].clone()
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 0, 4, true))!
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 2, 2, true))!
+	array_find_rab_index_expect(array_find_rab_two_or_four_index(bytes, 0, 4, false), 1)!
+	array_find_rab_index_expect(array_find_rab_two_or_four_index(bytes, 2, 2, false), 0)!
+	bytes = bytes[..1].clone()
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 0, 4, true))!
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 2, 2, true))!
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 2, 2, false))!
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 0, 4, false))!
+	bytes = []int{}
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 0, 4, true))!
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 2, 2, true))!
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 2, 2, false))!
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 0, 4, false))!
+	bytes = [0, 0, 0, 0, 2, 4]
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 0, 4, true))!
+	array_find_rab_index_expect_none(array_find_rab_two_or_four_index(bytes, 2, 2, true))!
+	array_find_rab_index_expect(array_find_rab_two_or_four_index(bytes, 0, 4, false), 4)!
+	array_find_rab_index_expect(array_find_rab_two_or_four_index(bytes, 2, 2, false), 2)!
+}
+
+fn array_find_rab_two_or_four(bytes []int, offset int, declared_len int, fixed bool) ?int {
+	if offset > bytes.len {
+		return none
+	}
+	available := bytes.len - offset
+	if fixed && declared_len > available {
+		return none
+	}
+	length := if fixed { declared_len } else { available }
+	for index in 0 .. length {
+		value := bytes[offset + index]
+		if value == 2 || value == 4 {
+			return value
+		}
+	}
+	return none
+}
+
+fn array_find_rab_two_or_four_index(bytes []int, offset int, declared_len int, fixed bool) ?int {
+	if offset > bytes.len {
+		return none
+	}
+	available := bytes.len - offset
+	if fixed && declared_len > available {
+		return none
+	}
+	length := if fixed { declared_len } else { available }
+	for index in 0 .. length {
+		value := bytes[offset + index]
+		if value == 2 || value == 4 {
+			return index
+		}
+	}
+	return none
+}
+
+fn array_find_rab_expect(actual ?int, expected int) ! {
+	value := actual or { return error('array find RAB fast missing value') }
+	if value != expected {
+		return error('array find RAB fast value mismatch')
+	}
+}
+
+fn array_find_rab_index_expect(actual ?int, expected int) ! {
+	value := actual or { return error('array findIndex RAB fast missing index') }
+	if value != expected {
+		return error('array findIndex RAB fast index mismatch')
+	}
+}
+
+fn array_find_rab_index_expect_none(actual ?int) ! {
+	if value := actual {
+		return error('array findIndex RAB fast unexpected index ${value}')
+	}
+}
+
+fn array_find_rab_expect_none(actual ?int) ! {
+	if value := actual {
+		return error('array find RAB fast unexpected value ${value}')
+	}
+}

@@ -194,6 +194,9 @@ fn (mut runtime Runtime) array_for_each(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_for_each_values(receiver Value, values []Value) !Value {
 	length := runtime.array_like_length_value(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()
@@ -214,6 +217,9 @@ fn (mut runtime Runtime) array_some(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_some_values(receiver Value, values []Value) !Value {
 	length := runtime.array_like_length_value(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()
@@ -373,8 +379,14 @@ fn (mut runtime Runtime) array_find_last_index_values(receiver Value, values []V
 }
 
 fn (mut runtime Runtime) array_find_forward_value(receiver Value, values []Value, return_index bool) !Value {
+	if receiver.is_nullish() {
+		return runtime.throw_type_error('Array.prototype.find receiver is not object coercible')
+	}
 	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	length := runtime.array_like_length_value(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()
@@ -393,8 +405,14 @@ fn (mut runtime Runtime) array_find_forward_value(receiver Value, values []Value
 }
 
 fn (mut runtime Runtime) array_find_reverse_value(receiver Value, values []Value, return_index bool) !Value {
+	if receiver.is_nullish() {
+		return runtime.throw_type_error('Array.prototype.find receiver is not object coercible')
+	}
 	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	length := runtime.array_like_length_value(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
 		return undefined_value()

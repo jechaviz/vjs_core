@@ -35,6 +35,20 @@ fn test_runtime_array_filter_reads_length_before_callback_validation() {
 	assert result.value.display() == 'TypeError:true:false'
 }
 
+fn test_runtime_array_find_preserves_abrupt_length_before_callback_check() {
+	source := 'var obj = {}; Object.defineProperty(obj, "length", { get: function() { throw new RangeError("boom"); }, configurable: true }); var caught = ""; try { Array.prototype.find.call(obj); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError'
+}
+
+fn test_runtime_array_find_rejects_nullish_receiver_before_iteration() {
+	source := 'var count = 0; for (var value of [undefined, null]) { try { Array.prototype.find.call(value, function() {}); } catch (e) { if (e.name === "TypeError") count++; } } count;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2'
+}
+
 fn test_runtime_array_filter_proxy_array_uses_species_constructor() {
 	source := 'var array = []; var proxy = new Proxy(new Proxy(array, {}), {}); var Ctor = function() {}; array.constructor = function() {}; array.constructor[Symbol.species] = Ctor; var result = Array.prototype.filter.call(proxy, function() {}); Object.getPrototypeOf(result) === Ctor.prototype;'
 	result := run(source, empty_dom(), strict_policy())
