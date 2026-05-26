@@ -1,6 +1,10 @@
 module veloscript_core
 
 fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
+	if is_typed_array_value(receiver) && is_array_index_property_key(key) {
+		index := int(key.i64())
+		return index >= 0 && index < runtime.typed_array_current_length(receiver)
+	}
 	if receiver.kind == .array {
 		if has_own_property(receiver, key) {
 			return true
