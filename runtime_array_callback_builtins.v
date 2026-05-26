@@ -139,6 +139,7 @@ fn (mut runtime Runtime) array_every(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Value {
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	length_number := runtime.array_like_length_number_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
@@ -147,11 +148,12 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 	if runtime.throwing {
 		return undefined_value()
 	}
-	if length_number > f64(runtime.policy.max_array_items) && receiver.kind == .object {
-		return runtime.array_every_sparse_values(receiver, callback, this_arg, length_number)
+	post_length_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+	if length_number > f64(runtime.policy.max_array_items) && post_length_receiver.kind == .object {
+		return runtime.array_every_sparse_values(post_length_receiver, callback, this_arg,
+			length_number)
 	}
 	length := int(length_number)
-	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	for index in 0 .. length {
 		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
 		if !runtime.array_like_has_property(current_receiver, index.str()) {
@@ -206,7 +208,21 @@ fn array_callback_same_receiver(value Value, receiver Value) bool {
 	if value.kind == .array {
 		return array_identity_match(value, receiver)
 	}
-	return value.text == receiver.text && value.display() == receiver.display()
+	return value.text == receiver.text && array_callback_same_map(value.fields, receiver.fields)
+		&& array_callback_same_map(value.hidden, receiver.hidden)
+}
+
+fn array_callback_same_map(left map[string]Value, right map[string]Value) bool {
+	if left.len != right.len {
+		return false
+	}
+	for key, left_value in left {
+		right_value := right[key] or { return false }
+		if !strict_equal(left_value, right_value) {
+			return false
+		}
+	}
+	return true
 }
 
 fn (mut runtime Runtime) array_every_sparse_values(receiver Value, callback Value, this_arg Value, length_number f64) !Value {
