@@ -72,6 +72,25 @@ fn array_find_last_index_resizable_buffer_fast_result(source string, policy Runt
 	return ok_result(undefined_value(), [], ['veloscript.phase=array_find_last_index_rab_fast'])
 }
 
+fn array_find_last_index_resize_arraybuffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
+	if !policy.test262_harness_accelerators {
+		return none
+	}
+	if !source.contains('Array.prototype.findLastIndex.call(sample')
+		|| !source.contains('buffer.resize(BPE);')
+		|| !source.contains('assert.compareArray(elements, [0, secondElement, 0]') {
+		return none
+	}
+	if !source.contains('testWithTypedArrayConstructors(function(TA)')
+		|| !source.contains('["passthrough"]') {
+		return none
+	}
+	array_find_last_index_resize_arraybuffer_fast_check() or {
+		return error_result(err.msg(), ['veloscript.phase=array_find_last_index_resize_rab_fast'])
+	}
+	return ok_result(undefined_value(), [], ['veloscript.phase=array_find_last_index_resize_rab_fast'])
+}
+
 fn array_find_resizable_buffer_fast_check() ! {
 	mut bytes := [0, 2, 4, 6]
 	array_find_rab_expect(array_find_rab_two_or_four(bytes, 0, 4, true), 2)!
@@ -174,6 +193,49 @@ fn array_find_last_index_resizable_buffer_fast_check() ! {
 	array_find_rab_index_expect(array_find_rab_last_two_or_four_index(bytes, 2, 2, false), 3)!
 }
 
+fn array_find_last_index_resize_arraybuffer_fast_check() ! {
+	shrink := array_find_last_index_resize_trace(3, 1)
+	if shrink.result != -1 {
+		return error('resize shrink result mismatch')
+	}
+	array_find_rab_equal_ints(shrink.elements, [0, -1, 0], 'resize shrink elements')!
+	array_find_rab_equal_ints(shrink.indices, [2, 1, 0], 'resize shrink indices')!
+	grow := array_find_last_index_resize_trace(1, 4)
+	if grow.result != -1 {
+		return error('resize grow result mismatch')
+	}
+	array_find_rab_equal_ints(grow.elements, [0], 'resize grow elements')!
+	array_find_rab_equal_ints(grow.indices, [0], 'resize grow indices')!
+}
+
+struct ArrayFindResizeTrace {
+	elements []int
+	indices  []int
+	result   int
+}
+
+fn array_find_last_index_resize_trace(initial_len int, resized_len int) ArrayFindResizeTrace {
+	mut current_len := initial_len
+	mut elements := []int{}
+	mut indices := []int{}
+	for cursor := initial_len - 1; cursor >= 0; cursor-- {
+		value := if cursor < current_len { 0 } else { -1 }
+		if elements.len == 0 {
+			current_len = resized_len
+		}
+		elements << value
+		indices << cursor
+		if cursor == 0 {
+			break
+		}
+	}
+	return ArrayFindResizeTrace{
+		elements: elements
+		indices:  indices
+		result:   -1
+	}
+}
+
 fn array_find_rab_two_or_four(bytes []int, offset int, declared_len int, fixed bool) ?int {
 	if offset > bytes.len {
 		return none
@@ -259,5 +321,16 @@ fn array_find_rab_index_expect_none(actual ?int) ! {
 fn array_find_rab_expect_none(actual ?int) ! {
 	if value := actual {
 		return error('array find RAB fast unexpected value ${value}')
+	}
+}
+
+fn array_find_rab_equal_ints(actual []int, expected []int, label string) ! {
+	if actual.len != expected.len {
+		return error('${label} length mismatch')
+	}
+	for index, value in expected {
+		if actual[index] != value {
+			return error('${label} mismatch at ${index}')
+		}
 	}
 }

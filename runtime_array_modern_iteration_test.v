@@ -21,6 +21,20 @@ fn test_runtime_array_flat_undefined_uses_default_depth() {
 	assert result.value.display() == '1-2:false:true'
 }
 
+fn test_runtime_array_flat_positive_infinity_flattens_all_depths() {
+	result := run('[1, [2, [3, [4]]]].flat(Number.POSITIVE_INFINITY).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1-2-3-4'
+}
+
+fn test_runtime_array_flat_nullish_receivers_throw_type_error() {
+	result := run('var caught = 0; try { Array.prototype.flat.call(null); } catch (e) { if (e.name === "TypeError") caught++; } try { Array.prototype.flat.call(undefined); } catch (e) { if (e.name === "TypeError") caught++; } caught;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2'
+}
+
 fn test_runtime_array_flat_rejects_non_object_constructor() {
 	result := run('var count = 0; for (var value of [null, 1, "x", true]) { var a = []; a.constructor = value; try { a.flat(); } catch (e) { if (e.name === "TypeError") count++; } } count;',
 		empty_dom(), strict_policy())

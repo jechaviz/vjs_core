@@ -136,7 +136,7 @@ fn (mut runtime Runtime) array_slice_values(receiver Value, values []Value) !Val
 
 fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.flat receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.flat receiver is not object coercible')
 	}
 	runtime.array_filter_species_preflight(receiver)!
 	if runtime.throwing {
@@ -150,16 +150,26 @@ fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Valu
 	if runtime.throwing {
 		return undefined_value()
 	}
-	depth := max_int(int(math.trunc(depth_number)), 0)
+	depth := array_flat_depth_from_number(depth_number)
 	items := runtime.array_like_items_value(receiver)!
 	mut out := []Value{}
 	flatten_items(items, depth, mut out)
 	return array_value(out)
 }
 
+fn array_flat_depth_from_number(depth_number f64) int {
+	if depth_number == math.inf(1) {
+		return 1_000_000_000
+	}
+	if depth_number <= 0 || depth_number != depth_number {
+		return 0
+	}
+	return int(math.trunc(depth_number))
+}
+
 fn (mut runtime Runtime) array_flat_map_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.flatMap receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.flatMap receiver is not object coercible')
 	}
 	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
