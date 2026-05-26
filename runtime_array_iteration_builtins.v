@@ -273,7 +273,10 @@ fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Valu
 }
 
 fn (mut runtime Runtime) array_fill_typed_array(receiver Value, value Value, start f64, final f64) !Value {
-	stored := typed_array_element(receiver.text, value)!
+	stored := runtime.typed_array_fill_element(receiver.text, value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	length := runtime.typed_array_current_length(receiver)
 	from := int(start)
 	to := int(final)
@@ -315,6 +318,17 @@ fn (mut runtime Runtime) array_fill_typed_array(receiver Value, value Value, sta
 	}
 	updated := array_value_preserve_metadata_with_length(receiver, items, length)
 	return updated
+}
+
+fn (mut runtime Runtime) typed_array_fill_element(name string, value Value) !Value {
+	if is_bigint_typed_array_constructor(name) {
+		return typed_array_element(name, value)
+	}
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return typed_array_element(name, number_value(number))
 }
 
 fn (runtime Runtime) array_fill_object_receiver(receiver Value) Value {
