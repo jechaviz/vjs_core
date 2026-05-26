@@ -427,6 +427,9 @@ fn (mut runtime Runtime) call_iterator_next_with_receiver(func Value, receiver V
 
 fn (mut runtime Runtime) call_iterator_next_slot(slot int) !Value {
 	step := runtime.iterator_next_step_slot(slot)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if step.done {
 		return iterator_result(undefined_value(), true)
 	}
@@ -460,7 +463,7 @@ fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
 
 fn (mut runtime Runtime) typed_array_iterator_next_step_slot(slot int) !IteratorNextStep {
 	source := runtime.iterator_slots[slot].source
-	if runtime.typed_array_fixed_view_out_of_bounds(source) {
+	if runtime.typed_array_view_out_of_bounds(source) {
 		runtime.throw_type_error('TypedArray view is out of bounds')
 		return IteratorNextStep{
 			done: true
@@ -482,16 +485,19 @@ fn (mut runtime Runtime) typed_array_iterator_next_step_slot(slot int) !Iterator
 	}
 }
 
-fn (runtime Runtime) typed_array_fixed_view_out_of_bounds(view Value) bool {
-	if !object_property_lookup(view, 'fixedLength').truthy() {
-		return false
-	}
+fn (runtime Runtime) typed_array_view_out_of_bounds(view Value) bool {
 	buffer := runtime.typed_array_backing_buffer(view) or { return false }
 	if runtime.array_buffer_is_detached(buffer) {
 		return false
 	}
-	byte_end := typed_array_byte_offset_value(view) +
-		array_logical_length(view) * typed_array_bytes(view.text)
+	byte_offset := typed_array_byte_offset_value(view)
+	if byte_offset > buffer.items.len {
+		return true
+	}
+	if !object_property_lookup(view, 'fixedLength').truthy() {
+		return false
+	}
+	byte_end := byte_offset + array_logical_length(view) * typed_array_bytes(view.text)
 	return byte_end > buffer.items.len
 }
 

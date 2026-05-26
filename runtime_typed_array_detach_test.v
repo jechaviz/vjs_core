@@ -35,6 +35,13 @@ fn test_runtime_typed_array_fixed_entries_throw_after_resize_out_of_bounds() {
 	assert result.value.display() == 'TypeError'
 }
 
+fn test_runtime_typed_array_offset_tracking_entries_throw_after_resize_out_of_bounds() {
+	source := 'var b = new ArrayBuffer(4, {maxByteLength: 8}); var view = new Uint8Array(b, 2); var iter = Array.prototype.entries.call(view); b.resize(1); var caught = ""; try { iter.next(); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_arrow_assert_throws_typed_array_detach_iterator_preserves_body_count() {
 	source := 'function $DETACHBUFFER(buffer) { $262.detachArrayBuffer(buffer); } function assertThrows(fn) { try { fn(); return "none"; } catch (e) { return e.name; } } var typedArray = new Uint8Array(5); var i = 0; var name = assertThrows(() => { for (let key of typedArray.keys()) { $DETACHBUFFER(typedArray.buffer); i++; } }); name + ":" + i;'
 	result := run(source, empty_dom(), strict_policy())
