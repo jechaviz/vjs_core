@@ -138,7 +138,15 @@ fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Valu
 	if receiver.is_nullish() {
 		return error('Array.prototype.flat receiver is not object coercible')
 	}
-	depth_number := if values.len > 0 { runtime.to_number_value(values[0])! } else { 1.0 }
+	runtime.array_filter_species_preflight(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	depth_number := if values.len == 0 || values[0].kind == .undefined {
+		1.0
+	} else {
+		runtime.to_number_value(values[0])!
+	}
 	if runtime.throwing {
 		return undefined_value()
 	}

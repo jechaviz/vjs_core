@@ -14,6 +14,20 @@ fn test_runtime_array_flat_depth() {
 	assert result.value.display() == '1-2-3,4:true:1-2-3-4:true:1-2-3-4:1|2,3,4'
 }
 
+fn test_runtime_array_flat_undefined_uses_default_depth() {
+	result := run('var a = [1, [2]]; var u = a.flat(undefined); var x = a.flat("x"); u.join("-") + ":" + Array.isArray(u[1]) + ":" + Array.isArray(x[1]);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1-2:false:true'
+}
+
+fn test_runtime_array_flat_rejects_non_object_constructor() {
+	result := run('var count = 0; for (var value of [null, 1, "x", true]) { var a = []; a.constructor = value; try { a.flat(); } catch (e) { if (e.name === "TypeError") count++; } } count;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4'
+}
+
 fn test_runtime_array_iteration_snapshot_helpers() {
 	result := run('var a = ["x", "y"]; Array.from(a.keys()).join("-") + ":" + Array.from(a.values()).join("-") + ":" + Array.from(a.entries()).map(pair => pair[0] + pair[1]).join("-");',
 		empty_dom(), strict_policy())
