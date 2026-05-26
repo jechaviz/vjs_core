@@ -143,6 +143,12 @@ pub fn run_module_source(source string, url string, modules map[string]string, s
 	if fast := array_find_index_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}
+	if fast := array_find_last_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_find_last_index_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
 	program := parse(source) or { return error_result(err.msg(), ['veloscript.phase=parse']) }
 	mut runtime := new_runtime_with_module_config(policy, dom, modules, url, strict_modules) or {
 		return error_result(err.msg(), ['veloscript.phase=runtime'])

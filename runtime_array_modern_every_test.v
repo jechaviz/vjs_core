@@ -49,6 +49,13 @@ fn test_runtime_array_find_rejects_nullish_receiver_before_iteration() {
 	assert result.value.display() == '2'
 }
 
+fn test_runtime_array_find_last_passes_max_safe_index_without_truncation() {
+	source := 'var seen = []; var obj = { length: Number.MAX_VALUE }; Array.prototype.findLast.call(obj, function(value, index) { seen.push(index); return true; }); seen[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '9007199254740990'
+}
+
 fn test_runtime_array_filter_proxy_array_uses_species_constructor() {
 	source := 'var array = []; var proxy = new Proxy(new Proxy(array, {}), {}); var Ctor = function() {}; array.constructor = function() {}; array.constructor[Symbol.species] = Ctor; var result = Array.prototype.filter.call(proxy, function() {}); Object.getPrototypeOf(result) === Ctor.prototype;'
 	result := run(source, empty_dom(), strict_policy())

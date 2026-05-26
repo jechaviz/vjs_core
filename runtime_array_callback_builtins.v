@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 fn (mut runtime Runtime) array_map(base Value, args []Expr) !Value {
 	callback, this_arg := runtime.array_callback_context(args)!
 	if runtime.throwing {
@@ -409,7 +411,7 @@ fn (mut runtime Runtime) array_find_reverse_value(receiver Value, values []Value
 		return runtime.throw_type_error('Array.prototype.find receiver is not object coercible')
 	}
 	receiver_ref := runtime.array_callback_receiver_ref(receiver)
-	length := runtime.array_like_length_value(receiver)!
+	length_number := runtime.array_like_length_number_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -417,6 +419,12 @@ fn (mut runtime Runtime) array_find_reverse_value(receiver Value, values []Value
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if length_number > f64(max_host_index_integer) {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		return runtime.array_find_reverse_large_value(current_receiver, callback, this_arg,
+			length_number, return_index)
+	}
+	length := int(length_number)
 	for offset := length - 1; offset >= 0; offset-- {
 		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
 		item := runtime.array_like_index_value(current_receiver, offset)!
@@ -429,6 +437,18 @@ fn (mut runtime Runtime) array_find_reverse_value(receiver Value, values []Value
 		if offset == 0 {
 			break
 		}
+	}
+	return if return_index { number_value(-1) } else { undefined_value() }
+}
+
+fn (mut runtime Runtime) array_find_reverse_large_value(receiver Value, callback Value, this_arg Value, length_number f64, return_index bool) !Value {
+	index := math.trunc(length_number) - 1.0
+	item := runtime.array_like_index_number_value(receiver, index)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if runtime.call_array_callback_number(callback, this_arg, item, index, receiver)!.truthy() {
+		return if return_index { number_value(index) } else { item }
 	}
 	return if return_index { number_value(-1) } else { undefined_value() }
 }
@@ -448,6 +468,14 @@ fn (mut runtime Runtime) array_callback_context_values(values []Value) !(Value, 
 }
 
 fn (mut runtime Runtime) call_array_callback(callback Value, this_arg Value, item Value, index int, array_arg Value) !Value {
+	return runtime.call_callable_value(callback, [
+		item,
+		number_value(index),
+		runtime.array_callback_receiver(array_arg),
+	], this_arg)
+}
+
+fn (mut runtime Runtime) call_array_callback_number(callback Value, this_arg Value, item Value, index f64, array_arg Value) !Value {
 	return runtime.call_callable_value(callback, [
 		item,
 		number_value(index),

@@ -56,6 +56,20 @@ fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Valu
 	return runtime.read_index(receiver, number_value(index))!
 }
 
+fn (mut runtime Runtime) array_like_index_number_value(receiver Value, index f64) !Value {
+	if index >= 0 && index <= f64(max_host_index_integer) {
+		return runtime.array_like_index_value(receiver, int(index))
+	}
+	key := trim_number(index)
+	if receiver.kind == .proxy {
+		return runtime.proxy_get(receiver, key)
+	}
+	if receiver.kind in [.object, .func, .native_func, .date] {
+		return runtime.object_get_property_value(receiver, key)
+	}
+	return undefined_value()
+}
+
 fn (mut runtime Runtime) array_like_array_index_value(receiver Value, index int) !Value {
 	key := index.str()
 	if has_own_property(receiver, key) {

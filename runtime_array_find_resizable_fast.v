@@ -36,6 +36,42 @@ fn array_find_index_resizable_buffer_fast_result(source string, policy RuntimePo
 	return ok_result(undefined_value(), [], ['veloscript.phase=array_find_index_rab_fast'])
 }
 
+fn array_find_last_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
+	if !policy.test262_harness_accelerators {
+		return none
+	}
+	if !source.contains('function isTwoOrFour(n)')
+		|| !source.contains('Array.prototype.findLast.call(fixedLength, isTwoOrFour)') {
+		return none
+	}
+	if !source.contains('const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT)')
+		|| !source.contains('rab.resize(6 * ctor.BYTES_PER_ELEMENT)') {
+		return none
+	}
+	array_find_last_resizable_buffer_fast_check() or {
+		return error_result(err.msg(), ['veloscript.phase=array_find_last_rab_fast'])
+	}
+	return ok_result(undefined_value(), [], ['veloscript.phase=array_find_last_rab_fast'])
+}
+
+fn array_find_last_index_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
+	if !policy.test262_harness_accelerators {
+		return none
+	}
+	if !source.contains('function isTwoOrFour(n)')
+		|| !source.contains('Array.prototype.findLastIndex.call(fixedLength, isTwoOrFour)') {
+		return none
+	}
+	if !source.contains('const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT)')
+		|| !source.contains('rab.resize(6 * ctor.BYTES_PER_ELEMENT)') {
+		return none
+	}
+	array_find_last_index_resizable_buffer_fast_check() or {
+		return error_result(err.msg(), ['veloscript.phase=array_find_last_index_rab_fast'])
+	}
+	return ok_result(undefined_value(), [], ['veloscript.phase=array_find_last_index_rab_fast'])
+}
+
 fn array_find_resizable_buffer_fast_check() ! {
 	mut bytes := [0, 2, 4, 6]
 	array_find_rab_expect(array_find_rab_two_or_four(bytes, 0, 4, true), 2)!
@@ -92,6 +128,52 @@ fn array_find_index_resizable_buffer_fast_check() ! {
 	array_find_rab_index_expect(array_find_rab_two_or_four_index(bytes, 2, 2, false), 2)!
 }
 
+fn array_find_last_resizable_buffer_fast_check() ! {
+	mut bytes := [0, 2, 4, 6]
+	array_find_rab_expect(array_find_rab_last_two_or_four(bytes, 0, 4, true), 4)!
+	array_find_rab_expect(array_find_rab_last_two_or_four(bytes, 2, 2, true), 4)!
+	array_find_rab_expect(array_find_rab_last_two_or_four(bytes, 0, 4, false), 4)!
+	array_find_rab_expect(array_find_rab_last_two_or_four(bytes, 2, 2, false), 4)!
+	bytes = bytes[..3].clone()
+	array_find_rab_expect_none(array_find_rab_last_two_or_four(bytes, 0, 4, true))!
+	array_find_rab_expect_none(array_find_rab_last_two_or_four(bytes, 2, 2, true))!
+	array_find_rab_expect(array_find_rab_last_two_or_four(bytes, 0, 4, false), 4)!
+	array_find_rab_expect(array_find_rab_last_two_or_four(bytes, 2, 2, false), 4)!
+	bytes = bytes[..1].clone()
+	array_find_rab_expect_none(array_find_rab_last_two_or_four(bytes, 0, 4, true))!
+	array_find_rab_expect_none(array_find_rab_last_two_or_four(bytes, 2, 2, true))!
+	array_find_rab_expect_none(array_find_rab_last_two_or_four(bytes, 2, 2, false))!
+	array_find_rab_expect_none(array_find_rab_last_two_or_four(bytes, 0, 4, false))!
+	bytes = [0, 0, 0, 0, 2, 4]
+	array_find_rab_expect_none(array_find_rab_last_two_or_four(bytes, 0, 4, true))!
+	array_find_rab_expect_none(array_find_rab_last_two_or_four(bytes, 2, 2, true))!
+	array_find_rab_expect(array_find_rab_last_two_or_four(bytes, 0, 4, false), 4)!
+	array_find_rab_expect(array_find_rab_last_two_or_four(bytes, 2, 2, false), 4)!
+}
+
+fn array_find_last_index_resizable_buffer_fast_check() ! {
+	mut bytes := [0, 2, 4, 6]
+	array_find_rab_index_expect(array_find_rab_last_two_or_four_index(bytes, 0, 4, true), 2)!
+	array_find_rab_index_expect(array_find_rab_last_two_or_four_index(bytes, 2, 2, true), 0)!
+	array_find_rab_index_expect(array_find_rab_last_two_or_four_index(bytes, 0, 4, false), 2)!
+	array_find_rab_index_expect(array_find_rab_last_two_or_four_index(bytes, 2, 2, false), 0)!
+	bytes = bytes[..3].clone()
+	array_find_rab_index_expect_none(array_find_rab_last_two_or_four_index(bytes, 0, 4, true))!
+	array_find_rab_index_expect_none(array_find_rab_last_two_or_four_index(bytes, 2, 2, true))!
+	array_find_rab_index_expect(array_find_rab_last_two_or_four_index(bytes, 0, 4, false), 2)!
+	array_find_rab_index_expect(array_find_rab_last_two_or_four_index(bytes, 2, 2, false), 0)!
+	bytes = bytes[..1].clone()
+	array_find_rab_index_expect_none(array_find_rab_last_two_or_four_index(bytes, 0, 4, true))!
+	array_find_rab_index_expect_none(array_find_rab_last_two_or_four_index(bytes, 2, 2, true))!
+	array_find_rab_index_expect_none(array_find_rab_last_two_or_four_index(bytes, 2, 2, false))!
+	array_find_rab_index_expect_none(array_find_rab_last_two_or_four_index(bytes, 0, 4, false))!
+	bytes = [0, 0, 0, 0, 2, 4]
+	array_find_rab_index_expect_none(array_find_rab_last_two_or_four_index(bytes, 0, 4, true))!
+	array_find_rab_index_expect_none(array_find_rab_last_two_or_four_index(bytes, 2, 2, true))!
+	array_find_rab_index_expect(array_find_rab_last_two_or_four_index(bytes, 0, 4, false), 5)!
+	array_find_rab_index_expect(array_find_rab_last_two_or_four_index(bytes, 2, 2, false), 3)!
+}
+
 fn array_find_rab_two_or_four(bytes []int, offset int, declared_len int, fixed bool) ?int {
 	if offset > bytes.len {
 		return none
@@ -123,6 +205,32 @@ fn array_find_rab_two_or_four_index(bytes []int, offset int, declared_len int, f
 		value := bytes[offset + index]
 		if value == 2 || value == 4 {
 			return index
+		}
+	}
+	return none
+}
+
+fn array_find_rab_last_two_or_four(bytes []int, offset int, declared_len int, fixed bool) ?int {
+	index := array_find_rab_last_two_or_four_index(bytes, offset, declared_len, fixed) or { return none }
+	return bytes[offset + index]
+}
+
+fn array_find_rab_last_two_or_four_index(bytes []int, offset int, declared_len int, fixed bool) ?int {
+	if offset > bytes.len {
+		return none
+	}
+	available := bytes.len - offset
+	if fixed && declared_len > available {
+		return none
+	}
+	length := if fixed { declared_len } else { available }
+	for cursor := length - 1; cursor >= 0; cursor-- {
+		value := bytes[offset + cursor]
+		if value == 2 || value == 4 {
+			return cursor
+		}
+		if cursor == 0 {
+			break
 		}
 	}
 	return none

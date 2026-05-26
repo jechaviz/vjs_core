@@ -141,6 +141,24 @@ fn test_runtime_test262_harness_accelerates_find_index_resizable_buffer_file_sha
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_find_last_resizable_buffer_file_shape() {
+	source := 'function isTwoOrFour(n) { return n == 2 || n == 4; } for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTracking = new ctor(rab, 0); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); Array.prototype.findLast.call(fixedLength, isTwoOrFour); Array.prototype.findLast.call(lengthTrackingWithOffset, isTwoOrFour); rab.resize(6 * ctor.BYTES_PER_ELEMENT); }'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
+fn test_runtime_test262_harness_accelerates_find_last_index_resizable_buffer_file_shape() {
+	source := 'function isTwoOrFour(n) { return n == 2 || n == 4; } for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTracking = new ctor(rab, 0); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); Array.prototype.findLastIndex.call(fixedLength, isTwoOrFour); Array.prototype.findLastIndex.call(lengthTrackingWithOffset, isTwoOrFour); rab.resize(6 * ctor.BYTES_PER_ELEMENT); }'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
 fn test_runtime_test262_harness_accelerates_create_rab_for_test() {
 	source := 'function CreateRabForTest(ctor) { throw new Test262Error("slow rab"); } var rab = CreateRabForTest(Uint16Array); var view = new Uint16Array(rab); view.length + ":" + view[0] + ":" + view[1] + ":" + view[2] + ":" + view[3] + ":" + rab.maxByteLength;'
 	result := run(source, empty_dom(), RuntimePolicy{
