@@ -54,6 +54,13 @@ fn test_runtime_array_filter_species_preserves_custom_prototype() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_array_filter_species_returns_empty_constructed_instance() {
+	source := 'var instance = []; function C() { return instance; } var a = [1]; a.constructor = {}; a.constructor[Symbol.species] = C; var out = a.filter(function() { return false; }); out === instance;'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_array_filter_species_uses_live_native_constructor_alias() {
 	source := 'var a = []; function C() {} var O = $262.createRealm().global.Object; a.constructor = O; O[Symbol.species] = C; var out = a.filter(function() { return true; }); Object.getPrototypeOf(out) === C.prototype;'
 	result := run(source, empty_dom(), test262_policy())

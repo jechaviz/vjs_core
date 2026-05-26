@@ -107,6 +107,9 @@ fn (mut runtime Runtime) array_from_constructed_result(items []Value, constructo
 }
 
 fn array_from_fill_constructed(base Value, items []Value) Value {
+	if base.kind == .array && items.len == 0 {
+		return base
+	}
 	if base.kind == .array {
 		return array_value_preserve_metadata(base, items)
 	}
