@@ -256,6 +256,14 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 	}
 	if index == items.len {
 		items << stored
+	} else if index > items.len {
+		mut fields := base.fields.clone()
+		fields[index.str()] = stored
+		with_field := value_with_own_properties(base, fields, base.hidden)
+		updated := array_value_preserve_metadata_with_length(with_field, items, array_length_after_index_write(base,
+			index))
+		runtime.assign_name(name, updated)
+		return value
 	} else {
 		items[index] = stored
 	}
@@ -287,10 +295,7 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 			} else if index < array_logical_length(current) {
 				runtime.scopes[offset].values[name].fields[index.str()] = stored
 			} else {
-				for runtime.scopes[offset].values[name].items.len < index {
-					runtime.scopes[offset].values[name].items << undefined_value()
-				}
-				runtime.scopes[offset].values[name].items << stored
+				runtime.scopes[offset].values[name].fields[index.str()] = stored
 			}
 			if !is_typed_array_value(runtime.scopes[offset].values[name]) {
 				new_length := array_length_after_index_write(runtime.scopes[offset].values[name],
