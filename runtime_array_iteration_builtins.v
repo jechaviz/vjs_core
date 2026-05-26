@@ -207,9 +207,8 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	if receiver.kind == .str {
 		return f64(receiver.text.len)
 	}
-	if receiver.kind == .boolean {
-		length_value := object_property_lookup(runtime.current_constructor_prototype('Boolean',
-			builtin_boolean_prototype_object()), 'length')
+	if prototype := runtime.array_like_primitive_prototype(receiver) {
+		length_value := object_property_lookup(prototype, 'length')
 		return runtime.array_like_length_from_value(length_value)!
 	}
 	length_value := if receiver.kind == .proxy {
@@ -243,9 +242,14 @@ fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 	if has_property(receiver, key) {
 		return true
 	}
-	if receiver.kind == .boolean {
-		return stored_own_property_exists(runtime.current_constructor_prototype('Boolean',
-			builtin_boolean_prototype_object()), key)
+	if array_like_string_object_index_exists(receiver, key) {
+		return true
+	}
+	if receiver.kind == .str && array_like_string_index_exists(receiver.text, key) {
+		return true
+	}
+	if prototype := runtime.array_like_primitive_prototype(receiver) {
+		return stored_own_property_exists(prototype, key)
 	}
 	return false
 }
@@ -261,11 +265,52 @@ fn (mut runtime Runtime) array_like_index_value(receiver Value, index int) !Valu
 		|| receiver.kind == .native_func || receiver.kind == .date {
 		return runtime.object_get_property_value(receiver, index.str())
 	}
-	if receiver.kind == .boolean {
-		return object_property_lookup(runtime.current_constructor_prototype('Boolean',
-			builtin_boolean_prototype_object()), index.str())
+	if receiver.kind == .str {
+		item := runtime.read_index(receiver, number_value(index))!
+		if item.kind != .undefined {
+			return item
+		}
+	}
+	if prototype := runtime.array_like_primitive_prototype(receiver) {
+		return object_property_lookup(prototype, index.str())
 	}
 	return runtime.read_index(receiver, number_value(index))!
+}
+
+fn (runtime Runtime) array_like_primitive_prototype(receiver Value) ?Value {
+	return match receiver.kind {
+		.boolean {
+			runtime.current_constructor_prototype('Boolean', builtin_boolean_prototype_object())
+		}
+		.number {
+			runtime.current_constructor_prototype('Number', builtin_number_prototype_object())
+		}
+		.str {
+			runtime.current_constructor_prototype('String', builtin_string_prototype_object())
+		}
+		else {
+			none
+		}
+	}
+}
+
+fn array_like_string_index_exists(text string, key string) bool {
+	if !is_array_index_property_key(key) {
+		return false
+	}
+	index := int(key.i64())
+	return index >= 0 && index < text.len
+}
+
+fn array_like_string_object_index_exists(receiver Value, key string) bool {
+	if receiver.kind != .object || receiver.text != 'String' {
+		return false
+	}
+	inner := object_property_lookup(receiver, 'value')
+	if inner.kind != .str {
+		return false
+	}
+	return array_like_string_index_exists(inner.text, key)
 }
 
 fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Value {

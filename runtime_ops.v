@@ -244,6 +244,13 @@ fn relational_number(value Value) f64 {
 }
 
 fn instanceof_match(left Value, right Value) bool {
+	if left.kind in [.func, .native_func] && right.kind == .native_func
+		&& right.text == 'Global.Function' {
+		return true
+	}
+	if left.kind in [.func, .native_func] && right.kind == .func && right.text == 'Function' {
+		return true
+	}
 	if left.kind == .date && right.kind == .native_func && right.text == 'Global.Date' {
 		return true
 	}
