@@ -166,12 +166,12 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 }
 
 fn (runtime Runtime) array_callback_receiver_ref(receiver Value) string {
-	if receiver.kind != .array {
+	if receiver.kind !in [.array, .object, .func, .native_func, .date] {
 		return ''
 	}
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		for name, value in runtime.scopes[offset].values {
-			if value.kind == .array && array_identity_match(value, receiver) {
+			if array_callback_same_receiver(value, receiver) {
 				return name
 			}
 		}
@@ -188,7 +188,7 @@ fn (runtime Runtime) array_callback_live_receiver(receiver Value, ref_name strin
 	}
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if value := runtime.scopes[offset].values[ref_name] {
-			if value.kind == .array {
+			if value.kind in [.array, .object, .func, .native_func, .date] {
 				return value
 			}
 		}
@@ -197,6 +197,16 @@ fn (runtime Runtime) array_callback_live_receiver(receiver Value, ref_name strin
 		}
 	}
 	return receiver
+}
+
+fn array_callback_same_receiver(value Value, receiver Value) bool {
+	if value.kind != receiver.kind {
+		return false
+	}
+	if value.kind == .array {
+		return array_identity_match(value, receiver)
+	}
+	return value.text == receiver.text && value.display() == receiver.display()
 }
 
 fn (mut runtime Runtime) array_every_sparse_values(receiver Value, callback Value, this_arg Value, length_number f64) !Value {

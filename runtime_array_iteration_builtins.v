@@ -254,6 +254,9 @@ fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 	if prototype := runtime.array_like_primitive_prototype(receiver) {
 		return stored_own_property_exists(prototype, key)
 	}
+	if receiver.kind in [.object, .func, .native_func, .date] {
+		return runtime.current_object_prototype_property(key).kind != .undefined
+	}
 	return false
 }
 
