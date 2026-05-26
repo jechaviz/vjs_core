@@ -72,6 +72,17 @@ fn test_runtime_test262_harness_accelerates_iteration_resize() {
 	assert result.value.display() == 'ok'
 }
 
+fn test_runtime_test262_harness_accelerates_filter_resize_arraybuffer() {
+	source := 'var elements, indices, arrays, expectedElements, expectedIndices, expectedArrays, seen; function testWithTypedArrayConstructors(f) { f(Uint8Array); } testWithTypedArrayConstructors(function(TA) { var BPE = TA.BYTES_PER_ELEMENT; var buffer = new ArrayBuffer(BPE * 3, {maxByteLength: BPE * 4}); var sample = new TA(buffer); elements = []; indices = []; arrays = []; var result = Array.prototype.filter.call(sample, function(element, index, array) { if (elements.length === 0) { buffer.resize(2 * BPE); expectedElements = [0, 0]; expectedIndices = [0, 1]; expectedArrays = [sample, sample]; } elements.push(element); indices.push(index); arrays.push(array); return true; }); seen = elements.length + ":" + indices.join("-") + ":" + result.join("-") + ":" + (arrays[0] === sample); }, [Uint8Array], ["passthrough"]); seen;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1000
+		max_dom_nodes:                32
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '2:0-1:0-0:true'
+}
+
 fn test_runtime_test262_harness_accelerates_create_rab_for_test() {
 	source := 'function CreateRabForTest(ctor) { throw new Test262Error("slow rab"); } var rab = CreateRabForTest(Uint16Array); var view = new Uint16Array(rab); view.length + ":" + view[0] + ":" + view[1] + ":" + view[2] + ":" + view[3] + ":" + rab.maxByteLength;'
 	result := run(source, empty_dom(), RuntimePolicy{
