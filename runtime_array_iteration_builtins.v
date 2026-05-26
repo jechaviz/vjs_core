@@ -201,6 +201,9 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	if is_typed_array_value(receiver) {
 		return f64(runtime.typed_array_current_length(receiver))
 	}
+	if receiver.kind == .array && receiver.text == 'Arguments' {
+		return runtime.array_like_length_from_value(object_property_lookup(receiver, 'length'))!
+	}
 	if receiver.kind == .array {
 		return f64(array_logical_length(receiver))
 	}
