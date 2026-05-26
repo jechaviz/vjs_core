@@ -35,6 +35,13 @@ fn test_runtime_native_constructors_report_function_prototype_chain() {
 	assert result.value.display() == 'true:true'
 }
 
+fn test_runtime_native_constructors_read_dynamic_object_prototype_getters() {
+	source := 'Object.defineProperty(Object.prototype, "1", { get: function() { return 6.99; }, configurable: true }); Array[1];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '6.99'
+}
+
 fn test_runtime_detached_object_static_helpers() {
 	result := run('var values = globalThis.Object.values; var entries = window.Object.entries; var has = Object.hasOwn; values({a: 1, b: 2}).join("-") + ":" + entries({x: 3})[0].join("") + ":" + has({q: 1}, "q");',
 		empty_dom(), strict_policy())

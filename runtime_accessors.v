@@ -41,7 +41,11 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		return value
 	}
 	if value.kind == .undefined && base.kind in [.func, .native_func] {
-		return runtime.current_function_prototype_member(key)
+		function_value := runtime.current_function_prototype_property_value(key, base)!
+		if function_value.kind != .undefined {
+			return function_value
+		}
+		return runtime.current_object_prototype_property_value(key, base)!
 	}
 	if value.kind == .undefined && base.kind == .regexp {
 		return runtime.current_regexp_prototype_property(key)
@@ -53,7 +57,7 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		}
 	}
 	if value.kind == .undefined && base.kind in [.object, .array] {
-		return runtime.current_object_prototype_property(key)
+		return runtime.current_object_prototype_property_value(key, base)!
 	}
 	return value
 }
@@ -74,7 +78,11 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		return value
 	}
 	if value.kind == .undefined && base.kind in [.func, .native_func] {
-		return runtime.current_function_prototype_member(key)
+		function_value := runtime.current_function_prototype_property_value(key, receiver)!
+		if function_value.kind != .undefined {
+			return function_value
+		}
+		return runtime.current_object_prototype_property_value(key, receiver)!
 	}
 	if value.kind == .undefined && base.kind == .regexp {
 		return runtime.current_regexp_prototype_property(key)
@@ -86,9 +94,37 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		}
 	}
 	if value.kind == .undefined && base.kind in [.object, .array] {
-		return runtime.current_object_prototype_property(key)
+		return runtime.current_object_prototype_property_value(key, receiver)!
 	}
 	return value
+}
+
+fn (mut runtime Runtime) current_function_prototype_property_value(key string, receiver Value) !Value {
+	function_ctor := runtime.lookup('Function') or { return undefined_value() }
+	prototype := object_property_lookup(function_ctor, 'prototype')
+	if prototype.kind != .object {
+		return undefined_value()
+	}
+	return runtime.prototype_own_property_value(prototype, key, receiver)!
+}
+
+fn (mut runtime Runtime) current_object_prototype_property_value(key string, receiver Value) !Value {
+	prototype := runtime.current_constructor_prototype('Object', builtin_object_prototype_object())
+	return runtime.prototype_own_property_value(prototype, key, receiver)!
+}
+
+fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key string, receiver Value) !Value {
+	if value := own_data_property_value(prototype, key) {
+		return value
+	}
+	getter := prototype.hidden[accessor_get_key(key)] or { undefined_value() }
+	if is_callable(getter) {
+		return runtime.call_callable_value(getter, [], receiver)
+	}
+	if has_own_property(prototype, key) {
+		return undefined_value()
+	}
+	return undefined_value()
 }
 
 fn own_data_property_value(base Value, key string) ?Value {
