@@ -54,6 +54,10 @@ fn delete_nested_member_property(base Value, props []string) !Value {
 		mut fields := base.fields.clone()
 		mut hidden := base.hidden.clone()
 		delete_property_storage(mut fields, mut hidden, prop)
+		if base.kind == .array && is_array_index_property_key(prop)
+			&& prop.i64() <= i64(max_host_index_integer) {
+			hidden[array_hole_storage_key(int(prop.i64()))] = bool_value(true)
+		}
 		return value_with_own_properties(base, fields, hidden)
 	}
 	child := object_property_lookup(base, prop)

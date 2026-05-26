@@ -89,6 +89,13 @@ fn test_runtime_array_filter_observes_callback_added_indices() {
 	assert result.value.display() == '5:1-2-3-4-5:6'
 }
 
+fn test_runtime_delete_nested_array_index_marks_hole() {
+	source := 'Array.prototype[1] = 1; var before = [0, , 2].filter(function() { return true; }).length; delete Array.prototype[1]; var after = [0, , 2].filter(function() { return true; }).length; before + ":" + after;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3:2'
+}
+
 fn test_runtime_array_concat_boxes_primitive_receiver_only() {
 	source := 'var fromReceiver = Array.prototype.concat.call(101); var fromArg = [].concat(101); (fromReceiver[0] instanceof Number) + ":" + (fromArg[0] instanceof Number) + ":" + fromArg[0];'
 	result := run(source, empty_dom(), strict_policy())
