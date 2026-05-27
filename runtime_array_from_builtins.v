@@ -2,6 +2,12 @@ module veloscript_core
 
 import math
 
+struct ArrayFromIteratorStep {
+	value    Value
+	done     bool
+	iterator Value
+}
+
 fn (mut runtime Runtime) array_from_values(values []Value) !Value {
 	return runtime.array_from_values_with_constructor(values, undefined_value())
 }
@@ -114,26 +120,28 @@ fn (mut runtime Runtime) array_from_constructed_iterator_result(source Value, so
 	}
 	mut result := base
 	mut index := 0
+	mut current_iterator := iterator
 	for {
-		value, done := runtime.array_from_iterator_next_value(iterator)!
+		step := runtime.array_from_iterator_next_value(current_iterator)!
+		current_iterator = step.iterator
 		if runtime.throwing {
 			return undefined_value()
 		}
-		if done {
+		if step.done {
 			return runtime.array_set_constructed_length_or_throw(result, index)
 		}
 		mapped := if has_mapper {
-			runtime.array_from_mapped_item(value, index, mapper, this_arg)!
+			runtime.array_from_mapped_item(step.value, index, mapper, this_arg)!
 		} else {
-			value
+			step.value
 		}
 		if runtime.throwing {
-			runtime.array_from_close_iterator_after_throw(iterator)!
+			runtime.array_from_close_iterator_after_throw(current_iterator)!
 			return undefined_value()
 		}
 		result = runtime.array_create_data_property_or_throw(result, index.str(), mapped)!
 		if runtime.throwing {
-			runtime.array_from_close_iterator_after_throw(iterator)!
+			runtime.array_from_close_iterator_after_throw(current_iterator)!
 			return undefined_value()
 		}
 		index++
@@ -186,14 +194,16 @@ fn (mut runtime Runtime) array_from_mapped_iterator_items(source Value, source_r
 	}
 	mut items := []Value{}
 	mut index := 0
+	mut current_iterator := iterator
 	for {
-		value, done := runtime.array_from_iterator_next_value(iterator)!
-		if runtime.throwing || done {
+		step := runtime.array_from_iterator_next_value(current_iterator)!
+		current_iterator = step.iterator
+		if runtime.throwing || step.done {
 			return items
 		}
-		items << runtime.array_from_mapped_item(value, index, mapper, this_arg)!
+		items << runtime.array_from_mapped_item(step.value, index, mapper, this_arg)!
 		if runtime.throwing {
-			runtime.array_from_close_iterator_after_throw(iterator)!
+			runtime.array_from_close_iterator_after_throw(current_iterator)!
 			return items
 		}
 		index++
@@ -270,32 +280,53 @@ fn (mut runtime Runtime) array_from_iterator_object(source Value) !Value {
 	return iterator
 }
 
-fn (mut runtime Runtime) array_from_iterator_next_value(iterator Value) !(Value, bool) {
+fn (mut runtime Runtime) array_from_iterator_next_value(iterator Value) !ArrayFromIteratorStep {
 	next := runtime.object_get_property_value(iterator, 'next')!
 	if runtime.throwing {
-		return undefined_value(), true
+		return ArrayFromIteratorStep{
+			done:     true
+			iterator: iterator
+		}
 	}
 	if !is_callable(next) {
 		runtime.throw_type_error('Array.from iterator next method is not callable')
-		return undefined_value(), true
+		return ArrayFromIteratorStep{
+			done:     true
+			iterator: iterator
+		}
 	}
-	result := runtime.call_callable_value(next, [], iterator)!
+	result, updated_iterator := runtime.call_callable_value_with_this_result(next, [], iterator)!
 	if runtime.throwing {
-		return undefined_value(), true
+		return ArrayFromIteratorStep{
+			done:     true
+			iterator: updated_iterator
+		}
 	}
 	if result.kind != .object {
 		runtime.throw_type_error('Array.from iterator next result is not an object')
-		return undefined_value(), true
+		return ArrayFromIteratorStep{
+			done:     true
+			iterator: updated_iterator
+		}
 	}
 	done := runtime.object_get_property_value(result, 'done')!
 	if runtime.throwing || done.truthy() {
-		return undefined_value(), true
+		return ArrayFromIteratorStep{
+			done:     true
+			iterator: updated_iterator
+		}
 	}
 	value := runtime.object_get_property_value(result, 'value')!
 	if runtime.throwing {
-		return undefined_value(), true
+		return ArrayFromIteratorStep{
+			done:     true
+			iterator: updated_iterator
+		}
 	}
-	return value, false
+	return ArrayFromIteratorStep{
+		value:    value
+		iterator: updated_iterator
+	}
 }
 
 fn array_from_constructor_args(uses_iterator bool, length int) []Value {

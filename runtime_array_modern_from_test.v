@@ -77,6 +77,13 @@ fn test_runtime_array_from_closes_iterator_when_constructed_write_fails() {
 	assert result.value.display() == '1'
 }
 
+fn test_runtime_array_from_iterator_preserves_this_mutations_from_getters() {
+	source := 'var obj = {}; obj[Symbol.iterator] = function() { return { index: 0, isDone: false, next: function() { return { value: this.val, done: this.isDone }; }, get val() { this.index++; if (this.index > 3) this.isDone = true; return this.index; } }; }; Array.from.call(Object, obj).length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3'
+}
+
 fn test_runtime_array_of_call_uses_custom_constructor() {
 	source := 'function Coop() {} var coop = Array.of.call(Coop, "Mike", "Rick", "Leo"); coop.length + ":" + coop[0] + ":" + coop[2] + ":" + (coop instanceof Coop);'
 	result := run(source, empty_dom(), strict_policy())

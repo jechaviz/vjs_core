@@ -37,6 +37,10 @@ mut:
 	throwing                       bool
 	return_value                   Value
 	throw_value                    Value
+	last_call_this_updated         bool
+	last_call_this_value           Value
+	last_property_receiver_updated bool
+	last_property_receiver_value   Value
 	promise_slots                  []PromiseSlot
 	promise_all_slots              []PromiseAllSlot
 	promise_any_slots              []PromiseAnySlot

@@ -63,8 +63,8 @@ fn call_receiver_writeback_name(expr Expr) string {
 }
 
 fn should_write_back_call_receiver(target Value) bool {
-	return target.kind == .native_func && target.text in ['Array.prototype.fill',
-		'Array.prototype.copyWithin']
+	return target.kind == .native_func
+		&& target.text in ['Array.prototype.fill', 'Array.prototype.copyWithin']
 }
 
 fn function_to_string_value(target Value) Value {
@@ -211,4 +211,20 @@ fn (mut runtime Runtime) call_callable_value(target Value, args []Value, this_ar
 		return runtime.call_native_function_values_with_this(target, args, this_arg)
 	}
 	return error('target is not callable')
+}
+
+fn (mut runtime Runtime) call_callable_value_with_this_result(target Value, args []Value, this_arg Value) !(Value, Value) {
+	saved_updated := runtime.last_call_this_updated
+	saved_value := runtime.last_call_this_value
+	runtime.last_call_this_updated = false
+	runtime.last_call_this_value = undefined_value()
+	result := runtime.call_callable_value(target, args, this_arg)!
+	updated_this := if runtime.last_call_this_updated {
+		runtime.last_call_this_value
+	} else {
+		this_arg
+	}
+	runtime.last_call_this_updated = saved_updated
+	runtime.last_call_this_value = saved_value
+	return result, updated_this
 }

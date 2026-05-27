@@ -1,8 +1,17 @@
 module veloscript_core
 
 fn (mut runtime Runtime) member(expr Expr) !Value {
-	base := runtime.eval_expr(expr.args[0])!
-	return runtime.read_member(base, expr.value)!
+	base_expr := expr.args[0]
+	base := runtime.eval_expr(base_expr)!
+	runtime.last_property_receiver_updated = false
+	runtime.last_property_receiver_value = undefined_value()
+	value := runtime.read_member(base, expr.value)!
+	if base_expr.kind == .identifier && runtime.last_property_receiver_updated {
+		runtime.assign_name(base_expr.value, runtime.last_property_receiver_value)
+	}
+	runtime.last_property_receiver_updated = false
+	runtime.last_property_receiver_value = undefined_value()
+	return value
 }
 
 fn (mut runtime Runtime) optional_member(expr Expr) !Value {

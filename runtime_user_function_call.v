@@ -95,6 +95,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.eval_function_body(func.body)!
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { this_value }
+	updated_this := runtime.scopes[scope_index].values['this'] or { effective_this }
 	result := if is_constructor {
 		if runtime.returning && is_constructor_return_object(runtime.return_value) {
 			runtime.return_value
@@ -111,6 +112,10 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 		runtime.scopes.delete(runtime.scopes.len - 1)
 	}
 	runtime.call_depth--
+	if !is_constructor {
+		runtime.last_call_this_updated = true
+		runtime.last_call_this_value = updated_this
+	}
 	if runtime.throwing {
 		runtime.returning = saved_returning
 		runtime.breaking = saved_breaking

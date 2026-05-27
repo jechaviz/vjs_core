@@ -34,7 +34,10 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	}
 	getter := object_property_lookup(base, accessor_get_key(key))
 	if is_callable(getter) {
-		return runtime.call_callable_value(getter, [], base)
+		value, updated := runtime.call_callable_value_with_this_result(getter, [], base)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
 	}
 	value := object_property_lookup(base, key)
 	if value.kind == .undefined && has_own_property(base, key) {
@@ -71,7 +74,10 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	}
 	getter := object_property_lookup(base, accessor_get_key(key))
 	if is_callable(getter) {
-		return runtime.call_callable_value(getter, [], receiver)
+		value, updated := runtime.call_callable_value_with_this_result(getter, [], receiver)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
 	}
 	value := object_property_lookup(base, key)
 	if value.kind == .undefined && has_own_property(base, key) {
@@ -119,7 +125,10 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 	}
 	getter := prototype.hidden[accessor_get_key(key)] or { undefined_value() }
 	if is_callable(getter) {
-		return runtime.call_callable_value(getter, [], receiver)
+		value, updated := runtime.call_callable_value_with_this_result(getter, [], receiver)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
 	}
 	if has_own_property(prototype, key) {
 		return undefined_value()
