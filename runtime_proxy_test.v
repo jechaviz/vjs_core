@@ -34,3 +34,10 @@ fn test_runtime_proxy_descriptor_and_mutation_traps() {
 	assert result.ok
 	assert result.value.display() == 'a!:true:true:true:db2:xc'
 }
+
+fn test_runtime_array_is_array_observes_proxy_target_and_revocation() {
+	source := 'var proxy = new Proxy([], {}); var rec = Proxy.revocable([], {}); var before = Array.isArray(proxy); rec.revoke(); var caught = ""; try { Array.isArray(rec.proxy); } catch (e) { caught = e.name; } before + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:TypeError'
+}

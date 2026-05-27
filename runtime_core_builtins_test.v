@@ -20,6 +20,13 @@ fn test_runtime_array_is_array() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_array_is_array_rejects_arguments_and_typed_arrays() {
+	result := run('(function () { return Array.isArray(arguments); })(1) + ":" + Array.isArray(new Uint8Array(2));',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'false:false'
+}
+
 fn test_runtime_new_binds_this_and_returns_object() {
 	result := run('function Point(x) { this.x = x; } var p = new Point(7); p.x;', empty_dom(),
 		strict_policy())

@@ -31,12 +31,27 @@ fn (mut runtime Runtime) call_array_static_values_with_this(name string, values 
 			if values.len == 0 {
 				return bool_value(false)
 			}
-			return bool_value(values[0].kind == .array)
+			is_array := runtime.is_ecmascript_array_value(values[0])
+			if runtime.throwing {
+				return undefined_value()
+			}
+			return bool_value(is_array)
 		}
 		else {
 			return error('unsupported Array.${name}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) is_ecmascript_array_value(value Value) bool {
+	if value.kind == .proxy {
+		if runtime.proxy_is_revoked(value) {
+			runtime.throw_type_error('Proxy has been revoked')
+			return false
+		}
+		return runtime.is_ecmascript_array_value(proxy_target(value))
+	}
+	return value.kind == .array && value.text != 'Arguments' && !is_typed_array_value(value)
 }
 
 fn (mut runtime Runtime) array_from_values(values []Value) !Value {
