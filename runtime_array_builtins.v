@@ -2,7 +2,8 @@ module veloscript_core
 
 fn array_constructor_values(values []Value) Value {
 	if values.len == 1 && values[0].kind == .number && is_array_length(values[0].number) {
-		return array_value_preserve_metadata_with_length(array_value([]), [], int(values[0].number))
+		return array_value_preserve_metadata_with_length_number(array_value([]), [],
+			values[0].number)
 	}
 	return array_value(values)
 }
@@ -10,9 +11,8 @@ fn array_constructor_values(values []Value) Value {
 fn (mut runtime Runtime) array_constructor_values(values []Value) !Value {
 	if values.len == 1 && values[0].kind == .number {
 		if is_array_length(values[0].number) {
-			length := int(values[0].number)
-			runtime.guard_array_items(length, 'Array constructor')!
-			return runtime.array_value_with_length([], length)
+			return array_value_preserve_metadata_with_length_number(runtime.array_value([]), [],
+				values[0].number)
 		}
 		return runtime.throw_js_error('RangeError', 'Invalid array length')
 	}
@@ -20,7 +20,7 @@ fn (mut runtime Runtime) array_constructor_values(values []Value) !Value {
 }
 
 fn is_array_length(value f64) bool {
-	return is_integer_number(value) && value >= 0
+	return is_integer_number(value) && value >= 0 && value <= 4294967295.0
 }
 
 fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {

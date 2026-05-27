@@ -22,8 +22,8 @@ fn test_runtime_array_flat_undefined_uses_default_depth() {
 }
 
 fn test_runtime_array_flat_positive_infinity_flattens_all_depths() {
-	result := run('[1, [2, [3, [4]]]].flat(Number.POSITIVE_INFINITY).join("-");',
-		empty_dom(), strict_policy())
+	result := run('[1, [2, [3, [4]]]].flat(Number.POSITIVE_INFINITY).join("-");', empty_dom(),
+		strict_policy())
 	assert result.ok, result.error
 	assert result.value.display() == '1-2-3-4'
 }
@@ -85,10 +85,17 @@ fn test_runtime_array_own_callable_property_uses_array_receiver() {
 }
 
 fn test_runtime_array_instances_have_standard_array_prototype() {
-	result := run('Array.prototype.isPrototypeOf(new Array()) + ":" + Array.prototype.isPrototypeOf([]) + ":" + Object.getPrototypeOf([]).push.name;',
+	result := run('Array.prototype.isPrototypeOf(Array()) + ":" + Array.prototype.isPrototypeOf(new Array()) + ":" + Array.prototype.isPrototypeOf([]) + ":" + Object.getPrototypeOf([]).push.name;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'true:true:push'
+	assert result.value.display() == 'true:true:true:push'
+}
+
+fn test_runtime_array_constructor_large_length_is_sparse() {
+	source := 'var a = new Array(4294967295); a.length + ":" + a[0] + ":" + a[4294967294];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4294967295:undefined:undefined'
 }
 
 fn test_runtime_array_prototype_symbol_unscopables() {

@@ -83,7 +83,7 @@ fn is_object_prototype_builtin(name string) bool {
 }
 
 fn object_prototype_chain_contains(prototype Value, value Value) bool {
-	if prototype.kind != .object {
+	if !is_object_like_prototype(prototype) {
 		return false
 	}
 	if value.kind in [.func, .native_func] {
