@@ -78,7 +78,7 @@ fn function_call_this_binding_name(expr Expr) string {
 }
 
 fn native_call_result_replaces_this(target Value) bool {
-	return target.kind == .native_func && target.text == 'Array.prototype.copyWithin'
+	return should_write_back_call_receiver(target)
 }
 
 fn function_call_updates_named_this(target Value) bool {
