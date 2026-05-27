@@ -4,11 +4,16 @@ import math
 
 fn builtin_array_object() Value {
 	return global_native_function('Array').with_hidden_static_methods({
-		'from':      static_native_function('Array', 'from')
-		'fromAsync': static_native_function('Array', 'fromAsync')
-		'isArray':   static_native_function('Array', 'isArray')
-		'of':        static_native_function('Array', 'of')
-		'prototype': builtin_array_prototype_object()
+		'from':                                                 static_native_function('Array',
+			'from')
+		'fromAsync':                                            static_native_function('Array',
+			'fromAsync')
+		'isArray':                                              static_native_function('Array',
+			'isArray')
+		'of':                                                   static_native_function('Array',
+			'of')
+		'prototype':                                            builtin_array_prototype_object()
+		accessor_get_key(property_key(symbol_species_value())): array_species_getter()
 	})
 }
 

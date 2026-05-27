@@ -28,6 +28,13 @@ fn test_runtime_native_constructor_to_string_respects_function_prototype_replace
 	assert result.value.display() == '[object Function]'
 }
 
+fn test_runtime_array_symbol_species_getter_metadata_and_this_value() {
+	source := 'var desc = Object.getOwnPropertyDescriptor(Array, Symbol.species); var receiver = {}; (desc.set === undefined) + ":" + desc.get.name + ":" + desc.get.length + ":" + (desc.get.call(receiver) === receiver);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:get [Symbol.species]:0:true'
+}
+
 fn test_runtime_native_constructors_report_function_prototype_chain() {
 	source := 'Function.prototype.isPrototypeOf(Array) + ":" + Object.prototype.isPrototypeOf(Array);'
 	result := run(source, empty_dom(), strict_policy())

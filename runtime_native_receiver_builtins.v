@@ -15,6 +15,9 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 		return runtime.call_array_prototype_native_values(func.text.all_after('Array.prototype.'),
 			this_arg, args)
 	}
+	if func.text == array_species_getter_native {
+		return this_arg
+	}
 	if func.text.starts_with('Array.') {
 		return runtime.call_array_static_values_with_this(func.text.all_after('Array.'), args,
 			this_arg)
