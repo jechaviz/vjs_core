@@ -14,6 +14,13 @@ fn test_runtime_array_symbol_iterator_next_results() {
 	assert result.value.display() == '1:false:2:false:undefined:true'
 }
 
+fn test_runtime_array_symbol_iterator_is_values_method() {
+	source := 'Array.prototype[Symbol.iterator] === Array.prototype.values && [][Symbol.iterator] === Array.prototype.values;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_array_symbol_iterator_observes_growth_until_done() {
 	source := 'var array = []; var iterator = array[Symbol.iterator](); array.push("a"); var first = iterator.next(); var exhausted = iterator.next(); array.push("b"); var after = iterator.next(); first.value + ":" + first.done + ":" + exhausted.value + ":" + exhausted.done + ":" + after.value + ":" + after.done;'
 	result := run(source, empty_dom(), strict_policy())
