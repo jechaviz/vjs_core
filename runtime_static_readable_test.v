@@ -20,3 +20,10 @@ fn test_runtime_array_json_string_static_methods_are_non_enumerable() {
 	assert result.ok
 	assert result.value.display() == '0:0:0:true:true:true'
 }
+
+fn test_runtime_static_builtin_function_lengths_are_spec_metadata() {
+	source := 'Array.isArray.length + ":" + Array.from.length + ":" + JSON.parse.length + ":" + JSON.stringify.length + ":" + Reflect.apply.length + ":" + Object.defineProperty.length + ":" + Math.max.length + ":" + Number.parseInt.length + ":" + Promise.withResolvers.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:1:2:3:3:3:2:2:0'
+}

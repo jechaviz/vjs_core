@@ -232,13 +232,6 @@ fn static_native_function(owner string, method string) Value {
 		method))
 }
 
-fn static_native_function_length(owner string, method string) int {
-	if owner == 'ArrayBuffer' && method == 'isView' {
-		return 1
-	}
-	return 0
-}
-
 fn (value Value) with_hidden_static_methods(hidden map[string]Value) Value {
 	return Value{
 		kind:           value.kind
