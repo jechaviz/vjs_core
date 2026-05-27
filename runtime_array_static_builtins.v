@@ -21,7 +21,7 @@ fn (mut runtime Runtime) call_array_static_values_with_this(name string, values 
 			return runtime.array_from_values_with_constructor(values, this_arg)
 		}
 		'fromAsync' {
-			return runtime.array_from_async_values(values)
+			return runtime.array_from_async_values_with_constructor(values, this_arg)
 		}
 		'of' {
 			return runtime.array_from_constructed_result(values, this_arg, [
