@@ -187,7 +187,10 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 	base := runtime.lookup(name)!
 	match base.kind {
 		.array {
-			key_text := property_key(key)
+			key_text := runtime.property_key_value(key)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			if is_array_index_property_key(key_text) {
 				if key_text.i64() > i64(max_host_index_integer) {
 					return runtime.assign_array_sparse_index(name, base, key_text, value)
@@ -209,12 +212,19 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			return runtime.assign_array_numeric_index(name, base, int(key.number), value)
 		}
 		.object, .func, .native_func, .date {
-			key_text := property_key(key)
+			key_text := runtime.property_key_value(key)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			runtime.assign_named_own_member(name, base, key_text, value)!
 			return value
 		}
 		.regexp {
-			runtime.assign_named_regexp_member(name, base, property_key(key), value)!
+			key_text := runtime.property_key_value(key)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			runtime.assign_named_regexp_member(name, base, key_text, value)!
 			return value
 		}
 		else {

@@ -20,3 +20,10 @@ fn test_runtime_string_coercion_rejects_object_or_symbol_primitive() {
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError:TypeError'
 }
+
+fn test_runtime_index_property_key_coercion_uses_string_hint() {
+	source := 'var a = []; var inherited = { valueOf: function() { return 1; } }; a[inherited] = 5; var key = { valueOf: function() { return 1; }, toString: function() { return 0; } }; a[key] = 7; a["[object Object]"] + ":" + a[0] + ":" + a[1];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5:7:undefined'
+}

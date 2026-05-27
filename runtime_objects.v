@@ -179,7 +179,10 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 				return runtime.iterator_factory_value(base.items)
 			}
 			if key.kind != .number {
-				key_text := property_key(key)
+				key_text := runtime.property_key_value(key)!
+				if runtime.throwing {
+					return undefined_value()
+				}
 				if is_array_index_property_key(key_text) {
 					if is_typed_array_value(base) {
 						if key_text.i64() > i64(max_host_index_integer) {
@@ -208,23 +211,43 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 			}
 		}
 		.object {
-			runtime.object_get_property_value(base, property_key(key))!
+			key_text := runtime.property_key_value(key)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			runtime.object_get_property_value(base, key_text)!
 		}
 		.proxy {
-			runtime.proxy_get(base, property_key(key))!
+			key_text := runtime.property_key_value(key)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			runtime.proxy_get(base, key_text)!
 		}
 		.func, .native_func {
-			runtime.object_get_property_value(base, property_key(key))!
+			key_text := runtime.property_key_value(key)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			runtime.object_get_property_value(base, key_text)!
 		}
 		.regexp {
 			if is_symbol_split_key(key) {
 				regexp_prototype_native_function_for_realm(regexp_realm(base), 'split', 2)
 			} else {
-				runtime.object_get_property_value(base, property_key(key))!
+				key_text := runtime.property_key_value(key)!
+				if runtime.throwing {
+					return undefined_value()
+				}
+				runtime.object_get_property_value(base, key_text)!
 			}
 		}
 		.date {
-			runtime.object_get_property_value(base, property_key(key))!
+			key_text := runtime.property_key_value(key)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			runtime.object_get_property_value(base, key_text)!
 		}
 		.set, .map {
 			if is_symbol_iterator_key(key) && base.text != 'WeakSet' && base.text != 'WeakMap' {

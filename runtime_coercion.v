@@ -26,6 +26,17 @@ fn (mut runtime Runtime) to_js_string_value(value Value) !string {
 	return to_js_string(primitive)
 }
 
+fn (mut runtime Runtime) property_key_value(value Value) !string {
+	primitive := runtime.to_primitive_value(value, 'string')!
+	if runtime.throwing {
+		return ''
+	}
+	if primitive.kind == .symbol {
+		return property_key(primitive)
+	}
+	return to_js_string(primitive)
+}
+
 fn (mut runtime Runtime) to_primitive_value(value Value, hint string) !Value {
 	if is_primitive_value(value) {
 		return value
@@ -48,7 +59,10 @@ fn (mut runtime Runtime) to_primitive_value(value Value, hint string) !Value {
 fn (mut runtime Runtime) ordinary_to_primitive_value(value Value, hint string) !Value {
 	names := if hint == 'string' { ['toString', 'valueOf'] } else { ['valueOf', 'toString'] }
 	for name in names {
-		method := object_property_lookup(value, name)
+		method := runtime.ordinary_to_primitive_method(value, name)!
+		if runtime.throwing {
+			return undefined_value()
+		}
 		if is_callable(method) {
 			primitive := runtime.call_callable_value(method, [], value)!
 			if runtime.throwing {
@@ -67,6 +81,13 @@ fn (mut runtime Runtime) ordinary_to_primitive_value(value Value, hint string) !
 	}
 	runtime.throw_type_error('Cannot convert object to primitive value')
 	return undefined_value()
+}
+
+fn (mut runtime Runtime) ordinary_to_primitive_method(value Value, name string) !Value {
+	if object_property_lookup(value, null_prototype_object_key).truthy() {
+		return object_property_lookup(value, name)
+	}
+	return runtime.object_get_property_value(value, name)
 }
 
 fn ordinary_object_uses_default_object_to_string(value Value) bool {
