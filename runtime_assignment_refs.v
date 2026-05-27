@@ -21,7 +21,7 @@ fn (mut runtime Runtime) compound_assign(target Expr, op string, value_expr Expr
 	value := if is_logical_assignment(op) {
 		runtime.eval_expr(value_expr)!
 	} else {
-		binary_values(compound_binary_operator(op)!, current, runtime.eval_expr(value_expr)!)!
+		runtime.binary_values(compound_binary_operator(op)!, current, runtime.eval_expr(value_expr)!)!
 	}
 	runtime.write_assignment_ref(reference, value)!
 	return value
@@ -33,7 +33,7 @@ fn (mut runtime Runtime) postfix_update(target Expr, op string) !Value {
 		return undefined_value()
 	}
 	current := reference.value
-	value := binary_values(compound_binary_operator(op)!, current, literal_value('1'))!
+	value := runtime.binary_values(compound_binary_operator(op)!, current, literal_value('1'))!
 	runtime.write_assignment_ref(reference, value)!
 	return current
 }

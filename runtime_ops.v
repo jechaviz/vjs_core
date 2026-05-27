@@ -105,7 +105,48 @@ fn (mut runtime Runtime) binary(expr Expr) !Value {
 	if expr.value == 'instanceof' {
 		return runtime.instanceof_value(left, right)!
 	}
-	return binary_values(expr.value, left, right)
+	return runtime.binary_values(expr.value, left, right)
+}
+
+fn (mut runtime Runtime) binary_values(op string, left Value, right Value) !Value {
+	if op == '+' {
+		return runtime.binary_plus_value(left, right)
+	}
+	return binary_values(op, left, right)
+}
+
+fn (mut runtime Runtime) binary_plus_value(left Value, right Value) !Value {
+	left_primitive := runtime.to_primitive_value(left, 'default')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	right_primitive := runtime.to_primitive_value(right, 'default')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if left_primitive.kind == .str || right_primitive.kind == .str {
+		left_text := runtime.to_js_string_value(left_primitive)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		right_text := runtime.to_js_string_value(right_primitive)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return string_value(left_text + right_text)
+	}
+	if left_primitive.kind == .bigint || right_primitive.kind == .bigint {
+		return bigint_binary_values(left_primitive, right_primitive, '+')!
+	}
+	left_number := runtime.to_number_value(left_primitive)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	right_number := runtime.to_number_value(right_primitive)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return number_value(left_number + right_number)
 }
 
 fn binary_values(op string, left Value, right Value) !Value {

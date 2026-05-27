@@ -13,3 +13,10 @@ fn test_runtime_boolean_prototype_methods_are_exposed_and_detachable() {
 	assert result.ok
 	assert result.value.display() == 'object:function:true:true:false:true'
 }
+
+fn test_runtime_string_prototype_value_of_uses_string_receiver_slot() {
+	source := 'var valueOf = String.prototype.valueOf; var caught = 0; try { valueOf.call(true); } catch (e) { if (e.name === "TypeError") caught++; } try { "x" + { valueOf: valueOf }; } catch (e) { if (e.name === "TypeError") caught++; } Object("").valueOf() + ":" + valueOf.call(new String("str")) + ":" + ("a" + new String("b")) + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == ':str:ab:2'
+}

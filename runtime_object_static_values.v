@@ -11,6 +11,19 @@ fn object_constructor_value(value Value) Value {
 	return match value.kind {
 		.undefined, .null { object_value({}) }
 		.object, .array, .func, .native_func, .date, .regexp, .promise, .proxy, .set, .map { value }
+		.boolean { boolean_object_constructor_values([value]) }
+		.number { number_object_constructor_values([value]) }
+		.str { string_object_constructor_values([value]) }
+		.bigint {
+			object_value_with_prototype({
+				'value': value
+			}, {}, builtin_bigint_prototype_object(), 'BigInt')
+		}
+		.symbol {
+			object_value_with_prototype({
+				'value': value
+			}, {}, builtin_symbol_prototype_object(), 'Symbol')
+		}
 		else { object_value({}) }
 	}
 }

@@ -23,11 +23,27 @@ fn (mut runtime Runtime) call_string_prototype_native_values(name string, receiv
 			string_value('String.prototype.${name} receiver is not object coercible'))
 		return undefined_value()
 	}
+	if name == 'toString' || name == 'valueOf' {
+		return runtime.string_prototype_receiver_value(name, receiver)!
+	}
 	text := runtime.to_js_string_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
 	return runtime.call_string_prototype_value_method(name, text, values)
+}
+
+fn (mut runtime Runtime) string_prototype_receiver_value(name string, receiver Value) !Value {
+	if receiver.kind == .str {
+		return receiver
+	}
+	if receiver.kind == .object && receiver.text == 'String' {
+		value := object_property_lookup(receiver, 'value')
+		if value.kind == .str {
+			return value
+		}
+	}
+	return runtime.throw_type_error('String.prototype.${name} receiver is not a String')
 }
 
 fn (mut runtime Runtime) string_html_value(name string, text string, values []Value) !Value {

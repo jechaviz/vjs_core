@@ -34,6 +34,10 @@ fn other_realm_object_constructor() Value {
 	return value_with_realm(builtin_object_object(), other_realm_name)
 }
 
+fn other_realm_string_constructor() Value {
+	return value_with_realm(builtin_string_object(), other_realm_name)
+}
+
 fn is_array_constructor_intrinsic(value Value) bool {
 	return value.kind == .native_func && value.text == 'Global.Array'
 }
