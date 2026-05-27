@@ -3,18 +3,14 @@ module veloscript_core
 import math
 
 fn builtin_array_object() Value {
-	return global_native_function('Array').with_hidden_static_methods({
-		'from':                                                 static_native_function('Array',
-			'from')
-		'fromAsync':                                            static_native_function('Array',
-			'fromAsync')
-		'isArray':                                              static_native_function('Array',
-			'isArray')
-		'of':                                                   static_native_function('Array',
-			'of')
-		'prototype':                                            builtin_array_prototype_object()
-		accessor_get_key(property_key(symbol_species_value())): array_species_getter()
-	})
+	mut hidden := function_with_metadata(global_native_function('Array'), 'Array', 1).hidden.clone()
+	hidden['from'] = static_native_function('Array', 'from')
+	hidden['fromAsync'] = static_native_function('Array', 'fromAsync')
+	hidden['isArray'] = static_native_function('Array', 'isArray')
+	hidden['of'] = static_native_function('Array', 'of')
+	hidden['prototype'] = builtin_array_prototype_object()
+	hidden[accessor_get_key(property_key(symbol_species_value()))] = array_species_getter()
+	return global_native_function('Array').with_hidden_static_methods(hidden)
 }
 
 fn builtin_json_object() Value {

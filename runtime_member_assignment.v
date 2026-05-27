@@ -142,35 +142,32 @@ fn (mut runtime Runtime) assign_array_length_member(name string, base Value, val
 	if name == '' {
 		return value
 	}
-	if length <= max_host_index_integer {
-		runtime.guard_array_items(int(length), 'Array length assignment') or {
-			return runtime.throw_js_error('RangeError', 'Invalid array length')
+	current := runtime.lookup(name) or { base }
+	if !property_descriptor_writable(current, 'length') {
+		if runtime.strict_mode {
+			return runtime.throw_type_error('Cannot assign to read only array length')
 		}
+		return value
 	}
-	mut items := base.items.clone()
-	if length < f64(items.len) {
-		items = items[..int(length)].clone()
-	}
-	mut fields := base.fields.clone()
-	delete_array_index_fields_at_or_above(mut fields, length)
-	with_fields := value_with_own_properties(base, fields, base.hidden)
-	runtime.assign_name(name, array_value_preserve_metadata_with_length_number(with_fields, items,
-		length))
+	runtime.assign_name(name, runtime.array_with_assigned_length(current, length)!)
 	return value
 }
 
 fn (mut runtime Runtime) array_length_assignment_number(value Value) !f64 {
+	uint_source := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return 0.0
+	}
+	length := f64(to_uint32_value(number_value(uint_source)))
 	number := runtime.to_number_value(value)!
-	if is_nan_number(number) || !is_finite_number(number) || number < 0 || number > 4294967295.0 {
+	if runtime.throwing {
+		return 0.0
+	}
+	if is_nan_number(number) || !is_finite_number(number) || length != number {
 		runtime.throw_js_error('RangeError', 'Invalid array length')
 		return 0.0
 	}
-	truncated := f64(i64(number))
-	if truncated != number {
-		runtime.throw_js_error('RangeError', 'Invalid array length')
-		return 0.0
-	}
-	return number
+	return length
 }
 
 fn delete_array_index_fields_at_or_above(mut fields map[string]Value, length f64) {

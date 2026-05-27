@@ -57,6 +57,13 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		if method == 'groupBy' {
 			return runtime.object_group_by_values(args)
 		}
+		if method == 'defineProperty' {
+			outcome := runtime.object_define_property_values_runtime([]Expr{}, args, true)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			return outcome.value
+		}
 		return call_object_static_values(method, args)
 	}
 	if name.starts_with('Map.') {

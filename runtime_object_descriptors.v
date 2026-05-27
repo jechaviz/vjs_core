@@ -45,7 +45,11 @@ fn (mut runtime Runtime) object_define_property(args []Expr) !Value {
 		}
 		return values[0]
 	}
-	result := object_define_property_values(values)!
+	outcome := runtime.object_define_property_values_runtime(args, values, true)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	result := outcome.value
 	runtime.sync_global_defined_property(values[0], values[1], values[2], result)
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, result)
@@ -147,8 +151,8 @@ fn own_property(base Value, key string) OwnProperty {
 				return OwnProperty{
 					exists:       true
 					value:        number_value(array_logical_length_number(base))
-					writable:     true
-					configurable: true
+					writable:     property_descriptor_writable(base, 'length')
+					configurable: false
 				}
 			}
 			if array_index_exists(base, key) {

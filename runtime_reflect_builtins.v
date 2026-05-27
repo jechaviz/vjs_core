@@ -38,9 +38,14 @@ fn (mut runtime Runtime) reflect_define_property(args []Expr, values []Value) !V
 		return bool_value(runtime.proxy_define_property(values[0], property_key(values[1]),
 			values[2])!)
 	}
-	result := object_define_property_values(values) or { return bool_value(false) }
-	runtime.assign_reflect_target(args, result)
-	return bool_value(true)
+	outcome := runtime.object_define_property_values_runtime(args, values, false)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if outcome.ok {
+		runtime.assign_reflect_target(args, outcome.value)
+	}
+	return bool_value(outcome.ok)
 }
 
 fn (mut runtime Runtime) reflect_delete_property(args []Expr, values []Value) !Value {
@@ -84,6 +89,13 @@ fn (mut runtime Runtime) reflect_set(args []Expr, values []Value) !Value {
 		return bool_value(false)
 	}
 	key := property_key(values[1])
+	if values[0].kind == .array && key == 'length' {
+		ok := runtime.reflect_set_array_length(args, values[0], values[2])!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return bool_value(ok)
+	}
 	receiver := if values.len > 3 { values[3] } else { values[0] }
 	if runtime.object_set_property_value_with_receiver(values[0], key, values[2], receiver)! {
 		return bool_value(true)
@@ -194,8 +206,11 @@ fn (mut runtime Runtime) reflect_define_property_values(values []Value) !Value {
 		return bool_value(runtime.proxy_define_property(values[0], property_key(values[1]),
 			values[2])!)
 	}
-	object_define_property_values(values) or { return bool_value(false) }
-	return bool_value(true)
+	outcome := runtime.object_define_property_values_runtime([]Expr{}, values, false)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return bool_value(outcome.ok)
 }
 
 fn (mut runtime Runtime) reflect_delete_property_values(values []Value) !Value {
@@ -231,6 +246,9 @@ fn (mut runtime Runtime) reflect_set_values(values []Value) !Value {
 		return bool_value(false)
 	}
 	key := property_key(values[1])
+	if values[0].kind == .array && key == 'length' {
+		return bool_value(runtime.reflect_set_array_length([]Expr{}, values[0], values[2])!)
+	}
 	receiver := if values.len > 3 { values[3] } else { values[0] }
 	if runtime.object_set_property_value_with_receiver(values[0], key, values[2], receiver)! {
 		return bool_value(true)
