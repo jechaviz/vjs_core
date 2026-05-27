@@ -41,6 +41,13 @@ fn test_runtime_constructor_return_object_overrides_this() {
 	assert result.value.display() == '3'
 }
 
+fn test_runtime_constructor_null_prototype_uses_realm_default_object_prototype() {
+	result := run('function Box() {} Box.prototype = null; var b = new Box(); Object.getPrototypeOf(b) === Object.prototype;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_object_keys_and_has_own_property() {
 	result := run('var o = {b: 2, a: 1}; Object.keys(o).join(",") + ":" + o.hasOwnProperty("a") + ":" + o.hasOwnProperty("z");',
 		empty_dom(), strict_policy())

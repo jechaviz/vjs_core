@@ -145,7 +145,8 @@ fn constructor_this_value(func Value) Value {
 	if is_object_like_prototype(prototype) {
 		return object_value_with_prototype({}, {}, prototype, function_display_name(func))
 	}
-	return object_value_with_text({}, function_display_name(func))
+	return object_value_with_prototype({}, {},
+		default_realm_prototype(value_realm(func), 'Object'), function_display_name(func))
 }
 
 fn is_global_object_array_constructor(name string) bool {
