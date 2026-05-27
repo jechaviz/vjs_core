@@ -19,6 +19,9 @@ fn (mut runtime Runtime) call_function_like_member(target Expr, base Value, args
 		return runtime.throw_type_error('${target.value} is not callable')
 	}
 	prototype_method := runtime.current_function_prototype_member(target.value)
+	if target.value == 'call' && is_function_prototype_native(prototype_method.text) {
+		return runtime.call_function_call_member(base, args)
+	}
 	if prototype_method.kind == .func {
 		return runtime.call_user_function(prototype_method, args, base, false)!
 	}
@@ -42,4 +45,36 @@ fn (mut runtime Runtime) call_function_like_member(target Expr, base Value, args
 		return undefined_value()
 	}
 	return error('unsupported function static ${target.value}')
+}
+
+fn (mut runtime Runtime) call_function_call_member(target Value, args []Expr) !Value {
+	this_name := if args.len > 0 { function_call_this_binding_name(args[0]) } else { '' }
+	values := runtime.eval_argument_values(args)!
+	this_arg := if values.len > 0 { values[0] } else { undefined_value() }
+	call_args := if values.len > 1 { values[1..] } else { []Value{} }
+	result, updated_this := runtime.call_callable_value_with_this_result(target, call_args,
+		this_arg)!
+	if runtime.throwing || this_name == '' {
+		return result
+	}
+	if native_call_result_replaces_this(target) {
+		runtime.assign_name(this_name, result)
+		return result
+	}
+	runtime.assign_name(this_name, updated_this)
+	return result
+}
+
+fn function_call_this_binding_name(expr Expr) string {
+	if expr.kind != .identifier {
+		return ''
+	}
+	if expr.value in ['true', 'false', 'null', 'undefined', 'NaN', 'Infinity'] {
+		return ''
+	}
+	return expr.value
+}
+
+fn native_call_result_replaces_this(target Value) bool {
+	return target.kind == .native_func && target.text == 'Array.prototype.copyWithin'
 }

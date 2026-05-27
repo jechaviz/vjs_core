@@ -34,3 +34,17 @@ fn test_runtime_array_copy_within_setter_abrupt() {
 	assert result.ok
 	assert result.value.display() == 'TypeError:boom'
 }
+
+fn test_runtime_array_copy_within_call_updates_array_like_this_binding() {
+	source := 'var start = Number.MAX_SAFE_INTEGER - 3; var o = {0: 0, 1: 1, 2: 2, length: Number.MAX_SAFE_INTEGER}; o[start] = -3; o[start + 2] = -1; Array.prototype.copyWithin.call(o, 0, start, start + 3); o[0] + ":" + (1 in o) + ":" + o[2];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '-3:false:-1'
+}
+
+fn test_runtime_array_copy_within_call_does_not_rebind_boolean_literals() {
+	source := 'var result = Array.prototype.copyWithin.call(true); (result instanceof Boolean) + ":" + true;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true'
+}
