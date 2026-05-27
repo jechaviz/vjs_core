@@ -42,6 +42,41 @@ fn test_runtime_array_from_mapper_persists_global_this_arg() {
 	assert result.value.display() == '3:0-1--2:2'
 }
 
+fn test_runtime_array_from_nullish_items_throw_type_error() {
+	source := 'var count = 0; for (var value of [null, undefined]) { try { Array.from(value); } catch (e) { if (e.name === "TypeError") count++; } } count;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2'
+}
+
+fn test_runtime_array_from_non_callable_mapper_throws_type_error() {
+	source := 'var count = 0; for (var mapper of [{}, Symbol("mapper")]) { try { Array.from([], mapper); } catch (e) { if (e.name === "TypeError") count++; } } count;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2'
+}
+
+fn test_runtime_array_from_iterable_preconstructs_custom_constructor() {
+	source := 'function C() { throw new TypeError("boom"); } var items = {}; items[Symbol.iterator] = function() {}; var caught = ""; try { Array.from.call(C, items); } catch (e) { caught = e.name + ":" + e.message; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:boom'
+}
+
+fn test_runtime_array_from_closes_iterator_when_mapper_throws() {
+	source := 'var closeCount = 0; var items = {}; items[Symbol.iterator] = function() { return { return: function() { closeCount += 1; }, next: function() { return { done: false }; } }; }; try { Array.from(items, function() { throw new TypeError("boom"); }); } catch (e) {} closeCount;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1'
+}
+
+fn test_runtime_array_from_closes_iterator_when_constructed_write_fails() {
+	source := 'function C() { Object.defineProperty(this, "0", { writable: true, configurable: false }); } var closeCount = 0; var nextResult = { done: false }; var items = {}; items[Symbol.iterator] = function() { return { return: function() { closeCount += 1; }, next: function() { var result = nextResult; nextResult = { done: true }; return result; } }; }; try { Array.from.call(C, items); } catch (e) {} closeCount;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1'
+}
+
 fn test_runtime_array_of_call_uses_custom_constructor() {
 	source := 'function Coop() {} var coop = Array.of.call(Coop, "Mike", "Rick", "Leo"); coop.length + ":" + coop[0] + ":" + coop[2] + ":" + (coop instanceof Coop);'
 	result := run(source, empty_dom(), strict_policy())

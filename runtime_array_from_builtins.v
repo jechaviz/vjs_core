@@ -24,23 +24,36 @@ fn (mut runtime Runtime) array_from_args(args []Expr, constructor Value) !Value 
 }
 
 fn (mut runtime Runtime) array_from_values_with_constructor_and_ref(values []Value, constructor Value, source_ref string) !Value {
-	if values.len == 0 {
-		return runtime.array_from_constructed_result([], constructor, []Value{})!
+	if values.len == 0 || values[0].is_nullish() {
+		return runtime.throw_type_error('Array.from items is not object coercible')
 	}
 	uses_iterator := array_from_source_uses_iterator(values[0])
+	preconstructed := if uses_iterator {
+		runtime.array_from_preconstruct_iterator_target(constructor)!
+	} else {
+		undefined_value()
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
 	has_mapper := values.len >= 2 && values[1].kind != .undefined
 	mapper := if has_mapper { values[1] } else { undefined_value() }
 	if has_mapper && !is_callable(mapper) {
-		return error('Array.from mapper must be callable')
+		return runtime.throw_type_error('Array.from mapper must be callable')
 	}
 	this_arg := if values.len > 2 { values[2] } else { undefined_value() }
+	if uses_iterator && preconstructed.kind != .undefined {
+		return runtime.array_from_constructed_iterator_result(values[0], source_ref,
+			preconstructed, mapper, has_mapper, this_arg)
+	}
 	if uses_iterator && has_mapper && array_from_can_stream_iterator_source(values[0], source_ref) {
 		items := runtime.array_from_mapped_iterator_items(values[0], source_ref, mapper, this_arg)!
 		if runtime.throwing {
 			return undefined_value()
 		}
 		runtime.guard_array_items(items.len, 'Array.from source')!
-		return runtime.array_from_constructed_result(items, constructor, []Value{})!
+		return runtime.array_from_constructed_result_with_base(items, constructor, []Value{},
+			preconstructed)!
 	}
 	items := runtime.array_from_source_items(values[0])!
 	if runtime.throwing {
@@ -48,8 +61,8 @@ fn (mut runtime Runtime) array_from_values_with_constructor_and_ref(values []Val
 	}
 	runtime.guard_array_items(items.len, 'Array.from source')!
 	if values.len < 2 || values[1].kind == .undefined {
-		return runtime.array_from_constructed_result(items, constructor, array_from_constructor_args(uses_iterator,
-			items.len))!
+		return runtime.array_from_constructed_result_with_base(items, constructor, array_from_constructor_args(uses_iterator,
+			items.len), preconstructed)!
 	}
 	mut mapped := []Value{cap: items.len}
 	for index, item in items {
@@ -58,8 +71,104 @@ fn (mut runtime Runtime) array_from_values_with_constructor_and_ref(values []Val
 			return undefined_value()
 		}
 	}
-	return runtime.array_from_constructed_result(mapped, constructor, array_from_constructor_args(uses_iterator,
-		mapped.len))!
+	return runtime.array_from_constructed_result_with_base(mapped, constructor, array_from_constructor_args(uses_iterator,
+		mapped.len), preconstructed)!
+}
+
+fn (mut runtime Runtime) array_from_preconstruct_iterator_target(constructor Value) !Value {
+	if !runtime.reflect_is_constructor_value(constructor)
+		|| reflect_same_constructor(constructor, global_native_function('Array')) {
+		return undefined_value()
+	}
+	if constructor.kind == .func {
+		base := runtime.call_user_function_values(constructor, []Value{},
+			constructor_this_value(constructor), true)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return base
+	}
+	if constructor.kind == .native_func && constructor.text == 'Global.Object' {
+		return object_value_with_hidden({}, {
+			'constructor': constructor
+		}, '')
+	}
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) array_from_constructed_result_with_base(items []Value, constructor Value, constructor_args []Value, base Value) !Value {
+	if base.kind != .undefined {
+		return runtime.array_from_fill_constructed(base, items)
+	}
+	return runtime.array_from_constructed_result(items, constructor, constructor_args)
+}
+
+fn (mut runtime Runtime) array_from_constructed_iterator_result(source Value, source_ref string, base Value, mapper Value, has_mapper bool, this_arg Value) !Value {
+	if source.kind == .array && source_ref != '' {
+		return runtime.array_from_constructed_live_array_result(source, source_ref, base, mapper,
+			has_mapper, this_arg)
+	}
+	iterator := runtime.array_from_iterator_object(source)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut result := base
+	mut index := 0
+	for {
+		value, done := runtime.array_from_iterator_next_value(iterator)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if done {
+			return runtime.array_set_constructed_length_or_throw(result, index)
+		}
+		mapped := if has_mapper {
+			runtime.array_from_mapped_item(value, index, mapper, this_arg)!
+		} else {
+			value
+		}
+		if runtime.throwing {
+			runtime.array_from_close_iterator_after_throw(iterator)!
+			return undefined_value()
+		}
+		result = runtime.array_create_data_property_or_throw(result, index.str(), mapped)!
+		if runtime.throwing {
+			runtime.array_from_close_iterator_after_throw(iterator)!
+			return undefined_value()
+		}
+		index++
+	}
+	return result
+}
+
+fn (mut runtime Runtime) array_from_constructed_live_array_result(source Value, source_ref string, base Value, mapper Value, has_mapper bool, this_arg Value) !Value {
+	mut result := base
+	mut index := 0
+	for {
+		current := runtime.lookup(source_ref) or { source }
+		length := array_logical_length(current)
+		if index >= length {
+			return runtime.array_set_constructed_length_or_throw(result, index)
+		}
+		value := runtime.array_like_index_value(current, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		mapped := if has_mapper {
+			runtime.array_from_mapped_item(value, index, mapper, this_arg)!
+		} else {
+			value
+		}
+		if runtime.throwing {
+			return undefined_value()
+		}
+		result = runtime.array_create_data_property_or_throw(result, index.str(), mapped)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		index++
+	}
+	return result
 }
 
 fn array_from_can_stream_iterator_source(source Value, source_ref string) bool {
@@ -84,11 +193,29 @@ fn (mut runtime Runtime) array_from_mapped_iterator_items(source Value, source_r
 		}
 		items << runtime.array_from_mapped_item(value, index, mapper, this_arg)!
 		if runtime.throwing {
+			runtime.array_from_close_iterator_after_throw(iterator)!
 			return items
 		}
 		index++
 	}
 	return items
+}
+
+fn (mut runtime Runtime) array_from_close_iterator_after_throw(iterator Value) ! {
+	thrown := runtime.throw_value
+	runtime.throwing = false
+	runtime.throw_value = undefined_value()
+	return_method := runtime.object_get_property_value(iterator, 'return')!
+	if runtime.throwing {
+		return
+	}
+	if is_callable(return_method) {
+		runtime.call_callable_value(return_method, [], iterator)!
+	}
+	if !runtime.throwing {
+		runtime.throwing = true
+		runtime.throw_value = thrown
+	}
 }
 
 fn (mut runtime Runtime) array_from_live_array_mapped_items(source Value, source_ref string, mapper Value, this_arg Value) ![]Value {
