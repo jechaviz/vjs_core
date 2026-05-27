@@ -23,7 +23,7 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 	}
 	result := acc.array_value()
 	if species_result.kind != .undefined {
-		if array_concat_created_property_count(result) == 0 {
+		if array_concat_result_is_empty(result) {
 			return species_result
 		}
 		if !species_result.extensible && array_concat_created_property_count(result) > 0 {
@@ -38,20 +38,31 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 }
 
 fn array_concat_dense_simple_append(receiver Value, values []Value) bool {
-	if receiver.kind != .array || receiver.fields.len > 0 || array_logical_length(receiver) != receiver.items.len {
+	if receiver.kind != .array || receiver.fields.len > 0
+		|| array_logical_length(receiver) != receiver.items.len {
 		return false
 	}
 	for key in receiver.hidden.keys() {
-		if key == 'constructor' || key.starts_with(accessor_get_prefix) || key.starts_with(accessor_set_prefix) {
+		if key == 'constructor' || key.starts_with(accessor_get_prefix)
+			|| key.starts_with(accessor_set_prefix) {
 			return false
 		}
 	}
 	for value in values {
-		if value.kind == .array || object_property_lookup(value, property_key(symbol_is_concat_spreadable_value())).truthy() {
+		if array_concat_may_require_observable_spread_check(value) {
 			return false
 		}
 	}
 	return true
+}
+
+fn array_concat_may_require_observable_spread_check(value Value) bool {
+	return value.kind in [.object, .array, .func, .native_func, .regexp, .date, .set, .map, .promise,
+		.proxy]
+}
+
+fn array_concat_result_is_empty(value Value) bool {
+	return value.kind == .array && array_logical_length_number(value) == 0.0
 }
 
 fn array_concat_created_property_count(value Value) int {
@@ -175,12 +186,14 @@ fn (mut runtime Runtime) array_concat_append_value(mut acc ArrayConcatAccumulato
 }
 
 fn (mut runtime Runtime) array_concat_spreads_value(value Value) !bool {
-	spreadable_key := property_key(symbol_is_concat_spreadable_value())
-	if value.kind in [.func, .native_func] {
-		spreadable := object_property_lookup(value, spreadable_key)
-		return spreadable.kind != .undefined && spreadable.truthy()
+	if !array_concat_may_require_observable_spread_check(value) {
+		return false
 	}
+	spreadable_key := property_key(symbol_is_concat_spreadable_value())
 	spreadable := runtime.object_get_property_value(value, spreadable_key)!
+	if runtime.throwing {
+		return false
+	}
 	if spreadable.kind != .undefined {
 		return spreadable.truthy()
 	}

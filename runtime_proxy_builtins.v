@@ -127,7 +127,7 @@ fn (mut runtime Runtime) proxy_get(base Value, key string) !Value {
 	if runtime.proxy_is_revoked(base) {
 		return runtime.throw_type_error('Proxy has been revoked')
 	}
-	target := proxy_target(base)
+	target := runtime.proxy_target_live(base)
 	handler := proxy_handler(base)
 	trap := proxy_trap(handler, 'get')
 	if is_proxy_trap_callable(trap) {

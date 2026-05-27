@@ -1,13 +1,22 @@
 module veloscript_core
 
 fn (mut runtime Runtime) array_concat_species_constructed(receiver Value) !Value {
-	if receiver.kind != .array {
+	if !runtime.array_concat_default_is_array(receiver)! {
+		if runtime.throwing {
+			return undefined_value()
+		}
 		return undefined_value()
 	}
-	constructor := runtime.object_get_property_value(receiver, 'constructor')!
+	source := runtime.array_species_source(receiver)
+	mut constructor := if receiver.kind == .proxy {
+		runtime.proxy_get(receiver, 'constructor')!
+	} else {
+		runtime.object_get_property_value(source, 'constructor')!
+	}
 	if runtime.throwing || constructor.kind == .undefined {
 		return undefined_value()
 	}
+	constructor = runtime.array_species_live_constructor(constructor)
 	if constructor.kind !in [.object, .func, .native_func] {
 		runtime.throw_type_error('Array constructor is not an object')
 		return undefined_value()
