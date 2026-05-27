@@ -433,7 +433,7 @@ fn (mut runtime Runtime) reflect_construct_user_function(func Value, arg_values 
 	runtime.eval_block(func.body)!
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { object_value({}) }
-	result := if runtime.returning && is_object_like_prototype(runtime.return_value) {
+	result := if runtime.returning && is_constructor_return_object(runtime.return_value) {
 		runtime.return_value
 	} else {
 		runtime.reflect_object_with_constructor(constructed, new_target)!

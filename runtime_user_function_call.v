@@ -96,7 +96,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { this_value }
 	result := if is_constructor {
-		if runtime.returning && is_object_like_prototype(runtime.return_value) {
+		if runtime.returning && is_constructor_return_object(runtime.return_value) {
 			runtime.return_value
 		} else {
 			attach_constructed_instance(constructed, func)
@@ -184,15 +184,10 @@ fn attach_methods(value Value, methods map[string]Value, name string) Value {
 			fields[method_name] = method
 		}
 	}
-	return Value{
-		kind:         .object
-		text:         name
-		fields:       fields
-		hidden:       hidden
-		has_proto:    value.has_proto
-		proto_fields: value.proto_fields.clone()
-		proto_hidden: value.proto_hidden.clone()
-	}
+	return value_with_own_properties(Value{
+		...value
+		text: name
+	}, fields, hidden)
 }
 
 fn attach_constructed_instance(value Value, func Value) Value {

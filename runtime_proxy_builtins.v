@@ -54,6 +54,12 @@ fn proxy_constructor_values_with_ref(target Value, handler Value, target_ref str
 	return value_with_own_properties(proxy, proxy.fields, hidden)
 }
 
+fn proxy_value_with_target(base Value, target Value) Value {
+	mut hidden := base.hidden.clone()
+	hidden[proxy_target_key] = target
+	return value_with_own_properties(base, base.fields, hidden)
+}
+
 fn is_proxy_object_like(value Value) bool {
 	return value.kind in [.object, .array, .func, .native_func, .proxy]
 }

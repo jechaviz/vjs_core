@@ -54,6 +54,11 @@ fn is_object_like_prototype(value Value) bool {
 	return value.kind in [.object, .array, .func, .native_func]
 }
 
+fn is_constructor_return_object(value Value) bool {
+	return value.kind in [.object, .array, .func, .native_func, .regexp, .date, .set, .map, .promise,
+		.proxy]
+}
+
 fn has_property(base Value, key string) bool {
 	if has_own_property(base, key) {
 		return true
