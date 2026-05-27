@@ -140,6 +140,13 @@ fn test_runtime_array_from_async_rejects_source_rejection() {
 	assert result.value.display() == 'bad'
 }
 
+fn test_runtime_array_from_async_closes_sync_iterator_when_mapper_rejects() {
+	source := 'var closed = false; var out = ""; var iterator = { next: function() { return { value: 1, done: false }; }, return: function() { closed = true; return { done: true }; } }; iterator[Symbol.iterator] = function() { return this; }; Array.fromAsync(iterator, function(value) { return Promise.reject(new Error("boom")); }).catch(function(e) { out = closed + ":" + e.name + ":" + e.message; }); out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:Error:boom'
+}
+
 fn test_runtime_array_find_last_helpers_scan_from_end() {
 	result := run('var a = [1, 2, 3, 4]; a.findLast(x => x < 4) + ":" + a.findLastIndex(x => x < 4);',
 		empty_dom(), strict_policy())
