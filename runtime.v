@@ -56,6 +56,7 @@ mut:
 	strict_modules                 bool
 	template_expr_cache            map[string]Expr
 	symbol_counter                 int
+	array_next_id                  int
 	array_buffer_detach_epoch      int
 	array_buffer_next_id           int
 	array_buffer_detached_ids      map[string]bool

@@ -28,11 +28,12 @@ fn (runtime Runtime) current_array_prototype() Value {
 	return builtin_array_prototype_object()
 }
 
-fn (runtime Runtime) array_value(items []Value) Value {
-	return array_value_with_prototype(items, runtime.current_array_prototype())
+fn (mut runtime Runtime) array_value(items []Value) Value {
+	return runtime.array_value_with_identity(array_value_with_prototype(items,
+		runtime.current_array_prototype()))
 }
 
-fn (runtime Runtime) array_value_with_length(items []Value, length int) Value {
+fn (mut runtime Runtime) array_value_with_length(items []Value, length int) Value {
 	return array_value_preserve_metadata_with_length(runtime.array_value(items), items, length)
 }
 
