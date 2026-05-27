@@ -72,7 +72,8 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 	if runtime.policy.test262_harness_accelerators && name == 'assert' {
 		if native := test262_native_assert_member(property) {
 			hidden[property] = native
-			runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+			runtime.assign_named_object_value(name, base, value_with_own_properties(base, fields,
+				hidden))
 			return
 		}
 	}
@@ -83,7 +84,14 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 	} else {
 		fields[property] = value
 	}
-	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+	runtime.assign_named_object_value(name, base, value_with_own_properties(base, fields, hidden))
+}
+
+fn (mut runtime Runtime) assign_named_object_value(name string, base Value, value Value) {
+	runtime.assign_name(name, value)
+	if is_runtime_global_object(base) {
+		runtime.replace_global_object_aliases(value)
+	}
 }
 
 fn (mut runtime Runtime) assign_named_own_member(name string, base Value, property string, value Value) ! {

@@ -21,6 +21,27 @@ fn test_runtime_array_from_call_forwards_array_like_length_to_constructor() {
 	assert result.value.display() == '1:42:true:42'
 }
 
+fn test_runtime_array_from_mapper_observes_live_array_updates() {
+	source := 'var array = [127, 4, 8, 16]; function mapFn(value, index) { if (index + 1 < array.length) array[index + 1] = 127; return value; } Array.from(array, mapFn).join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '127-127-127-127'
+}
+
+fn test_runtime_array_from_mapper_observes_live_array_deletions() {
+	source := 'var array = [0, 1, -2, 4, -8, 16]; function mapFn(value) { array.splice(array.length - 1, 1); return value; } var out = Array.from(array, mapFn); out.length + ":" + out.join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:0-1--2'
+}
+
+fn test_runtime_array_from_mapper_persists_global_this_arg() {
+	source := 'var array = [0, 1, -2, 4, -8, 16]; var arrayIndex = -1; function mapFn(value) { this.arrayIndex++; if (value !== array[this.arrayIndex]) return "bad"; array.splice(array.length - 1, 1); return value; } var out = Array.from(array, mapFn, this); out.length + ":" + out.join("-") + ":" + this.arrayIndex;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:0-1--2:2'
+}
+
 fn test_runtime_array_of_call_uses_custom_constructor() {
 	source := 'function Coop() {} var coop = Array.of.call(Coop, "Mike", "Rick", "Leo"); coop.length + ":" + coop[0] + ":" + coop[2] + ":" + (coop instanceof Coop);'
 	result := run(source, empty_dom(), strict_policy())
