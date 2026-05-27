@@ -70,6 +70,34 @@ fn test_runtime_array_flat_map_does_not_flatten_array_like_or_typed_array() {
 	assert result.value.display() == 'true:true:2'
 }
 
+fn test_runtime_array_flat_map_array_like_typed_array_ignores_constructor_getter() {
+	result := run('var ta = new Int32Array([1, 0, 42]); Object.defineProperty(ta, "constructor", { get: function() { throw "bad"; } }); var out = [].flatMap.call(ta, function(x) { return x; }); out.join("-") + ":" + (Object.getPrototypeOf(out) === Array.prototype) + ":" + (out instanceof Int32Array);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1-0-42:true:false'
+}
+
+fn test_runtime_array_flat_map_observes_live_receiver_during_callbacks() {
+	result := run('var grow = [0, 1, 2, 3]; var g = grow.flatMap(function(e) { grow[4] = 42; return e; }); var shrink = [0, 1, 2, 3]; var s = shrink.flatMap(function(e) { shrink.length = 3; return e; }); g.join("-") + ":" + s.join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0-1-2-3:0-1-2'
+}
+
+fn test_runtime_array_flat_map_custom_species_object_has_no_length_property() {
+	result := run('var a = [[42, 1], [42, 2]]; function C(len) { this.seed = len; } a.constructor = {}; a.constructor[Symbol.species] = C; var out = a.flatMap(function(x) { return x; }); out.seed + ":" + Object.prototype.hasOwnProperty.call(out, "length") + ":" + out[0] + ":" + out[3] + ":" + (out instanceof C);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0:false:42:2:true'
+}
+
+fn test_runtime_array_flat_map_sparse_array_like_skips_absent_range() {
+	result := run('var a = { length: 10001, 10000: 7 }; var out = [].flatMap.call(a, function(e) { return [39, e * 2]; }); out.join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '39-14'
+}
+
 fn test_runtime_array_iteration_snapshot_helpers() {
 	result := run('var a = ["x", "y"]; Array.from(a.keys()).join("-") + ":" + Array.from(a.values()).join("-") + ":" + Array.from(a.entries()).map(pair => pair[0] + pair[1]).join("-");',
 		empty_dom(), strict_policy())

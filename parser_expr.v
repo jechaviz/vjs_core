@@ -276,6 +276,13 @@ fn (mut p Parser) parse_exponentiation() !Expr {
 }
 
 fn (mut p Parser) parse_unary() !Expr {
+	if p.check_name('new') && p.check_next_kind(.dot) && p.peek_at(2).kind == .name
+		&& p.peek_at(2).lit == 'target' {
+		p.advance()
+		p.advance()
+		p.advance()
+		return identifier(new_target_binding_name)
+	}
 	if p.match_name('new') {
 		mut target := p.parse_new_member_target()!
 		if p.match_kind(.lparen) {

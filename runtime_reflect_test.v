@@ -49,6 +49,20 @@ fn test_runtime_reflect_construct_supports_user_functions_and_new_target() {
 	assert result.value.display() == '7:true:7:true:false'
 }
 
+fn test_runtime_new_target_meta_property_tracks_call_mode() {
+	result := run('function C() { this.same = new.target === C; } function F() { return new.target; } var c = new C(); c.same + ":" + F();',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:undefined'
+}
+
+fn test_runtime_reflect_construct_exposes_custom_new_target_meta_property() {
+	result := run('function Box() { this.same = new.target === Other; } function Other() {} var o = Reflect.construct(Box, [], Other); o.same + ":" + (o instanceof Other) + ":" + (o instanceof Box);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:false'
+}
+
 fn test_runtime_reflect_construct_supports_array_like_arguments_seed() {
 	result := run('function Box(x, y) { this.total = x + y; } var args = {length: 2}; args[0] = 4; args[1] = 6; var b = Reflect.construct(Box, args); b.total + ":" + (b instanceof Box);',
 		empty_dom(), strict_policy())

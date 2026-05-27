@@ -405,6 +405,7 @@ fn (mut runtime Runtime) reflect_construct_promise_values(args []Value) !Value {
 fn (mut runtime Runtime) reflect_construct_user_function(func Value, arg_values []Value, new_target Value) !Value {
 	mut values := map[string]Value{}
 	values['this'] = runtime.reflect_object_with_constructor(object_value({}), new_target)!
+	values[new_target_binding_name] = new_target
 	if func.uses_arguments {
 		values['arguments'] = arguments_value(arg_values)
 	}

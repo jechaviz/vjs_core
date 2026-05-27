@@ -97,6 +97,20 @@ fn (mut runtime Runtime) array_from_fill_constructed(base Value, items []Value) 
 	return runtime.array_set_constructed_length_or_throw(result, items.len)
 }
 
+fn (mut runtime Runtime) array_species_fill_result(base Value, items []Value) !Value {
+	if base.kind == .array {
+		return runtime.array_from_fill_constructed(base, items)
+	}
+	mut result := base
+	for index, item in items {
+		result = runtime.array_create_data_property_or_throw(result, index.str(), item)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+	}
+	return result
+}
+
 fn (mut runtime Runtime) array_validate_created_data_property(base Value, key string) ! {
 	property := own_property(base, key)
 	if !base.extensible && !property.exists {

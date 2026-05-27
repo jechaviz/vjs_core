@@ -54,7 +54,8 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	} else {
 		this_value
 	}
-	values := function_call_bindings(func, arg_values, effective_this)
+	mut values := function_call_bindings(func, arg_values, effective_this)
+	values[new_target_binding_name] = if is_constructor { func } else { undefined_value() }
 	saved_returning := runtime.returning
 	saved_return_value := runtime.return_value
 	saved_breaking := runtime.breaking
