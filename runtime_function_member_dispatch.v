@@ -61,7 +61,9 @@ fn (mut runtime Runtime) call_function_call_member(target Value, args []Expr) !V
 		runtime.assign_name(this_name, result)
 		return result
 	}
-	runtime.assign_name(this_name, updated_this)
+	if function_call_updates_named_this(target) {
+		runtime.assign_name(this_name, updated_this)
+	}
 	return result
 }
 
@@ -77,4 +79,8 @@ fn function_call_this_binding_name(expr Expr) string {
 
 fn native_call_result_replaces_this(target Value) bool {
 	return target.kind == .native_func && target.text == 'Array.prototype.copyWithin'
+}
+
+fn function_call_updates_named_this(target Value) bool {
+	return target.kind == .func
 }

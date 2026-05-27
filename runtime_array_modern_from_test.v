@@ -63,6 +63,13 @@ fn test_runtime_array_from_iterable_preconstructs_custom_constructor() {
 	assert result.value.display() == 'TypeError:boom'
 }
 
+fn test_runtime_array_from_empty_iterator_preserves_constructed_instance() {
+	source := 'var thisVal; var args; var calls = 0; var C = function() { thisVal = this; args = arguments; calls++; }; var items = {}; items[Symbol.iterator] = function() { return { next: function() { return { done: true }; } }; }; var result = Array.from.call(C, items); (result instanceof C) + ":" + (result.constructor === C) + ":" + (thisVal === result) + ":" + args.length + ":" + calls + ":" + result.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:0:1:0'
+}
+
 fn test_runtime_array_from_closes_iterator_when_mapper_throws() {
 	source := 'var closeCount = 0; var items = {}; items[Symbol.iterator] = function() { return { return: function() { closeCount += 1; }, next: function() { return { done: false }; } }; }; try { Array.from(items, function() { throw new TypeError("boom"); }); } catch (e) {} closeCount;'
 	result := run(source, empty_dom(), strict_policy())
