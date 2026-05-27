@@ -119,6 +119,12 @@ fn set_array_logical_length(mut base Value, length int) {
 }
 
 fn array_logical_length_number(base Value) f64 {
+	if base.text == 'Arguments' {
+		length := object_property_lookup(base, 'length')
+		if length.kind == .number && length.number >= 0 {
+			return length.number
+		}
+	}
 	stored := base.hidden[array_length_storage_key] or { return f64(base.items.len) }
 	if stored.kind != .number || stored.number < 0 {
 		return f64(base.items.len)
@@ -127,6 +133,12 @@ fn array_logical_length_number(base Value) f64 {
 }
 
 fn array_logical_length(base Value) int {
+	if base.text == 'Arguments' {
+		length := object_property_lookup(base, 'length')
+		if length.kind == .number && length.number >= 0 && length.number <= max_host_index_integer {
+			return int(length.number)
+		}
+	}
 	stored := base.hidden[array_length_storage_key] or { return base.items.len }
 	if stored.kind != .number || stored.number < 0 || stored.number > max_host_index_integer {
 		return base.items.len

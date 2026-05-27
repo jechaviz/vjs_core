@@ -150,6 +150,15 @@ fn test_runtime_test262_harness_accelerates_entries_resizable_buffer_file_shape(
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_for_each_resizable_buffer_file_shape() {
+	source := 'function Collect(array) { const forEachValues = []; Array.prototype.forEach.call(array, n => { forEachValues.push(n); }); return ToNumbers(forEachValues); } for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); rab.resize(6 * ctor.BYTES_PER_ELEMENT); assert.compareArray(Collect(lengthTrackingWithOffset), [4, 6, 8, 10]); }'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
 fn test_runtime_test262_harness_accelerates_find_resizable_buffer_file_shape() {
 	source := 'function isTwoOrFour(n) { return n == 2 || n == 4; } for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTracking = new ctor(rab, 0); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); Array.prototype.find.call(fixedLength, isTwoOrFour); Array.prototype.find.call(lengthTrackingWithOffset, isTwoOrFour); rab.resize(6 * ctor.BYTES_PER_ELEMENT); }'
 	result := run(source, empty_dom(), RuntimePolicy{

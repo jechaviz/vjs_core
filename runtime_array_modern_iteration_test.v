@@ -98,6 +98,20 @@ fn test_runtime_array_flat_map_sparse_array_like_skips_absent_range() {
 	assert result.value.display() == '39-14'
 }
 
+fn test_runtime_array_for_each_arguments_index_write_preserves_length() {
+	result := run('var seen = ""; function f(a, b) { arguments[2] = 9; Array.prototype.forEach.call(arguments, function(v, i, o) { seen += o.length; }); return seen; } f(12, 11);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '22'
+}
+
+fn test_runtime_array_for_each_observes_live_indices_with_snapshot_length() {
+	result := run('var added = 0; var arr = [1, 2, , 4, 5]; arr.forEach(function() { added++; arr[2] = 3; arr[5] = 6; }); var deleted = 0; var other = [1, 2, 3, 4, 5]; other.forEach(function() { if (deleted === 0) delete other[3]; deleted++; }); added + ":" + deleted;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5:4'
+}
+
 fn test_runtime_array_iteration_snapshot_helpers() {
 	result := run('var a = ["x", "y"]; Array.from(a.keys()).join("-") + ":" + Array.from(a.values()).join("-") + ":" + Array.from(a.entries()).map(pair => pair[0] + pair[1]).join("-");',
 		empty_dom(), strict_policy())

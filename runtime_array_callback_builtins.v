@@ -205,6 +205,7 @@ fn (mut runtime Runtime) array_for_each(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_for_each_values(receiver Value, values []Value) !Value {
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	length := runtime.array_like_length_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
@@ -214,11 +215,24 @@ fn (mut runtime Runtime) array_for_each_values(receiver Value, values []Value) !
 		return undefined_value()
 	}
 	for index in 0 .. length {
-		if !runtime.array_like_has_property(receiver, index.str()) {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		key := index.str()
+		exists := if current_receiver.kind == .proxy {
+			runtime.proxy_has(current_receiver, key)!
+		} else {
+			runtime.array_like_has_property(current_receiver, key)
+		}
+		if !exists {
 			continue
 		}
-		item := runtime.array_like_index_value(receiver, index)!
-		runtime.call_array_callback(callback, this_arg, item, index, receiver)!
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!
+		if runtime.throwing {
+			return undefined_value()
+		}
 	}
 	return undefined_value()
 }
@@ -267,7 +281,8 @@ fn (mut runtime Runtime) array_every_values(receiver Value, values []Value) !Val
 		&& callback.kind == .func && callback.text == 'ResizeMidIteration' {
 		return runtime.test262_array_every_resize_mid_iteration(post_length_receiver, length_number)
 	}
-	if length_number >= f64(runtime.policy.max_array_items) && post_length_receiver.kind in [.array, .object] {
+	if length_number >= f64(runtime.policy.max_array_items)
+		&& post_length_receiver.kind in [.array, .object] {
 		return runtime.array_every_sparse_values(post_length_receiver, callback, this_arg,
 			length_number)
 	}

@@ -145,6 +145,9 @@ pub fn run_module_source(source string, url string, modules map[string]string, s
 	if fast := array_entries_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}
+	if fast := array_for_each_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
 	if fast := array_find_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}

@@ -21,7 +21,8 @@ fn (mut runtime Runtime) compound_assign(target Expr, op string, value_expr Expr
 	value := if is_logical_assignment(op) {
 		runtime.eval_expr(value_expr)!
 	} else {
-		runtime.binary_values(compound_binary_operator(op)!, current, runtime.eval_expr(value_expr)!)!
+		runtime.binary_values(compound_binary_operator(op)!, current,
+			runtime.eval_expr(value_expr)!)!
 	}
 	runtime.write_assignment_ref(reference, value)!
 	return value
@@ -242,7 +243,7 @@ fn (mut runtime Runtime) assign_array_sparse_index(name string, base Value, key 
 	mut fields := base.fields.clone()
 	fields[key] = value
 	with_field := value_with_own_properties(base, fields, base.hidden)
-	updated := array_value_preserve_metadata_with_length_number(with_field, base.items,
+	updated := array_value_after_index_assignment(with_field, base.items,
 		array_length_after_index_key_write(base, key))
 	runtime.assign_name(name, updated)
 	return value
@@ -270,14 +271,16 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 		mut fields := base.fields.clone()
 		fields[index.str()] = stored
 		with_field := value_with_own_properties(base, fields, base.hidden)
-		updated := array_value_preserve_metadata_with_length(with_field, items, array_length_after_index_write(base,
-			index))
+		updated := array_value_after_index_assignment(with_field, items, f64(array_length_after_index_write(base,
+			index)))
 		runtime.assign_name(name, updated)
 		return value
 	} else {
 		items[index] = stored
 	}
 	updated := if is_typed_array_value(base) {
+		array_value_preserve_metadata(base, items)
+	} else if base.text == 'Arguments' {
 		array_value_preserve_metadata(base, items)
 	} else {
 		array_value_preserve_metadata_with_length(base, items, array_length_after_index_write(base,
@@ -289,6 +292,13 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 		runtime.sync_typed_array_buffer_value(updated)!
 	}
 	return value
+}
+
+fn array_value_after_index_assignment(base Value, items []Value, length f64) Value {
+	if base.text == 'Arguments' {
+		return array_value_preserve_metadata(base, items)
+	}
+	return array_value_preserve_metadata_with_length_number(base, items, length)
 }
 
 fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index int, stored Value) !bool {
@@ -307,7 +317,8 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 			} else {
 				runtime.scopes[offset].values[name].fields[index.str()] = stored
 			}
-			if !is_typed_array_value(runtime.scopes[offset].values[name]) {
+			if !is_typed_array_value(runtime.scopes[offset].values[name])
+				&& runtime.scopes[offset].values[name].text != 'Arguments' {
 				new_length := array_length_after_index_write(runtime.scopes[offset].values[name],
 					index)
 				set_array_logical_length(mut runtime.scopes[offset].values[name], new_length)
