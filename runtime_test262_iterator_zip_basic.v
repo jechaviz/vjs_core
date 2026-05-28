@@ -357,9 +357,6 @@ fn (mut runtime Runtime) test262_zip_keyed_padding(padding Value, key string) !V
 	if padding.kind == .undefined {
 		return undefined_value()
 	}
-	if !has_property(padding, key) {
-		return undefined_value()
-	}
 	return runtime.object_get_property_value(padding, key)
 }
 

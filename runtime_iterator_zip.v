@@ -300,6 +300,10 @@ fn (mut runtime Runtime) iterator_zip_apply_padding(mut entries []IteratorZipEnt
 	if keyed {
 		for index, entry in entries {
 			entries[index].padding = runtime.iterator_zip_keyed_padding_value(entry.key, padding)!
+			if runtime.throwing {
+				runtime.iterator_zip_close_entries_for_throw(entries)
+				return
+			}
 		}
 		return
 	}
@@ -339,15 +343,6 @@ fn (mut runtime Runtime) iterator_zip_keyed_padding_value(key Value, padding Val
 		return undefined_value()
 	}
 	key_text := property_key(key)
-	if padding.kind == .proxy {
-		if !runtime.proxy_has(padding, key_text)! {
-			return undefined_value()
-		}
-		return runtime.proxy_get(padding, key_text)
-	}
-	if !has_property(padding, key_text) {
-		return undefined_value()
-	}
 	return runtime.object_get_property_value(padding, key_text)
 }
 
@@ -369,6 +364,7 @@ fn (mut runtime Runtime) zip_iterator_next_step_slot(slot int) !IteratorNextStep
 			done: true
 		}
 	}
+	runtime.iterator_slots[slot].zip_started = true
 	runtime.iterator_slots[slot].zip_executing = true
 	step := runtime.zip_iterator_next_step_active(slot)!
 	runtime.iterator_slots[slot].zip_executing = false
@@ -488,10 +484,18 @@ fn (mut runtime Runtime) call_zip_iterator_return_slot(slot int) !Value {
 	if runtime.iterator_slots[slot].done {
 		return iterator_result(undefined_value(), true)
 	}
-	runtime.iterator_slots[slot].zip_executing = true
-	runtime.iterator_zip_close_open_entries_for_completion(slot, -1, false)
-	runtime.iterator_slots[slot].zip_executing = false
+	if runtime.iterator_slots[slot].zip_started {
+		runtime.iterator_slots[slot].zip_executing = true
+		runtime.iterator_zip_close_open_entries_for_completion(slot, -1, false)
+		runtime.iterator_slots[slot].zip_executing = false
+		runtime.iterator_slots[slot].done = true
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return iterator_result(undefined_value(), true)
+	}
 	runtime.iterator_slots[slot].done = true
+	runtime.iterator_zip_close_open_entries_for_completion(slot, -1, false)
 	if runtime.throwing {
 		return undefined_value()
 	}

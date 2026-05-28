@@ -75,6 +75,7 @@ mut:
 	zip_mode             string
 	zip_entries          []IteratorZipEntry
 	zip_executing        bool
+	zip_started          bool
 }
 
 fn symbol_iterator_value() Value {

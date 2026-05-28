@@ -77,6 +77,48 @@ fn test_runtime_iterator_zip_keyed_observes_descriptor_changes() {
 	assert result.value.display() == 'bde:bde:BDE'
 }
 
+fn test_runtime_iterator_zip_return_reentrant_next_after_suspended_start_is_done() {
+	source := 'var calls = 0; var inner = ""; var it; var underlying = { next(){ throw new Error("next"); }, return(){ calls++; var r = it.next(); inner = (r.value === undefined) + ":" + r.done; return {}; } }; it = Iterator.zipKeyed({ a: underlying }); var out = it.return(); calls + ":" + inner + ":" + (out.value === undefined) + ":" + out.done;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:true:true:true:true'
+}
+
+fn test_runtime_iterator_zip_return_reentrant_return_after_suspended_start_is_done() {
+	source := 'var calls = 0; var inner = ""; var it; var underlying = { next(){ throw new Error("next"); }, return(){ calls++; var r = it.return(); inner = (r.value === undefined) + ":" + r.done; return {}; } }; it = Iterator.zipKeyed({ a: underlying }); var out = it.return(); calls + ":" + inner + ":" + (out.value === undefined) + ":" + out.done;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:true:true:true:true'
+}
+
+fn test_runtime_iterator_zip_keyed_padding_gets_without_has_trap() {
+	source := 'var log = []; var padding = new Proxy({ a: "pa" }, { has(){ log.push("has"); return true; }, get(target, key, receiver){ log.push(key); return Reflect.get(target, key, receiver); } }); Iterator.zipKeyed({ a: [], b: [] }, { mode: "longest", padding: padding }); log.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a,b'
+}
+
+fn test_runtime_iterator_zip_keyed_padding_abrupt_get_closes_all_iterators() {
+	source := 'var log = []; var first = { next(){ log.push("first next"); }, return(){ log.push("first return"); throw new Error("ignored first"); } }; var second = { next(){ log.push("second next"); }, return(){ log.push("second return"); throw new Error("ignored second"); } }; var third = { next(){ log.push("third next"); }, return(){ log.push("third return"); throw new Error("ignored third"); } }; var padding = { get first(){ log.push("padding first"); }, get second(){ log.push("padding second"); throw new Error("boom"); }, get third(){ log.push("padding third"); } }; var caught = ""; try { Iterator.zipKeyed({ first: first, second: second, third: third }, { mode: "longest", padding: padding }); } catch (e) { caught = e.message; } log.join(",") + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'padding first,padding second,third return,second return,first return:boom'
+}
+
+fn test_runtime_iterator_zip_return_reentrant_next_after_yield_throws() {
+	source := 'var calls = 0; var caught = ""; var it; var underlying = { next(){ return { value: 123, done: false }; }, return(){ calls++; try { it.next(); } catch (e) { caught = e.name; } return {}; } }; it = Iterator.zipKeyed({ a: underlying }); var first = it.next(); var out = it.return(); first.value.a + ":" + first.done + ":" + caught + ":" + calls + ":" + out.done;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '123:false:TypeError:1:true'
+}
+
+fn test_runtime_iterator_zip_return_reentrant_return_after_yield_throws() {
+	source := 'var calls = 0; var caught = ""; var it; var underlying = { next(){ return { value: 123, done: false }; }, return(){ calls++; try { it.return(); } catch (e) { caught = e.name; } return {}; } }; it = Iterator.zipKeyed({ a: underlying }); var first = it.next(); var out = it.return(); first.value.a + ":" + first.done + ":" + caught + ":" + calls + ":" + out.done;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '123:false:TypeError:1:true'
+}
+
 fn test_runtime_iterator_map_filter_take_chain() {
 	result := run('Iterator.from([1, 2, 3, 4]).map(x => x * 2).filter(x => x > 4).take(2).toArray().join("-");',
 		empty_dom(), strict_policy())
