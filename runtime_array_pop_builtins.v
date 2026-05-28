@@ -1,19 +1,27 @@
 module veloscript_core
 
 fn (mut runtime Runtime) array_pop_values(receiver Value) !Value {
+	return runtime.array_pop_values_with_ref(receiver, '')
+}
+
+fn (mut runtime Runtime) array_pop_values_with_ref(receiver Value, receiver_ref string) !Value {
 	if receiver.kind == .str {
 		return runtime.throw_type_error('Array.prototype.pop receiver has read-only length')
 	}
 	object_receiver := runtime.array_callback_receiver(receiver)
-	receiver_ref := runtime.array_callback_receiver_ref(object_receiver)
-	mut current_receiver := runtime.array_callback_live_receiver(object_receiver, receiver_ref)
+	live_ref := if receiver_ref != '' {
+		receiver_ref
+	} else {
+		runtime.array_callback_receiver_ref(object_receiver)
+	}
+	mut current_receiver := runtime.array_callback_live_receiver(object_receiver, live_ref)
 	length := runtime.array_like_length_number_value(current_receiver)!
 	if runtime.throwing {
 		runtime.clear_array_pop_nested_this_update()
 		return undefined_value()
 	}
 	if length <= 0 {
-		current_receiver = runtime.array_callback_live_receiver(object_receiver, receiver_ref)
+		current_receiver = runtime.array_callback_live_receiver(object_receiver, live_ref)
 		updated := runtime.array_pop_set_length(current_receiver, 0.0, '')!
 		runtime.mark_array_pop_receiver_updated(updated)
 		return undefined_value()
@@ -25,7 +33,7 @@ fn (mut runtime Runtime) array_pop_values(receiver Value) !Value {
 		runtime.clear_array_pop_nested_this_update()
 		return undefined_value()
 	}
-	current_receiver = runtime.array_callback_live_receiver(object_receiver, receiver_ref)
+	current_receiver = runtime.array_callback_live_receiver(object_receiver, live_ref)
 	updated := runtime.array_pop_set_length(current_receiver, new_length, key)!
 	if runtime.throwing {
 		runtime.clear_array_pop_nested_this_update()

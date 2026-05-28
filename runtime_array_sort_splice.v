@@ -35,6 +35,10 @@ fn (mut runtime Runtime) sort_array_items(mut items []Value, comparator Value) !
 }
 
 fn (mut runtime Runtime) array_sort_values(receiver Value, values []Value) !Value {
+	return runtime.array_sort_values_with_ref(receiver, values, '')
+}
+
+fn (mut runtime Runtime) array_sort_values_with_ref(receiver Value, values []Value, receiver_ref string) !Value {
 	if receiver.is_nullish() {
 		return runtime.throw_type_error('Array.prototype.sort receiver is not object coercible')
 	}
@@ -43,8 +47,12 @@ fn (mut runtime Runtime) array_sort_values(receiver Value, values []Value) !Valu
 	if runtime.throwing {
 		return undefined_value()
 	}
-	receiver_ref := runtime.array_callback_receiver_ref(object_receiver)
-	mut current_receiver := runtime.array_callback_live_receiver(object_receiver, receiver_ref)
+	live_ref := if receiver_ref != '' {
+		receiver_ref
+	} else {
+		runtime.array_callback_receiver_ref(object_receiver)
+	}
+	mut current_receiver := runtime.array_callback_live_receiver(object_receiver, live_ref)
 	length_number := runtime.array_like_length_number_value(current_receiver)!
 	if runtime.throwing {
 		runtime.clear_array_sort_nested_this_update()
@@ -56,7 +64,7 @@ fn (mut runtime Runtime) array_sort_values(receiver Value, values []Value) !Valu
 	length := int(length_number)
 	mut items := []Value{cap: length}
 	for index in 0 .. length {
-		current_receiver = runtime.array_callback_live_receiver(object_receiver, receiver_ref)
+		current_receiver = runtime.array_callback_live_receiver(object_receiver, live_ref)
 		key := index.str()
 		exists := if current_receiver.kind == .proxy {
 			runtime.proxy_has(current_receiver, key)!
@@ -78,17 +86,17 @@ fn (mut runtime Runtime) array_sort_values(receiver Value, values []Value) !Valu
 		runtime.clear_array_sort_nested_this_update()
 		return undefined_value()
 	}
-	current_receiver = runtime.array_callback_live_receiver(object_receiver, receiver_ref)
+	current_receiver = runtime.array_callback_live_receiver(object_receiver, live_ref)
 	for index, item in items {
 		current_receiver = runtime.array_sort_set_property(current_receiver, index.str(), item,
-			receiver_ref)!
+			live_ref)!
 		if runtime.throwing {
 			return undefined_value()
 		}
 	}
 	for index in items.len .. length {
 		current_receiver = runtime.array_sort_delete_property(current_receiver, index.str(),
-			receiver_ref)!
+			live_ref)!
 		if runtime.throwing {
 			return undefined_value()
 		}

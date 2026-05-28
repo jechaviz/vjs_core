@@ -83,8 +83,27 @@ fn (mut runtime Runtime) array_mutation_set_property(receiver Value, key string,
 	setter := runtime.array_mutation_accessor_value(receiver, key, true)
 	if is_callable(setter) {
 		runtime.call_callable_value(setter, [value], receiver)!
+		if runtime.throwing {
+			return ArrayMutationSetResult{
+				value: receiver
+			}
+		}
+		live_after := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		mut updated := live_after
+		if runtime.last_call_this_updated {
+			updated = if array_mutation_receiver_changed(receiver, live_after) {
+				array_mutation_merge_this_receiver_updates(receiver, live_after,
+					runtime.last_call_this_value)
+			} else {
+				runtime.last_call_this_value
+			}
+			if receiver_ref != '' {
+				runtime.assign_name(receiver_ref, updated)
+				updated = runtime.array_callback_live_receiver(updated, receiver_ref)
+			}
+		}
 		return ArrayMutationSetResult{
-			value:      runtime.array_callback_live_receiver(receiver, receiver_ref)
+			value:      updated
 			via_setter: true
 		}
 	}
@@ -104,6 +123,103 @@ fn (mut runtime Runtime) array_mutation_set_property(receiver Value, key string,
 	return ArrayMutationSetResult{
 		value: array_mutation_data_property(receiver, key, value)
 	}
+}
+
+fn array_mutation_receiver_changed(before Value, after Value) bool {
+	if before.kind != after.kind || before.text != after.text {
+		return true
+	}
+	if before.kind == .array {
+		return array_logical_length_number(before) != array_logical_length_number(after)
+			|| !array_mutation_same_items(before.items, after.items)
+			|| !array_mutation_same_map(before.fields, after.fields)
+			|| !array_mutation_same_map(before.hidden, after.hidden)
+	}
+	return !array_mutation_same_map(before.fields, after.fields)
+		|| !array_mutation_same_map(before.hidden, after.hidden)
+}
+
+fn array_mutation_merge_this_receiver_updates(before Value, live_after Value, this_after Value) Value {
+	if !array_mutation_receiver_changed(before, this_after) {
+		return live_after
+	}
+	mut merged := live_after
+	if live_after.kind == .array && this_after.kind == .array {
+		merged = array_mutation_merge_this_items(before, live_after, this_after)
+	}
+	fields := array_mutation_overlay_changed_map(before.fields, merged.fields, this_after.fields)
+	hidden := array_mutation_overlay_changed_map(before.hidden, merged.hidden, this_after.hidden)
+	return value_with_own_properties(merged, fields, hidden)
+}
+
+fn array_mutation_merge_this_items(before Value, live_after Value, this_after Value) Value {
+	mut items := live_after.items.clone()
+	for index, value in this_after.items {
+		before_had_value := index < before.items.len
+		before_value_changed := !before_had_value || !strict_equal(before.items[index], value)
+		hole_changed := array_index_is_hole(before, index) != array_index_is_hole(this_after,
+			index)
+		if !before_value_changed && !hole_changed {
+			continue
+		}
+		for items.len < index {
+			items << undefined_value()
+		}
+		if index == items.len {
+			items << value
+		} else {
+			items[index] = value
+		}
+	}
+	return array_value_preserve_metadata(live_after, items)
+}
+
+fn array_mutation_overlay_changed_map(before map[string]Value, target map[string]Value, after map[string]Value) map[string]Value {
+	mut out := target.clone()
+	for key, value in after {
+		before_value := before[key] or {
+			out[key] = value
+			continue
+		}
+		if !strict_equal(before_value, value) {
+			out[key] = value
+		}
+	}
+	for key, before_value in before {
+		if _ := after[key] {
+			continue
+		}
+		target_value := out[key] or { continue }
+		if strict_equal(target_value, before_value) {
+			out.delete(key)
+		}
+	}
+	return out
+}
+
+fn array_mutation_same_items(left []Value, right []Value) bool {
+	if left.len != right.len {
+		return false
+	}
+	for index, value in left {
+		if !strict_equal(value, right[index]) {
+			return false
+		}
+	}
+	return true
+}
+
+fn array_mutation_same_map(left map[string]Value, right map[string]Value) bool {
+	if left.len != right.len {
+		return false
+	}
+	for key, left_value in left {
+		right_value := right[key] or { return false }
+		if !strict_equal(left_value, right_value) {
+			return false
+		}
+	}
+	return true
 }
 
 fn array_mutation_data_property(receiver Value, key string, value Value) Value {

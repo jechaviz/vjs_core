@@ -50,7 +50,8 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 	match target.value {
 		'push' {
 			receiver := array_receiver_name(target, 'push')!
-			value := runtime.array_push_values(base, runtime.eval_argument_values(args)!)!
+			value := runtime.array_push_values_with_ref(base, runtime.eval_argument_values(args)!,
+				receiver)!
 			if runtime.last_call_this_updated {
 				runtime.assign_name(receiver, runtime.last_call_this_value)
 			}
@@ -58,7 +59,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'pop' {
 			receiver := array_receiver_name(target, 'pop')!
-			value := runtime.array_pop_values(base)!
+			value := runtime.array_pop_values_with_ref(base, receiver)!
 			if runtime.last_call_this_updated {
 				runtime.assign_name(receiver, runtime.last_call_this_value)
 			}
@@ -100,7 +101,8 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'sort' {
 			receiver := array_receiver_name(target, 'sort') or { '' }
-			value := runtime.array_sort_values(base, runtime.eval_argument_values(args)!)!
+			value := runtime.array_sort_values_with_ref(base, runtime.eval_argument_values(args)!,
+				receiver)!
 			if receiver != '' && runtime.last_call_this_updated {
 				runtime.assign_name(receiver, runtime.last_call_this_value)
 			}

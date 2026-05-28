@@ -59,3 +59,45 @@ fn test_runtime_array_sort_uses_object_prototype_accessors_without_own_property(
 	assert result.ok, result.error
 	assert result.value.display() == 'get|set 3:true:false:4:false'
 }
+
+fn test_runtime_array_literal_preserves_multiple_elisions_and_trailing_value() {
+	source := 'var array = [undefined, "c", , "b", undefined, , "a", "d"]; array.length + ":" + array.hasOwnProperty("2") + ":" + array.hasOwnProperty("5") + ":" + array[6] + ":" + array[7];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '8:false:false:a:d'
+}
+
+fn test_runtime_array_accessor_getter_pushes_from_live_length() {
+	source := 'var array = [undefined, "c", , "b", undefined, , "a", "d"]; Object.defineProperty(array, "2", { get: function() { var before = array.length; array.push("foo"); var middle = array.length; array.push("bar"); return before + ":" + middle + ":" + array.length; } }); var trace = array[2]; trace + ":" + array[8] + ":" + array[9] + ":" + array.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '8:9:10:foo:bar:10'
+}
+
+fn test_runtime_array_accessor_getter_pops_from_live_length() {
+	source := 'var array = [undefined, "c", , "b", undefined, , "a", "d"]; Object.defineProperty(array, "2", { get: function() { var before = array.length; array.pop(); var middle = array.length; array.pop(); return before + ":" + middle + ":" + array.length; } }); var trace = array[2]; trace + ":" + array[6] + ":" + array[7] + ":" + array.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '8:7:6:undefined:undefined:6'
+}
+
+fn test_runtime_array_sort_keeps_getter_appended_elements_beyond_initial_length() {
+	source := 'var array = [undefined, "c", , "b", undefined, , "a", "d"]; Object.defineProperty(array, "2", { get: function() { array.push("foo"); array.push("bar"); return this.foo; }, set: function(v) { this.foo = v; } }); array.sort(); array[0] + ":" + array[1] + ":" + array[3] + ":" + array[8] + ":" + array[9] + ":" + array.length + ":" + array.foo + ":" + array[2] + ":" + array[10] + ":" + array[11] + ":" + array.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'a:b:d:foo:bar:10:c:c:foo:bar:12'
+}
+
+fn test_runtime_array_sort_keeps_getter_popped_elements_out_of_collection() {
+	source := 'var array = [undefined, "c", , "b", undefined, , "a", "d"]; Object.defineProperty(array, "2", { get: function() { array.pop(); array.pop(); return this.foo; }, set: function(v) { this.foo = v; } }); array.sort(); array[0] + ":" + array[1] + ":" + array[3] + ":" + array[4] + ":" + ("5" in array) + ":" + array.length + ":" + array.foo + ":" + array[2] + ":" + array.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'b:c:undefined:undefined:false:6:undefined:undefined:4'
+}
+
+fn test_runtime_array_sort_keeps_getter_deletions_after_collected_values() {
+	source := 'var array = [undefined, "c", , "b", undefined, , "a", "d"]; Object.defineProperty(array, "2", { get: function() { delete array[1]; return this.foo; }, set: function(v) { this.foo = v; } }); array.sort(); array[0] + ":" + array[1] + ":" + array[3] + ":" + array.length + ":" + array.foo + ":" + array[2] + ":" + ("1" in array) + ":" + array.hasOwnProperty("1");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'a:b:d:8:c:c:false:false'
+}
