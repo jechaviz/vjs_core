@@ -132,16 +132,16 @@ fn (mut runtime Runtime) array_reverse_set_property(receiver Value, key string, 
 		if runtime.throwing {
 			return receiver
 		}
-		mut updated := runtime.array_reverse_proxy_with_data_property(receiver, key, value)
+		mut updated := runtime.array_mutation_proxy_with_data_property(receiver, key, value)
 		if had_set_trap {
 			_ := runtime.proxy_get_own_property_descriptor(receiver, key)!
 			if runtime.throwing {
 				return updated
 			}
-			if !runtime.proxy_define_property(receiver, key, array_reverse_data_descriptor(value))! {
+			if !runtime.proxy_define_property(receiver, key, array_mutation_data_descriptor(value))! {
 				return runtime.throw_type_error('Proxy defineProperty trap returned false')
 			}
-			updated = runtime.array_reverse_proxy_with_data_property(updated, key, value)
+			updated = runtime.array_mutation_proxy_with_data_property(updated, key, value)
 		}
 		return runtime.array_reverse_commit_receiver(receiver_ref, updated)
 	}
@@ -174,7 +174,7 @@ fn (mut runtime Runtime) array_reverse_delete_property(receiver Value, key strin
 		if !deleted {
 			return runtime.throw_type_error('Cannot delete property')
 		}
-		updated := runtime.array_reverse_proxy_without_property(receiver, key)
+		updated := runtime.array_mutation_proxy_without_property(receiver, key)
 		return runtime.array_reverse_commit_receiver(receiver_ref, updated)
 	}
 	property := own_property(receiver, key)
@@ -190,39 +190,6 @@ fn (mut runtime Runtime) array_reverse_delete_property(receiver Value, key strin
 	}
 	updated := value_with_own_properties(receiver, fields, hidden)
 	return runtime.array_reverse_commit_receiver(receiver_ref, updated)
-}
-
-fn array_reverse_data_descriptor(value Value) Value {
-	return object_value({
-		'value':        value
-		'writable':     bool_value(true)
-		'enumerable':   bool_value(true)
-		'configurable': bool_value(true)
-	})
-}
-
-fn (mut runtime Runtime) array_reverse_proxy_with_data_property(receiver Value, key string, value Value) Value {
-	target := runtime.proxy_target_live(receiver)
-	updated_target := array_mutation_data_property(target, key, value)
-	runtime.array_reverse_sync_proxy_target(receiver, updated_target)
-	return proxy_value_with_target(receiver, updated_target)
-}
-
-fn (mut runtime Runtime) array_reverse_proxy_without_property(receiver Value, key string) Value {
-	target := runtime.proxy_target_live(receiver)
-	mut fields := target.fields.clone()
-	mut hidden := target.hidden.clone()
-	delete_property_storage(mut fields, mut hidden, key)
-	updated_target := value_with_own_properties(target, fields, hidden)
-	runtime.array_reverse_sync_proxy_target(receiver, updated_target)
-	return proxy_value_with_target(receiver, updated_target)
-}
-
-fn (mut runtime Runtime) array_reverse_sync_proxy_target(receiver Value, updated_target Value) {
-	ref := receiver.hidden[proxy_target_ref_key] or { return }
-	if ref.kind == .str {
-		runtime.assign_name(ref.text, updated_target)
-	}
 }
 
 fn (mut runtime Runtime) array_reverse_commit_receiver(receiver_ref string, updated Value) Value {

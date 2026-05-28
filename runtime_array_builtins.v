@@ -66,12 +66,10 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'shift' {
 			receiver := array_receiver_name(target, 'shift')!
-			mut items := base.items.clone()
-			value := if items.len == 0 { undefined_value() } else { items[0] }
-			if items.len > 0 {
-				items.delete(0)
+			value := runtime.array_shift_values(base)!
+			if runtime.last_call_this_updated {
+				runtime.assign_name(receiver, runtime.last_call_this_value)
 			}
-			runtime.assign_name(receiver, array_value(items))
 			return value
 		}
 		'unshift' {

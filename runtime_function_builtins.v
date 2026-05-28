@@ -69,7 +69,7 @@ fn should_write_back_call_receiver(target Value) bool {
 
 fn native_call_updates_this(target Value) bool {
 	return target.kind == .native_func
-		&& target.text in ['Array.prototype.pop', 'Array.prototype.push', 'Array.prototype.reverse']
+		&& target.text in ['Array.prototype.pop', 'Array.prototype.push', 'Array.prototype.reverse', 'Array.prototype.shift']
 }
 
 fn function_to_string_value(target Value) Value {

@@ -1,5 +1,10 @@
 module veloscript_core
 
+struct ArrayMutationSetResult {
+	value      Value
+	via_setter bool
+}
+
 fn (runtime Runtime) array_mutation_accessor_value(receiver Value, key string, setter bool) Value {
 	storage_key := if setter { accessor_set_key(key) } else { accessor_get_key(key) }
 	if value := receiver.hidden[storage_key] {
@@ -32,12 +37,72 @@ fn array_mutation_allows_data_write(receiver Value, key string) bool {
 	return object_allows_property_write(receiver, key)
 }
 
+fn (mut runtime Runtime) array_mutation_set_property(receiver Value, key string, value Value, receiver_ref string, operation string) !ArrayMutationSetResult {
+	if receiver.kind == .proxy {
+		had_set_trap := is_proxy_trap_callable(proxy_trap(proxy_handler(receiver), 'set'))
+		runtime.proxy_set_member('', receiver, key, value)!
+		if runtime.throwing {
+			return ArrayMutationSetResult{
+				value: receiver
+			}
+		}
+		mut updated := runtime.array_mutation_proxy_with_data_property(receiver, key, value)
+		if had_set_trap {
+			_ := runtime.proxy_get_own_property_descriptor(receiver, key)!
+			if runtime.throwing {
+				return ArrayMutationSetResult{
+					value: updated
+				}
+			}
+			if !runtime.proxy_define_property(receiver, key, array_mutation_data_descriptor(value))! {
+				runtime.throw_type_error('Proxy defineProperty trap returned false')
+				return ArrayMutationSetResult{
+					value: updated
+				}
+			}
+			updated = runtime.array_mutation_proxy_with_data_property(updated, key, value)
+		}
+		return ArrayMutationSetResult{
+			value: updated
+		}
+	}
+	setter := runtime.array_mutation_accessor_value(receiver, key, true)
+	if is_callable(setter) {
+		runtime.call_callable_value(setter, [value], receiver)!
+		return ArrayMutationSetResult{
+			value:      runtime.array_callback_live_receiver(receiver, receiver_ref)
+			via_setter: true
+		}
+	}
+	getter := runtime.array_mutation_accessor_value(receiver, key, false)
+	if getter.kind != .undefined {
+		runtime.throw_type_error('Cannot set getter-only property')
+		return ArrayMutationSetResult{
+			value: receiver
+		}
+	}
+	if !array_mutation_allows_data_write(receiver, key) {
+		runtime.throw_type_error('Cannot set array ${operation} property')
+		return ArrayMutationSetResult{
+			value: receiver
+		}
+	}
+	return ArrayMutationSetResult{
+		value: array_mutation_data_property(receiver, key, value)
+	}
+}
+
 fn array_mutation_data_property(receiver Value, key string, value Value) Value {
 	return match receiver.kind {
-		.array { array_mutation_array_data_property(receiver, key, value) }
-		.object, .func, .native_func, .date { array_mutation_object_data_property(receiver, key,
-				value) }
-		else { receiver }
+		.array {
+			array_mutation_array_data_property(receiver, key, value)
+		}
+		.object, .func, .native_func, .date {
+			array_mutation_object_data_property(receiver, key, value)
+		}
+		else {
+			receiver
+		}
 	}
 }
 
@@ -54,6 +119,115 @@ fn array_mutation_array_data_property(receiver Value, key string, value Value) V
 		hidden[key] = value
 	} else {
 		fields[key] = value
+	}
+	return value_with_own_properties(receiver, fields, hidden)
+}
+
+fn (mut runtime Runtime) array_mutation_delete_property(receiver Value, key string) !Value {
+	if receiver.kind == .proxy {
+		deleted := runtime.proxy_delete_property(receiver, key)!
+		if runtime.throwing {
+			return receiver
+		}
+		if !deleted {
+			return runtime.throw_type_error('Cannot delete property')
+		}
+		return runtime.array_mutation_proxy_without_property(receiver, key)
+	}
+	property := own_property(receiver, key)
+	if property.exists && !property.configurable {
+		return runtime.throw_type_error('Cannot delete non-configurable property')
+	}
+	mut fields := receiver.fields.clone()
+	mut hidden := receiver.hidden.clone()
+	delete_property_storage(mut fields, mut hidden, key)
+	if property.exists && receiver.kind == .array && is_array_index_property_key(key)
+		&& key.i64() <= i64(max_host_index_integer) {
+		hidden[array_hole_storage_key(int(key.i64()))] = bool_value(true)
+	}
+	return value_with_own_properties(receiver, fields, hidden)
+}
+
+fn array_mutation_data_descriptor(value Value) Value {
+	return object_value({
+		'value':        value
+		'writable':     bool_value(true)
+		'enumerable':   bool_value(true)
+		'configurable': bool_value(true)
+	})
+}
+
+fn (mut runtime Runtime) array_mutation_proxy_with_data_property(receiver Value, key string, value Value) Value {
+	target := runtime.proxy_target_live(receiver)
+	updated_target := array_mutation_data_property(target, key, value)
+	runtime.array_mutation_sync_proxy_target(receiver, updated_target)
+	return proxy_value_with_target(receiver, updated_target)
+}
+
+fn (mut runtime Runtime) array_mutation_proxy_without_property(receiver Value, key string) Value {
+	target := runtime.proxy_target_live(receiver)
+	property := own_property(target, key)
+	mut fields := target.fields.clone()
+	mut hidden := target.hidden.clone()
+	delete_property_storage(mut fields, mut hidden, key)
+	if property.exists && target.kind == .array && is_array_index_property_key(key)
+		&& key.i64() <= i64(max_host_index_integer) {
+		hidden[array_hole_storage_key(int(key.i64()))] = bool_value(true)
+	}
+	updated_target := value_with_own_properties(target, fields, hidden)
+	runtime.array_mutation_sync_proxy_target(receiver, updated_target)
+	return proxy_value_with_target(receiver, updated_target)
+}
+
+fn (mut runtime Runtime) array_mutation_sync_proxy_target(receiver Value, updated_target Value) {
+	ref := receiver.hidden[proxy_target_ref_key] or { return }
+	if ref.kind == .str {
+		runtime.assign_name(ref.text, updated_target)
+	}
+}
+
+fn (mut runtime Runtime) array_mutation_set_length(receiver Value, length f64) !Value {
+	if receiver.kind == .array {
+		return runtime.array_mutation_set_array_length(receiver, length)
+	}
+	if receiver.kind in [.object, .func, .native_func, .date] {
+		return runtime.array_mutation_set_object_length(receiver, length)
+	}
+	return receiver
+}
+
+fn (mut runtime Runtime) array_mutation_set_array_length(receiver Value, length f64) !Value {
+	if receiver.frozen || !property_descriptor_writable(receiver, 'length') {
+		return runtime.throw_type_error('Cannot set array length')
+	}
+	if !is_array_length(length) {
+		return runtime.throw_js_error('RangeError', 'Invalid array length')
+	}
+	return array_value_preserve_metadata_with_length_number(receiver, receiver.items, length)
+}
+
+fn (mut runtime Runtime) array_mutation_set_object_length(receiver Value, length f64) !Value {
+	setter := object_property_lookup(receiver, accessor_set_key('length'))
+	if is_callable(setter) {
+		runtime.call_callable_value(setter, [number_value(length)], receiver)!
+		if runtime.throwing {
+			return receiver
+		}
+		return receiver
+	}
+	getter := object_property_lookup(receiver, accessor_get_key('length'))
+	if getter.kind != .undefined {
+		return runtime.throw_type_error('Cannot set getter-only length')
+	}
+	if !object_allows_property_write(receiver, 'length') {
+		return runtime.throw_type_error('Cannot set array length')
+	}
+	mut fields := receiver.fields.clone()
+	mut hidden := receiver.hidden.clone()
+	if 'length' in hidden {
+		hidden['length'] = number_value(length)
+	} else {
+		fields['length'] = number_value(length)
 	}
 	return value_with_own_properties(receiver, fields, hidden)
 }

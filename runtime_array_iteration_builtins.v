@@ -36,7 +36,7 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'reduce' { runtime.array_reduce_values(receiver, values) }
 		'reduceRight' { runtime.array_reduce_right_values(receiver, values) }
 		'reverse' { runtime.array_reverse_values(receiver) }
-		'shift' { runtime.throw_type_error('Array.prototype.shift is not implemented for generic receivers') }
+		'shift' { runtime.array_shift_values(receiver) }
 		'slice' { runtime.array_slice_values(receiver, values) }
 		'some' { runtime.array_some_values(receiver, values) }
 		'sort' { runtime.throw_type_error('Array.prototype.sort is not implemented for generic receivers') }
