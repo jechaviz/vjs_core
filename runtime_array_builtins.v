@@ -50,10 +50,11 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 	match target.value {
 		'push' {
 			receiver := array_receiver_name(target, 'push')!
-			mut items := base.items.clone()
-			items << runtime.eval_argument_values(args)!
-			runtime.assign_name(receiver, array_value(items))
-			return number_value(items.len)
+			value := runtime.array_push_values(base, runtime.eval_argument_values(args)!)!
+			if runtime.last_call_this_updated {
+				runtime.assign_name(receiver, runtime.last_call_this_value)
+			}
+			return value
 		}
 		'pop' {
 			receiver := array_receiver_name(target, 'pop')!

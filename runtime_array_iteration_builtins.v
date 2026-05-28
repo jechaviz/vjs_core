@@ -198,15 +198,6 @@ fn (mut runtime Runtime) array_join_values(receiver Value, values []Value) !Valu
 	return string_value(out)
 }
 
-fn (mut runtime Runtime) array_push_values(receiver Value, values []Value) !Value {
-	if receiver.kind != .array {
-		return number_value(runtime.array_like_length_value(receiver)! + values.len)
-	}
-	mut items := receiver.items.clone()
-	items << values
-	return number_value(items.len)
-}
-
 fn (mut runtime Runtime) array_like_items_value(receiver Value) ![]Value {
 	length := runtime.array_like_length_value(receiver)!
 	mut items := []Value{cap: length}

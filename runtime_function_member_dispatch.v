@@ -52,8 +52,11 @@ fn (mut runtime Runtime) call_function_call_member(target Value, args []Expr) !V
 	values := runtime.eval_argument_values(args)!
 	this_arg := if values.len > 0 { values[0] } else { undefined_value() }
 	call_args := if values.len > 1 { values[1..] } else { []Value{} }
-	result, updated_this := runtime.call_callable_value_with_this_result(target, call_args,
-		this_arg)!
+	result, updated_this, updated := runtime.call_callable_value_with_this_update(target,
+		call_args, this_arg)!
+	if this_name != '' && updated {
+		runtime.assign_name(this_name, updated_this)
+	}
 	if runtime.throwing || this_name == '' {
 		return result
 	}
@@ -61,7 +64,7 @@ fn (mut runtime Runtime) call_function_call_member(target Value, args []Expr) !V
 		runtime.assign_name(this_name, result)
 		return result
 	}
-	if function_call_updates_named_this(target) {
+	if function_call_updates_named_this(target) && !updated {
 		runtime.assign_name(this_name, updated_this)
 	}
 	return result
