@@ -1,12 +1,5 @@
 module veloscript_core
 
-fn array_join_separator(value Value) string {
-	if value.kind == .undefined {
-		return ','
-	}
-	return value.display()
-}
-
 fn array_join_text(items []Value, separator string) string {
 	if items.len == 0 {
 		return ''
@@ -17,21 +10,6 @@ fn array_join_text(items []Value, separator string) string {
 			out += separator
 		}
 		out += array_join_item_text(item)
-	}
-	return out
-}
-
-fn array_join_value(base Value, separator string) string {
-	length := array_logical_length(base)
-	if length == 0 {
-		return ''
-	}
-	mut out := ''
-	for index in 0 .. length {
-		if index > 0 {
-			out += separator
-		}
-		out += array_join_item_text(array_index_value(base, index))
 	}
 	return out
 }
@@ -48,6 +26,20 @@ fn array_join_item_text(value Value) string {
 			value.display()
 		}
 	}
+}
+
+fn (mut runtime Runtime) array_join_separator_value(value Value) !string {
+	if value.kind == .undefined {
+		return ','
+	}
+	return runtime.to_js_string_value(value)
+}
+
+fn (mut runtime Runtime) array_join_item_value(value Value) !string {
+	if value.is_nullish() {
+		return ''
+	}
+	return runtime.to_js_string_value(value)
 }
 
 fn (mut runtime Runtime) array_to_locale_string(items []Value) !string {

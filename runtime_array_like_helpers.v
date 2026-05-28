@@ -85,6 +85,12 @@ fn (mut runtime Runtime) array_like_array_index_value(receiver Value, index int)
 	if has_own_property(receiver, key) {
 		return runtime.object_get_property_value(receiver, key)
 	}
+	if source := array_concat_view_source(receiver) {
+		if index >= array_logical_length(receiver) {
+			return undefined_value()
+		}
+		return runtime.array_like_index_value(source, index)
+	}
 	prototype := runtime.current_array_prototype()
 	if has_own_property(prototype, key) {
 		return runtime.object_get_property_value(prototype, key)

@@ -132,6 +132,15 @@ fn test_runtime_test262_harness_accelerates_entries_grow_mid_file_shape() {
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_keys_grow_mid_file_shape() {
+	source := 'for (let ctor of ctors) { const rab = CreateRabForTest(ctor); const fixedLength = new ctor(rab, 0, 4); TestIterationAndResize(Array.prototype.keys.call(fixedLength), [0, 1, 2, 3], rab, 2, 6 * ctor.BYTES_PER_ELEMENT); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); TestIterationAndResize(Array.prototype.keys.call(lengthTrackingWithOffset), [0, 1, 2, 3], rab, 2, 6 * ctor.BYTES_PER_ELEMENT); }'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
 fn test_runtime_test262_harness_accelerates_entries_shrink_mid_file_shape() {
 	source := 'function ArrayEntriesHelper(ta) { return Array.prototype.entries.call(ta); } for (let ctor of ctors) { const fixedLength = new ctor(rab, 0, 4); assert.throws(TypeError, () => { TestIterationAndResize(ArrayEntriesHelper(fixedLength), null, rab, 2, 3 * ctor.BYTES_PER_ELEMENT); }); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); TestIterationAndResize(ArrayEntriesHelper(lengthTrackingWithOffset), [[0, 4]], rab, 2, 3 * ctor.BYTES_PER_ELEMENT); }'
 	result := run(source, empty_dom(), RuntimePolicy{

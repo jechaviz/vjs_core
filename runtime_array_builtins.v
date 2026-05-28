@@ -133,18 +133,13 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return array_value(items)
 		}
 		'join' {
-			sep := if args.len > 0 {
-				array_join_separator(runtime.eval_expr(args[0])!)
-			} else {
-				','
-			}
-			return string_value(array_join_value(base, sep))
+			return runtime.array_join_values(base, runtime.eval_argument_values(args)!)
 		}
 		'toString' {
 			if base.text == 'Arguments' {
 				return string_value('[object Arguments]')
 			}
-			return string_value(array_join_value(base, ','))
+			return runtime.array_join_values(base, [undefined_value()])
 		}
 		'toLocaleString' {
 			return string_value(runtime.array_to_locale_string(base.items)!)

@@ -385,7 +385,7 @@ fn (mut runtime Runtime) array_to_string_values(receiver Value) !Value {
 	if receiver.is_nullish() {
 		return error('Array.prototype.toString receiver is not object coercible')
 	}
-	return string_value(array_join_text(runtime.array_like_items_value(receiver)!, ','))
+	return runtime.array_join_values(receiver, [undefined_value()])
 }
 
 fn (mut runtime Runtime) array_to_locale_string_values(receiver Value) !Value {

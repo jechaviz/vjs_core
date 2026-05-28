@@ -152,11 +152,41 @@ fn array_includes_start_number(from_number f64, length f64) f64 {
 
 fn (mut runtime Runtime) array_join_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.join receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.join receiver is not object coercible')
 	}
-	items := runtime.array_like_items_value(receiver)!
-	separator := if values.len > 0 { array_join_separator(values[0]) } else { ',' }
-	return string_value(array_join_text(items, separator))
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
+	length_number := runtime.array_like_length_number_value(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	runtime.guard_array_items(int(length_number), 'Array.prototype.join')!
+	separator := if values.len > 0 { runtime.array_join_separator_value(values[0])! } else { ',' }
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if length_number <= 0 {
+		return string_value('')
+	}
+	length := int(length_number)
+	mut out := ''
+	for index in 0 .. length {
+		if index > 0 {
+			runtime.guard_string_bytes(out.len + separator.len, 'Array.prototype.join')!
+			out += separator
+		}
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		part := runtime.array_join_item_value(item)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		runtime.guard_string_bytes(out.len + part.len, 'Array.prototype.join')!
+		out += part
+	}
+	return string_value(out)
 }
 
 fn (mut runtime Runtime) array_map_values(receiver Value, values []Value) !Value {
