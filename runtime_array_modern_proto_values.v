@@ -57,7 +57,8 @@ fn (mut runtime Runtime) array_index_of_values(receiver Value, values []Value) !
 		return undefined_value()
 	}
 	start_number := array_includes_start_number(from_number, length_number)
-	if length_number > f64(runtime.policy.max_array_items) {
+	if length_number > f64(runtime.policy.max_array_items)
+		|| array_index_search_should_use_sparse(current_receiver, length_number) {
 		return runtime.array_like_sparse_index_of(current_receiver, needle, start_number,
 			length_number)
 	}
@@ -108,7 +109,8 @@ fn (mut runtime Runtime) array_last_index_of_values(receiver Value, values []Val
 	if start_number < 0 {
 		return number_value(-1)
 	}
-	if length_number > f64(runtime.policy.max_array_items) {
+	if length_number > f64(runtime.policy.max_array_items)
+		|| array_index_search_should_use_sparse(current_receiver, length_number) {
 		return runtime.array_like_sparse_last_index_of(current_receiver, needle, start_number,
 			length_number)
 	}
@@ -136,6 +138,14 @@ fn (mut runtime Runtime) array_last_index_of_values(receiver Value, values []Val
 		index--
 	}
 	return number_value(-1)
+}
+
+fn array_index_search_should_use_sparse(receiver Value, length_number f64) bool {
+	if receiver.kind == .proxy || is_typed_array_value(receiver) || length_number < 4096 {
+		return false
+	}
+	indices := array_like_sparse_indices(receiver, length_number)
+	return indices.len > 0 && indices.len * 8 < int(length_number)
 }
 
 fn (mut runtime Runtime) array_like_sparse_last_index_of(receiver Value, needle Value, start f64, length f64) !Value {
