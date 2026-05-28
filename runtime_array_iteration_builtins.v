@@ -7,6 +7,9 @@ fn (mut runtime Runtime) array_includes(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_array_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	if receiver.is_nullish() {
+		return runtime.throw_type_error('Array.prototype.${name} receiver is not object coercible')
+	}
 	return match name {
 		'at' { runtime.array_at_values(receiver, values) }
 		'copyWithin' { runtime.array_copy_within_values(receiver, values) }
@@ -28,16 +31,22 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'keys' { runtime.array_keys_values(receiver) }
 		'lastIndexOf' { runtime.array_last_index_of_values(receiver, values) }
 		'map' { runtime.array_map_values(receiver, values) }
+		'pop' { runtime.array_pop_values(receiver) }
 		'push' { runtime.array_push_values(receiver, values) }
 		'reduce' { runtime.array_reduce_values(receiver, values) }
 		'reduceRight' { runtime.array_reduce_right_values(receiver, values) }
+		'reverse' { runtime.throw_type_error('Array.prototype.reverse is not implemented for generic receivers') }
+		'shift' { runtime.throw_type_error('Array.prototype.shift is not implemented for generic receivers') }
 		'slice' { runtime.array_slice_values(receiver, values) }
 		'some' { runtime.array_some_values(receiver, values) }
+		'sort' { runtime.throw_type_error('Array.prototype.sort is not implemented for generic receivers') }
+		'splice' { runtime.throw_type_error('Array.prototype.splice is not implemented for generic receivers') }
 		'toLocaleString' { runtime.array_to_locale_string_values(receiver) }
 		'toReversed' { runtime.array_to_reversed_values(receiver) }
 		'toSorted' { runtime.array_to_sorted_values(receiver, values) }
 		'toSpliced' { runtime.array_to_spliced_values(receiver, values) }
 		'toString' { runtime.array_to_string_values(receiver) }
+		'unshift' { runtime.throw_type_error('Array.prototype.unshift is not implemented for generic receivers') }
 		'values' { runtime.array_values_values(receiver) }
 		'with' { runtime.array_with_values(receiver, values) }
 		else { error('unsupported Array.prototype.${name}') }

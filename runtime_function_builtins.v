@@ -67,6 +67,10 @@ fn should_write_back_call_receiver(target Value) bool {
 		&& target.text in ['Array.prototype.fill', 'Array.prototype.copyWithin']
 }
 
+fn native_call_updates_this(target Value) bool {
+	return target.kind == .native_func && target.text == 'Array.prototype.pop'
+}
+
 fn function_to_string_value(target Value) Value {
 	return string_value(function_source_text(target))
 }
@@ -214,11 +218,17 @@ fn (mut runtime Runtime) call_callable_value(target Value, args []Value, this_ar
 }
 
 fn (mut runtime Runtime) call_callable_value_with_this_result(target Value, args []Value, this_arg Value) !(Value, Value) {
+	result, updated_this, _ := runtime.call_callable_value_with_this_update(target, args, this_arg)!
+	return result, updated_this
+}
+
+fn (mut runtime Runtime) call_callable_value_with_this_update(target Value, args []Value, this_arg Value) !(Value, Value, bool) {
 	saved_updated := runtime.last_call_this_updated
 	saved_value := runtime.last_call_this_value
 	runtime.last_call_this_updated = false
 	runtime.last_call_this_value = undefined_value()
 	result := runtime.call_callable_value(target, args, this_arg)!
+	updated := runtime.last_call_this_updated
 	updated_this := if runtime.last_call_this_updated {
 		runtime.last_call_this_value
 	} else {
@@ -226,5 +236,5 @@ fn (mut runtime Runtime) call_callable_value_with_this_result(target Value, args
 	}
 	runtime.last_call_this_updated = saved_updated
 	runtime.last_call_this_value = saved_value
-	return result, updated_this
+	return result, updated_this, updated
 }

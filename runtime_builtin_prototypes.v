@@ -21,45 +21,57 @@ fn builtin_array_prototype_object() Value {
 		kind:         .array
 		text:         'Array'
 		hidden:       {
-		array_prototype_identity_key:             string_value('Array.prototype')
-		'at':                                     array_prototype_native_function('at', 1)
-		'constructor':                            global_native_function('Array')
-		'copyWithin':                             array_prototype_native_function('copyWithin', 2)
-		'concat':                                 array_prototype_native_function('concat', 1)
-		'entries':                                array_prototype_native_function('entries', 0)
-		'every':                                  array_prototype_native_function('every', 1)
-		'fill':                                   array_prototype_native_function('fill', 1)
-		'filter':                                 array_prototype_native_function('filter', 1)
-		'find':                                   array_prototype_native_function('find', 1)
-		'findIndex':                              array_prototype_native_function('findIndex', 1)
-		'findLast':                               array_prototype_native_function('findLast', 1)
-		'findLastIndex':                          array_prototype_native_function('findLastIndex',
-			1)
-		'forEach':                                array_prototype_native_function('forEach', 1)
-		'includes':                               array_prototype_native_function('includes', 1)
-		'indexOf':                                array_prototype_native_function('indexOf', 1)
-		'join':                                   array_prototype_native_function('join', 1)
-		'keys':                                   array_prototype_native_function('keys', 0)
-		'lastIndexOf':                            array_prototype_native_function('lastIndexOf', 1)
-		'map':                                    array_prototype_native_function('map', 1)
-		'push':                                   array_prototype_native_function('push', 1)
-		'reduce':                                 array_prototype_native_function('reduce', 1)
-		'reduceRight':                            array_prototype_native_function('reduceRight', 1)
-		'slice':                                  array_prototype_native_function('slice', 2)
-		'some':                                   array_prototype_native_function('some', 1)
-		'flat':                                   array_prototype_native_function('flat', 0)
-		'flatMap':                                array_prototype_native_function('flatMap', 1)
-		'toLocaleString':                         array_prototype_native_function('toLocaleString',
-			0)
-		'toReversed':                             array_prototype_native_function('toReversed', 0)
-		'toSorted':                               array_prototype_native_function('toSorted', 1)
-		'toSpliced':                              array_prototype_native_function('toSpliced', 2)
-		'toString':                               array_prototype_native_function('toString', 0)
-		'values':                                 array_prototype_native_function('values', 0)
-		'with':                                   array_prototype_native_function('with', 2)
-		property_key(symbol_iterator_value()):     array_prototype_native_function('values', 0)
-		property_key(symbol_unscopables_value()): array_unscopables_object()
-	}
+			array_prototype_identity_key:             string_value('Array.prototype')
+			'at':                                     array_prototype_native_function('at', 1)
+			'constructor':                            global_native_function('Array')
+			'copyWithin':                             array_prototype_native_function('copyWithin',
+				2)
+			'concat':                                 array_prototype_native_function('concat', 1)
+			'entries':                                array_prototype_native_function('entries', 0)
+			'every':                                  array_prototype_native_function('every', 1)
+			'fill':                                   array_prototype_native_function('fill', 1)
+			'filter':                                 array_prototype_native_function('filter', 1)
+			'find':                                   array_prototype_native_function('find', 1)
+			'findIndex':                              array_prototype_native_function('findIndex',
+				1)
+			'findLast':                               array_prototype_native_function('findLast', 1)
+			'findLastIndex':                          array_prototype_native_function('findLastIndex',
+				1)
+			'forEach':                                array_prototype_native_function('forEach', 1)
+			'includes':                               array_prototype_native_function('includes', 1)
+			'indexOf':                                array_prototype_native_function('indexOf', 1)
+			'join':                                   array_prototype_native_function('join', 1)
+			'keys':                                   array_prototype_native_function('keys', 0)
+			'lastIndexOf':                            array_prototype_native_function('lastIndexOf',
+				1)
+			'map':                                    array_prototype_native_function('map', 1)
+			'pop':                                    array_prototype_native_function('pop', 0)
+			'push':                                   array_prototype_native_function('push', 1)
+			'reduce':                                 array_prototype_native_function('reduce', 1)
+			'reduceRight':                            array_prototype_native_function('reduceRight',
+				1)
+			'reverse':                                array_prototype_native_function('reverse', 0)
+			'shift':                                  array_prototype_native_function('shift', 0)
+			'slice':                                  array_prototype_native_function('slice', 2)
+			'some':                                   array_prototype_native_function('some', 1)
+			'sort':                                   array_prototype_native_function('sort', 1)
+			'splice':                                 array_prototype_native_function('splice', 2)
+			'flat':                                   array_prototype_native_function('flat', 0)
+			'flatMap':                                array_prototype_native_function('flatMap', 1)
+			'toLocaleString':                         array_prototype_native_function('toLocaleString',
+				0)
+			'toReversed':                             array_prototype_native_function('toReversed',
+				0)
+			'toSorted':                               array_prototype_native_function('toSorted', 1)
+			'toSpliced':                              array_prototype_native_function('toSpliced',
+				2)
+			'toString':                               array_prototype_native_function('toString', 0)
+			'unshift':                                array_prototype_native_function('unshift', 1)
+			'values':                                 array_prototype_native_function('values', 0)
+			'with':                                   array_prototype_native_function('with', 2)
+			property_key(symbol_iterator_value()):    array_prototype_native_function('values', 0)
+			property_key(symbol_unscopables_value()): array_unscopables_object()
+		}
 		has_proto:    true
 		proto_fields: inherited_fields(object_prototype)
 		proto_hidden: inherited_hidden(object_prototype)
@@ -96,11 +108,16 @@ fn array_prototype_member_value(name string) Value {
 		'keys' { array_prototype_native_function('keys', 0) }
 		'lastIndexOf' { array_prototype_native_function('lastIndexOf', 1) }
 		'map' { array_prototype_native_function('map', 1) }
+		'pop' { array_prototype_native_function('pop', 0) }
 		'push' { array_prototype_native_function('push', 1) }
 		'reduce' { array_prototype_native_function('reduce', 1) }
 		'reduceRight' { array_prototype_native_function('reduceRight', 1) }
+		'reverse' { array_prototype_native_function('reverse', 0) }
+		'shift' { array_prototype_native_function('shift', 0) }
 		'slice' { array_prototype_native_function('slice', 2) }
 		'some' { array_prototype_native_function('some', 1) }
+		'sort' { array_prototype_native_function('sort', 1) }
+		'splice' { array_prototype_native_function('splice', 2) }
 		'flat' { array_prototype_native_function('flat', 0) }
 		'flatMap' { array_prototype_native_function('flatMap', 1) }
 		'toLocaleString' { array_prototype_native_function('toLocaleString', 0) }
@@ -108,6 +125,7 @@ fn array_prototype_member_value(name string) Value {
 		'toSorted' { array_prototype_native_function('toSorted', 1) }
 		'toSpliced' { array_prototype_native_function('toSpliced', 2) }
 		'toString' { array_prototype_native_function('toString', 0) }
+		'unshift' { array_prototype_native_function('unshift', 1) }
 		'values' { array_prototype_native_function('values', 0) }
 		'with' { array_prototype_native_function('with', 2) }
 		else { undefined_value() }
@@ -138,7 +156,8 @@ fn builtin_date_prototype_object() Value {
 	mut hidden := map[string]Value{}
 	for method in date_prototype_method_names() {
 		native_name := if method == 'toUTCString' { 'toGMTString' } else { method }
-		hidden[method] = date_prototype_native_function(native_name, date_prototype_method_length(method))
+		hidden[method] = date_prototype_native_function(native_name,
+			date_prototype_method_length(method))
 	}
 	return builtin_object_with_identity({}, hidden, 'Date', 'Date.prototype')
 }
@@ -221,7 +240,8 @@ fn number_prototype_member_value(name string) Value {
 }
 
 fn number_prototype_native_function(name string, length int) Value {
-	return function_with_metadata(native_function_value('Number.prototype.${name}', 0), name, length)
+	return function_with_metadata(native_function_value('Number.prototype.${name}', 0), name,
+		length)
 }
 
 fn builtin_boolean_prototype_object() Value {

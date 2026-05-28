@@ -82,5 +82,5 @@ fn native_call_result_replaces_this(target Value) bool {
 }
 
 fn function_call_updates_named_this(target Value) bool {
-	return target.kind == .func
+	return target.kind == .func || native_call_updates_this(target)
 }

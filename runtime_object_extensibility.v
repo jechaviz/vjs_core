@@ -26,7 +26,7 @@ fn (mut runtime Runtime) assign_object_static_target(args []Expr, value Value) {
 
 fn object_freeze_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.freeze')!
-	if base.kind != .object {
+	if !is_object_like_prototype(base) {
 		return base
 	}
 	return object_extensibility_value(base, false, true, true)
@@ -34,7 +34,7 @@ fn object_freeze_values(values []Value) !Value {
 
 fn object_seal_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.seal')!
-	if base.kind != .object {
+	if !is_object_like_prototype(base) {
 		return base
 	}
 	return object_extensibility_value(base, false, true, base.frozen)
@@ -42,21 +42,21 @@ fn object_seal_values(values []Value) !Value {
 
 fn object_prevent_extensions_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.preventExtensions')!
-	if base.kind != .object {
+	if !is_object_like_prototype(base) {
 		return base
 	}
 	return object_extensibility_value(base, false, base.sealed, base.frozen)
 }
 
 fn object_is_frozen_values(values []Value) Value {
-	if values.len == 0 || values[0].kind != .object {
+	if values.len == 0 || !is_object_like_prototype(values[0]) {
 		return bool_value(true)
 	}
 	return bool_value(values[0].frozen)
 }
 
 fn object_is_sealed_values(values []Value) Value {
-	if values.len == 0 || values[0].kind != .object {
+	if values.len == 0 || !is_object_like_prototype(values[0]) {
 		return bool_value(true)
 	}
 	return bool_value(values[0].sealed || values[0].frozen)
@@ -71,16 +71,31 @@ fn object_is_extensible_values(values []Value) Value {
 
 fn object_extensibility_value(base Value, extensible bool, sealed bool, frozen bool) Value {
 	return Value{
-		kind:         .object
-		text:         base.text
-		fields:       base.fields.clone()
-		hidden:       base.hidden.clone()
-		has_proto:    base.has_proto
-		proto_fields: base.proto_fields.clone()
-		proto_hidden: base.proto_hidden.clone()
-		extensible:   extensible
-		sealed:       sealed
-		frozen:       frozen
+		kind:           base.kind
+		text:           base.text
+		number:         base.number
+		boolean:        base.boolean
+		fields:         base.fields.clone()
+		hidden:         base.hidden.clone()
+		has_proto:      base.has_proto
+		proto_fields:   base.proto_fields.clone()
+		proto_hidden:   base.proto_hidden.clone()
+		extensible:     extensible
+		sealed:         sealed
+		frozen:         frozen
+		items:          base.items.clone()
+		closure:        base.closure.clone()
+		params:         base.params.clone()
+		defaults:       base.defaults.clone()
+		rest:           base.rest
+		body:           base.body.clone()
+		methods:        base.methods.clone()
+		selector:       base.selector
+		flags:          base.flags
+		uses_arguments: base.uses_arguments
+		has_func_decls: base.has_func_decls
+		body_strict:    base.body_strict
+		has_defaults:   base.has_defaults
 	}
 }
 

@@ -57,12 +57,10 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'pop' {
 			receiver := array_receiver_name(target, 'pop')!
-			mut items := base.items.clone()
-			value := if items.len == 0 { undefined_value() } else { items[items.len - 1] }
-			if items.len > 0 {
-				items.delete(items.len - 1)
+			value := runtime.array_pop_values(base)!
+			if runtime.last_call_this_updated {
+				runtime.assign_name(receiver, runtime.last_call_this_value)
 			}
-			runtime.assign_name(receiver, array_value(items))
 			return value
 		}
 		'shift' {

@@ -414,8 +414,12 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 				return runtime.call_user_function(method, args, base, false)!
 			}
 			if method.kind == .native_func {
-				return runtime.call_native_function_values_with_this(method,
-					runtime.eval_argument_values(args)!, base)
+				result, updated_this, updated := runtime.call_callable_value_with_this_update(method,
+					runtime.eval_argument_values(args)!, base)!
+				if updated && target.args[0].kind == .identifier {
+					runtime.assign_name(target.args[0].value, updated_this)
+				}
+				return result
 			}
 		}
 		if optional_method && !has_object_builtin(target.value) {
