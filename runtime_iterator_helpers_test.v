@@ -161,6 +161,13 @@ fn test_runtime_iterator_map_reentrant_next_throws() {
 	assert result.value.display() == 'TypeError:1:1'
 }
 
+fn test_runtime_iterator_filter_reentrant_next_throws() {
+	source := 'var loopCount = 0; function* g() { while (true) { loopCount++; yield loopCount; } } var enterCount = 0; var iter; function predicate() { enterCount++; iter.next(); return true; } iter = g().filter(predicate); var caught = ""; try { iter.next(); } catch (e) { caught = e.name; } caught + ":" + loopCount + ":" + enterCount;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:1:1'
+}
+
 fn test_runtime_iterator_from_consumes_generator() {
 	result := run('function* gen() { yield "a"; yield "b"; } Iterator.from(gen()).toArray().join("");',
 		empty_dom(), strict_policy())
