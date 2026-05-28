@@ -22,5 +22,12 @@ fn array_search_strict_equal(left Value, right Value) bool {
 	if left.kind == .object {
 		return same_object_identity(left, right)
 	}
+	if left.kind == .func {
+		if same_function_identity(left, right) {
+			return true
+		}
+		return function_identity(left) == none && function_identity(right) == none
+			&& strict_equal(left, right)
+	}
 	return strict_equal(left, right)
 }

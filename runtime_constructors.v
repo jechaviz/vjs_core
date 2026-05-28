@@ -21,7 +21,7 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	if func.kind != .func {
 		return runtime.throw_type_error('new target is not a constructor')
 	}
-	return runtime.call_user_function(func, []Expr{}, constructor_this_value(func), true)
+	return runtime.call_user_function(func, []Expr{}, runtime.constructor_this_value(func), true)
 }
 
 fn (mut runtime Runtime) new_call_target(target Expr) !Value {
@@ -84,7 +84,8 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 	if func.kind != .func {
 		return runtime.throw_type_error('new target is not a constructor')
 	}
-	return runtime.call_user_function(func, target.args[1..], constructor_this_value(func), true)
+	return runtime.call_user_function(func, target.args[1..], runtime.constructor_this_value(func),
+		true)
 }
 
 fn (mut runtime Runtime) new_identifier_target(name string) !Value {
@@ -137,16 +138,17 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	if func.kind != .func {
 		return runtime.throw_type_error('new target is not a constructor')
 	}
-	return runtime.call_user_function(func, []Expr{}, constructor_this_value(func), true)
+	return runtime.call_user_function(func, []Expr{}, runtime.constructor_this_value(func), true)
 }
 
-fn constructor_this_value(func Value) Value {
+fn (mut runtime Runtime) constructor_this_value(func Value) Value {
 	prototype := object_property_lookup(func, 'prototype')
 	if is_object_like_prototype(prototype) {
-		return object_value_with_prototype({}, {}, prototype, function_display_name(func))
+		return runtime.object_value_with_identity(object_value_with_prototype({}, {}, prototype,
+			function_display_name(func)))
 	}
-	return object_value_with_prototype({}, {},
-		default_realm_prototype(value_realm(func), 'Object'), function_display_name(func))
+	return runtime.object_value_with_identity(object_value_with_prototype({}, {},
+		default_realm_prototype(value_realm(func), 'Object'), function_display_name(func)))
 }
 
 fn is_global_object_array_constructor(name string) bool {

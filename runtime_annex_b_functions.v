@@ -209,7 +209,7 @@ fn (runtime Runtime) annex_b_function_var_binding_allowed(name string) bool {
 	return true
 }
 
-fn (runtime Runtime) function_declaration_value(stmt Stmt) Value {
+fn (mut runtime Runtime) function_declaration_value(stmt Stmt) Value {
 	value := match stmt.mode {
 		'generator' {
 			runtime.scoped_generator_function_value(stmt.params, stmt.defaults, stmt.rest,

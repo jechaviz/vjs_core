@@ -133,10 +133,10 @@ fn (mut runtime Runtime) call_bigint_member(name string, base Value, args []Expr
 }
 
 fn builtin_bigint_prototype_object() Value {
-	return object_value_with_hidden({}, {
+	return builtin_object_with_identity({}, {
 		'toString': bigint_prototype_native_function('toString', 1)
 		'valueOf':  bigint_prototype_native_function('valueOf', 0)
-	}, 'BigInt')
+	}, 'BigInt', 'BigInt.prototype')
 }
 
 fn bigint_prototype_member_value(name string) Value {

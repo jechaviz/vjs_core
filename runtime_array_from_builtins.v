@@ -88,7 +88,7 @@ fn (mut runtime Runtime) array_from_preconstruct_iterator_target(constructor Val
 	}
 	if constructor.kind == .func {
 		base := runtime.call_user_function_values(constructor, []Value{},
-			constructor_this_value(constructor), true)!
+			runtime.constructor_this_value(constructor), true)!
 		if runtime.throwing {
 			return undefined_value()
 		}

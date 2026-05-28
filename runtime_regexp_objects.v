@@ -20,7 +20,7 @@ fn builtin_regexp_constructor() Value {
 }
 
 fn builtin_regexp_prototype_object() Value {
-	return object_value_with_hidden({}, {
+	return builtin_object_with_identity({}, {
 		'compile':     regexp_prototype_native_function('compile', 2)
 		'exec':        regexp_prototype_native_function('exec', 1)
 		'test':        regexp_prototype_native_function('test', 1)
@@ -35,7 +35,7 @@ fn builtin_regexp_prototype_object() Value {
 		'sticky':      regexp_accessor_placeholder('sticky')
 		'unicode':     regexp_accessor_placeholder('unicode')
 		'unicodeSets': regexp_accessor_placeholder('unicodeSets')
-	}, 'RegExp')
+	}, 'RegExp', 'RegExp.prototype')
 }
 
 fn regexp_prototype_member_value(name string) Value {

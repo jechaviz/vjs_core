@@ -58,6 +58,7 @@ mut:
 	symbol_counter                 int
 	array_next_id                  int
 	object_next_id                 int
+	function_next_id               int
 	array_buffer_detach_epoch      int
 	array_buffer_next_id           int
 	array_buffer_detached_ids      map[string]bool
@@ -414,26 +415,26 @@ fn is_call_assignment_target(expr Expr) bool {
 	return expr.kind == .call || expr.kind == .optional_call
 }
 
-fn (runtime Runtime) scoped_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return function_value_with_body_strict(function_value_with_closure(params, defaults, rest,
-		body, runtime.capture_closure()), runtime.strict_mode)
+fn (mut runtime Runtime) scoped_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return runtime.function_value_with_identity(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode))
 }
 
-fn (runtime Runtime) scoped_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+fn (mut runtime Runtime) scoped_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return runtime.function_value_with_identity(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
 		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode),
-		generator_function_flag)
+		generator_function_flag))
 }
 
-fn (runtime Runtime) scoped_async_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
-		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode), async_function_flag)
+fn (mut runtime Runtime) scoped_async_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return runtime.function_value_with_identity(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode), async_function_flag))
 }
 
-fn (runtime Runtime) scoped_async_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+fn (mut runtime Runtime) scoped_async_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return runtime.function_value_with_identity(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
 		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode),
-		async_generator_function_flag)
+		async_generator_function_flag))
 }
 
 fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
@@ -511,16 +512,16 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		ctor = value_with_fields(ctor, static_fields)
 	}
 	ctor = runtime.apply_class_static_blocks(stmt.name, ctor, stmt.post)!
-	return ctor
+	return runtime.function_value_with_identity(ctor)
 }
 
-fn (runtime Runtime) scoped_class_method_value(method ClassMethod, super_value Value) Value {
+fn (mut runtime Runtime) scoped_class_method_value(method ClassMethod, super_value Value) Value {
 	mut closure := runtime.capture_closure()
 	if super_value.kind != .undefined {
 		closure['super'] = super_value
 	}
-	return function_value_with_closure(method.params, method.defaults, method.rest, method.body,
-		closure)
+	return runtime.function_value_with_identity(function_value_with_closure(method.params,
+		method.defaults, method.rest, method.body, closure))
 }
 
 fn (runtime Runtime) capture_closure() map[string]Value {

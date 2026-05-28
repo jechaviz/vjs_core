@@ -526,7 +526,7 @@ fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target
 	if has_proto {
 		hidden[object_prototype_storage_key] = prototype
 	}
-	return Value{
+	result := Value{
 		kind:         .object
 		text:         reflect_result_name(value, new_target)
 		fields:       fields
@@ -547,6 +547,7 @@ fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target
 		frozen:       value.frozen
 		items:        value.items.clone()
 	}
+	return runtime.object_value_with_identity(result)
 }
 
 fn reflect_result_name(value Value, new_target Value) string {

@@ -558,6 +558,29 @@ fn array_backward_start_index(from_number f64, length int) int {
 	return truncated
 }
 
+fn array_backward_start_number(from_number f64, length f64) f64 {
+	if length <= 0 {
+		return -1
+	}
+	if is_nan_number(from_number) {
+		return 0
+	}
+	if !is_finite_number(from_number) {
+		if from_number < 0 {
+			return -1
+		}
+		return length - 1
+	}
+	truncated := math.trunc(from_number)
+	if truncated >= length {
+		return length - 1
+	}
+	if truncated < 0 {
+		return length + truncated
+	}
+	return truncated
+}
+
 fn array_index_keys(length int) Value {
 	mut items := []Value{cap: length}
 	for index in 0 .. length {

@@ -55,7 +55,8 @@ fn builtin_array_buffer_prototype_object() Value {
 	}
 	hidden[tag_key] = string_value('ArrayBuffer')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return object_value_with_hidden({}, hidden, 'ArrayBuffer.prototype')
+	return builtin_object_with_identity({}, hidden, 'ArrayBuffer.prototype',
+		'ArrayBuffer.prototype')
 }
 
 fn array_buffer_prototype_method(name string, length int) Value {
@@ -96,7 +97,7 @@ fn builtin_data_view_prototype_object() Value {
 		hidden[accessor_get_key(getter)] = data_view_prototype_getter(getter)
 	}
 	hidden[property_key(symbol_to_string_tag_value())] = string_value('DataView')
-	return object_value_with_hidden({}, hidden, 'DataView.prototype')
+	return builtin_object_with_identity({}, hidden, 'DataView.prototype', 'DataView.prototype')
 }
 
 fn data_view_getter_method_names() []string {

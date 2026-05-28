@@ -343,6 +343,13 @@ fn strict_equal(left Value, right Value) bool {
 	if left.kind == .promise || left.kind == .native_func {
 		return left.text == right.text && left.number == right.number
 	}
+	if left.kind == .func {
+		if same_function_identity(left, right) {
+			return true
+		}
+		return function_identity(left) == none && function_identity(right) == none
+			&& left.display() == right.display()
+	}
 	return left.display() == right.display()
 }
 

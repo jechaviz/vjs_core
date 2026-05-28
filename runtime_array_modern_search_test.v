@@ -77,6 +77,20 @@ fn test_runtime_array_last_index_of_honors_from_index_edges() {
 	assert result.value.display() == '1:3:-1:4:0:-1'
 }
 
+fn test_runtime_array_last_index_of_large_array_like_indices() {
+	source := 'var el = {}; var arrayLike = { length: 4294967296 }; arrayLike[0] = el; arrayLike[4294967294] = el; arrayLike[4294967295] = el; Array.prototype.lastIndexOf.call(arrayLike, el) + ":" + Array.prototype.lastIndexOf.call(arrayLike, el, 4294967294) + ":" + Array.prototype.lastIndexOf.call(arrayLike, el, -2) + ":" + Array.prototype.lastIndexOf.call(arrayLike, {});'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4294967295:4294967294:4294967294:-1'
+}
+
+fn test_runtime_array_last_index_of_uses_reference_identity() {
+	source := 'function Con() {} var child = new Con(); child.length = 2; child[1] = child; var f = function() {}; var g = function() {}; var argsResult = (function(a, b) { arguments[2] = function() {}; return Array.prototype.lastIndexOf.call(arguments, b) + ":" + Array.prototype.lastIndexOf.call(arguments, arguments[2]); })(0, f); Array.prototype.lastIndexOf.call(child, child) + ":" + Array.prototype.lastIndexOf.call({0: g, 1: f, length: 2}, g) + ":" + Array.prototype.lastIndexOf.call({0: g, 1: f, length: 2}, function() {}) + ":" + Array.prototype.lastIndexOf.call({0: globalThis, length: 1}, this) + ":" + [Object.prototype].lastIndexOf(Object.prototype) + ":" + argsResult;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:0:-1:0:0:1:-1'
+}
+
 fn test_runtime_array_copy_helpers_do_not_mutate_receiver() {
 	result := run('var a = [3, 1, 2]; var sorted = a.toSorted((x, y) => x - y); var reversed = a.toReversed(); a.join("-") + ":" + sorted.join("-") + ":" + reversed.join("-");',
 		empty_dom(), strict_policy())

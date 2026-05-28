@@ -62,7 +62,7 @@ fn (mut runtime Runtime) array_from_constructed_result(items []Value, constructo
 	}
 	if constructor.kind == .func {
 		base := runtime.call_user_function_values(constructor, constructor_args,
-			constructor_this_value(constructor), true)!
+			runtime.constructor_this_value(constructor), true)!
 		if runtime.throwing {
 			return undefined_value()
 		}

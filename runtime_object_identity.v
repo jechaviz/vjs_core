@@ -37,3 +37,9 @@ fn same_object_identity(left Value, right Value) bool {
 	right_id := object_identity(right) or { return false }
 	return left_id == right_id
 }
+
+fn builtin_object_with_identity(fields map[string]Value, hidden map[string]Value, text string, id string) Value {
+	mut tagged := hidden.clone()
+	tagged[object_identity_key] = string_value('object:${id}')
+	return object_value_with_hidden(fields, tagged, text)
+}

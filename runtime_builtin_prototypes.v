@@ -7,12 +7,12 @@ fn builtin_function_object() Value {
 }
 
 fn builtin_function_prototype_object() Value {
-	return object_value_with_hidden({}, {
+	return builtin_object_with_identity({}, {
 		'call':     function_member_value('call')
 		'apply':    function_member_value('apply')
 		'bind':     function_member_value('bind')
 		'toString': function_member_value('toString')
-	}, 'Function')
+	}, 'Function', 'Function.prototype')
 }
 
 fn builtin_array_prototype_object() Value {
@@ -119,14 +119,14 @@ fn array_prototype_native_function(name string, length int) Value {
 }
 
 fn builtin_object_prototype_object() Value {
-	return object_value_with_hidden({}, {
+	return builtin_object_with_identity({}, {
 		'hasOwnProperty':       object_prototype_native_function('hasOwnProperty', 1)
 		'isPrototypeOf':        object_prototype_native_function('isPrototypeOf', 1)
 		'propertyIsEnumerable': object_prototype_native_function('propertyIsEnumerable', 1)
 		'toLocaleString':       object_prototype_native_function('toLocaleString', 0)
 		'toString':             object_prototype_native_function('toString', 0)
 		'valueOf':              object_prototype_native_function('valueOf', 0)
-	}, 'Object')
+	}, 'Object', 'Object.prototype')
 }
 
 fn object_prototype_native_function(name string, length int) Value {
@@ -140,7 +140,7 @@ fn builtin_date_prototype_object() Value {
 		native_name := if method == 'toUTCString' { 'toGMTString' } else { method }
 		hidden[method] = date_prototype_native_function(native_name, date_prototype_method_length(method))
 	}
-	return object_value_with_hidden({}, hidden, 'Date')
+	return builtin_object_with_identity({}, hidden, 'Date', 'Date.prototype')
 }
 
 fn date_prototype_member_value(name string) Value {
@@ -200,13 +200,13 @@ fn date_prototype_method_length(name string) int {
 }
 
 fn builtin_number_prototype_object() Value {
-	return object_value_with_hidden({}, {
+	return builtin_object_with_identity({}, {
 		'toExponential': number_prototype_native_function('toExponential', 1)
 		'toFixed':       number_prototype_native_function('toFixed', 1)
 		'toPrecision':   number_prototype_native_function('toPrecision', 1)
 		'toString':      number_prototype_native_function('toString', 1)
 		'valueOf':       number_prototype_native_function('valueOf', 0)
-	}, 'Number')
+	}, 'Number', 'Number.prototype')
 }
 
 fn number_prototype_member_value(name string) Value {
@@ -225,10 +225,10 @@ fn number_prototype_native_function(name string, length int) Value {
 }
 
 fn builtin_boolean_prototype_object() Value {
-	return object_value_with_hidden({}, {
+	return builtin_object_with_identity({}, {
 		'toString': boolean_prototype_native_function('toString', 0)
 		'valueOf':  boolean_prototype_native_function('valueOf', 0)
-	}, 'Boolean')
+	}, 'Boolean', 'Boolean.prototype')
 }
 
 fn boolean_prototype_member_value(name string) Value {
@@ -245,11 +245,11 @@ fn boolean_prototype_native_function(name string, length int) Value {
 }
 
 fn builtin_symbol_prototype_object() Value {
-	return object_value_with_hidden({}, {
+	return builtin_object_with_identity({}, {
 		'description': symbol_description_getter_value()
 		'toString':    symbol_prototype_native_function('toString', 0)
 		'valueOf':     symbol_prototype_native_function('valueOf', 0)
-	}, 'Symbol')
+	}, 'Symbol', 'Symbol.prototype')
 }
 
 fn symbol_prototype_member_value(name string, receiver Value) Value {
@@ -276,7 +276,7 @@ fn builtin_string_prototype_object() Value {
 		hidden[method] = string_prototype_native_function(method,
 			string_prototype_method_length(method))
 	}
-	return object_value_with_hidden({}, hidden, 'String')
+	return builtin_object_with_identity({}, hidden, 'String', 'String.prototype')
 }
 
 fn string_prototype_member_value(name string) Value {
