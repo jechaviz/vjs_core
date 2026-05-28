@@ -163,6 +163,14 @@ fn (mut p Parser) parse_postfix(base Expr) !Expr {
 			}
 			continue
 		}
+		if p.match_kind(.template) {
+			expr = Expr{
+				kind:  .tagged_template
+				value: p.previous().lit
+				args:  [expr]
+			}
+			continue
+		}
 		if p.match_kind(.plus_plus) {
 			return Expr{
 				kind:  .unary

@@ -2,42 +2,102 @@ module veloscript_core
 
 import strings
 
+struct TemplateParts {
+	strings     []string
+	expressions []string
+}
+
 fn (mut runtime Runtime) template(expr Expr) !Value {
 	return string_value(runtime.expand_template(expr.value)!)
 }
 
 fn (mut runtime Runtime) expand_template(raw string) !string {
+	parts := template_parts(raw)!
 	mut out := strings.new_builder(raw.len)
-	mut index := 0
-	for index < raw.len {
-		if index + 1 < raw.len && raw[index] == `$` && raw[index + 1] == `{` {
-			end := template_expression_end(raw, index + 2)!
-			source := raw[index + 2..end].trim_space()
+	for index, text in parts.strings {
+		if index > 0 {
+			source := parts.expressions[index - 1]
 			out.write_string(runtime.eval_template_expr(source)!.display())
-			index = end + 1
-			continue
 		}
-		out.write_string(raw[index].ascii_str())
-		index++
+		out.write_string(text)
 	}
 	return out.str()
 }
 
-fn template_expression_end(raw string, start int) !int {
-	mut depth := 1
-	mut index := start
-	for index < raw.len {
-		if raw[index] == `{` {
-			depth++
-		} else if raw[index] == `}` {
-			depth--
-			if depth == 0 {
-				return index
-			}
+fn (mut runtime Runtime) tagged_template(expr Expr) !Value {
+	if expr.args.len == 0 {
+		return error('tagged template target missing')
+	}
+	parts := template_parts(expr.value)!
+	tag_args := runtime.tagged_template_args(parts)!
+	target, this_arg := runtime.tagged_template_call_target(expr.args[0])!
+	if target.kind == .func || target.kind == .native_func {
+		return runtime.call_callable_value(target, tag_args, this_arg)
+	}
+	return runtime.throw_type_error('tagged template target is not callable')
+}
+
+fn (mut runtime Runtime) tagged_template_args(parts TemplateParts) ![]Value {
+	mut args := [runtime.template_strings_array(parts.strings)]
+	for source in parts.expressions {
+		args << runtime.eval_template_expr(source)!
+	}
+	return args
+}
+
+fn (mut runtime Runtime) template_strings_array(values []string) Value {
+	items := values.map(string_value(it))
+	raw := runtime.array_value(items)
+	mut fields := map[string]Value{}
+	fields['raw'] = raw
+	mut hidden := map[string]Value{}
+	hidden[descriptor_writable_key('raw')] = bool_value(false)
+	hidden[descriptor_configurable_key('raw')] = bool_value(false)
+	hidden[descriptor_enumerable_key('raw')] = bool_value(false)
+	return value_with_own_properties(runtime.array_value(items), fields, hidden)
+}
+
+fn (mut runtime Runtime) tagged_template_call_target(target Expr) !(Value, Value) {
+	if target.kind == .member || target.kind == .optional_member {
+		base := runtime.eval_expr(target.args[0])!
+		if base.is_nullish() && target.kind == .optional_member {
+			return undefined_value(), undefined_value()
 		}
+		return runtime.read_member(base, target.value)!, base
+	}
+	if target.kind == .index || target.kind == .optional_index {
+		base := runtime.eval_expr(target.args[0])!
+		if base.is_nullish() && target.kind == .optional_index {
+			return undefined_value(), undefined_value()
+		}
+		key := runtime.eval_expr(target.args[1])!
+		return runtime.read_index(base, key)!, base
+	}
+	return runtime.eval_expr(target)!, undefined_value()
+}
+
+fn template_parts(raw string) !TemplateParts {
+	mut literal_parts := []string{}
+	mut expressions := []string{}
+	mut current := strings.new_builder(raw.len)
+	mut index := 0
+	for index < raw.len {
+		if index + 1 < raw.len && raw[index] == `$` && raw[index + 1] == `{` {
+			raw_expr, next := read_template_expression_raw(raw, index)!
+			literal_parts << current.str()
+			current = strings.new_builder(raw.len - next)
+			expressions << raw_expr[2..raw_expr.len - 1].trim_space()
+			index = next
+			continue
+		}
+		current.write_string(raw[index].ascii_str())
 		index++
 	}
-	return error('unterminated template expression')
+	literal_parts << current.str()
+	return TemplateParts{
+		strings:     literal_parts
+		expressions: expressions
+	}
 }
 
 fn (mut runtime Runtime) eval_template_expr(source string) !Value {

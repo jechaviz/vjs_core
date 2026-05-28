@@ -341,6 +341,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		.template {
 			runtime.template(expr)!
 		}
+		.tagged_template {
+			runtime.tagged_template(expr)!
+		}
 		.regexp {
 			regexp_literal_value(expr.value)!
 		}

@@ -17,7 +17,7 @@ fn string_raw_values(values []Value) !Value {
 
 fn raw_template_segments(template Value) ![]Value {
 	raw := match template.kind {
-		.object, .func, .native_func {
+		.object, .array, .func, .native_func {
 			object_property_lookup(template, 'raw')
 		}
 		else {

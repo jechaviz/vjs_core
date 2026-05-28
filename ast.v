@@ -4,6 +4,7 @@ pub enum ExprKind {
 	empty
 	literal
 	template
+	tagged_template
 	regexp
 	identifier
 	group
