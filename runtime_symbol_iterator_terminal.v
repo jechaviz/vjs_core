@@ -5,53 +5,15 @@ fn (mut runtime Runtime) call_iterator_flat_map(func Value, values []Value) !Val
 }
 
 fn (mut runtime Runtime) call_iterator_some(func Value, values []Value) !Value {
-	if values.len == 0 || !is_callable(values[0]) {
-		return error('Iterator.prototype.some callback must be a function')
-	}
-	items := runtime.iterator_remaining_items(int(func.number))!
-	for index, item in items {
-		if runtime.call_callable_value_preserving_this_update(values[0], [
-			item,
-			number_value(index),
-		], undefined_value())!.truthy()
-		{
-			return bool_value(true)
-		}
-	}
-	return bool_value(false)
+	return runtime.call_iterator_some_slot(int(func.number), values)
 }
 
 fn (mut runtime Runtime) call_iterator_every(func Value, values []Value) !Value {
-	if values.len == 0 || !is_callable(values[0]) {
-		return error('Iterator.prototype.every callback must be a function')
-	}
-	items := runtime.iterator_remaining_items(int(func.number))!
-	for index, item in items {
-		if !runtime.call_callable_value_preserving_this_update(values[0], [
-			item,
-			number_value(index),
-		], undefined_value())!.truthy() {
-			return bool_value(false)
-		}
-	}
-	return bool_value(true)
+	return runtime.call_iterator_every_slot(int(func.number), values)
 }
 
 fn (mut runtime Runtime) call_iterator_find(func Value, values []Value) !Value {
-	if values.len == 0 || !is_callable(values[0]) {
-		return error('Iterator.prototype.find callback must be a function')
-	}
-	items := runtime.iterator_remaining_items(int(func.number))!
-	for index, item in items {
-		if runtime.call_callable_value_preserving_this_update(values[0], [
-			item,
-			number_value(index),
-		], undefined_value())!.truthy()
-		{
-			return item
-		}
-	}
-	return undefined_value()
+	return runtime.call_iterator_find_slot(int(func.number), values)
 }
 
 fn (mut runtime Runtime) call_iterator_reduce(func Value, values []Value) !Value {

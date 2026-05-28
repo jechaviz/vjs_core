@@ -259,6 +259,13 @@ fn test_runtime_iterator_predicate_helpers() {
 	assert result.value.display() == 'true:true:bb'
 }
 
+fn test_runtime_iterator_terminal_predicates_support_plain_iterators_and_close() {
+	source := 'var count = 0; var plain = { next() { return count < 3 ? { done: false, value: count++ } : { done: true }; } }; var some = Iterator.prototype.some.call(plain, v => v === 1); var rest = plain.next().value; var closed = 0; class TestIterator extends Iterator { next() { return { done: false, value: 1 }; } return() { closed++; return {}; } } var caught = ""; try { new TestIterator().find(() => { throw new Error("boom"); }); } catch (e) { caught = e.name; } some + ":" + rest + ":" + caught + ":" + closed;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:2:Error:1'
+}
+
 fn test_runtime_iterator_for_each_helper() {
 	result := run('var out = ""; Iterator.from(["a", "b"]).forEach((value, index) => { out += value + index; }); out;',
 		empty_dom(), strict_policy())
