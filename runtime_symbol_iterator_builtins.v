@@ -76,6 +76,10 @@ mut:
 	zip_entries          []IteratorZipEntry
 	zip_executing        bool
 	zip_started          bool
+	is_map               bool
+	map_executing        bool
+	map_callback         Value
+	map_index            int
 }
 
 fn symbol_iterator_value() Value {
@@ -300,7 +304,8 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 	if runtime.iterator_slots[slot].detachment_sensitive {
 		hidden[iterator_detachment_sensitive_key] = bool_value(true)
 	}
-	if runtime.iterator_slots[slot].is_concat || runtime.iterator_slots[slot].is_zip {
+	if runtime.iterator_slots[slot].is_concat || runtime.iterator_slots[slot].is_zip
+		|| runtime.iterator_slots[slot].is_map {
 		hidden['return'] = iterator_prototype_method(iterator_return_native, slot, 'return', 0)
 		hidden[property_key(symbol_to_string_tag_value())] = string_value('Iterator Helper')
 	}
@@ -381,6 +386,9 @@ fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
 
 fn (mut runtime Runtime) call_iterator_next(func Value) !Value {
 	slot := int(func.number)
+	if runtime.iterator_slot_is_executing_map(slot) {
+		return runtime.throw_type_error('Iterator.map generator is already running')
+	}
 	return runtime.call_iterator_next_slot(slot)
 }
 
@@ -391,7 +399,15 @@ fn (mut runtime Runtime) call_iterator_next_with_receiver(func Value, receiver V
 	if slot_value.kind != .number || int(slot_value.number) != int(func.number) {
 		return runtime.throw_type_error('Iterator.prototype.next receiver is not an iterator')
 	}
+	if runtime.iterator_slot_is_executing_map(int(slot_value.number)) {
+		return runtime.throw_type_error('Iterator.map generator is already running')
+	}
 	return runtime.call_iterator_next_slot(int(slot_value.number))
+}
+
+fn (runtime Runtime) iterator_slot_is_executing_map(slot int) bool {
+	return slot >= 0 && slot < runtime.iterator_slots.len && runtime.iterator_slots[slot].is_map
+		&& runtime.iterator_slots[slot].map_executing
 }
 
 fn (mut runtime Runtime) call_iterator_next_slot(slot int) !Value {
@@ -420,6 +436,9 @@ fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
 	}
 	if runtime.iterator_slots[slot].is_zip {
 		return runtime.zip_iterator_next_step_slot(slot)
+	}
+	if runtime.iterator_slots[slot].is_map {
+		return runtime.map_iterator_next_step_slot(slot)
 	}
 	if is_typed_array_value(runtime.iterator_slots[slot].source) {
 		return runtime.typed_array_iterator_next_step_slot(slot)
@@ -504,18 +523,7 @@ fn iterator_slot_value(item_kind string, index int, item Value) Value {
 }
 
 fn (mut runtime Runtime) call_iterator_map(func Value, values []Value) !Value {
-	if values.len == 0 || !is_callable(values[0]) {
-		return error('Iterator.prototype.map callback must be a function')
-	}
-	items := runtime.iterator_remaining_items(int(func.number))!
-	mut mapped := []Value{cap: items.len}
-	for index, item in items {
-		mapped << runtime.call_callable_value_preserving_this_update(values[0], [
-			item,
-			number_value(index),
-		], undefined_value())!
-	}
-	return runtime.iterator_object_from_items(mapped)
+	return runtime.call_iterator_map_slot(int(func.number), values)
 }
 
 fn (mut runtime Runtime) call_iterator_filter(func Value, values []Value) !Value {

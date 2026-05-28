@@ -118,6 +118,9 @@ fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	if runtime.iterator_slots[slot].is_zip {
 		return runtime.zip_iterator_remaining_items(slot)
 	}
+	if runtime.iterator_slots[slot].is_map {
+		return runtime.map_iterator_remaining_items(slot)
+	}
 	if runtime.iterator_slots[slot].is_direct {
 		return runtime.direct_iterator_remaining_items(slot)
 	}

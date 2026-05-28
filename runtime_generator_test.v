@@ -82,6 +82,13 @@ fn test_runtime_generator_yields_inside_for_loop() {
 	assert result.value.display() == '0,1,2,9'
 }
 
+fn test_runtime_generator_while_loop_yields_lazily() {
+	source := 'var count = 0; function* gen() { while (true) { count++; yield count; } } var it = gen(); var a = it.next(); var b = it.next(); a.value + ":" + b.value + ":" + count;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:2:2'
+}
+
 fn test_runtime_object_generator_computed_method_iterates_once() {
 	source := 'var obj = { *[Symbol.iterator]() { for (var i = 0; i <= 2; i++) yield i; } }; var out = []; for (var value of obj) out.push(value); out.join(",");'
 	result := run(source, empty_dom(), strict_policy())

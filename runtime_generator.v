@@ -22,6 +22,9 @@ mut:
 	closure           map[string]Value
 	strict_mode       bool
 	done              bool
+	loop_active       bool
+	loop_stmt_index   int
+	loop_body_index   int
 }
 
 struct GeneratorControl {
@@ -212,17 +215,36 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 			slot.delegate = []Value{}
 			slot.delegate_at = 0
 		}
-		if slot.index == 0 && generator_has_nested_yield(slot.body) {
-			slot.delegate = runtime.collect_generator_yields(slot.body)!
-			slot.delegate_at = 0
-			slot.index = slot.body.len
+		if slot.loop_active {
+			result := runtime.resume_generator_while_loop(mut slot, has_closure, saved)!
+			if result.has_value {
+				return result.value
+			}
 			continue
+		}
+		if slot.index == 0 && generator_has_nested_yield(slot.body) {
+			if !generator_body_has_suspendable_while(slot.body) {
+				slot.delegate = runtime.collect_generator_yields(slot.body)!
+				slot.delegate_at = 0
+				slot.index = slot.body.len
+				continue
+			}
 		}
 		if slot.index >= slot.body.len {
 			break
 		}
 		runtime.tick()!
 		stmt := slot.body[slot.index]
+		if generator_stmt_is_suspendable_while(stmt) {
+			slot.loop_active = true
+			slot.loop_stmt_index = slot.index
+			slot.loop_body_index = 0
+			result := runtime.resume_generator_while_loop(mut slot, has_closure, saved)!
+			if result.has_value {
+				return result.value
+			}
+			continue
+		}
 		slot.index++
 		if stmt.kind == .yield_stmt {
 			if stmt.mode == 'delegate' {
@@ -238,20 +260,8 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 			return runtime.yield_generator_value(mut slot, has_closure, saved, value)
 		}
 		runtime.eval_stmt(stmt)!
-		if runtime.returning {
-			value := runtime.return_value
-			slot.done = true
-			runtime.persist_generator_scopes(mut slot)
-			runtime.leave_generator_scopes(has_closure)
-			runtime.restore_generator_control(saved, false)
-			return iterator_result(value, true)
-		}
-		if runtime.throwing {
-			slot.done = true
-			runtime.persist_generator_scopes(mut slot)
-			runtime.leave_generator_scopes(has_closure)
-			runtime.restore_generator_control(saved, true)
-			return undefined_value()
+		if completion := runtime.generator_completion_value(mut slot, has_closure, saved) {
+			return completion
 		}
 	}
 	slot.done = true
