@@ -150,7 +150,9 @@ fn (mut runtime Runtime) call_iterator_return_with_receiver(func Value, receiver
 	slot_value := receiver.hidden[iterator_slot_key] or {
 		return runtime.throw_type_error('Iterator.prototype.return receiver is not an iterator')
 	}
-	if slot_value.kind != .number || int(slot_value.number) != int(func.number) {
+	func_slot := int(func.number)
+	if slot_value.kind != .number
+		|| (func_slot != iterator_prototype_unbound_slot && int(slot_value.number) != func_slot) {
 		return runtime.throw_type_error('Iterator.prototype.return receiver is not an iterator')
 	}
 	return runtime.call_iterator_return_slot(int(slot_value.number))
@@ -159,6 +161,9 @@ fn (mut runtime Runtime) call_iterator_return_with_receiver(func Value, receiver
 fn (mut runtime Runtime) call_iterator_return_slot(slot int) !Value {
 	runtime.validate_iterator_slot(slot)!
 	if !runtime.iterator_slots[slot].is_concat {
+		if runtime.iterator_slots[slot].is_direct {
+			return runtime.call_direct_iterator_return_slot(slot)
+		}
 		if runtime.iterator_slots[slot].is_zip {
 			return runtime.call_zip_iterator_return_slot(slot)
 		}

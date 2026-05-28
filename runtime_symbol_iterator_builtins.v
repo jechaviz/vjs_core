@@ -159,20 +159,6 @@ fn symbol_async_dispose_value() Value {
 	return symbol_value(symbol_async_dispose_key)
 }
 
-fn (mut runtime Runtime) iterator_from_values(values []Value) !Value {
-	if values.len == 0 {
-		return error('Iterator.from requires a source')
-	}
-	record := runtime.iterator_get_iterator(values[0])!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	if iterator_object_slot(record.iterator) or { -1 } >= 0 {
-		return record.iterator
-	}
-	return runtime.iterator_object_from_direct_record(record)
-}
-
 fn (mut runtime Runtime) symbol_constructor_values(values []Value) Value {
 	description := if values.len > 0 { values[0].display() } else { '' }
 	runtime.symbol_counter++
@@ -305,31 +291,25 @@ fn (mut runtime Runtime) iterator_object_from_source_items_ref_kind_and_detach(s
 	return runtime.iterator_object(slot)
 }
 
-fn (mut runtime Runtime) iterator_object_from_direct_record(record IteratorDirectRecord) Value {
-	slot := runtime.iterator_slots.len
-	runtime.iterator_slots << IteratorSlot{
-		is_direct:       true
-		direct_iterator: record.iterator
-		direct_next:     record.next
-	}
-	return runtime.iterator_object(slot)
-}
-
 fn (mut runtime Runtime) iterator_object(slot int) Value {
 	mut hidden := iterator_prototype_hidden(slot)
 	hidden[iterator_slot_key] = number_value(slot)
 	if runtime.iterator_slots[slot].detachment_sensitive {
 		hidden[iterator_detachment_sensitive_key] = bool_value(true)
 	}
-	if runtime.iterator_slots[slot].is_concat || runtime.iterator_slots[slot].is_zip
-		|| runtime.iterator_slots[slot].is_map || runtime.iterator_slots[slot].is_filter
-		|| runtime.iterator_slots[slot].is_take || runtime.iterator_slots[slot].is_drop
-		|| runtime.iterator_slots[slot].is_flat_map {
+	if runtime.iterator_slots[slot].is_direct || runtime.iterator_slots[slot].is_concat
+		|| runtime.iterator_slots[slot].is_zip || runtime.iterator_slots[slot].is_map
+		|| runtime.iterator_slots[slot].is_filter || runtime.iterator_slots[slot].is_take
+		|| runtime.iterator_slots[slot].is_drop || runtime.iterator_slots[slot].is_flat_map {
 		hidden['return'] = iterator_prototype_method(iterator_return_native, slot, 'return', 0)
 		hidden[property_key(symbol_to_string_tag_value())] = string_value('Iterator Helper')
 	}
-	prototype := object_value_with_prototype({}, hidden, builtin_iterator_prototype_object(),
-		'Array Iterator')
+	prototype := if runtime.iterator_slots[slot].is_direct {
+		wrap_for_valid_iterator_prototype_object()
+	} else {
+		object_value_with_prototype({}, hidden, builtin_iterator_prototype_object(),
+			'Array Iterator')
+	}
 	return object_value_with_prototype({}, hidden, prototype, 'Iterator')
 }
 
@@ -420,7 +400,9 @@ fn (mut runtime Runtime) call_iterator_next_with_receiver(func Value, receiver V
 	slot_value := receiver.hidden[iterator_slot_key] or {
 		return runtime.throw_type_error('Iterator.prototype.next receiver is not an iterator')
 	}
-	if slot_value.kind != .number || int(slot_value.number) != int(func.number) {
+	func_slot := int(func.number)
+	if slot_value.kind != .number
+		|| (func_slot != iterator_prototype_unbound_slot && int(slot_value.number) != func_slot) {
 		return runtime.throw_type_error('Iterator.prototype.next receiver is not an iterator')
 	}
 	if runtime.iterator_slot_is_executing_helper(int(slot_value.number)) {
@@ -503,22 +485,6 @@ fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
 	runtime.iterator_slots[slot].index++
 	return IteratorNextStep{
 		value: value
-	}
-}
-
-fn (mut runtime Runtime) direct_iterator_next_step_slot(slot int) !IteratorNextStep {
-	step := runtime.iterator_step_value(IteratorDirectRecord{
-		iterator: runtime.iterator_slots[slot].direct_iterator
-		next:     runtime.iterator_slots[slot].direct_next
-	})!
-	if runtime.throwing || step.done {
-		runtime.iterator_slots[slot].done = true
-		return IteratorNextStep{
-			done: true
-		}
-	}
-	return IteratorNextStep{
-		value: step.value
 	}
 }
 
