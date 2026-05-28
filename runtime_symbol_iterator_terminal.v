@@ -124,6 +124,9 @@ fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	if runtime.iterator_slots[slot].is_filter {
 		return runtime.filter_iterator_remaining_items(slot)
 	}
+	if runtime.iterator_slots[slot].is_take {
+		return runtime.take_iterator_remaining_items(slot)
+	}
 	if runtime.iterator_slots[slot].is_direct {
 		return runtime.direct_iterator_remaining_items(slot)
 	}

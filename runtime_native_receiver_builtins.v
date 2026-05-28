@@ -92,6 +92,9 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	if func.text == iterator_filter_native {
 		return runtime.call_iterator_filter_with_receiver(this_arg, args)
 	}
+	if func.text == iterator_take_native {
+		return runtime.call_iterator_take_with_receiver(this_arg, args)
+	}
 	if func.text == array_buffer_species_getter_native {
 		return this_arg
 	}

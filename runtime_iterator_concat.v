@@ -168,6 +168,9 @@ fn (mut runtime Runtime) call_iterator_return_slot(slot int) !Value {
 		if runtime.iterator_slots[slot].is_filter {
 			return runtime.call_filter_iterator_return_slot(slot)
 		}
+		if runtime.iterator_slots[slot].is_take {
+			return runtime.call_take_iterator_return_slot(slot)
+		}
 		runtime.iterator_slots[slot].done = true
 		return iterator_result(undefined_value(), true)
 	}
