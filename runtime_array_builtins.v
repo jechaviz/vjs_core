@@ -109,16 +109,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return value
 		}
 		'toSorted' {
-			mut comparator := undefined_value()
-			if args.len > 0 {
-				comparator = runtime.eval_expr(args[0])!
-				if comparator.kind != .undefined && comparator.kind != .func {
-					return error('array toSorted comparator must be a function')
-				}
-			}
-			mut items := base.items.clone()
-			runtime.sort_array_items(mut items, comparator)!
-			return array_value(items)
+			return runtime.array_to_sorted_values(base, runtime.eval_argument_values(args)!)
 		}
 		'join' {
 			return runtime.array_join_values(base, runtime.eval_argument_values(args)!)
@@ -187,29 +178,13 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return runtime.array_reduce_right_values(base, runtime.eval_argument_values(args)!)
 		}
 		'toReversed' {
-			mut items := base.items.clone()
-			for left := 0; left < items.len / 2; left++ {
-				right := items.len - 1 - left
-				tmp := items[left]
-				items[left] = items[right]
-				items[right] = tmp
-			}
-			return array_value(items)
+			return runtime.array_to_reversed_values(base)
 		}
 		'toSpliced' {
-			return runtime.array_to_spliced(base, args)!
+			return runtime.array_to_spliced_values(base, runtime.eval_argument_values(args)!)
 		}
 		'with' {
-			if args.len < 2 {
-				return error('array with requires index and value')
-			}
-			index := relative_index(int(runtime.eval_expr(args[0])!.number), base.items.len)
-			if index < 0 || index >= base.items.len {
-				return error('array with index out of range')
-			}
-			mut items := base.items.clone()
-			items[index] = runtime.eval_expr(args[1])!
-			return array_value(items)
+			return runtime.array_with_values(base, runtime.eval_argument_values(args)!)
 		}
 		'includes' {
 			return runtime.array_includes(base, args)!

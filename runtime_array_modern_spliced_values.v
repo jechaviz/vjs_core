@@ -1,32 +1,68 @@
 module veloscript_core
 
-import math
-
 fn (mut runtime Runtime) array_to_spliced_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.toSpliced receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.toSpliced receiver is not object coercible')
 	}
-	base_items := runtime.array_like_items_value(receiver)!
-	mut start := 0
-	if values.len > 0 {
-		start = int(math.trunc(runtime.to_number_value(values[0])!))
+	length := runtime.array_like_length_number_value(receiver)!
+	relative_start := if values.len > 0 {
+		runtime.array_splice_to_integer(values[0])!
+	} else {
+		0.0
 	}
-	actual_start := clamp_index(start, base_items.len)
-	mut delete_count := base_items.len - actual_start
-	if values.len > 1 {
-		delete_count = clamp_delete_count(int(math.trunc(runtime.to_number_value(values[1])!)),
-			base_items.len - actual_start)
+	if runtime.throwing {
+		return undefined_value()
 	}
-	mut items := []Value{cap: base_items.len - delete_count + max_int(values.len - 2, 0)}
-	items << base_items[..actual_start]
-	if values.len > 2 {
-		items << values[2..]
+	actual_start := array_splice_actual_start(relative_start, length)
+	insert_count := if values.len > 2 { values.len - 2 } else { 0 }
+	actual_delete_count := runtime.array_to_spliced_delete_count(values, length, actual_start)!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	tail := actual_start + delete_count
-	if tail < base_items.len {
-		items << base_items[tail..]
+	new_length := length + f64(insert_count) - actual_delete_count
+	if new_length > js_max_safe_integer {
+		return runtime.throw_type_error('Array.prototype.toSpliced length exceeds safe integer')
 	}
-	return array_value(items)
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
+	mut result := runtime.array_copy_by_change_result(new_length, 'Array.prototype.toSpliced')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut index := 0.0
+	for index < new_length {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		item := if index < actual_start {
+			runtime.array_copy_by_change_get(current_receiver, index)!
+		} else if index < actual_start + f64(insert_count) {
+			values[2 + int(index - actual_start)]
+		} else {
+			from_index := index + actual_delete_count - f64(insert_count)
+			runtime.array_copy_by_change_get(current_receiver, from_index)!
+		}
+		if runtime.throwing {
+			return undefined_value()
+		}
+		result = runtime.array_copy_by_change_set(result, index, item)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		index++
+	}
+	return runtime.array_set_constructed_length_number_or_throw(result, new_length)
+}
+
+fn (mut runtime Runtime) array_to_spliced_delete_count(values []Value, length f64, actual_start f64) !f64 {
+	if values.len == 0 {
+		return 0.0
+	}
+	if values.len == 1 {
+		return length - actual_start
+	}
+	delete_count := runtime.array_splice_to_integer(values[1])!
+	if runtime.throwing {
+		return 0.0
+	}
+	return array_splice_clamp_delete_count(delete_count, length - actual_start)
 }
 
 fn reverse_values_in_place(mut items []Value) {
