@@ -11,7 +11,7 @@ fn (mut runtime Runtime) call_iterator_take_with_receiver(receiver Value, values
 	if !iterator_receiver_is_object(receiver) {
 		return runtime.throw_type_error('Iterator.prototype.take receiver is not an object')
 	}
-	limit := runtime.iterator_take_limit(receiver, values)!
+	limit := runtime.iterator_helper_nonnegative_limit(receiver, values, 'take')!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -22,7 +22,7 @@ fn (mut runtime Runtime) call_iterator_take_with_receiver(receiver Value, values
 	return runtime.iterator_take_object(record, limit)
 }
 
-fn (mut runtime Runtime) iterator_take_limit(receiver Value, values []Value) !f64 {
+fn (mut runtime Runtime) iterator_helper_nonnegative_limit(receiver Value, values []Value, method string) !f64 {
 	limit_value := if values.len > 0 { values[0] } else { undefined_value() }
 	number := runtime.to_number_value(limit_value)!
 	if runtime.throwing {
@@ -32,7 +32,7 @@ fn (mut runtime Runtime) iterator_take_limit(receiver Value, values []Value) !f6
 		return 0.0
 	}
 	if is_nan_number(number) {
-		runtime.throw_js_error('RangeError', 'Iterator.prototype.take limit out of range')
+		runtime.throw_js_error('RangeError', 'Iterator.prototype.${method} limit out of range')
 		runtime.iterator_close_record_preserving_throw(IteratorDirectRecord{
 			iterator: receiver
 		})
@@ -40,7 +40,7 @@ fn (mut runtime Runtime) iterator_take_limit(receiver Value, values []Value) !f6
 	}
 	integer := iterator_helper_to_integer_or_infinity(number)
 	if integer < 0.0 {
-		runtime.throw_js_error('RangeError', 'Iterator.prototype.take limit out of range')
+		runtime.throw_js_error('RangeError', 'Iterator.prototype.${method} limit out of range')
 		runtime.iterator_close_record_preserving_throw(IteratorDirectRecord{
 			iterator: receiver
 		})

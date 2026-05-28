@@ -87,6 +87,9 @@ mut:
 	is_take              bool
 	take_executing       bool
 	take_remaining       f64
+	is_drop              bool
+	drop_executing       bool
+	drop_remaining       f64
 }
 
 fn symbol_iterator_value() Value {
@@ -313,7 +316,7 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 	}
 	if runtime.iterator_slots[slot].is_concat || runtime.iterator_slots[slot].is_zip
 		|| runtime.iterator_slots[slot].is_map || runtime.iterator_slots[slot].is_filter
-		|| runtime.iterator_slots[slot].is_take {
+		|| runtime.iterator_slots[slot].is_take || runtime.iterator_slots[slot].is_drop {
 		hidden['return'] = iterator_prototype_method(iterator_return_native, slot, 'return', 0)
 		hidden[property_key(symbol_to_string_tag_value())] = string_value('Iterator Helper')
 	}
@@ -421,6 +424,7 @@ fn (runtime Runtime) iterator_slot_is_executing_helper(slot int) bool {
 	return (iterator_slot.is_map && iterator_slot.map_executing)
 		|| (iterator_slot.is_filter && iterator_slot.filter_executing)
 		|| (iterator_slot.is_take && iterator_slot.take_executing)
+		|| (iterator_slot.is_drop && iterator_slot.drop_executing)
 }
 
 fn (mut runtime Runtime) call_iterator_next_slot(slot int) !Value {
@@ -458,6 +462,9 @@ fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
 	}
 	if runtime.iterator_slots[slot].is_take {
 		return runtime.take_iterator_next_step_slot(slot)
+	}
+	if runtime.iterator_slots[slot].is_drop {
+		return runtime.drop_iterator_next_step_slot(slot)
 	}
 	if is_typed_array_value(runtime.iterator_slots[slot].source) {
 		return runtime.typed_array_iterator_next_step_slot(slot)
@@ -554,14 +561,5 @@ fn (mut runtime Runtime) call_iterator_take(func Value, values []Value) !Value {
 }
 
 fn (mut runtime Runtime) call_iterator_drop(func Value, values []Value) !Value {
-	count := if values.len > 0 { int(to_number(values[0])) } else { 0 }
-	items := runtime.iterator_remaining_items(int(func.number))!
-	from := if count < 0 {
-		0
-	} else if count > items.len {
-		items.len
-	} else {
-		count
-	}
-	return runtime.iterator_object_from_items(items[from..])
+	return runtime.call_iterator_drop_slot(int(func.number), values)
 }
