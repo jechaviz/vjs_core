@@ -41,21 +41,21 @@ fn array_prototype_has_index_property(base Value, index int) bool {
 
 fn array_snapshot_index_value(base Value, index int) Value {
 	key := index.str()
-	if value := base.proto_fields[key] {
-		return value
+	if key in base.proto_fields {
+		return base.proto_fields[key]
 	}
-	if value := base.proto_hidden[key] {
-		return value
+	if key in base.proto_hidden {
+		return base.proto_hidden[key]
 	}
 	return undefined_value()
 }
 
 fn array_snapshot_has_index_property(base Value, index int) bool {
 	key := index.str()
-	if _ := base.proto_fields[key] {
+	if key in base.proto_fields {
 		return true
 	}
-	if _ := base.proto_hidden[key] {
+	if key in base.proto_hidden {
 		return true
 	}
 	return false

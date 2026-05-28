@@ -18,22 +18,22 @@ fn (mut runtime Runtime) object_set_prototype_of(args []Expr) !Value {
 
 fn object_property_lookup(base Value, key string) Value {
 	if base.kind == .array {
-		if value := base.fields[key] {
-			return value
+		if key in base.fields {
+			return base.fields[key]
 		}
-		if value := base.hidden[key] {
-			return value
+		if key in base.hidden {
+			return base.hidden[key]
 		}
 	}
 	if base.kind == .array && is_array_index_property_key(key) {
 		index := key.int()
 		return array_index_value(base, index)
 	}
-	if value := base.fields[key] {
-		return value
+	if key in base.fields {
+		return base.fields[key]
 	}
-	if value := base.hidden[key] {
-		return value
+	if key in base.hidden {
+		return base.hidden[key]
 	}
 	if value := string_object_virtual_property(base, key) {
 		return value
@@ -41,11 +41,11 @@ fn object_property_lookup(base Value, key string) Value {
 	if base.kind == .regexp && key == 'lastIndex' {
 		return regexp_last_index_value(base)
 	}
-	if value := base.proto_fields[key] {
-		return value
+	if key in base.proto_fields {
+		return base.proto_fields[key]
 	}
-	if value := base.proto_hidden[key] {
-		return value
+	if key in base.proto_hidden {
+		return base.proto_hidden[key]
 	}
 	return undefined_value()
 }
@@ -64,16 +64,16 @@ fn has_property(base Value, key string) bool {
 		return true
 	}
 	if base.kind in [.object, .array, .func, .native_func, .date] {
-		if _ := base.proto_fields[key] {
+		if key in base.proto_fields {
 			return true
 		}
-		if _ := base.proto_hidden[key] {
+		if key in base.proto_hidden {
 			return true
 		}
-		if _ := base.proto_hidden[accessor_get_key(key)] {
+		if accessor_get_key(key) in base.proto_hidden {
 			return true
 		}
-		if _ := base.proto_hidden[accessor_set_key(key)] {
+		if accessor_set_key(key) in base.proto_hidden {
 			return true
 		}
 	}

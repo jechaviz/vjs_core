@@ -6,7 +6,8 @@ fn (mut runtime Runtime) call_object_prototype_member(name string, base Value, a
 		'propertyIsEnumerable' { runtime.object_property_is_enumerable_member(base, args) }
 		'isPrototypeOf' { runtime.object_is_prototype_of_member(base, args) }
 		'valueOf' { base }
-		'toString', 'toLocaleString' { object_prototype_to_string(base) }
+		'toString' { runtime.object_prototype_to_string(base) }
+		'toLocaleString' { runtime.object_prototype_to_locale_string(base) }
 		else { error('unsupported Object.prototype.${name}') }
 	}
 }
@@ -17,7 +18,8 @@ fn (mut runtime Runtime) call_object_prototype_native_values(name string, receiv
 		'propertyIsEnumerable' { object_property_is_enumerable_values(receiver, values) }
 		'isPrototypeOf' { object_is_prototype_of_values(receiver, values) }
 		'valueOf' { receiver }
-		'toString', 'toLocaleString' { object_prototype_to_string(receiver) }
+		'toString' { runtime.object_prototype_to_string(receiver) }
+		'toLocaleString' { runtime.object_prototype_to_locale_string(receiver) }
 		else { error('unsupported Object.prototype.${name}') }
 	}
 }
@@ -56,25 +58,112 @@ fn object_is_prototype_of_values(base Value, values []Value) Value {
 	return bool_value(object_prototype_chain_contains(base, values[0]))
 }
 
-fn object_prototype_to_string(base Value) Value {
-	if is_error_object_name(base.text) {
-		return error_to_string(base)
+fn (mut runtime Runtime) object_prototype_to_string(base Value) !Value {
+	if base.kind == .undefined {
+		return string_value('[object Undefined]')
 	}
-	if base.kind == .array {
-		name := if base.text == '' { 'Array' } else { base.text }
-		return string_value('[object ${name}]')
+	if base.kind == .null {
+		return string_value('[object Null]')
 	}
-	if base.kind == .func || base.kind == .native_func {
-		return string_value('[object Function]')
+	receiver := runtime.object_constructor_value(base)
+	tag := runtime.object_to_string_tag_property(base, receiver)!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	tag := object_property_lookup(base, property_key(symbol_to_string_tag_value()))
 	if tag.kind == .str {
 		return string_value('[object ${tag.text}]')
 	}
-	if base.kind == .object && base.text in ['Atomics', 'JSON', 'Math', 'Reflect'] {
-		return string_value('[object ${base.text}]')
+	return string_value('[object ${runtime.object_to_string_builtin_tag(base)}]')
+}
+
+fn (mut runtime Runtime) object_to_string_tag_property(base Value, receiver Value) !Value {
+	if base.kind == .set && base.text == '' {
+		return runtime.collection_to_string_tag_property('Set', receiver)
 	}
-	return string_value(base.display())
+	if base.kind == .map && base.text == '' {
+		return runtime.collection_to_string_tag_property('Map', receiver)
+	}
+	return runtime.object_get_property_value(receiver, property_key(symbol_to_string_tag_value()))!
+}
+
+fn (mut runtime Runtime) collection_to_string_tag_property(name string, receiver Value) !Value {
+	key := property_key(symbol_to_string_tag_value())
+	if value := own_data_property_value(receiver, key) {
+		return value
+	}
+	if getter := own_accessor_getter_value(receiver, key) {
+		if is_callable(getter) {
+			return runtime.call_callable_value(getter, [], receiver)
+		}
+		return undefined_value()
+	}
+	prototype := runtime.current_constructor_prototype(name, collection_prototype_object(name, []))
+	value := runtime.prototype_own_property_value(prototype, key, receiver)!
+	if value.kind != .undefined || has_own_property(prototype, key) {
+		return value
+	}
+	object_prototype := runtime.current_constructor_prototype('Object', builtin_object_prototype_object())
+	if stored_own_property_exists(object_prototype, key) {
+		return runtime.object_get_property_value_with_receiver(object_prototype, key, receiver)!
+	}
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) object_prototype_to_locale_string(base Value) !Value {
+	if base.is_nullish() {
+		return runtime.throw_type_error('Object.prototype.toLocaleString receiver is not object coercible')
+	}
+	receiver := runtime.object_constructor_value(base)
+	method := runtime.object_get_property_value_with_receiver(receiver, 'toString', base)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !is_callable(method) {
+		return runtime.throw_type_error('Object.prototype.toLocaleString toString is not callable')
+	}
+	return runtime.call_callable_value(method, [], base)
+}
+
+fn (runtime Runtime) object_to_string_builtin_tag(base Value) string {
+	return match base.kind {
+		.boolean { 'Boolean' }
+		.number { 'Number' }
+		.bigint { 'BigInt' }
+		.str { 'String' }
+		.symbol { 'Symbol' }
+		.array { if base.text == '' { 'Array' } else { base.text } }
+		.func, .native_func { 'Function' }
+		.date { 'Date' }
+		.regexp { 'RegExp' }
+		.set, .map { 'Object' }
+		.promise { 'Promise' }
+		.proxy { runtime.proxy_object_to_string_tag(base) }
+		.object {
+			if is_error_object_name(base.text) {
+				base.text
+			} else if base.text in ['Atomics', 'JSON', 'Math', 'Reflect', 'Boolean', 'Number',
+				'String'] {
+				base.text
+			} else {
+				'Object'
+			}
+		}
+		else { 'Object' }
+	}
+}
+
+fn (runtime Runtime) proxy_object_to_string_tag(base Value) string {
+	if runtime.proxy_is_revoked(base) {
+		return 'Object'
+	}
+	target := runtime.proxy_target_live(base)
+	if target.kind == .array {
+		return 'Array'
+	}
+	if target.kind in [.func, .native_func] {
+		return 'Function'
+	}
+	return 'Object'
 }
 
 fn is_object_prototype_builtin(name string) bool {

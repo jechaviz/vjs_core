@@ -1,11 +1,11 @@
 module veloscript_core
 
 fn regexp_last_index_value(base Value) Value {
-	if value := base.fields['lastIndex'] {
-		return value
+	if 'lastIndex' in base.fields {
+		return base.fields['lastIndex']
 	}
-	if value := base.hidden['lastIndex'] {
-		return value
+	if 'lastIndex' in base.hidden {
+		return base.hidden['lastIndex']
 	}
 	if base.number != base.number || base.number < 0 {
 		return number_value(0)
@@ -74,19 +74,19 @@ fn regexp_property_descriptor(base Value, key string) OwnProperty {
 			accessor:     true
 		}
 	}
-	if value := base.fields[key] {
+	if key in base.fields {
 		return OwnProperty{
 			exists:       true
-			value:        value
+			value:        base.fields[key]
 			writable:     property_descriptor_writable(base, key)
 			enumerable:   true
 			configurable: true
 		}
 	}
-	if value := base.hidden[key] {
+	if key in base.hidden {
 		return OwnProperty{
 			exists:       true
-			value:        value
+			value:        base.hidden[key]
 			writable:     property_descriptor_writable(base, key)
 			configurable: true
 		}

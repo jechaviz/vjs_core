@@ -29,16 +29,16 @@ fn is_internal_storage_key(key string) bool {
 }
 
 fn stored_own_property_exists(base Value, key string) bool {
-	if _ := base.fields[key] {
+	if key in base.fields {
 		return true
 	}
-	if _ := base.hidden[key] {
+	if key in base.hidden {
 		return true
 	}
-	if _ := base.hidden[accessor_get_key(key)] {
+	if accessor_get_key(key) in base.hidden {
 		return true
 	}
-	if _ := base.hidden[accessor_set_key(key)] {
+	if accessor_set_key(key) in base.hidden {
 		return true
 	}
 	return false

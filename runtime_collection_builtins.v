@@ -34,6 +34,7 @@ fn collection_prototype_object(name string, methods []string) Value {
 	hidden[accessor_get_key('size')] = collection_prototype_native_function(name, 'get.size', 0)
 	hidden[property_key(symbol_iterator_value())] = collection_prototype_native_function(name,
 		'entries', 0)
+	hidden[property_key(symbol_to_string_tag_value())] = string_value(name)
 	return builtin_object_with_identity({}, hidden, '${name}.prototype', '${name}.prototype')
 }
 

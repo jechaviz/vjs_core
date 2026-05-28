@@ -68,7 +68,7 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if value.kind == .undefined && base.kind == .regexp {
 		return runtime.current_regexp_prototype_property(key)
 	}
-	if value.kind == .undefined && base.kind == .array {
+	if value.kind == .undefined && base.kind == .array && base.text != 'Arguments' {
 		array_prototype_value := runtime.current_array_prototype_property(key)
 		if array_prototype_value.kind != .undefined {
 			return array_prototype_value
@@ -125,7 +125,7 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	if value.kind == .undefined && base.kind == .regexp {
 		return runtime.current_regexp_prototype_property(key)
 	}
-	if value.kind == .undefined && base.kind == .array {
+	if value.kind == .undefined && base.kind == .array && base.text != 'Arguments' {
 		array_prototype_value := runtime.current_array_prototype_property(key)
 		if array_prototype_value.kind != .undefined {
 			return array_prototype_value
@@ -155,7 +155,12 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 	if value := own_data_property_value(prototype, key) {
 		return value
 	}
-	getter := prototype.hidden[accessor_get_key(key)] or { undefined_value() }
+	getter_key := accessor_get_key(key)
+	getter := if getter_key in prototype.hidden {
+		prototype.hidden[getter_key]
+	} else {
+		undefined_value()
+	}
 	if is_callable(getter) {
 		value, updated := runtime.call_callable_value_with_this_result(getter, [], receiver)!
 		runtime.last_property_receiver_updated = true
@@ -177,20 +182,21 @@ fn own_data_property_value(base Value, key string) ?Value {
 			return base.items[index]
 		}
 	}
-	if value := base.fields[key] {
-		return value
+	if key in base.fields {
+		return base.fields[key]
 	}
-	if value := base.hidden[key] {
-		return value
+	if key in base.hidden {
+		return base.hidden[key]
 	}
 	return none
 }
 
 fn own_accessor_getter_value(base Value, key string) ?Value {
-	if getter := base.hidden[accessor_get_key(key)] {
-		return getter
+	getter_key := accessor_get_key(key)
+	if getter_key in base.hidden {
+		return base.hidden[getter_key]
 	}
-	if _ := base.hidden[accessor_set_key(key)] {
+	if accessor_set_key(key) in base.hidden {
 		return undefined_value()
 	}
 	return none

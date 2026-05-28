@@ -34,11 +34,11 @@ fn array_index_value(base Value, index int) Value {
 		return object_property_lookup(source, index.str())
 	}
 	key := index.str()
-	if value := base.fields[key] {
-		return value
+	if key in base.fields {
+		return base.fields[key]
 	}
-	if value := base.hidden[key] {
-		return value
+	if key in base.hidden {
+		return base.hidden[key]
 	}
 	return array_prototype_index_value(base, index)
 }
@@ -51,10 +51,10 @@ fn array_has_index_property(base Value, index int) bool {
 		return true
 	}
 	key := index.str()
-	if _ := base.fields[key] {
+	if key in base.fields {
 		return true
 	}
-	if _ := base.hidden[key] {
+	if key in base.hidden {
 		return true
 	}
 	return array_prototype_has_index_property(base, index)

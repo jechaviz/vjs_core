@@ -17,7 +17,24 @@ fn (mut runtime Runtime) object_value_with_identity(value Value) Value {
 }
 
 fn (mut runtime Runtime) object_constructor_value(value Value) Value {
-	result := object_constructor_value(value)
+	result := match value.kind {
+		.boolean { runtime.boolean_object_constructor_values([value]) }
+		.number { runtime.number_object_constructor_values([value]) }
+		.str { runtime.string_object_constructor_values([value]) }
+		.bigint {
+			object_value_with_prototype({
+				'value': value
+			}, {}, runtime.current_constructor_prototype('BigInt', builtin_bigint_prototype_object()),
+				'BigInt')
+		}
+		.symbol {
+			object_value_with_prototype({
+				'value': value
+			}, {}, runtime.current_constructor_prototype('Symbol', builtin_symbol_prototype_object()),
+				'Symbol')
+		}
+		else { object_constructor_value(value) }
+	}
 	if result.kind == .object {
 		return runtime.object_value_with_identity(result)
 	}

@@ -115,13 +115,10 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return runtime.array_join_values(base, runtime.eval_argument_values(args)!)
 		}
 		'toString' {
-			if base.text == 'Arguments' {
-				return string_value('[object Arguments]')
-			}
-			return runtime.array_join_values(base, [undefined_value()])
+			return runtime.array_to_string_values(base)
 		}
 		'toLocaleString' {
-			return string_value(runtime.array_to_locale_string(base.items)!)
+			return runtime.array_to_locale_string_values(base)
 		}
 		'at' {
 			return runtime.array_at_values(base, runtime.eval_argument_values(args)!)

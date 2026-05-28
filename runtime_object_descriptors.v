@@ -93,19 +93,19 @@ fn own_property(base Value, key string) OwnProperty {
 					accessor:     true
 				}
 			}
-			if value := base.fields[key] {
+			if key in base.fields {
 				return OwnProperty{
 					exists:       true
-					value:        value
+					value:        base.fields[key]
 					writable:     writable && property_descriptor_writable(base, key)
 					enumerable:   true
 					configurable: property_descriptor_configurable(base, key, configurable)
 				}
 			}
-			if value := base.hidden[key] {
+			if key in base.hidden {
 				return OwnProperty{
 					exists:       true
-					value:        value
+					value:        base.hidden[key]
 					writable:     writable && property_descriptor_writable(base, key)
 					configurable: property_descriptor_configurable(base, key, configurable)
 				}
@@ -123,20 +123,20 @@ fn own_property(base Value, key string) OwnProperty {
 					accessor:     true
 				}
 			}
-			if value := base.fields[key] {
+			if key in base.fields {
 				return OwnProperty{
 					exists:       true
-					value:        value
+					value:        base.fields[key]
 					writable:     function_metadata_writable(base, key)
 						&& property_descriptor_writable(base, key)
 					enumerable:   true
 					configurable: property_descriptor_configurable(base, key, true)
 				}
 			}
-			if value := base.hidden[key] {
+			if key in base.hidden {
 				return OwnProperty{
 					exists:       true
-					value:        value
+					value:        base.hidden[key]
 					writable:     function_metadata_writable(base, key)
 						&& property_descriptor_writable(base, key)
 					configurable: property_descriptor_configurable(base, key, true)

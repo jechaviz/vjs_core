@@ -265,20 +265,32 @@ fn is_array_index_property_key(key string) bool {
 fn object_property_value(base Value, key string) Value {
 	match base.kind {
 		.object {
-			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
+			if key in base.fields {
+				return base.fields[key]
+			}
+			if key in base.hidden {
+				return base.hidden[key]
+			}
+			return undefined_value()
 		}
 		.func, .native_func {
-			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
+			if key in base.fields {
+				return base.fields[key]
+			}
+			if key in base.hidden {
+				return base.hidden[key]
+			}
+			return undefined_value()
 		}
 		.array {
 			if key == 'length' {
 				return number_value(array_logical_length_number(base))
 			}
-			if value := base.fields[key] {
-				return value
+			if key in base.fields {
+				return base.fields[key]
 			}
-			if value := base.hidden[key] {
-				return value
+			if key in base.hidden {
+				return base.hidden[key]
 			}
 			if is_array_index_property_key(key) {
 				index := key.int()
@@ -290,7 +302,13 @@ fn object_property_value(base Value, key string) Value {
 			if key == 'lastIndex' {
 				return regexp_last_index_value(base)
 			}
-			return base.fields[key] or { base.hidden[key] or { undefined_value() } }
+			if key in base.fields {
+				return base.fields[key]
+			}
+			if key in base.hidden {
+				return base.hidden[key]
+			}
+			return undefined_value()
 		}
 		.proxy {
 			return object_property_value(proxy_target(base), key)
@@ -378,46 +396,43 @@ fn iterable_items(base Value) ![]Value {
 fn has_own_property(base Value, key string) bool {
 	match base.kind {
 		.object {
-			if _ := base.fields[key] {
+			if key in base.fields {
 				return true
 			}
-			if _ := base.hidden[accessor_get_key(key)] {
+			if accessor_get_key(key) in base.hidden {
 				return true
 			}
-			if _ := base.hidden[accessor_set_key(key)] {
+			if accessor_set_key(key) in base.hidden {
 				return true
 			}
-			_ := base.hidden[key] or { return false }
-			return true
+			return key in base.hidden
 		}
 		.func, .native_func {
-			if _ := base.fields[key] {
+			if key in base.fields {
 				return true
 			}
-			if _ := base.hidden[accessor_get_key(key)] {
+			if accessor_get_key(key) in base.hidden {
 				return true
 			}
-			if _ := base.hidden[accessor_set_key(key)] {
+			if accessor_set_key(key) in base.hidden {
 				return true
 			}
-			_ := base.hidden[key] or { return false }
-			return true
+			return key in base.hidden
 		}
 		.array {
 			if key == 'length' || array_index_exists(base, key) {
 				return true
 			}
-			if _ := base.hidden[accessor_get_key(key)] {
+			if accessor_get_key(key) in base.hidden {
 				return true
 			}
-			if _ := base.hidden[accessor_set_key(key)] {
+			if accessor_set_key(key) in base.hidden {
 				return true
 			}
-			if _ := base.fields[key] {
+			if key in base.fields {
 				return true
 			}
-			_ := base.hidden[key] or { return false }
-			return true
+			return key in base.hidden
 		}
 		.regexp {
 			return key == 'lastIndex' || stored_own_property_exists(base, key)
@@ -438,7 +453,7 @@ fn has_own_property(base Value, key string) bool {
 }
 
 fn array_index_exists(base Value, key string) bool {
-	if _ := base.fields[key] {
+	if key in base.fields {
 		return true
 	}
 	index := key.i64()

@@ -481,12 +481,72 @@ fn (mut runtime Runtime) array_to_string_values(receiver Value) !Value {
 	if receiver.is_nullish() {
 		return error('Array.prototype.toString receiver is not object coercible')
 	}
-	return runtime.array_join_values(receiver, [undefined_value()])
+	object_receiver := runtime.object_constructor_value(receiver)
+	join := runtime.object_get_property_value(object_receiver, 'join')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if is_callable(join) {
+		return runtime.call_callable_value(join, [], object_receiver)
+	}
+	return runtime.object_prototype_to_string(object_receiver)
 }
 
 fn (mut runtime Runtime) array_to_locale_string_values(receiver Value) !Value {
 	if receiver.is_nullish() {
 		return error('Array.prototype.toLocaleString receiver is not object coercible')
 	}
-	return string_value(runtime.array_to_locale_string(runtime.array_like_items_value(receiver)!)!)
+	object_receiver := runtime.object_constructor_value(receiver)
+	receiver_ref := runtime.array_callback_receiver_ref(object_receiver)
+	length_number := runtime.array_like_length_number_value(object_receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	runtime.guard_array_items(int(length_number), 'Array.prototype.toLocaleString')!
+	if length_number <= 0 {
+		return string_value('')
+	}
+	length := int(length_number)
+	if runtime.array_typed_to_locale_string_can_use_default_path(object_receiver) {
+		return runtime.array_typed_to_locale_string_default_value(object_receiver, length)
+	}
+	mut out := ''
+	for index in 0 .. length {
+		if index > 0 {
+			runtime.guard_string_bytes(out.len + 1, 'Array.prototype.toLocaleString')!
+			out += ','
+		}
+		current_receiver := runtime.array_callback_live_receiver(object_receiver, receiver_ref)
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		part := runtime.array_to_locale_string_item_value(item)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		runtime.guard_string_bytes(out.len + part.len, 'Array.prototype.toLocaleString')!
+		out += part
+	}
+	return string_value(out)
+}
+
+fn (mut runtime Runtime) array_to_locale_string_item_value(item Value) !string {
+	if item.is_nullish() {
+		return ''
+	}
+	receiver := runtime.object_constructor_value(item)
+	method := runtime.object_get_property_value_with_receiver(receiver, 'toLocaleString', item)!
+	if runtime.throwing {
+		return ''
+	}
+	if !is_callable(method) {
+		runtime.throw_type_error('Array.prototype.toLocaleString element method is not callable')
+		return ''
+	}
+	result := runtime.call_callable_value(method, [], item)!
+	if runtime.throwing {
+		return ''
+	}
+	return runtime.to_js_string_value(result)
 }

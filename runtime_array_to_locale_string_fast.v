@@ -1,0 +1,56 @@
+module veloscript_core
+
+fn (runtime Runtime) array_typed_to_locale_string_can_use_default_path(receiver Value) bool {
+	if !is_typed_array_value(receiver) {
+		return false
+	}
+	object_prototype := runtime.current_constructor_prototype('Object', builtin_object_prototype_object())
+	if !is_native_builtin_value(object_property_lookup(object_prototype, 'toLocaleString'),
+		'Object.prototype.toLocaleString') {
+		return false
+	}
+	if is_bigint_typed_array_constructor(receiver.text) {
+		return runtime.bigint_to_locale_string_uses_default_path()
+	}
+	return runtime.number_to_locale_string_uses_default_path()
+}
+
+fn (runtime Runtime) number_to_locale_string_uses_default_path() bool {
+	prototype := runtime.current_constructor_prototype('Number', builtin_number_prototype_object())
+	if stored_own_property_exists(prototype, 'toLocaleString') {
+		return false
+	}
+	return is_native_builtin_value(object_property_lookup(prototype, 'toString'),
+		'Number.prototype.toString')
+}
+
+fn (runtime Runtime) bigint_to_locale_string_uses_default_path() bool {
+	prototype := runtime.current_constructor_prototype('BigInt', builtin_bigint_prototype_object())
+	if stored_own_property_exists(prototype, 'toLocaleString') {
+		return false
+	}
+	return is_native_builtin_value(object_property_lookup(prototype, 'toString'),
+		'BigInt.prototype.toString')
+}
+
+fn is_native_builtin_value(value Value, name string) bool {
+	return value.kind == .native_func && value.text == name
+}
+
+fn (mut runtime Runtime) array_typed_to_locale_string_default_value(receiver Value, length int) !Value {
+	mut out := ''
+	for index in 0 .. length {
+		if index > 0 {
+			runtime.guard_string_bytes(out.len + 1, 'Array.prototype.toLocaleString')!
+			out += ','
+		}
+		item := runtime.typed_array_current_index_value(receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		part := if item.is_nullish() { '' } else { to_js_string(item) }
+		runtime.guard_string_bytes(out.len + part.len, 'Array.prototype.toLocaleString')!
+		out += part
+	}
+	return string_value(out)
+}

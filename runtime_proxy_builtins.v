@@ -61,7 +61,8 @@ fn proxy_value_with_target(base Value, target Value) Value {
 }
 
 fn is_proxy_object_like(value Value) bool {
-	return value.kind in [.object, .array, .func, .native_func, .proxy]
+	return value.kind in [.object, .array, .func, .native_func, .date, .regexp, .set, .map,
+		.promise, .proxy]
 }
 
 fn proxy_target(base Value) Value {
@@ -69,11 +70,12 @@ fn proxy_target(base Value) Value {
 }
 
 fn (runtime Runtime) proxy_target_live(base Value) Value {
-	ref := base.hidden[proxy_target_ref_key] or { return proxy_target(base) }
+	target := proxy_target(base)
+	ref := base.hidden[proxy_target_ref_key] or { return runtime.live_identity_value(target) }
 	if ref.kind != .str {
-		return proxy_target(base)
+		return runtime.live_identity_value(target)
 	}
-	return runtime.lookup(ref.text) or { proxy_target(base) }
+	return runtime.lookup(ref.text) or { runtime.live_identity_value(target) }
 }
 
 fn proxy_handler(base Value) Value {
@@ -158,7 +160,7 @@ fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key strin
 	if runtime.proxy_is_revoked(base) {
 		return runtime.throw_type_error('Proxy has been revoked')
 	}
-	target := proxy_target(base)
+	target := runtime.proxy_target_live(base)
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'set')!
 	if is_proxy_trap_callable(trap) {
@@ -180,7 +182,7 @@ fn (mut runtime Runtime) proxy_get_own_property_descriptor(base Value, key strin
 	if runtime.proxy_is_revoked(base) {
 		return runtime.throw_type_error('Proxy has been revoked')
 	}
-	target := proxy_target(base)
+	target := runtime.proxy_target_live(base)
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'getOwnPropertyDescriptor')!
 	if is_proxy_trap_callable(trap) {
@@ -194,7 +196,7 @@ fn (mut runtime Runtime) proxy_define_property(base Value, key string, descripto
 		runtime.throw_type_error('Proxy has been revoked')
 		return false
 	}
-	target := proxy_target(base)
+	target := runtime.proxy_target_live(base)
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'defineProperty')!
 	if is_proxy_trap_callable(trap) {
@@ -209,7 +211,7 @@ fn (mut runtime Runtime) proxy_delete_property(base Value, key string) !bool {
 		runtime.throw_type_error('Proxy has been revoked')
 		return false
 	}
-	target := proxy_target(base)
+	target := runtime.proxy_target_live(base)
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'deleteProperty')!
 	if is_proxy_trap_callable(trap) {
@@ -254,7 +256,7 @@ fn (mut runtime Runtime) proxy_has(base Value, key string) !bool {
 		runtime.throw_type_error('Proxy has been revoked')
 		return false
 	}
-	target := proxy_target(base)
+	target := runtime.proxy_target_live(base)
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'has')!
 	if is_proxy_trap_callable(trap) {
@@ -268,7 +270,7 @@ fn (mut runtime Runtime) proxy_own_keys(base Value) ![]Value {
 		runtime.throw_type_error('Proxy has been revoked')
 		return []Value{}
 	}
-	target := proxy_target(base)
+	target := runtime.proxy_target_live(base)
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'ownKeys')!
 	if is_proxy_trap_callable(trap) {
@@ -285,8 +287,9 @@ fn (mut runtime Runtime) proxy_own_keys(base Value) ![]Value {
 
 fn (mut runtime Runtime) proxy_object_keys(base Value) !Value {
 	mut items := []Value{}
+	target := runtime.proxy_target_live(base)
 	for key in runtime.proxy_own_keys(base)! {
-		if key.kind == .str && has_property(proxy_target(base), key.text) {
+		if key.kind == .str && has_property(target, key.text) {
 			items << key
 		}
 	}
