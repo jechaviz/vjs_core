@@ -99,19 +99,12 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return result
 		}
 		'sort' {
-			receiver := array_receiver_name(target, 'sort')!
-			mut comparator := undefined_value()
-			if args.len > 0 {
-				comparator = runtime.eval_expr(args[0])!
-				if comparator.kind != .undefined && comparator.kind != .func {
-					return error('array sort comparator must be a function')
-				}
+			receiver := array_receiver_name(target, 'sort') or { '' }
+			value := runtime.array_sort_values(base, runtime.eval_argument_values(args)!)!
+			if receiver != '' && runtime.last_call_this_updated {
+				runtime.assign_name(receiver, runtime.last_call_this_value)
 			}
-			mut items := base.items.clone()
-			runtime.sort_array_items(mut items, comparator)!
-			result := array_value(items)
-			runtime.assign_name(receiver, result)
-			return result
+			return value
 		}
 		'toSorted' {
 			mut comparator := undefined_value()

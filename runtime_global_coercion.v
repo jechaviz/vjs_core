@@ -1,10 +1,10 @@
 module veloscript_core
 
 fn is_runtime_coercive_global_builtin(name string) bool {
-	return name in ['Number', 'BigInt', 'parseInt', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI',
-		'decodeURI', 'encodeURIComponent', 'decodeURIComponent', 'escape', 'unescape', 'Error',
-		'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
-		'URIError']
+	return name in ['Number', 'BigInt', 'String', 'parseInt', 'parseFloat', 'isNaN', 'isFinite',
+		'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent', 'escape', 'unescape',
+		'Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError',
+		'TypeError', 'URIError']
 }
 
 fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string, values []Value) !Value {
@@ -19,6 +19,12 @@ fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string
 				return undefined_value()
 			}
 			bigint_constructor_value(primitive)!
+		}
+		'String' {
+			if value.kind == .symbol {
+				return string_value(symbol_to_string_text(value))
+			}
+			string_value(runtime.to_js_string_value(value)!)
 		}
 		'parseInt' {
 			text := runtime.to_js_string_value(value)!

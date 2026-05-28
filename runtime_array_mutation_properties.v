@@ -13,8 +13,16 @@ fn (runtime Runtime) array_mutation_accessor_value(receiver Value, key string, s
 	if receiver.kind == .array {
 		if prototype := array_stored_prototype(receiver) {
 			if array_prototype_reference_is_live_default(prototype) {
-				return object_property_lookup(runtime.current_array_prototype(), storage_key)
+				value := object_property_lookup(runtime.current_array_prototype(), storage_key)
+				if value.kind != .undefined {
+					return value
+				}
 			}
+		}
+		object_prototype := runtime.current_constructor_prototype('Object',
+			builtin_object_prototype_object())
+		if value := object_prototype.hidden[storage_key] {
+			return value
 		}
 	}
 	return object_property_lookup(receiver, storage_key)

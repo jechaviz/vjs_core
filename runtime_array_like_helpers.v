@@ -16,7 +16,12 @@ fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 		if has_property(receiver, key) {
 			return true
 		}
-		return has_own_property(runtime.current_array_prototype(), key)
+		if has_own_property(runtime.current_array_prototype(), key) {
+			return true
+		}
+		object_prototype := runtime.current_constructor_prototype('Object',
+			builtin_object_prototype_object())
+		return stored_own_property_exists(object_prototype, key)
 	}
 	if has_property(receiver, key) {
 		return true
@@ -95,7 +100,7 @@ fn (mut runtime Runtime) array_like_array_index_value(receiver Value, index int)
 	if has_own_property(prototype, key) {
 		return runtime.object_get_property_value(prototype, key)
 	}
-	return undefined_value()
+	return runtime.current_object_prototype_property_value(key, receiver)!
 }
 
 fn (mut runtime Runtime) array_like_object_index_value(receiver Value, index int) !Value {

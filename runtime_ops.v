@@ -2,6 +2,11 @@ module veloscript_core
 
 import math
 
+struct RelationalComparison {
+	defined bool
+	value   bool
+}
+
 fn (mut runtime Runtime) unary(expr Expr) !Value {
 	if expr.value == 'post++' {
 		return runtime.postfix_update(expr.args[0], '+=')!
@@ -112,6 +117,12 @@ fn (mut runtime Runtime) binary_values(op string, left Value, right Value) !Valu
 	if op == '+' {
 		return runtime.binary_plus_value(left, right)
 	}
+	if op in ['<', '<=', '>', '>='] {
+		return runtime.relational_value(op, left, right)
+	}
+	if op == 'in' {
+		return runtime.in_operator_value(left, right)
+	}
 	return binary_values(op, left, right)
 }
 
@@ -147,6 +158,134 @@ fn (mut runtime Runtime) binary_plus_value(left Value, right Value) !Value {
 		return undefined_value()
 	}
 	return number_value(left_number + right_number)
+}
+
+fn (mut runtime Runtime) relational_value(op string, left Value, right Value) !Value {
+	comparison := match op {
+		'<' {
+			runtime.abstract_relational_less(left, right)!
+		}
+		'>' {
+			runtime.abstract_relational_less(right, left)!
+		}
+		'<=' {
+			runtime.abstract_relational_less(right, left)!
+		}
+		'>=' {
+			runtime.abstract_relational_less(left, right)!
+		}
+		else {
+			RelationalComparison{
+				defined: false
+			}
+		}
+	}
+
+	if !comparison.defined {
+		return bool_value(false)
+	}
+	if op == '<=' || op == '>=' {
+		return bool_value(!comparison.value)
+	}
+	return bool_value(comparison.value)
+}
+
+fn (mut runtime Runtime) abstract_relational_less(left Value, right Value) !RelationalComparison {
+	left_primitive := runtime.to_primitive_value(left, 'number')!
+	if runtime.throwing {
+		return RelationalComparison{
+			defined: false
+		}
+	}
+	right_primitive := runtime.to_primitive_value(right, 'number')!
+	if runtime.throwing {
+		return RelationalComparison{
+			defined: false
+		}
+	}
+	if left_primitive.kind == .str && right_primitive.kind == .str {
+		return RelationalComparison{
+			defined: true
+			value:   array_sort_default_key_less(left_primitive.text, right_primitive.text)
+		}
+	}
+	if left_primitive.kind == .bigint || right_primitive.kind == .bigint {
+		return abstract_bigint_relational_less(left_primitive, right_primitive)!
+	}
+	left_number := runtime.to_number_value(left_primitive)!
+	if runtime.throwing {
+		return RelationalComparison{
+			defined: false
+		}
+	}
+	right_number := runtime.to_number_value(right_primitive)!
+	if runtime.throwing || is_nan_number(left_number) || is_nan_number(right_number) {
+		return RelationalComparison{
+			defined: false
+		}
+	}
+	return RelationalComparison{
+		defined: true
+		value:   left_number < right_number
+	}
+}
+
+fn (mut runtime Runtime) in_operator_value(left Value, right Value) !Value {
+	if right.kind == .proxy {
+		return runtime.proxy_in_operator(left, right)!
+	}
+	if right.kind != .object && right.kind != .array && right.kind != .func
+		&& right.kind != .native_func && right.kind != .date {
+		return error('right side of in is not an object')
+	}
+	key := runtime.property_key_value(left)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return bool_value(runtime.array_like_has_property(right, key))
+}
+
+fn abstract_bigint_relational_less(left Value, right Value) !RelationalComparison {
+	left_operand := bigint_relational_operand(left) or {
+		return RelationalComparison{
+			defined: false
+		}
+	}
+	right_operand := bigint_relational_operand(right) or {
+		return RelationalComparison{
+			defined: false
+		}
+	}
+	if left_operand.kind == .bigint && right_operand.kind == .bigint {
+		return RelationalComparison{
+			defined: true
+			value:   to_bigint_i64(left_operand)! < to_bigint_i64(right_operand)!
+		}
+	}
+	if left_operand.kind == .number || right_operand.kind == .number {
+		left_number := relational_number(left_operand)
+		right_number := relational_number(right_operand)
+		if is_nan_number(left_number) || is_nan_number(right_number) {
+			return RelationalComparison{
+				defined: false
+			}
+		}
+		return RelationalComparison{
+			defined: true
+			value:   left_number < right_number
+		}
+	}
+	return RelationalComparison{
+		defined: true
+		value:   to_bigint_i64(left_operand)! < to_bigint_i64(right_operand)!
+	}
+}
+
+fn bigint_relational_operand(value Value) ?Value {
+	if value.kind == .str {
+		return bigint_constructor_value(value) or { return none }
+	}
+	return value
 }
 
 fn binary_values(op string, left Value, right Value) !Value {
