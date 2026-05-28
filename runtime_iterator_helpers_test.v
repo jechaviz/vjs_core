@@ -272,3 +272,10 @@ fn test_runtime_iterator_for_each_helper() {
 	assert result.ok
 	assert result.value.display() == 'a0b1'
 }
+
+fn test_runtime_iterator_reduce_for_each_support_plain_iterators_and_close() {
+	source := 'var count = 0; var plain = { next() { return count < 3 ? { done: false, value: ++count } : { done: true }; } }; var sum = Iterator.prototype.reduce.call(plain, (memo, value, index) => memo + value + index, 0); var n = 0; var out = ""; Iterator.prototype.forEach.call({ next() { return n < 2 ? { done: false, value: n++ } : { done: true }; } }, (value, index) => { out += value + ":" + index + "|"; }); var closed = 0; class TestIterator extends Iterator { next() { return { done: false, value: 1 }; } return() { closed++; return {}; } } var caught = ""; try { new TestIterator().forEach(() => { throw new Error("boom"); }); } catch (e) { caught = e.name; } sum + ":" + out + ":" + caught + ":" + closed;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '9:0:0|1:1|:Error:1'
+}

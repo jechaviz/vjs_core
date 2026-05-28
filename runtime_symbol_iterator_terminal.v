@@ -17,43 +17,11 @@ fn (mut runtime Runtime) call_iterator_find(func Value, values []Value) !Value {
 }
 
 fn (mut runtime Runtime) call_iterator_reduce(func Value, values []Value) !Value {
-	if values.len == 0 || !is_callable(values[0]) {
-		return error('Iterator.prototype.reduce callback must be a function')
-	}
-	items := runtime.iterator_remaining_items(int(func.number))!
-	if items.len == 0 && values.len < 2 {
-		return error('Iterator.prototype.reduce of empty iterator with no initial value')
-	}
-	mut index := 0
-	mut acc := if values.len > 1 {
-		values[1]
-	} else {
-		index = 1
-		items[0]
-	}
-	for index < items.len {
-		acc = runtime.call_callable_value_preserving_this_update(values[0], [
-			acc,
-			items[index],
-			number_value(index),
-		], undefined_value())!
-		index++
-	}
-	return acc
+	return runtime.call_iterator_reduce_slot(int(func.number), values)
 }
 
 fn (mut runtime Runtime) call_iterator_for_each(func Value, values []Value) !Value {
-	if values.len == 0 || !is_callable(values[0]) {
-		return error('Iterator.prototype.forEach callback must be a function')
-	}
-	items := runtime.iterator_remaining_items(int(func.number))!
-	for index, item in items {
-		runtime.call_callable_value_preserving_this_update(values[0], [
-			item,
-			number_value(index),
-		], undefined_value())!
-	}
-	return undefined_value()
+	return runtime.call_iterator_for_each_slot(int(func.number), values)
 }
 
 fn (mut runtime Runtime) call_iterator_to_array(func Value) !Value {
