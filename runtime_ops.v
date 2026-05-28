@@ -54,7 +54,7 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 			}
 		}
 		'~' {
-			bitwise_not_value(value)!
+			runtime.bitwise_not_runtime_value(value)!
 		}
 		else {
 			error('unsupported unary operator ${expr.value}')
@@ -122,6 +122,9 @@ fn (mut runtime Runtime) binary_values(op string, left Value, right Value) !Valu
 	}
 	if op == 'in' {
 		return runtime.in_operator_value(left, right)
+	}
+	if op in ['&', '|', '^', '<<', '>>', '>>>'] {
+		return runtime.bitwise_binary_runtime_values(op, left, right)
 	}
 	return binary_values(op, left, right)
 }

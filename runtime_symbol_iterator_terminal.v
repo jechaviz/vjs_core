@@ -1,19 +1,7 @@
 module veloscript_core
 
 fn (mut runtime Runtime) call_iterator_flat_map(func Value, values []Value) !Value {
-	if values.len == 0 || !is_callable(values[0]) {
-		return error('Iterator.prototype.flatMap callback must be a function')
-	}
-	items := runtime.iterator_remaining_items(int(func.number))!
-	mut flattened := []Value{}
-	for index, item in items {
-		mapped := runtime.call_callable_value_preserving_this_update(values[0], [
-			item,
-			number_value(index),
-		], undefined_value())!
-		flattened << iterable_items(mapped)!
-	}
-	return runtime.iterator_object_from_items(flattened)
+	return runtime.call_iterator_flat_map_slot(int(func.number), values)
 }
 
 fn (mut runtime Runtime) call_iterator_some(func Value, values []Value) !Value {
@@ -129,6 +117,9 @@ fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	}
 	if runtime.iterator_slots[slot].is_drop {
 		return runtime.drop_iterator_remaining_items(slot)
+	}
+	if runtime.iterator_slots[slot].is_flat_map {
+		return runtime.flat_map_iterator_remaining_items(slot)
 	}
 	if runtime.iterator_slots[slot].is_direct {
 		return runtime.direct_iterator_remaining_items(slot)

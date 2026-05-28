@@ -29,6 +29,45 @@ fn bitwise_binary_values(op string, left Value, right Value) !Value {
 	}
 }
 
+fn (mut runtime Runtime) bitwise_not_runtime_value(value Value) !Value {
+	if value.kind == .bigint {
+		return bigint_value((~to_bigint_i64(value)!).str())
+	}
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return number_value(f64(~to_int32_value(number_value(number))))
+}
+
+fn (mut runtime Runtime) bitwise_binary_runtime_values(op string, left Value, right Value) !Value {
+	if left.kind == .bigint || right.kind == .bigint {
+		return bigint_bitwise_binary_values(op, left, right)!
+	}
+	left_number := runtime.to_number_value(left)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	right_number := runtime.to_number_value(right)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	left_value := number_value(left_number)
+	right_value := number_value(right_number)
+	left_i := to_int32_value(left_value)
+	right_i := to_int32_value(right_value)
+	count := shift_count(right_value)
+	return match op {
+		'&' { number_value(f64(left_i & right_i)) }
+		'|' { number_value(f64(left_i | right_i)) }
+		'^' { number_value(f64(left_i ^ right_i)) }
+		'<<' { number_value(f64(i32(to_uint32_value(left_value) << count))) }
+		'>>' { number_value(f64(i32(int(left_i) >> count))) }
+		'>>>' { number_value(f64(to_uint32_value(left_value) >> count)) }
+		else { error('unsupported bitwise operator ${op}') }
+	}
+}
+
 fn bigint_bitwise_binary_values(op string, left Value, right Value) !Value {
 	if left.kind != .bigint || right.kind != .bigint {
 		return error('cannot mix BigInt with non-BigInt')

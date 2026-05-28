@@ -365,7 +365,7 @@ fn (mut runtime Runtime) iteration_values(base Value, mode string) ![]Value {
 }
 
 fn (mut runtime Runtime) iterable_items_value(base Value) ![]Value {
-	if base.kind == .object || base.kind == .func || base.kind == .native_func {
+	if base.kind in [.object, .func, .native_func, .boolean, .number, .bigint, .str, .symbol] {
 		iterator_method := runtime.object_get_property_value(base,
 			property_key(symbol_iterator_value()))!
 		if runtime.throwing {
@@ -377,7 +377,7 @@ fn (mut runtime Runtime) iterable_items_value(base Value) ![]Value {
 			if runtime.throwing {
 				return []
 			}
-			if iterator.kind != .object {
+			if !iterator_concat_is_object(iterator) {
 				runtime.throw_type_error('iterator is not an object')
 				return []
 			}

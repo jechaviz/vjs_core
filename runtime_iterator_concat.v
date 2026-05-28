@@ -174,6 +174,9 @@ fn (mut runtime Runtime) call_iterator_return_slot(slot int) !Value {
 		if runtime.iterator_slots[slot].is_drop {
 			return runtime.call_drop_iterator_return_slot(slot)
 		}
+		if runtime.iterator_slots[slot].is_flat_map {
+			return runtime.call_flat_map_iterator_return_slot(slot)
+		}
 		runtime.iterator_slots[slot].done = true
 		return iterator_result(undefined_value(), true)
 	}

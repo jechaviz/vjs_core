@@ -231,6 +231,27 @@ fn test_runtime_iterator_drop_flat_map_and_reduce_helpers() {
 	assert result.value.display() == '55'
 }
 
+fn test_runtime_iterator_flat_map_is_lazy_across_inner_iterator() {
+	source := 'var calls = 0; var iter = Iterator.from([1, 2]).flatMap(x => { calls++; return [x, x + 10]; }); var a = iter.next().value; var b = iter.next().value; calls + ":" + a + ":" + b;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:1:11'
+}
+
+fn test_runtime_iterator_flat_map_rejects_reentrant_next() {
+	source := 'var enter = 0; var iter; class TestIterator extends Iterator { next() { enter++; iter.next(); return { done: false, value: [1] }; } } iter = new TestIterator().flatMap(x => x); var caught = ""; try { iter.next(); } catch (e) { caught = e.name; } caught + ":" + enter;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:1'
+}
+
+fn test_runtime_iterator_flat_map_accepts_boxed_primitive_iterables() {
+	source := 'Number.prototype[Symbol.iterator] = function* () { let i = 0; let target = this >>> 0; while (i < target) { yield i; ++i; } }; Iterator.from([0]).flatMap(() => new Number(3)).toArray().join("-") + ":" + Array.from(3).join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0-1-2:0-1-2'
+}
+
 fn test_runtime_iterator_predicate_helpers() {
 	result := run('Iterator.from([1, 2, 3]).some(x => x === 2) + ":" + Iterator.from([2, 4]).every(x => x % 2 === 0) + ":" + Iterator.from(["a", "bb", "c"]).find(x => x.length === 2);',
 		empty_dom(), strict_policy())

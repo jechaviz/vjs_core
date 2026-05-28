@@ -51,45 +51,52 @@ struct IteratorConcatIterable {
 
 struct IteratorSlot {
 mut:
-	items                []Value
-	index                int
-	done                 bool
-	item_kind            string
-	source               Value
-	source_ref           string
-	detach_epoch         int
-	detachment_sensitive bool
-	is_direct            bool
-	direct_iterator      Value
-	direct_next          Value
-	is_concat            bool
-	concat_iterables     []IteratorConcatIterable
-	concat_index         int
-	concat_current       Value
-	concat_current_next  Value
-	concat_active        bool
-	concat_started       bool
-	concat_executing     bool
-	is_zip               bool
-	zip_keyed            bool
-	zip_mode             string
-	zip_entries          []IteratorZipEntry
-	zip_executing        bool
-	zip_started          bool
-	is_map               bool
-	map_executing        bool
-	map_callback         Value
-	map_index            int
-	is_filter            bool
-	filter_executing     bool
-	filter_callback      Value
-	filter_index         int
-	is_take              bool
-	take_executing       bool
-	take_remaining       f64
-	is_drop              bool
-	drop_executing       bool
-	drop_remaining       f64
+	items                   []Value
+	index                   int
+	done                    bool
+	item_kind               string
+	source                  Value
+	source_ref              string
+	detach_epoch            int
+	detachment_sensitive    bool
+	is_direct               bool
+	direct_iterator         Value
+	direct_next             Value
+	is_concat               bool
+	concat_iterables        []IteratorConcatIterable
+	concat_index            int
+	concat_current          Value
+	concat_current_next     Value
+	concat_active           bool
+	concat_started          bool
+	concat_executing        bool
+	is_zip                  bool
+	zip_keyed               bool
+	zip_mode                string
+	zip_entries             []IteratorZipEntry
+	zip_executing           bool
+	zip_started             bool
+	is_map                  bool
+	map_executing           bool
+	map_callback            Value
+	map_index               int
+	is_filter               bool
+	filter_executing        bool
+	filter_callback         Value
+	filter_index            int
+	is_take                 bool
+	take_executing          bool
+	take_remaining          f64
+	is_drop                 bool
+	drop_executing          bool
+	drop_remaining          f64
+	is_flat_map             bool
+	flat_map_executing      bool
+	flat_map_callback       Value
+	flat_map_index          int
+	flat_map_inner_active   bool
+	flat_map_inner_iterator Value
+	flat_map_inner_next     Value
 }
 
 fn symbol_iterator_value() Value {
@@ -316,7 +323,8 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 	}
 	if runtime.iterator_slots[slot].is_concat || runtime.iterator_slots[slot].is_zip
 		|| runtime.iterator_slots[slot].is_map || runtime.iterator_slots[slot].is_filter
-		|| runtime.iterator_slots[slot].is_take || runtime.iterator_slots[slot].is_drop {
+		|| runtime.iterator_slots[slot].is_take || runtime.iterator_slots[slot].is_drop
+		|| runtime.iterator_slots[slot].is_flat_map {
 		hidden['return'] = iterator_prototype_method(iterator_return_native, slot, 'return', 0)
 		hidden[property_key(symbol_to_string_tag_value())] = string_value('Iterator Helper')
 	}
@@ -400,7 +408,12 @@ fn (mut runtime Runtime) call_iterator_next(func Value) !Value {
 	if runtime.iterator_slot_is_executing_helper(slot) {
 		return runtime.throw_type_error('Iterator helper generator is already running')
 	}
-	return runtime.call_iterator_next_slot(slot)
+	result := runtime.call_iterator_next_slot(slot) or {
+		runtime.clear_last_call_function_update()
+		return err
+	}
+	runtime.clear_last_call_function_update()
+	return result
 }
 
 fn (mut runtime Runtime) call_iterator_next_with_receiver(func Value, receiver Value) !Value {
@@ -413,7 +426,12 @@ fn (mut runtime Runtime) call_iterator_next_with_receiver(func Value, receiver V
 	if runtime.iterator_slot_is_executing_helper(int(slot_value.number)) {
 		return runtime.throw_type_error('Iterator helper generator is already running')
 	}
-	return runtime.call_iterator_next_slot(int(slot_value.number))
+	result := runtime.call_iterator_next_slot(int(slot_value.number)) or {
+		runtime.clear_last_call_function_update()
+		return err
+	}
+	runtime.clear_last_call_function_update()
+	return result
 }
 
 fn (runtime Runtime) iterator_slot_is_executing_helper(slot int) bool {
@@ -425,6 +443,7 @@ fn (runtime Runtime) iterator_slot_is_executing_helper(slot int) bool {
 		|| (iterator_slot.is_filter && iterator_slot.filter_executing)
 		|| (iterator_slot.is_take && iterator_slot.take_executing)
 		|| (iterator_slot.is_drop && iterator_slot.drop_executing)
+		|| (iterator_slot.is_flat_map && iterator_slot.flat_map_executing)
 }
 
 fn (mut runtime Runtime) call_iterator_next_slot(slot int) !Value {
@@ -465,6 +484,9 @@ fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
 	}
 	if runtime.iterator_slots[slot].is_drop {
 		return runtime.drop_iterator_next_step_slot(slot)
+	}
+	if runtime.iterator_slots[slot].is_flat_map {
+		return runtime.flat_map_iterator_next_step_slot(slot)
 	}
 	if is_typed_array_value(runtime.iterator_slots[slot].source) {
 		return runtime.typed_array_iterator_next_step_slot(slot)
