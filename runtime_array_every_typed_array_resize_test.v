@@ -62,3 +62,10 @@ fn test_runtime_array_every_dynamic_constructor_from_for_of_binding() {
 	assert result.ok, result.report()
 	assert result.value.display() == '0,2,4,6'
 }
+
+fn test_runtime_array_every_length_coercion_does_not_replace_call_receiver() {
+	source := 'var touched = false; var obj = {0: 12, 1: 11, length: {toString: function() { touched = true; return "2"; }}}; function above10(v) { return v > 10; } function above11(v) { return v > 11; } var first = Array.prototype.every.call(obj, above10); var second = Array.prototype.every.call(obj, above11); first + ":" + second + ":" + obj[1] + ":" + typeof obj.length + ":" + touched;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true:false:11:object:true'
+}

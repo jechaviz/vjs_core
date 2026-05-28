@@ -218,6 +218,21 @@ fn (mut runtime Runtime) call_callable_value(target Value, args []Value, this_ar
 	return error('target is not callable')
 }
 
+fn (mut runtime Runtime) call_callable_value_preserving_this_update(target Value, args []Value, this_arg Value) !Value {
+	saved_updated := runtime.last_call_this_updated
+	saved_value := runtime.last_call_this_value
+	runtime.last_call_this_updated = false
+	runtime.last_call_this_value = undefined_value()
+	result := runtime.call_callable_value(target, args, this_arg) or {
+		runtime.last_call_this_updated = saved_updated
+		runtime.last_call_this_value = saved_value
+		return err
+	}
+	runtime.last_call_this_updated = saved_updated
+	runtime.last_call_this_value = saved_value
+	return result
+}
+
 fn (mut runtime Runtime) call_callable_value_with_this_result(target Value, args []Value, this_arg Value) !(Value, Value) {
 	result, updated_this, _ := runtime.call_callable_value_with_this_update(target, args, this_arg)!
 	return result, updated_this

@@ -113,8 +113,7 @@ fn (mut runtime Runtime) array_species_construct_result_number(receiver Value, l
 		if length > js_max_array_length {
 			return runtime.throw_js_error('RangeError', 'Invalid array length')
 		}
-		return array_value_preserve_metadata_with_length_number(runtime.array_value([]), [],
-			length)
+		return array_value_preserve_metadata_with_length_number(runtime.array_value([]), [], length)
 	}
 	return runtime.reflect_construct_target(species, [number_value(length)], species)
 }
@@ -492,7 +491,7 @@ fn (mut runtime Runtime) array_callback_context_values(values []Value) !(Value, 
 }
 
 fn (mut runtime Runtime) call_array_callback(callback Value, this_arg Value, item Value, index int, array_arg Value) !Value {
-	return runtime.call_callable_value(callback, [
+	return runtime.call_array_callback_values(callback, [
 		item,
 		number_value(index),
 		runtime.array_callback_receiver(array_arg),
@@ -500,11 +499,15 @@ fn (mut runtime Runtime) call_array_callback(callback Value, this_arg Value, ite
 }
 
 fn (mut runtime Runtime) call_array_callback_number(callback Value, this_arg Value, item Value, index f64, array_arg Value) !Value {
-	return runtime.call_callable_value(callback, [
+	return runtime.call_array_callback_values(callback, [
 		item,
 		number_value(index),
 		runtime.array_callback_receiver(array_arg),
 	], this_arg)
+}
+
+fn (mut runtime Runtime) call_array_callback_values(callback Value, args []Value, this_arg Value) !Value {
+	return runtime.call_callable_value_preserving_this_update(callback, args, this_arg)
 }
 
 fn (runtime Runtime) array_callback_receiver(value Value) Value {
@@ -517,7 +520,7 @@ fn (runtime Runtime) array_callback_receiver(value Value) Value {
 }
 
 fn (mut runtime Runtime) call_array_reduce_callback(callback Value, acc Value, item Value, index int, array_arg Value) !Value {
-	return runtime.call_callable_value(callback, [
+	return runtime.call_array_callback_values(callback, [
 		acc,
 		item,
 		number_value(index),
