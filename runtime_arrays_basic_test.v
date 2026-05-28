@@ -131,6 +131,13 @@ fn test_runtime_array_fill_materializes_holes_in_range() {
 	assert result.value.display() == 'undefined:8:8:undefined:0'
 }
 
+fn test_runtime_array_fill_materializes_constructed_length_holes() {
+	source := 'var value = []; var a = Array(2).fill(value); a.length + ":" + (a[0] === value) + ":" + (a[1] === value) + ":" + Array.isArray(a[0]);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:true:true:true'
+}
+
 fn test_runtime_array_fill_call_propagates_object_setter_throw() {
 	source := 'var o = {length: 1}; Object.defineProperty(o, "0", {set: function() { throw new TypeError("boom"); }}); var caught = ""; try { Array.prototype.fill.call(o, 1); } catch (e) { caught = e.name + ":" + e.message; } caught;'
 	result := run(source, empty_dom(), strict_policy())

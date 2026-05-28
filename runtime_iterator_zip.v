@@ -88,6 +88,7 @@ fn (mut runtime Runtime) iterator_zip_entries(iterables Value) ![]IteratorZipEnt
 	for {
 		step := runtime.iterator_step_value(input)!
 		if runtime.throwing {
+			runtime.iterator_zip_close_entries_for_throw(entries)
 			return entries
 		}
 		if step.done {
@@ -95,6 +96,8 @@ fn (mut runtime Runtime) iterator_zip_entries(iterables Value) ![]IteratorZipEnt
 		}
 		record := runtime.iterator_get_flattenable(step.value)!
 		if runtime.throwing {
+			runtime.iterator_zip_close_entries_for_throw(entries)
+			runtime.iterator_close_record_preserving_throw(input)
 			return entries
 		}
 		entries << IteratorZipEntry{
@@ -311,14 +314,18 @@ fn (mut runtime Runtime) iterator_zip_apply_padding(mut entries []IteratorZipEnt
 	if padding.kind != .undefined {
 		padding_record := runtime.iterator_get_iterator(padding)!
 		if runtime.throwing {
+			runtime.iterator_zip_close_entries_for_throw(entries)
 			return
 		}
+		mut padding_done := false
 		for index in 0 .. entries.len {
 			step := runtime.iterator_step_value(padding_record)!
 			if runtime.throwing {
+				runtime.iterator_zip_close_entries_for_throw(entries)
 				return
 			}
 			if step.done {
+				padding_done = true
 				for _ in index .. entries.len {
 					padding_items << undefined_value()
 				}
@@ -326,8 +333,12 @@ fn (mut runtime Runtime) iterator_zip_apply_padding(mut entries []IteratorZipEnt
 			}
 			padding_items << step.value
 		}
-		if padding_items.len == entries.len {
+		if !padding_done && padding_items.len == entries.len {
 			runtime.iterator_close_record(padding_record)!
+			if runtime.throwing {
+				runtime.iterator_zip_close_entries_for_throw(entries)
+				return
+			}
 		}
 	}
 	for padding_items.len < entries.len {

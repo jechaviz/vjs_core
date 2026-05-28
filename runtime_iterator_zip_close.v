@@ -32,3 +32,15 @@ fn (mut runtime Runtime) iterator_zip_close_open_entries_for_completion(slot int
 		runtime.throw_value = completion_value
 	}
 }
+
+fn (mut runtime Runtime) iterator_close_record_preserving_throw(record IteratorDirectRecord) {
+	if !runtime.throwing {
+		return
+	}
+	original_throw := runtime.throw_value
+	runtime.throwing = false
+	runtime.throw_value = undefined_value()
+	runtime.iterator_close_record(record) or {}
+	runtime.throwing = true
+	runtime.throw_value = original_throw
+}
