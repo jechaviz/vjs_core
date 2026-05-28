@@ -1,0 +1,75 @@
+module veloscript_core
+
+fn builtin_iterator_constructor() Value {
+	return global_native_function('Iterator').with_hidden_static_methods({
+		'concat': static_native_function('Iterator', 'concat')
+		'from':   static_native_function('Iterator', 'from')
+	})
+}
+
+fn (mut runtime Runtime) call_iterator_static_values(name string, values []Value) !Value {
+	return match name {
+		'concat' { runtime.iterator_concat_values(values) }
+		'from' { runtime.iterator_from_values(values) }
+		else { error('unsupported Iterator.${name}') }
+	}
+}
+
+fn is_iterator_native_function(func Value) bool {
+	return func.kind == .native_func
+		&& func.text in [iterator_factory_native, iterator_next_native, iterator_return_native, iterator_identity_native, iterator_map_native, iterator_filter_native, iterator_take_native, iterator_drop_native, iterator_flat_map_native, iterator_some_native, iterator_every_native, iterator_find_native, iterator_reduce_native, iterator_for_each_native, iterator_to_array_native]
+}
+
+fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args []Value) !Value {
+	return match func.text {
+		iterator_factory_native {
+			runtime.call_iterator_factory(func)
+		}
+		iterator_next_native {
+			runtime.call_iterator_next(func)
+		}
+		iterator_return_native {
+			runtime.call_iterator_return(func)
+		}
+		iterator_identity_native {
+			runtime.validate_iterator_slot(int(func.number))!
+			runtime.iterator_object(int(func.number))
+		}
+		iterator_map_native {
+			runtime.call_iterator_map(func, args)
+		}
+		iterator_filter_native {
+			runtime.call_iterator_filter(func, args)
+		}
+		iterator_take_native {
+			runtime.call_iterator_take(func, args)
+		}
+		iterator_drop_native {
+			runtime.call_iterator_drop(func, args)
+		}
+		iterator_flat_map_native {
+			runtime.call_iterator_flat_map(func, args)
+		}
+		iterator_some_native {
+			runtime.call_iterator_some(func, args)
+		}
+		iterator_every_native {
+			runtime.call_iterator_every(func, args)
+		}
+		iterator_find_native {
+			runtime.call_iterator_find(func, args)
+		}
+		iterator_reduce_native {
+			runtime.call_iterator_reduce(func, args)
+		}
+		iterator_for_each_native {
+			runtime.call_iterator_for_each(func, args)
+		}
+		iterator_to_array_native {
+			runtime.call_iterator_to_array(func)
+		}
+		else {
+			error('unsupported iterator native function ${func.text}')
+		}
+	}
+}

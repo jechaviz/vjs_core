@@ -129,21 +129,6 @@ fn symbol_async_dispose_value() Value {
 	return symbol_value(symbol_async_dispose_key)
 }
 
-fn builtin_iterator_constructor() Value {
-	return global_native_function('Iterator').with_hidden_static_methods({
-		'concat': static_native_function('Iterator', 'concat')
-		'from':   static_native_function('Iterator', 'from')
-	})
-}
-
-fn (mut runtime Runtime) call_iterator_static_values(name string, values []Value) !Value {
-	return match name {
-		'concat' { runtime.iterator_concat_values(values) }
-		'from' { runtime.iterator_from_values(values) }
-		else { error('unsupported Iterator.${name}') }
-	}
-}
-
 fn (mut runtime Runtime) iterator_from_values(values []Value) !Value {
 	if values.len == 0 {
 		return error('Iterator.from requires a source')
@@ -227,68 +212,6 @@ fn (mut runtime Runtime) iterator_factory_value_with_ref(items []Value, source_r
 		source_ref: source_ref
 	}
 	return native_function_value(iterator_factory_native, slot)
-}
-
-fn is_iterator_native_function(func Value) bool {
-	return func.kind == .native_func && (func.text == iterator_factory_native
-		|| func.text == iterator_next_native || func.text == iterator_return_native
-		|| func.text == iterator_identity_native || func.text == iterator_map_native
-		|| func.text == iterator_filter_native || func.text == iterator_take_native
-		|| func.text == iterator_drop_native || func.text == iterator_flat_map_native
-		|| func.text == iterator_some_native || func.text == iterator_every_native
-		|| func.text == iterator_find_native || func.text == iterator_reduce_native
-		|| func.text == iterator_for_each_native
-		|| func.text == iterator_to_array_native)
-}
-
-fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args []Value) !Value {
-	if func.text == iterator_factory_native {
-		return runtime.call_iterator_factory(func)
-	}
-	if func.text == iterator_next_native {
-		return runtime.call_iterator_next(func)
-	}
-	if func.text == iterator_return_native {
-		return runtime.call_iterator_return(func)
-	}
-	if func.text == iterator_identity_native {
-		runtime.validate_iterator_slot(int(func.number))!
-		return runtime.iterator_object(int(func.number))
-	}
-	if func.text == iterator_map_native {
-		return runtime.call_iterator_map(func, args)
-	}
-	if func.text == iterator_filter_native {
-		return runtime.call_iterator_filter(func, args)
-	}
-	if func.text == iterator_take_native {
-		return runtime.call_iterator_take(func, args)
-	}
-	if func.text == iterator_drop_native {
-		return runtime.call_iterator_drop(func, args)
-	}
-	if func.text == iterator_flat_map_native {
-		return runtime.call_iterator_flat_map(func, args)
-	}
-	if func.text == iterator_some_native {
-		return runtime.call_iterator_some(func, args)
-	}
-	if func.text == iterator_every_native {
-		return runtime.call_iterator_every(func, args)
-	}
-	if func.text == iterator_find_native {
-		return runtime.call_iterator_find(func, args)
-	}
-	if func.text == iterator_reduce_native {
-		return runtime.call_iterator_reduce(func, args)
-	}
-	if func.text == iterator_for_each_native {
-		return runtime.call_iterator_for_each(func, args)
-	}
-	if func.text == iterator_to_array_native {
-		return runtime.call_iterator_to_array(func)
-	}
-	return error('unsupported iterator native function ${func.text}')
 }
 
 fn (mut runtime Runtime) call_iterator_factory(func Value) !Value {
