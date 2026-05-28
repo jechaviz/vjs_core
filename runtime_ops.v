@@ -457,6 +457,10 @@ fn instanceof_match(left Value, right Value) bool {
 	}
 	if left.kind == .object || left.kind == .array {
 		constructor := object_property_lookup(left, 'constructor')
+		if right.kind == .native_func && right.text == 'Global.Iterator'
+			&& constructor_extends_native_iterator(constructor) {
+			return true
+		}
 		if constructor.kind != .undefined && strict_equal(constructor, right) {
 			return true
 		}

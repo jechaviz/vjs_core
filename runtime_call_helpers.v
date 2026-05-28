@@ -35,10 +35,14 @@ fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
 
 fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 	parent := runtime.lookup('super')!
+	this_value := runtime.lookup('this')!
+	if parent.kind == .native_func && parent.text == 'Global.Iterator' {
+		runtime.assign_name('this', this_value)
+		return this_value
+	}
 	if parent.kind != .func {
 		return error('super constructor missing')
 	}
-	this_value := runtime.lookup('this')!
 	result := runtime.call_user_function(parent, args, this_value, true)!
 	if !runtime.throwing {
 		runtime.assign_name('this', result)

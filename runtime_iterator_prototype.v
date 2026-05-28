@@ -1,0 +1,43 @@
+module veloscript_core
+
+const iterator_prototype_unbound_slot = -1
+
+fn builtin_iterator_prototype_object() Value {
+	return builtin_object_with_identity({}, iterator_unbound_prototype_hidden(), 'Iterator',
+		'Iterator.prototype')
+}
+
+fn iterator_unbound_prototype_hidden() map[string]Value {
+	mut hidden := iterator_helper_methods_hidden(iterator_prototype_unbound_slot)
+	hidden['constructor'] = global_native_function('Iterator')
+	hidden[property_key(symbol_iterator_value())] = iterator_prototype_method(iterator_identity_native,
+		iterator_prototype_unbound_slot, '[Symbol.iterator]', 0)
+	return hidden
+}
+
+fn iterator_helper_methods_hidden(slot int) map[string]Value {
+	return {
+		'drop':    iterator_prototype_method(iterator_drop_native, slot, 'drop', 1)
+		'every':   iterator_prototype_method(iterator_every_native, slot, 'every', 1)
+		'filter':  iterator_prototype_method(iterator_filter_native, slot, 'filter', 1)
+		'find':    iterator_prototype_method(iterator_find_native, slot, 'find', 1)
+		'flatMap': iterator_prototype_method(iterator_flat_map_native, slot, 'flatMap', 1)
+		'forEach': iterator_prototype_method(iterator_for_each_native, slot, 'forEach', 1)
+		'map':     iterator_prototype_method(iterator_map_native, slot, 'map', 1)
+		'reduce':  iterator_prototype_method(iterator_reduce_native, slot, 'reduce', 1)
+		'some':    iterator_prototype_method(iterator_some_native, slot, 'some', 1)
+		'take':    iterator_prototype_method(iterator_take_native, slot, 'take', 1)
+		'toArray': iterator_prototype_method(iterator_to_array_native, slot, 'toArray', 0)
+	}
+}
+
+fn iterator_receiver_is_object(value Value) bool {
+	return is_constructor_return_object(value)
+}
+
+fn (mut runtime Runtime) call_iterator_to_array_with_receiver(receiver Value) !Value {
+	if !iterator_receiver_is_object(receiver) {
+		return runtime.throw_type_error('Iterator.prototype.toArray receiver is not an object')
+	}
+	return array_value(runtime.iterator_object_items(receiver)!)
+}

@@ -1,12 +1,14 @@
 module veloscript_core
 
 fn builtin_iterator_constructor() Value {
-	return global_native_function('Iterator').with_hidden_static_methods({
-		'concat':   static_native_function('Iterator', 'concat')
-		'from':     static_native_function('Iterator', 'from')
-		'zip':      static_native_function('Iterator', 'zip')
-		'zipKeyed': static_native_function('Iterator', 'zipKeyed')
-	})
+	mut hidden :=
+		function_with_metadata(global_native_function('Iterator'), 'Iterator', 0).hidden.clone()
+	hidden['concat'] = static_native_function('Iterator', 'concat')
+	hidden['from'] = static_native_function('Iterator', 'from')
+	hidden['prototype'] = builtin_iterator_prototype_object()
+	hidden['zip'] = static_native_function('Iterator', 'zip')
+	hidden['zipKeyed'] = static_native_function('Iterator', 'zipKeyed')
+	return global_native_function('Iterator').with_hidden_static_methods(hidden)
 }
 
 fn (mut runtime Runtime) call_iterator_static_values(name string, values []Value) !Value {

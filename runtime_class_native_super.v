@@ -1,0 +1,38 @@
+module veloscript_core
+
+fn class_instance_super(parent Value) Value {
+	if parent.kind == .native_func && parent.text == 'Global.Iterator' {
+		prototype := object_property_lookup(parent, 'prototype')
+		if is_object_like_prototype(prototype) {
+			return prototype
+		}
+	}
+	return object_value(parent.methods)
+}
+
+fn class_derived_prototype(parent Value) Value {
+	if parent.kind == .native_func && parent.text == 'Global.Iterator' {
+		prototype := object_property_lookup(parent, 'prototype')
+		if is_object_like_prototype(prototype) {
+			return object_value_with_prototype({}, {}, prototype, '')
+		}
+	}
+	return object_value({})
+}
+
+fn function_value_with_class_prototype(value Value, prototype Value) Value {
+	mut hidden := value.hidden.clone()
+	hidden['prototype'] = prototype
+	return value.with_hidden_static_methods(hidden)
+}
+
+fn constructor_extends_native_iterator(constructor Value) bool {
+	if constructor.kind != .func {
+		return false
+	}
+	native_super := constructor.closure[class_native_super_key] or { return false }
+	if native_super.kind == .native_func && native_super.text == 'Global.Iterator' {
+		return true
+	}
+	return constructor_extends_native_iterator(native_super)
+}

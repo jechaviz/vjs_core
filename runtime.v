@@ -451,6 +451,7 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	mut methods := map[string]Value{}
 	mut static_methods := map[string]Value{}
 	mut static_fields := map[string]Value{}
+	mut class_prototype := object_value({})
 	mut super_constructor := Value{}
 	mut instance_super := Value{}
 	mut static_super := Value{}
@@ -461,8 +462,9 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 			return runtime.throw_type_error('parent class is not a constructor')
 		}
 		super_constructor = parent
-		instance_super = object_value(parent.methods)
+		instance_super = class_instance_super(parent)
 		static_super = object_value(parent.hidden)
+		class_prototype = class_derived_prototype(parent)
 		for name, method in parent.methods {
 			methods[name] = method
 		}
@@ -489,7 +491,8 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 			closure[class_native_super_key] = super_constructor
 		}
 	}
-	base := function_value_with_closure(params, defaults, rest, body, closure)
+	base := function_value_with_class_prototype(function_value_with_closure(params, defaults, rest,
+		body, closure), class_prototype)
 	runtime.add_scoped_class_methods(mut methods, mut static_methods, stmt.methods, instance_super,
 		static_super)!
 	for name, value in runtime.class_static_fields(resolved_fields)! {

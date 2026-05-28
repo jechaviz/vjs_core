@@ -161,6 +161,34 @@ fn test_runtime_iterator_from_consumes_generator() {
 	assert result.value.display() == 'ab'
 }
 
+fn test_runtime_iterator_prototype_to_array_is_global_surface_method() {
+	result := run('(typeof Iterator.prototype.toArray) + ":" + Object.getOwnPropertyNames(Iterator.prototype).includes("toArray") + ":" + (Object.getPrototypeOf(Iterator.prototype.toArray) === Function.prototype);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:true:true'
+}
+
+fn test_runtime_iterator_prototype_to_array_is_inherited_by_generators() {
+	source := 'function* gen() { yield 2; yield 1; } var iter = gen(); Iterator.prototype.toArray.call(iter).join("-") + ":" + gen().toArray().join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2-1:2-1'
+}
+
+fn test_runtime_iterator_subclass_inherits_to_array_and_gets_next_once() {
+	source := 'var gets = 0; class TestIterator extends Iterator { get next() { gets++; var n = 3; return function() { return n > 0 ? { done: false, value: --n } : { done: true }; }; } } var iterator = new TestIterator(); iterator.toArray().join("-") + ":" + gets + ":" + (iterator instanceof Iterator);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2-1-0:1:true'
+}
+
+fn test_runtime_iterator_prototype_to_array_supports_plain_iterators() {
+	source := 'var count = 2; var plain = { next() { return count-- > 0 ? { done: false, value: count } : { done: true }; } }; var caught = ""; try { Iterator.prototype.toArray.call(null); } catch (e) { caught = e.name; } Iterator.prototype.toArray.call(plain).join("-") + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-0:TypeError'
+}
+
 fn test_runtime_iterator_helpers_consume_remaining_values() {
 	result := run('var it = Iterator.from(["a", "b", "c"]); var first = it.next().value; first + ":" + it.map((x, index) => x + index).toArray().join("-") + ":" + it.next().done;',
 		empty_dom(), strict_policy())

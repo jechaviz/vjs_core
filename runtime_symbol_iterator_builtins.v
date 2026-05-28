@@ -304,7 +304,8 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 		hidden['return'] = iterator_prototype_method(iterator_return_native, slot, 'return', 0)
 		hidden[property_key(symbol_to_string_tag_value())] = string_value('Iterator Helper')
 	}
-	prototype := object_value_with_hidden({}, hidden, 'Array Iterator')
+	prototype := object_value_with_prototype({}, hidden, builtin_iterator_prototype_object(),
+		'Array Iterator')
 	return object_value_with_prototype({}, hidden, prototype, 'Iterator')
 }
 
@@ -321,20 +322,8 @@ fn iterator_object_slot(iterator Value) ?int {
 }
 
 fn iterator_prototype_hidden(slot int) map[string]Value {
-	mut hidden := {
-		'drop':    iterator_prototype_method(iterator_drop_native, slot, 'drop', 1)
-		'every':   iterator_prototype_method(iterator_every_native, slot, 'every', 1)
-		'filter':  iterator_prototype_method(iterator_filter_native, slot, 'filter', 1)
-		'find':    iterator_prototype_method(iterator_find_native, slot, 'find', 1)
-		'flatMap': iterator_prototype_method(iterator_flat_map_native, slot, 'flatMap', 1)
-		'forEach': iterator_prototype_method(iterator_for_each_native, slot, 'forEach', 1)
-		'map':     iterator_prototype_method(iterator_map_native, slot, 'map', 1)
-		'next':    iterator_prototype_method(iterator_next_native, slot, 'next', 0)
-		'reduce':  iterator_prototype_method(iterator_reduce_native, slot, 'reduce', 1)
-		'some':    iterator_prototype_method(iterator_some_native, slot, 'some', 1)
-		'take':    iterator_prototype_method(iterator_take_native, slot, 'take', 1)
-		'toArray': iterator_prototype_method(iterator_to_array_native, slot, 'toArray', 0)
-	}
+	mut hidden := iterator_helper_methods_hidden(slot)
+	hidden['next'] = iterator_prototype_method(iterator_next_native, slot, 'next', 0)
 	hidden[property_key(symbol_iterator_value())] = iterator_prototype_method(iterator_identity_native,
 		slot, '[Symbol.iterator]', 0)
 	tag_key := property_key(symbol_to_string_tag_value())
@@ -348,7 +337,7 @@ fn iterator_prototype_method(native_name string, slot int, name string, length i
 }
 
 fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
-	next := runtime.object_get_property_value(iterator, 'next')!
+	mut next := runtime.object_get_property_value(iterator, 'next')!
 	if runtime.throwing {
 		return []
 	}
@@ -359,9 +348,14 @@ fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
 	mut items := []Value{}
 	mut current_iterator := iterator
 	for {
+		runtime.last_call_function_updated = false
+		runtime.last_call_function_value = undefined_value()
 		result, updated_iterator := runtime.call_callable_value_with_this_result(next, [],
 			current_iterator)!
 		current_iterator = updated_iterator
+		if runtime.last_call_function_updated {
+			next = runtime.last_call_function_value
+		}
 		if runtime.throwing {
 			return items
 		}

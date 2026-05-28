@@ -86,7 +86,7 @@ fn generator_object(slot int) Value {
 	}
 	hidden[property_key(symbol_iterator_value())] =
 		native_function_value(generator_iterator_native, slot)
-	return object_value_with_hidden({}, hidden, 'Generator')
+	return object_value_with_prototype({}, hidden, builtin_iterator_prototype_object(), 'Generator')
 }
 
 fn async_generator_object(slot int) Value {

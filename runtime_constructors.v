@@ -147,8 +147,8 @@ fn (mut runtime Runtime) constructor_this_value(func Value) Value {
 		return runtime.object_value_with_identity(object_value_with_prototype({}, {}, prototype,
 			function_display_name(func)))
 	}
-	return runtime.object_value_with_identity(object_value_with_prototype({}, {},
-		default_realm_prototype(value_realm(func), 'Object'), function_display_name(func)))
+	return runtime.object_value_with_identity(object_value_with_prototype({}, {}, default_realm_prototype(value_realm(func),
+		'Object'), function_display_name(func)))
 }
 
 fn is_global_object_array_constructor(name string) bool {
@@ -161,7 +161,7 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.RangeError' || name == 'Global.ReferenceError'
 		|| name == 'Global.SyntaxError' || name == 'Global.TypeError' || name == 'Global.URIError'
 		|| name == 'Global.SuppressedError' || name == 'Global.RegExp' || name == 'Global.Proxy'
-		|| name == 'OtherRealm.RegExp' || name == 'Velo.RegExpSubclass' || name == 'Global.Function'
-		|| name == 'OtherRealm.Function' || is_typed_array_native(name)
+		|| name == 'Global.Iterator' || name == 'OtherRealm.RegExp' || name == 'Velo.RegExpSubclass'
+		|| name == 'Global.Function' || name == 'OtherRealm.Function' || is_typed_array_native(name)
 		|| is_array_buffer_native(name)
 }
