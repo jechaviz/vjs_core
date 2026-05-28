@@ -74,10 +74,11 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'unshift' {
 			receiver := array_receiver_name(target, 'unshift')!
-			mut items := runtime.eval_argument_values(args)!
-			items << base.items
-			runtime.assign_name(receiver, array_value(items))
-			return number_value(items.len)
+			value := runtime.array_unshift_values(base, runtime.eval_argument_values(args)!)!
+			if runtime.last_call_this_updated {
+				runtime.assign_name(receiver, runtime.last_call_this_value)
+			}
+			return value
 		}
 		'concat' {
 			return runtime.array_concat_values(base, runtime.eval_argument_values(args)!)

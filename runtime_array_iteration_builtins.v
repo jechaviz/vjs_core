@@ -46,7 +46,7 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'toSorted' { runtime.array_to_sorted_values(receiver, values) }
 		'toSpliced' { runtime.array_to_spliced_values(receiver, values) }
 		'toString' { runtime.array_to_string_values(receiver) }
-		'unshift' { runtime.throw_type_error('Array.prototype.unshift is not implemented for generic receivers') }
+		'unshift' { runtime.array_unshift_values(receiver, values) }
 		'values' { runtime.array_values_values(receiver) }
 		'with' { runtime.array_with_values(receiver, values) }
 		else { error('unsupported Array.prototype.${name}') }
