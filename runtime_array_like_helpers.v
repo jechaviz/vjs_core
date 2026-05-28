@@ -16,6 +16,11 @@ fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 		if has_property(receiver, key) {
 			return true
 		}
+		if live_prototype := runtime.live_stored_prototype(receiver) {
+			if has_property(live_prototype, key) {
+				return true
+			}
+		}
 		if has_own_property(runtime.current_array_prototype(), key) {
 			return true
 		}
@@ -25,6 +30,11 @@ fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 	}
 	if has_property(receiver, key) {
 		return true
+	}
+	if live_prototype := runtime.live_stored_prototype(receiver) {
+		if has_property(live_prototype, key) {
+			return true
+		}
 	}
 	if array_like_string_object_index_exists(receiver, key) {
 		return true
@@ -189,25 +199,168 @@ fn array_like_sparse_next_index(receiver Value, after int, length_number f64) ?i
 	return next
 }
 
+fn array_like_sparse_previous_index(receiver Value, before int, length_number f64) ?int {
+	mut previous := -1
+	if receiver.kind == .array {
+		for index in 0 .. min_int(receiver.items.len, int(length_number)) {
+			if index < before && !array_index_is_hole(receiver, index)
+				&& (previous == -1 || index > previous) {
+				previous = index
+			}
+		}
+	}
+	previous = sparse_previous_index_from_keys(receiver.fields, before, length_number, previous)
+	previous = sparse_previous_index_from_keys(receiver.hidden, before, length_number, previous)
+	previous = sparse_previous_index_from_keys(receiver.proto_fields, before, length_number,
+		previous)
+	previous = sparse_previous_index_from_keys(receiver.proto_hidden, before, length_number,
+		previous)
+	if previous == -1 {
+		return none
+	}
+	return previous
+}
+
+fn array_like_sparse_next_index_number(receiver Value, after f64, length_number f64) ?f64 {
+	mut next := 0.0
+	mut found := false
+	if receiver.kind == .array {
+		item_limit := sparse_host_item_limit(length_number)
+		for index in 0 .. min_int(receiver.items.len, item_limit) {
+			index_number := f64(index)
+			if index_number > after && !array_index_is_hole(receiver, index)
+				&& (!found || index_number < next) {
+				next = index_number
+				found = true
+			}
+		}
+	}
+	next, found = sparse_next_number_from_keys(receiver.fields, after, length_number, next,
+		found)
+	next, found = sparse_next_number_from_keys(receiver.hidden, after, length_number, next,
+		found)
+	next, found = sparse_next_number_from_keys(receiver.proto_fields, after, length_number,
+		next, found)
+	next, found = sparse_next_number_from_keys(receiver.proto_hidden, after, length_number,
+		next, found)
+	if !found {
+		return none
+	}
+	return next
+}
+
+fn array_like_sparse_previous_index_number(receiver Value, before f64, length_number f64) ?f64 {
+	mut previous := 0.0
+	mut found := false
+	if receiver.kind == .array {
+		item_limit := sparse_host_item_limit(length_number)
+		for index in 0 .. min_int(receiver.items.len, item_limit) {
+			index_number := f64(index)
+			if index_number < before && !array_index_is_hole(receiver, index)
+				&& (!found || index_number > previous) {
+				previous = index_number
+				found = true
+			}
+		}
+	}
+	previous, found = sparse_previous_number_from_keys(receiver.fields, before, length_number,
+		previous, found)
+	previous, found = sparse_previous_number_from_keys(receiver.hidden, before, length_number,
+		previous, found)
+	previous, found = sparse_previous_number_from_keys(receiver.proto_fields, before,
+		length_number, previous, found)
+	previous, found = sparse_previous_number_from_keys(receiver.proto_hidden, before,
+		length_number, previous, found)
+	if !found {
+		return none
+	}
+	return previous
+}
+
 fn collect_sparse_index_keys(values map[string]Value, length_number f64, mut seen map[int]bool) {
 	for key in values.keys() {
-		if !decimal_index_key_in_range(key, 0.0, length_number) {
+		index_key := sparse_visible_index_key(key)
+		if !decimal_index_key_in_range(index_key, 0.0, length_number) {
 			continue
 		}
-		seen[int(key.i64())] = true
+		seen[int(index_key.i64())] = true
 	}
 }
 
 fn sparse_next_index_from_keys(values map[string]Value, after int, length_number f64, current int) int {
 	mut next := current
 	for key in values.keys() {
-		if !decimal_index_key_in_range(key, f64(after + 1), length_number) {
+		index_key := sparse_visible_index_key(key)
+		if !decimal_index_key_in_range(index_key, f64(after + 1), length_number) {
 			continue
 		}
-		index := int(key.i64())
+		index := int(index_key.i64())
 		if next == -1 || index < next {
 			next = index
 		}
 	}
 	return next
+}
+
+fn sparse_previous_index_from_keys(values map[string]Value, before int, length_number f64, current int) int {
+	mut previous := current
+	for key in values.keys() {
+		index_key := sparse_visible_index_key(key)
+		if !decimal_index_key_in_range(index_key, 0.0, length_number) {
+			continue
+		}
+		index := int(index_key.i64())
+		if index < before && (previous == -1 || index > previous) {
+			previous = index
+		}
+	}
+	return previous
+}
+
+fn sparse_next_number_from_keys(values map[string]Value, after f64, length_number f64, current f64, current_found bool) (f64, bool) {
+	mut next := current
+	mut found := current_found
+	for key in values.keys() {
+		index_key := sparse_visible_index_key(key)
+		if !decimal_index_key_in_range(index_key, after + 1.0, length_number) {
+			continue
+		}
+		index := index_key.f64()
+		if !found || index < next {
+			next = index
+			found = true
+		}
+	}
+	return next, found
+}
+
+fn sparse_host_item_limit(length_number f64) int {
+	if length_number > max_host_index_integer {
+		return int(max_host_index_integer)
+	}
+	return int(length_number)
+}
+
+fn sparse_previous_number_from_keys(values map[string]Value, before f64, length_number f64, current f64, current_found bool) (f64, bool) {
+	mut previous := current
+	mut found := current_found
+	for key in values.keys() {
+		index_key := sparse_visible_index_key(key)
+		if !decimal_index_key_in_range(index_key, 0.0, length_number) {
+			continue
+		}
+		index := index_key.f64()
+		if index < before && (!found || index > previous) {
+			previous = index
+			found = true
+		}
+	}
+	return previous, found
+}
+
+fn sparse_visible_index_key(key string) string {
+	if is_accessor_storage_key(key) {
+		return accessor_visible_key(key)
+	}
+	return key
 }

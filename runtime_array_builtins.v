@@ -192,31 +192,10 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return runtime.array_flat(base, args)!
 		}
 		'reduce' {
-			callback := runtime.array_callback(args)!
-			if base.items.len == 0 && args.len < 2 {
-				return error('reduce of empty array with no initial value')
-			}
-			array_arg := array_value(base.items)
-			mut index := 0
-			mut acc := if args.len > 1 {
-				runtime.eval_expr(args[1])!
-			} else {
-				index = 1
-				base.items[0]
-			}
-			for index < base.items.len {
-				acc = runtime.call_array_reduce_callback(callback, acc, base.items[index], index,
-					array_arg)!
-				index++
-			}
-			return acc
+			return runtime.array_reduce_values(base, runtime.eval_argument_values(args)!)
 		}
 		'reduceRight' {
-			if base.items.len == 0 && args.len > 1 {
-				_ := runtime.array_callback(args)!
-				return runtime.eval_expr(args[1])!
-			}
-			return runtime.array_reduce_right(base, args)!
+			return runtime.array_reduce_right_values(base, runtime.eval_argument_values(args)!)
 		}
 		'toReversed' {
 			mut items := base.items.clone()

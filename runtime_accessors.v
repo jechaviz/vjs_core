@@ -41,6 +41,12 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		}
 		return undefined_value()
 	}
+	if prototype := runtime.live_stored_prototype(base) {
+		value := runtime.prototype_own_property_value(prototype, key, base)!
+		if value.kind != .undefined || has_own_property(prototype, key) {
+			return value
+		}
+	}
 	inherited_getter := object_property_lookup(base, accessor_get_key(key))
 	if is_callable(inherited_getter) {
 		value, updated := runtime.call_callable_value_with_this_result(inherited_getter, [], base)!
@@ -90,6 +96,12 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 			return value
 		}
 		return undefined_value()
+	}
+	if prototype := runtime.live_stored_prototype(base) {
+		value := runtime.prototype_own_property_value(prototype, key, receiver)!
+		if value.kind != .undefined || has_own_property(prototype, key) {
+			return value
+		}
 	}
 	inherited_getter := object_property_lookup(base, accessor_get_key(key))
 	if is_callable(inherited_getter) {

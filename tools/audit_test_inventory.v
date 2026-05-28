@@ -3,7 +3,7 @@ module main
 import os
 
 const max_lines = 600
-const expected_test_functions = 776
+const expected_test_functions = 1065
 const ignored_dirs = ['.tmp', '.git', '.cache', 'build']
 
 fn main() {
@@ -143,6 +143,7 @@ fn expected_test_files() []string {
 		'runtime_annex_b_eval_bindings_test.v',
 		'runtime_annex_b_eval_if_test.v',
 		'runtime_annex_b_eval_lexical_test.v',
+		'runtime_annex_b_for_in_test.v',
 		'runtime_annex_b_functions_test.v',
 		'runtime_annex_b_test.v',
 		'runtime_array_buffer_dataview_bounds_test.v',
@@ -155,6 +156,13 @@ fn expected_test_files() []string {
 		'runtime_array_buffer_slice_test.v',
 		'runtime_array_buffer_test.v',
 		'runtime_array_buffer_transfer_test.v',
+		'runtime_array_copy_within_abrupt_test.v',
+		'runtime_array_every_typed_array_resize_test.v',
+		'runtime_array_filter_test.v',
+		'runtime_array_foreach_test.v',
+		'runtime_array_join_test.v',
+		'runtime_array_length_assignment_test.v',
+		'runtime_array_map_test.v',
 		'runtime_array_modern_copy_test.v',
 		'runtime_array_modern_detachable_test.v',
 		'runtime_array_modern_every_test.v',
@@ -175,6 +183,14 @@ fn expected_test_files() []string {
 		'runtime_array_modern_search_test.v',
 		'runtime_array_modern_splice_test.v',
 		'runtime_array_modern_test.v',
+		'runtime_array_pop_test.v',
+		'runtime_array_push_test.v',
+		'runtime_array_reduce_test.v',
+		'runtime_array_reverse_test.v',
+		'runtime_array_shift_test.v',
+		'runtime_array_sort_test.v',
+		'runtime_array_splice_test.v',
+		'runtime_array_unshift_test.v',
 		'runtime_arrays_basic_test.v',
 		'runtime_async_test.v',
 		'runtime_atomics_test.v',
@@ -219,6 +235,7 @@ fn expected_test_files() []string {
 		'runtime_global_object_uri_test.v',
 		'runtime_iteration_core_test.v',
 		'runtime_iterator_helpers_test.v',
+		'runtime_labeled_function_test.v',
 		'runtime_lexical_scope_test.v',
 		'runtime_logical_assignment_test.v',
 		'runtime_loop_ops_test.v',
@@ -252,6 +269,7 @@ fn expected_test_files() []string {
 		'runtime_proxy_test.v',
 		'runtime_reference_errors_test.v',
 		'runtime_reflect_test.v',
+		'runtime_regexp_annex_b_extended_test.v',
 		'runtime_regexp_annex_b_ranges_test.v',
 		'runtime_regexp_annex_b_test.v',
 		'runtime_regexp_compile_test.v',
@@ -261,6 +279,7 @@ fn expected_test_files() []string {
 		'runtime_regexp_source_test.v',
 		'runtime_regexp_split_fast_test.v',
 		'runtime_regexp_test.v',
+		'runtime_relational_test.v',
 		'runtime_resource_budget_test.v',
 		'runtime_static_constants_test.v',
 		'runtime_static_method_test.v',

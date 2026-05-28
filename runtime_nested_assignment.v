@@ -84,20 +84,29 @@ fn value_with_member_property(base Value, prop string, value Value) !Value {
 				mut fields := base.fields.clone()
 				fields[prop] = value
 				with_field := value_with_own_properties(base, fields, base.hidden)
-				return array_value_preserve_metadata_with_length_number(with_field, base.items,
-					array_length_after_index_key_write(base, prop))
+				return array_value_preserve_metadata_with_length_number(with_field, base.items, array_length_after_index_key_write(base,
+					prop))
 			}
 			index := int(prop.i64())
 			mut items := base.items.clone()
-			for items.len < index {
-				items << undefined_value()
+			mut fields := base.fields.clone()
+			mut hidden := base.hidden.clone()
+			hidden.delete(prop)
+			hidden.delete(array_hole_storage_key(index))
+			if index > items.len {
+				fields[prop] = value
+				with_field := value_with_own_properties(base, fields, hidden)
+				return array_value_preserve_metadata_with_length_number(with_field, items, array_length_after_index_write_number(base,
+					index))
 			}
+			fields.delete(prop)
 			if index == items.len {
 				items << value
 			} else {
 				items[index] = value
 			}
-			return array_value_preserve_metadata_with_length(base, items, array_length_after_index_write(base,
+			with_items := value_with_own_properties(base, fields, hidden)
+			return array_value_preserve_metadata_with_length(with_items, items, array_length_after_index_write(base,
 				index))
 		}
 		mut fields := base.fields.clone()

@@ -57,7 +57,7 @@ fn test_runtime_array_copy_within_mutates_array_like_object() {
 }
 
 fn test_runtime_array_modern_prototype_methods_are_detachable() {
-	source := 'var p = Array.prototype; var names = ["at", "indexOf", "lastIndexOf", "keys", "values", "entries", "toReversed", "toSorted", "toSpliced", "with"]; var readable = names.every(n => typeof p[n] === "function"); var a = [3, 1, 2]; readable + ":" + p.toReversed.call(a).join("-") + ":" + p.toSorted.call(a).join("-") + ":" + p.with.call(a, 1, 9).join("-") + ":" + p.toSpliced.call(a, 1, 1, 8).join("-") + ":" + p.at.call(a, -1) + ":" + p.indexOf.call(a, 1) + ":" + p.lastIndexOf.call([1, 2, 1], 1) + ":" + p.keys.call(["x", "y"])[1] + ":" + p.values.call(["x", "y"])[0] + ":" + p.entries.call(["x"])[0][1];'
+	source := 'var p = Array.prototype; var names = ["at", "indexOf", "lastIndexOf", "keys", "values", "entries", "toReversed", "toSorted", "toSpliced", "with"]; var readable = names.every(n => typeof p[n] === "function"); var a = [3, 1, 2]; var keys = p.keys.call(["x", "y"]); keys.next(); var values = p.values.call(["x", "y"]); var entries = p.entries.call(["x"]); readable + ":" + p.toReversed.call(a).join("-") + ":" + p.toSorted.call(a).join("-") + ":" + p.with.call(a, 1, 9).join("-") + ":" + p.toSpliced.call(a, 1, 1, 8).join("-") + ":" + p.at.call(a, -1) + ":" + p.indexOf.call(a, 1) + ":" + p.lastIndexOf.call([1, 2, 1], 1) + ":" + keys.next().value + ":" + values.next().value + ":" + entries.next().value[1];'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == 'true:2-1-3:1-2-3:3-9-2:3-8-2:2:1:2:1:x:x'

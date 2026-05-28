@@ -44,3 +44,24 @@ fn (mut runtime Runtime) sync_identity_aliases(original Value, updated Value) {
 		}
 	}
 }
+
+fn (runtime Runtime) live_identity_value(value Value) Value {
+	identity := value_identity(value) or { return value }
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		for _, candidate in runtime.scopes[offset].values {
+			candidate_id := value_identity(candidate) or { continue }
+			if candidate_id == identity {
+				return candidate
+			}
+		}
+	}
+	return value
+}
+
+fn (runtime Runtime) live_stored_prototype(base Value) ?Value {
+	prototype := direct_prototype_value(base) or { return none }
+	if prototype.kind == .array && array_prototype_reference_is_live_default(prototype) {
+		return none
+	}
+	return runtime.live_identity_value(prototype)
+}

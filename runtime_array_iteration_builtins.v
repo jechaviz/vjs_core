@@ -235,7 +235,29 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	} else {
 		object_property_lookup(receiver, 'length')
 	}
+	if length_value.kind == .undefined {
+		if inherited_length := array_like_inherited_array_length(receiver) {
+			return inherited_length
+		}
+	}
 	return runtime.array_like_length_from_value(length_value)
+}
+
+fn array_like_inherited_array_length(receiver Value) ?f64 {
+	if receiver.kind !in [.object, .func, .native_func, .date] {
+		return none
+	}
+	if prototype := receiver.proto_hidden[array_indexed_prototype_storage_key] {
+		if prototype.kind == .array {
+			return array_logical_length_number(prototype)
+		}
+	}
+	if prototype := receiver.hidden[object_prototype_storage_key] {
+		if prototype.kind == .array {
+			return array_logical_length_number(prototype)
+		}
+	}
+	return none
 }
 
 fn (mut runtime Runtime) array_like_length_from_value(length_value Value) !f64 {
@@ -560,27 +582,4 @@ fn array_backward_start_number(from_number f64, length f64) f64 {
 		return length + truncated
 	}
 	return truncated
-}
-
-fn array_index_keys(length int) Value {
-	mut items := []Value{cap: length}
-	for index in 0 .. length {
-		items << number_value(index)
-	}
-	return array_value(items)
-}
-
-fn array_index_entries(items []Value) Value {
-	mut entries := []Value{cap: items.len}
-	for index, item in items {
-		entries << array_value([number_value(index), item])
-	}
-	return array_value(entries)
-}
-
-fn min_int(left int, right int) int {
-	if left < right {
-		return left
-	}
-	return right
 }

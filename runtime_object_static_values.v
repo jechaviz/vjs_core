@@ -153,6 +153,8 @@ fn object_define_property_values(values []Value) !Value {
 	}
 	sync_descriptor_writable(mut hidden, descriptor, key)
 	sync_descriptor_configurable(mut hidden, descriptor, key, existed)
+	hidden.delete(accessor_get_key(key))
+	hidden.delete(accessor_set_key(key))
 	if enumerable {
 		fields[key] = value
 		hidden.delete(key)
