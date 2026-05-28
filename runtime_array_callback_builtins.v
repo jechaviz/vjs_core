@@ -3,16 +3,7 @@ module veloscript_core
 import math
 
 fn (mut runtime Runtime) array_map(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	array_arg := array_value(base.items)
-	mut mapped := []Value{cap: base.items.len}
-	for index, item in base.items {
-		mapped << runtime.call_array_callback(callback, this_arg, item, index, array_arg)!
-	}
-	return array_value(mapped)
+	return runtime.array_map_values(base, runtime.eval_argument_values(args)!)
 }
 
 fn (mut runtime Runtime) array_flat_map(base Value, args []Expr) !Value {

@@ -40,13 +40,7 @@ fn array_index_value(base Value, index int) Value {
 	if value := base.hidden[key] {
 		return value
 	}
-	if value := base.proto_fields[key] {
-		return value
-	}
-	if value := base.proto_hidden[key] {
-		return value
-	}
-	return undefined_value()
+	return array_prototype_index_value(base, index)
 }
 
 fn array_has_index_property(base Value, index int) bool {
@@ -63,14 +57,5 @@ fn array_has_index_property(base Value, index int) bool {
 	if _ := base.hidden[key] {
 		return true
 	}
-	if _ := base.proto_fields[key] {
-		return true
-	}
-	if _ := base.proto_hidden[key] {
-		return true
-	}
-	if proto := base.proto_hidden[array_indexed_prototype_storage_key] {
-		return proto.kind == .array && array_has_index_property(proto, index)
-	}
-	return false
+	return array_prototype_has_index_property(base, index)
 }

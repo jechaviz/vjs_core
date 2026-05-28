@@ -3,6 +3,7 @@ module veloscript_core
 import math
 
 const js_max_safe_integer = 9007199254740991.0
+const js_max_array_length = 4294967295.0
 
 fn is_global_builtin(name string) bool {
 	return name in ['Function', 'Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean',

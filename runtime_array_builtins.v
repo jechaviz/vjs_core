@@ -20,7 +20,7 @@ fn (mut runtime Runtime) array_constructor_values(values []Value) !Value {
 }
 
 fn is_array_length(value f64) bool {
-	return is_integer_number(value) && value >= 0 && value <= 4294967295.0
+	return is_integer_number(value) && value >= 0 && value <= js_max_array_length
 }
 
 fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {

@@ -66,12 +66,15 @@ fn array_value_with_prototype(items []Value, prototype Value) Value {
 }
 
 fn array_value_with_updated_prototype(base Value, prototype Value) Value {
+	mut hidden := base.hidden.clone()
+	hidden.delete(object_prototype_storage_key)
+	hidden.delete(array_indexed_prototype_storage_key)
 	if prototype.kind == .null {
 		return Value{
 			kind:       .array
 			text:       base.text
 			fields:     base.fields.clone()
-			hidden:     base.hidden.clone()
+			hidden:     hidden
 			extensible: base.extensible
 			sealed:     base.sealed
 			frozen:     base.frozen
@@ -79,11 +82,15 @@ fn array_value_with_updated_prototype(base Value, prototype Value) Value {
 			flags:      base.flags
 		}
 	}
+	hidden[object_prototype_storage_key] = prototype
+	if prototype.kind == .array {
+		hidden[array_indexed_prototype_storage_key] = prototype
+	}
 	return Value{
 		kind:         .array
 		text:         base.text
 		fields:       base.fields.clone()
-		hidden:       base.hidden.clone()
+		hidden:       hidden
 		has_proto:    is_object_like_prototype(prototype)
 		proto_fields: inherited_fields(prototype)
 		proto_hidden: inherited_hidden(prototype)

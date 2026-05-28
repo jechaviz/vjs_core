@@ -189,25 +189,6 @@ fn (mut runtime Runtime) array_join_values(receiver Value, values []Value) !Valu
 	return string_value(out)
 }
 
-fn (mut runtime Runtime) array_map_values(receiver Value, values []Value) !Value {
-	if receiver.is_nullish() {
-		return error('Array.prototype.map receiver is not object coercible')
-	}
-	if values.len == 0 || !is_callable(values[0]) {
-		return error('Array.prototype.map callback must be callable')
-	}
-	callback := values[0]
-	this_arg := if values.len > 1 { values[1] } else { undefined_value() }
-	length := runtime.array_like_length_value(receiver)!
-	mut out := []Value{cap: length}
-	for index in 0 .. length {
-		item := runtime.array_like_index_value(receiver, index)!
-		out << runtime.call_callable_value(callback, [item, number_value(index), receiver],
-			this_arg)!
-	}
-	return array_value(out)
-}
-
 fn (mut runtime Runtime) array_push_values(receiver Value, values []Value) !Value {
 	if receiver.kind != .array {
 		return number_value(runtime.array_like_length_value(receiver)! + values.len)
