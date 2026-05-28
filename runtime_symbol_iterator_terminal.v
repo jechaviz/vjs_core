@@ -112,6 +112,9 @@ fn (mut runtime Runtime) call_iterator_to_array(func Value) !Value {
 
 fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	runtime.validate_iterator_slot(slot)!
+	if runtime.iterator_slots[slot].is_concat {
+		return runtime.concat_iterator_remaining_items(slot)
+	}
 	start := runtime.iterator_slots[slot].index
 	items := runtime.iterator_slot_items(slot)!
 	item_kind := runtime.iterator_slots[slot].item_kind

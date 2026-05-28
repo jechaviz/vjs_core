@@ -18,6 +18,7 @@ const symbol_async_dispose_key = 'asyncDispose'
 const symbol_property_prefix = '__veloscript_symbol__:'
 const iterator_factory_native = '__veloscript_iterator_factory__'
 const iterator_next_native = '__veloscript_iterator_next__'
+const iterator_return_native = '__veloscript_iterator_return__'
 const iterator_identity_native = '__veloscript_iterator_identity__'
 const iterator_map_native = '__veloscript_iterator_map__'
 const iterator_filter_native = '__veloscript_iterator_filter__'
@@ -43,6 +44,11 @@ struct IteratorNextStep {
 	done  bool
 }
 
+struct IteratorConcatIterable {
+	iterable    Value
+	open_method Value
+}
+
 struct IteratorSlot {
 mut:
 	items                []Value
@@ -53,6 +59,14 @@ mut:
 	source_ref           string
 	detach_epoch         int
 	detachment_sensitive bool
+	is_concat            bool
+	concat_iterables     []IteratorConcatIterable
+	concat_index         int
+	concat_current       Value
+	concat_current_next  Value
+	concat_active        bool
+	concat_started       bool
+	concat_executing     bool
 }
 
 fn symbol_iterator_value() Value {
@@ -117,12 +131,14 @@ fn symbol_async_dispose_value() Value {
 
 fn builtin_iterator_constructor() Value {
 	return global_native_function('Iterator').with_hidden_static_methods({
-		'from': static_native_function('Iterator', 'from')
+		'concat': static_native_function('Iterator', 'concat')
+		'from':   static_native_function('Iterator', 'from')
 	})
 }
 
 fn (mut runtime Runtime) call_iterator_static_values(name string, values []Value) !Value {
 	return match name {
+		'concat' { runtime.iterator_concat_values(values) }
 		'from' { runtime.iterator_from_values(values) }
 		else { error('unsupported Iterator.${name}') }
 	}
@@ -215,12 +231,12 @@ fn (mut runtime Runtime) iterator_factory_value_with_ref(items []Value, source_r
 
 fn is_iterator_native_function(func Value) bool {
 	return func.kind == .native_func && (func.text == iterator_factory_native
-		|| func.text == iterator_next_native || func.text == iterator_identity_native
-		|| func.text == iterator_map_native || func.text == iterator_filter_native
-		|| func.text == iterator_take_native || func.text == iterator_drop_native
-		|| func.text == iterator_flat_map_native || func.text == iterator_some_native
-		|| func.text == iterator_every_native || func.text == iterator_find_native
-		|| func.text == iterator_reduce_native
+		|| func.text == iterator_next_native || func.text == iterator_return_native
+		|| func.text == iterator_identity_native || func.text == iterator_map_native
+		|| func.text == iterator_filter_native || func.text == iterator_take_native
+		|| func.text == iterator_drop_native || func.text == iterator_flat_map_native
+		|| func.text == iterator_some_native || func.text == iterator_every_native
+		|| func.text == iterator_find_native || func.text == iterator_reduce_native
 		|| func.text == iterator_for_each_native
 		|| func.text == iterator_to_array_native)
 }
@@ -231,6 +247,9 @@ fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args [
 	}
 	if func.text == iterator_next_native {
 		return runtime.call_iterator_next(func)
+	}
+	if func.text == iterator_return_native {
+		return runtime.call_iterator_return(func)
 	}
 	if func.text == iterator_identity_native {
 		runtime.validate_iterator_slot(int(func.number))!
@@ -331,6 +350,10 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 	hidden[iterator_slot_key] = number_value(slot)
 	if runtime.iterator_slots[slot].detachment_sensitive {
 		hidden[iterator_detachment_sensitive_key] = bool_value(true)
+	}
+	if runtime.iterator_slots[slot].is_concat {
+		hidden['return'] = iterator_prototype_method(iterator_return_native, slot, 'return', 0)
+		hidden[property_key(symbol_to_string_tag_value())] = string_value('Iterator Helper')
 	}
 	prototype := object_value_with_hidden({}, hidden, 'Array Iterator')
 	return object_value_with_prototype({}, hidden, prototype, 'Iterator')
@@ -445,6 +468,9 @@ fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
 		return IteratorNextStep{
 			done: true
 		}
+	}
+	if runtime.iterator_slots[slot].is_concat {
+		return runtime.concat_iterator_next_step_slot(slot)
 	}
 	if is_typed_array_value(runtime.iterator_slots[slot].source) {
 		return runtime.typed_array_iterator_next_step_slot(slot)

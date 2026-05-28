@@ -30,6 +30,9 @@ fn (mut runtime Runtime) call_string_prototype_native_values(name string, receiv
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if name == 'Symbol.iterator' {
+		return runtime.iterator_object_from_items(string_iterator_items(text))
+	}
 	return runtime.call_string_prototype_value_method(name, text, values)
 }
 

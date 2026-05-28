@@ -184,7 +184,7 @@ fn attach_methods(value Value, methods map[string]Value, name string) Value {
 	mut fields := value.fields.clone()
 	mut hidden := value.hidden.clone()
 	for method_name, method in methods {
-		if is_private_name(method_name) {
+		if is_private_name(method_name) || is_accessor_storage_key(method_name) {
 			hidden[method_name] = method
 		} else {
 			fields[method_name] = method

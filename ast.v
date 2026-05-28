@@ -72,6 +72,7 @@ pub:
 	name      string
 	name_expr Expr
 	is_static bool
+	accessor  string
 	body      []Stmt
 	params    []string
 	defaults  []Expr

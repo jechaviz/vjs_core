@@ -138,8 +138,8 @@ fn (mut runtime Runtime) test262_assert_compare_array(args []Value) Value {
 	}
 	if !matches {
 		message := if args.len > 2 && args[2].kind != .undefined { args[2].display() } else { '' }
-		return runtime.throw_js_error('Test262Error',
-			'array contents differ call=${runtime.test262_compare_array_calls} ${message}${test262_array_diff_message(actual, expected)}')
+		return runtime.throw_js_error('Test262Error', 'array contents differ call=${runtime.test262_compare_array_calls} ${message}${test262_array_diff_message(actual,
+			expected)}')
 	}
 	return undefined_value()
 }
@@ -240,6 +240,14 @@ fn test262_same_value(left Value, right Value) bool {
 		}
 		return array_identity_match(left, right)
 	}
+	if left.kind == .object {
+		if same_object_identity(left, right) {
+			return true
+		}
+		if object_identity(left) != none || object_identity(right) != none {
+			return false
+		}
+	}
 	return strict_equal(left, right)
 }
 
@@ -249,7 +257,8 @@ fn array_identity_match(left Value, right Value) bool {
 	}
 	left_marker := left.hidden[array_prototype_identity_key] or { undefined_value() }
 	right_marker := right.hidden[array_prototype_identity_key] or { undefined_value() }
-	if left_marker.kind == .str && right_marker.kind == .str && left_marker.text == right_marker.text {
+	if left_marker.kind == .str && right_marker.kind == .str
+		&& left_marker.text == right_marker.text {
 		return true
 	}
 	return left.items.len > 0 && right.items.len > 0 && left.items.len == right.items.len

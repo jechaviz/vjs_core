@@ -487,19 +487,8 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		}
 	}
 	base := function_value_with_closure(params, defaults, rest, body, closure)
-	for method in stmt.methods {
-		method_name := runtime.class_element_name(method.name, method.name_expr)!
-		value := runtime.scoped_class_method_value(method, if method.is_static {
-			static_super
-		} else {
-			instance_super
-		})
-		if method.is_static {
-			static_methods[method_name] = value
-		} else {
-			methods[method_name] = value
-		}
-	}
+	runtime.add_scoped_class_methods(mut methods, mut static_methods, stmt.methods, instance_super,
+		static_super)!
 	for name, value in runtime.class_static_fields(resolved_fields)! {
 		if is_private_name(name) {
 			static_methods[name] = value

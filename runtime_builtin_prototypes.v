@@ -296,6 +296,8 @@ fn builtin_string_prototype_object() Value {
 		hidden[method] = string_prototype_native_function(method,
 			string_prototype_method_length(method))
 	}
+	hidden[property_key(symbol_iterator_value())] =
+		string_prototype_native_function('Symbol.iterator', 0)
 	return builtin_object_with_identity({}, hidden, 'String', 'String.prototype')
 }
 
@@ -387,6 +389,9 @@ fn string_prototype_native_name(name string) string {
 }
 
 fn string_prototype_display_name(name string) string {
+	if name == 'Symbol.iterator' {
+		return '[Symbol.iterator]'
+	}
 	return string_prototype_native_name(name)
 }
 

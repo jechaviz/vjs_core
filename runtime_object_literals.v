@@ -49,7 +49,7 @@ fn (mut runtime Runtime) array(expr Expr) !Value {
 			items << undefined_value()
 			holes << index
 		} else if item.kind == .spread {
-			items << iterable_items(runtime.eval_expr(item.args[0])!)!
+			items << runtime.iterable_items_value(runtime.eval_expr(item.args[0])!)!
 		} else {
 			items << runtime.eval_expr(item)!
 		}
@@ -61,7 +61,7 @@ fn (mut runtime Runtime) eval_argument_values(args []Expr) ![]Value {
 	mut values := []Value{cap: args.len}
 	for arg in args {
 		if arg.kind == .spread {
-			values << iterable_items(runtime.eval_expr(arg.args[0])!)!
+			values << runtime.iterable_items_value(runtime.eval_expr(arg.args[0])!)!
 		} else {
 			values << runtime.eval_expr(arg)!
 		}
