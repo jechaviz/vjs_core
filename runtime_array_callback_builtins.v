@@ -16,7 +16,7 @@ fn (mut runtime Runtime) array_filter(base Value, args []Expr) !Value {
 
 fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Value {
 	receiver_ref := runtime.array_callback_receiver_ref(receiver)
-	length := runtime.array_like_length_value(receiver)!
+	length_number := runtime.array_like_length_number_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -24,6 +24,7 @@ fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Va
 	if runtime.throwing {
 		return undefined_value()
 	}
+	length := int(length_number)
 	if runtime.policy.test262_harness_accelerators && is_typed_array_value(receiver)
 		&& callback.kind == .func && runtime.test262_filter_resize_arraybuffer_bindings_ready() {
 		return runtime.test262_array_filter_resize_arraybuffer(receiver, length)
@@ -40,9 +41,38 @@ fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Va
 	if runtime.throwing {
 		return undefined_value()
 	}
+	post_length_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+	if length_number >= f64(runtime.policy.max_array_items)
+		&& post_length_receiver.kind in [.array, .object] {
+		return runtime.array_filter_sparse_values(receiver, receiver_ref, callback, this_arg,
+			length_number)
+	}
 	mut filtered := []Value{}
 	for index in 0 .. length {
 		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		if !runtime.array_like_has_property(current_receiver, index.str()) {
+			continue
+		}
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
+			filtered << item
+		}
+	}
+	return runtime.array_filter_result(receiver, filtered)
+}
+
+fn (mut runtime Runtime) array_filter_sparse_values(receiver Value, receiver_ref string, callback Value, this_arg Value, length_number f64) !Value {
+	mut filtered := []Value{}
+	mut previous := -1
+	for {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		index := array_like_sparse_next_index(current_receiver, previous, length_number) or {
+			break
+		}
+		previous = index
 		if !runtime.array_like_has_property(current_receiver, index.str()) {
 			continue
 		}
