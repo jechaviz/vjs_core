@@ -9,9 +9,9 @@ fn builtin_iterator_prototype_object() Value {
 
 fn iterator_unbound_prototype_hidden() map[string]Value {
 	mut hidden := iterator_helper_methods_hidden(iterator_prototype_unbound_slot)
-	hidden['constructor'] = global_native_function('Iterator')
 	hidden[property_key(symbol_iterator_value())] = iterator_prototype_method(iterator_identity_native,
 		iterator_prototype_unbound_slot, '[Symbol.iterator]', 0)
+	iterator_prototype_surface_hidden(mut hidden)
 	return hidden
 }
 

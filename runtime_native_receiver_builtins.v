@@ -83,6 +83,24 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	if func.text == iterator_return_native {
 		return runtime.call_iterator_return_with_receiver(func, this_arg)
 	}
+	if func.text == iterator_identity_native {
+		return this_arg
+	}
+	if func.text == iterator_dispose_native {
+		return runtime.call_iterator_dispose_with_receiver(this_arg)
+	}
+	if func.text == iterator_constructor_getter_native {
+		return runtime.call_iterator_constructor_getter()
+	}
+	if func.text == iterator_constructor_setter_native {
+		return runtime.call_iterator_constructor_setter(this_arg, args)
+	}
+	if func.text == iterator_to_string_tag_getter_native {
+		return call_iterator_to_string_tag_getter()
+	}
+	if func.text == iterator_to_string_tag_setter_native {
+		return runtime.call_iterator_to_string_tag_setter(this_arg, args)
+	}
 	if func.text == iterator_to_array_native {
 		return runtime.call_iterator_to_array_with_receiver(this_arg)
 	}

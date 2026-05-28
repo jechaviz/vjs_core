@@ -23,7 +23,7 @@ fn (mut runtime Runtime) call_iterator_static_values(name string, values []Value
 
 fn is_iterator_native_function(func Value) bool {
 	return func.kind == .native_func
-		&& func.text in [iterator_factory_native, iterator_next_native, iterator_return_native, iterator_identity_native, iterator_map_native, iterator_filter_native, iterator_take_native, iterator_drop_native, iterator_flat_map_native, iterator_some_native, iterator_every_native, iterator_find_native, iterator_reduce_native, iterator_for_each_native, iterator_to_array_native]
+		&& func.text in [iterator_factory_native, iterator_next_native, iterator_return_native, iterator_identity_native, iterator_dispose_native, iterator_constructor_getter_native, iterator_constructor_setter_native, iterator_to_string_tag_getter_native, iterator_to_string_tag_setter_native, iterator_map_native, iterator_filter_native, iterator_take_native, iterator_drop_native, iterator_flat_map_native, iterator_some_native, iterator_every_native, iterator_find_native, iterator_reduce_native, iterator_for_each_native, iterator_to_array_native]
 }
 
 fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args []Value) !Value {
@@ -38,8 +38,27 @@ fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args [
 			runtime.call_iterator_return(func)
 		}
 		iterator_identity_native {
-			runtime.validate_iterator_slot(int(func.number))!
-			runtime.iterator_object(int(func.number))
+			if int(func.number) == iterator_prototype_unbound_slot {
+				undefined_value()
+			} else {
+				runtime.validate_iterator_slot(int(func.number))!
+				runtime.iterator_object(int(func.number))
+			}
+		}
+		iterator_dispose_native {
+			runtime.call_iterator_dispose_with_receiver(undefined_value())
+		}
+		iterator_constructor_getter_native {
+			runtime.call_iterator_constructor_getter()
+		}
+		iterator_constructor_setter_native {
+			runtime.call_iterator_constructor_setter(undefined_value(), args)
+		}
+		iterator_to_string_tag_getter_native {
+			call_iterator_to_string_tag_getter()
+		}
+		iterator_to_string_tag_setter_native {
+			runtime.call_iterator_to_string_tag_setter(undefined_value(), args)
 		}
 		iterator_map_native {
 			runtime.call_iterator_map(func, args)
