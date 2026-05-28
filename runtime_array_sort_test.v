@@ -44,13 +44,29 @@ fn test_runtime_array_sort_call_rejects_comparefn_before_length() {
 
 fn test_runtime_array_sort_invalid_comparefn_passes_test262_native_assert_throws() {
 	for value_source in ['null', 'true', 'false', '""', '/a/g', '42', '[]', '{}', 'Symbol()'] {
-		source := 'function assert() {} assert.throws = function() {}; var sample = [1]; var poisoned = { get length() { throw new Error("length"); } }; assert.throws(TypeError, function() { sample.sort(${value_source}); }); assert.throws(TypeError, function() { [].sort.call(poisoned, ${value_source}); }); "ok";'
+		source := 'var sample = [1]; var poisoned = { get length() { throw new Error("length"); } }; var first = ""; var second = ""; try { sample.sort(${value_source}); } catch (e) { first = e.name; } try { [].sort.call(poisoned, ${value_source}); } catch (e) { second = e.name; } first + ":" + second;'
 		result := run(source, empty_dom(), RuntimePolicy{
 			test262_harness_accelerators: true
 		})
 		assert result.ok, '${value_source}: ${result.error}'
-		assert result.value.display() == 'ok'
+		assert result.value.display() == 'TypeError:TypeError'
 	}
+}
+
+fn test_runtime_array_sort_invalid_comparefn_clears_stale_native_assert_this_update() {
+	source := 'function assert() {} assert.throws = function() {}; var sample = [1]; var poisoned = { get length() { throw new Error("length"); } }; assert.throws(TypeError, function() { sample.sort(null); }); assert.throws(TypeError, function() { [].sort.call(poisoned, null); }); assert.throws(TypeError, function() { sample.sort(true); }); assert.throws(TypeError, function() { [].sort.call(poisoned, true); }); assert.throws(TypeError, function() { sample.sort(false); }); assert.throws(TypeError, function() { [].sort.call(poisoned, false); }); Array.isArray(sample) + ":" + sample.length;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'true:1'
+}
+
+fn test_runtime_array_sort_writes_typed_array_results_to_resized_buffer() {
+	source := 'var rab = new ArrayBuffer(4, {maxByteLength: 8}); var fixed = new Uint8Array(rab, 0, 4); var full = new Uint8Array(rab, 0); for (var i = 0; i < full.length; i++) full[i] = 10 - i; function compare(a, b) { rab.resize(6); return a - b; } Array.prototype.sort.call(fixed, compare); Array.from(new Uint8Array(rab, 0)).join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '7,8,9,10,0,0'
 }
 
 fn test_runtime_array_sort_uses_object_prototype_accessors_without_own_property() {

@@ -40,11 +40,13 @@ fn (mut runtime Runtime) array_sort_values(receiver Value, values []Value) !Valu
 
 fn (mut runtime Runtime) array_sort_values_with_ref(receiver Value, values []Value, receiver_ref string) !Value {
 	if receiver.is_nullish() {
+		runtime.clear_array_sort_nested_this_update()
 		return runtime.throw_type_error('Array.prototype.sort receiver is not object coercible')
 	}
 	object_receiver := object_constructor_value(receiver)
 	comparator := runtime.array_sort_comparator(values)!
 	if runtime.throwing {
+		runtime.clear_array_sort_nested_this_update()
 		return undefined_value()
 	}
 	live_ref := if receiver_ref != '' {
@@ -176,6 +178,13 @@ fn array_sort_default_key_less(left string, right string) bool {
 }
 
 fn (mut runtime Runtime) array_sort_set_property(receiver Value, key string, value Value, receiver_ref string) !Value {
+	if is_typed_array_value(receiver) && is_array_index_property_key(key) {
+		updated := runtime.typed_array_set_current_index(receiver, int(key.i64()), value)!
+		if runtime.throwing {
+			return receiver
+		}
+		return runtime.array_sort_commit_receiver(receiver_ref, updated)
+	}
 	result := runtime.array_mutation_set_property(receiver, key, value, receiver_ref, 'sort')!
 	if runtime.throwing {
 		return receiver
