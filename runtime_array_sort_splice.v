@@ -11,29 +11,6 @@ fn (mut runtime Runtime) array_callback(args []Expr) !Value {
 	return callback
 }
 
-fn (mut runtime Runtime) sort_array_items(mut items []Value, comparator Value) ! {
-	for index in 1 .. items.len {
-		current := items[index]
-		mut cursor := index - 1
-		for cursor >= 0 {
-			comparison := runtime.array_sort_compare_values(items[cursor], current, comparator)!
-			if runtime.throwing {
-				return
-			}
-			if comparison <= 0 {
-				break
-			}
-			items[cursor + 1] = items[cursor]
-			if cursor == 0 {
-				cursor = -1
-			} else {
-				cursor--
-			}
-		}
-		items[cursor + 1] = current
-	}
-}
-
 fn (mut runtime Runtime) array_sort_values(receiver Value, values []Value) !Value {
 	return runtime.array_sort_values_with_ref(receiver, values, '')
 }
@@ -64,6 +41,8 @@ fn (mut runtime Runtime) array_sort_values_with_ref(receiver Value, values []Val
 		return runtime.throw_js_error('RangeError', 'Array.prototype.sort length too large')
 	}
 	length := int(length_number)
+	initial_fast_array_writeback := runtime.array_sort_can_fast_array_writeback(current_receiver,
+		length, length)
 	mut items := []Value{cap: length}
 	for index in 0 .. length {
 		current_receiver = runtime.array_callback_live_receiver(object_receiver, live_ref)
@@ -89,6 +68,11 @@ fn (mut runtime Runtime) array_sort_values_with_ref(receiver Value, values []Val
 		return undefined_value()
 	}
 	current_receiver = runtime.array_callback_live_receiver(object_receiver, live_ref)
+	if initial_fast_array_writeback
+		&& runtime.array_sort_can_fast_array_writeback(current_receiver, length, items.len) {
+		updated := runtime.array_sort_fast_array_writeback(current_receiver, items, length)
+		return runtime.array_sort_commit_receiver(live_ref, updated)
+	}
 	for index, item in items {
 		current_receiver = runtime.array_sort_set_property(current_receiver, index.str(), item,
 			live_ref)!
@@ -128,6 +112,9 @@ fn (mut runtime Runtime) array_sort_compare_values(left Value, right Value, comp
 		return -1.0
 	}
 	if is_callable(comparator) {
+		if fast := runtime.array_sort_fast_numeric_property_compare(comparator, left, right) {
+			return fast
+		}
 		result := runtime.call_callable_value(comparator, [left, right], undefined_value())!
 		if runtime.throwing {
 			return 0.0
