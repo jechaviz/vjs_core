@@ -67,6 +67,19 @@ fn other_realm_aggregate_error_constructor() Value {
 }
 
 fn other_realm_aggregate_error_prototype_object() Value {
-	return object_value_with_prototype({}, aggregate_error_prototype_object().hidden,
-		error_prototype_value('Error'), 'AggregateError')
+	return builtin_object_with_prototype_identity({}, aggregate_error_prototype_object().hidden,
+		error_prototype_value('Error'), 'AggregateError', 'other.AggregateError.prototype')
+}
+
+fn other_realm_suppressed_error_constructor() Value {
+	mut ctor := builtin_suppressed_error_constructor()
+	ctor = value_with_realm(ctor, other_realm_name)
+	mut hidden := ctor.hidden.clone()
+	hidden['prototype'] = other_realm_suppressed_error_prototype_object()
+	return ctor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_suppressed_error_prototype_object() Value {
+	return builtin_object_with_prototype_identity({}, suppressed_error_prototype_object().hidden,
+		error_prototype_value('Error'), 'SuppressedError', 'other.SuppressedError.prototype')
 }

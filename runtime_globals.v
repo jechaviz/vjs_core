@@ -81,7 +81,7 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 			aggregate_error_object_value_from_values(values)!
 		}
 		'SuppressedError' {
-			suppressed_error_object_value_from_values(values)
+			error('SuppressedError requires runtime construction')
 		}
 		'RegExp' {
 			regexp_constructor_values(values)!

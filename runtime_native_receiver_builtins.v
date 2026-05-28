@@ -26,6 +26,10 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 		return runtime.call_object_prototype_native_values(func.text.all_after('Object.prototype.'),
 			this_arg, args)
 	}
+	if is_error_prototype_native(func.text) {
+		return runtime.call_error_prototype_native_values(func.text.all_after('Error.prototype.'),
+			this_arg, args)
+	}
 	if is_date_prototype_native(func.text) {
 		return runtime.call_date_prototype_native_values(func.text.all_after('Date.prototype.'),
 			this_arg, args)

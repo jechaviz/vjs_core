@@ -4,7 +4,7 @@ fn is_runtime_coercive_global_builtin(name string) bool {
 	return name in ['Number', 'BigInt', 'String', 'parseInt', 'parseFloat', 'isNaN', 'isFinite',
 		'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent', 'escape', 'unescape',
 		'Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError',
-		'TypeError', 'URIError']
+		'TypeError', 'URIError', 'SuppressedError']
 }
 
 fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string, values []Value) !Value {
@@ -78,6 +78,9 @@ fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string
 		}
 		'AggregateError' {
 			runtime.aggregate_error_object_value_from_values(values)!
+		}
+		'SuppressedError' {
+			runtime.suppressed_error_object_value_from_values(values)!
 		}
 		else {
 			call_global_builtin_values(name, values)!

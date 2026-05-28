@@ -84,10 +84,10 @@ fn test_runtime_error_is_error_aggregate_error() {
 }
 
 fn test_runtime_suppressed_error_constructor() {
-	result := run('var root = new Error("root"); var err = new SuppressedError(root, "hidden", "outer"); err.name + ":" + err.message + ":" + err.error.message + ":" + err.suppressed + ":" + Error.isError(err);',
+	result := run('var root = new Error("root"); var err = new SuppressedError(root, "hidden", "outer"); err.name + ":" + err.message + ":" + err.error.message + ":" + err.suppressed + ":" + Error.isError(err) + ":" + Object.keys(err).length;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'SuppressedError:outer:root:hidden:true'
+	assert result.value.display() == 'SuppressedError:outer:root:hidden:true:0'
 }
 
 fn test_runtime_suppressed_error_call_and_instanceof() {
@@ -95,4 +95,11 @@ fn test_runtime_suppressed_error_call_and_instanceof() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == 'function:SuppressedError: m:true:true'
+}
+
+fn test_runtime_suppressed_error_metadata_and_reflect_construct() {
+	source := 'var custom = {x: 42}; var nt = new Proxy(function(){}, { get(t, p) { return p === "prototype" ? custom : t[p]; } }); var err = Reflect.construct(SuppressedError, [1, 2, 3], nt); var plain = SuppressedError(undefined, undefined, undefined); SuppressedError.length + ":" + SuppressedError.name + ":" + SuppressedError.prototype.name + ":" + (Object.getPrototypeOf(SuppressedError.prototype) === Error.prototype) + ":" + Object.getOwnPropertyNames(err).join("-") + ":" + err.message + ":" + Object.getPrototypeOf(err).x + ":" + Object.prototype.hasOwnProperty.call(plain, "message");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:SuppressedError:SuppressedError:true:message-error-suppressed:3:42:false'
 }

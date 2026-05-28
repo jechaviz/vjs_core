@@ -60,3 +60,10 @@ fn builtin_object_with_identity(fields map[string]Value, hidden map[string]Value
 	tagged[object_identity_key] = string_value('object:${id}')
 	return object_value_with_hidden(fields, tagged, text)
 }
+
+fn builtin_object_with_prototype_identity(fields map[string]Value, hidden map[string]Value, prototype Value, text string, id string) Value {
+	mut tagged := object_value_with_prototype(fields, hidden, prototype, text)
+	mut tagged_hidden := tagged.hidden.clone()
+	tagged_hidden[object_identity_key] = string_value('object:${id}')
+	return value_with_own_properties(tagged, tagged.fields, tagged_hidden)
+}
