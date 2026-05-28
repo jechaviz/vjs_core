@@ -19,9 +19,10 @@ fn is_descriptor_storage_key(key string) bool {
 fn is_internal_storage_key(key string) bool {
 	return is_descriptor_storage_key(key) || key == regexp_realm_key || key == regexp_subclass_key
 		|| key == typed_array_buffer_ref_key || key == typed_array_buffer_value_key
-		|| key == typed_array_byte_offset_key
+		|| key == typed_array_byte_offset_key || key.starts_with(typed_array_materialized_prefix)
 		|| key == iterator_detachment_sensitive_key || key == function_realm_key
-		|| key == array_identity_key || key == array_buffer_identity_key || key == array_length_storage_key
+		|| key == array_identity_key || key == object_identity_key
+		|| key == array_buffer_identity_key || key == array_length_storage_key
 		|| key == object_prototype_storage_key || key == class_native_super_key
 		|| is_property_ref_key(key)
 }

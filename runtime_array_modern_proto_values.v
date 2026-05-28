@@ -12,6 +12,11 @@ struct ArrayFlatMapSparseOutcome {
 	items   []Value
 }
 
+struct ArraySparseIndexOfMatch {
+	found bool
+	index f64
+}
+
 const array_flat_map_sparse_min_length = 1024
 const array_flat_map_sparse_density_divisor = 4
 
@@ -43,17 +48,42 @@ fn to_integer_or_zero(number f64) int {
 
 fn (mut runtime Runtime) array_index_of_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.indexOf receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.indexOf receiver is not object coercible')
 	}
-	length := runtime.array_like_length_value(receiver)!
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
+	length_number := runtime.array_like_length_number_value(receiver)!
+	mut current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+	if length_number <= 0 {
+		return number_value(-1)
+	}
 	needle := if values.len > 0 { values[0] } else { undefined_value() }
 	from_number := if values.len > 1 { runtime.to_number_value(values[1])! } else { 0.0 }
 	if runtime.throwing {
 		return undefined_value()
 	}
-	start := array_forward_start_index(from_number, length)
+	start_number := array_includes_start_number(from_number, length_number)
+	if length_number > f64(runtime.policy.max_array_items) {
+		return runtime.array_like_sparse_index_of(current_receiver, needle, start_number,
+			length_number)
+	}
+	length := int(length_number)
+	start := int(start_number)
 	for index in start .. length {
-		if strict_equal(runtime.array_like_index_value(receiver, index)!, needle) {
+		current_receiver = runtime.array_callback_live_receiver(receiver, receiver_ref)
+		key := index.str()
+		exists := if current_receiver.kind == .proxy {
+			runtime.proxy_has(current_receiver, key)!
+		} else {
+			runtime.array_like_has_property(current_receiver, key)
+		}
+		if !exists {
+			continue
+		}
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if array_search_strict_equal(item, needle) {
 			return number_value(index)
 		}
 	}
@@ -62,9 +92,11 @@ fn (mut runtime Runtime) array_index_of_values(receiver Value, values []Value) !
 
 fn (mut runtime Runtime) array_last_index_of_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.lastIndexOf receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.lastIndexOf receiver is not object coercible')
 	}
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	length := runtime.array_like_length_value(receiver)!
+	mut current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
 	needle := if values.len > 0 { values[0] } else { undefined_value() }
 	from_number := if values.len > 1 { runtime.to_number_value(values[1])! } else { f64(length - 1) }
 	if runtime.throwing {
@@ -72,8 +104,21 @@ fn (mut runtime Runtime) array_last_index_of_values(receiver Value, values []Val
 	}
 	mut index := array_backward_start_index(from_number, length)
 	for index >= 0 {
-		if strict_equal(runtime.array_like_index_value(receiver, index)!, needle) {
-			return number_value(index)
+		current_receiver = runtime.array_callback_live_receiver(receiver, receiver_ref)
+		key := index.str()
+		exists := if current_receiver.kind == .proxy {
+			runtime.proxy_has(current_receiver, key)!
+		} else {
+			runtime.array_like_has_property(current_receiver, key)
+		}
+		if exists {
+			item := runtime.array_like_index_value(current_receiver, index)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			if array_search_strict_equal(item, needle) {
+				return number_value(index)
+			}
 		}
 		if index == 0 {
 			break
@@ -81,6 +126,54 @@ fn (mut runtime Runtime) array_last_index_of_values(receiver Value, values []Val
 		index--
 	}
 	return number_value(-1)
+}
+
+fn (mut runtime Runtime) array_like_sparse_index_of(receiver Value, needle Value, start f64, length f64) !Value {
+	mut outcome := ArraySparseIndexOfMatch{
+		index: length
+	}
+	outcome = runtime.array_like_sparse_index_of_candidates(receiver.fields, receiver, needle,
+		start, length, outcome)!
+	outcome = runtime.array_like_sparse_index_of_candidates(receiver.hidden, receiver, needle,
+		start, length, outcome)!
+	outcome = runtime.array_like_sparse_index_of_candidates(receiver.proto_fields, receiver,
+		needle, start, length, outcome)!
+	outcome = runtime.array_like_sparse_index_of_candidates(receiver.proto_hidden, receiver,
+		needle, start, length, outcome)!
+	if outcome.found {
+		return number_value(outcome.index)
+	}
+	return number_value(-1)
+}
+
+fn (mut runtime Runtime) array_like_sparse_index_of_candidates(values map[string]Value, receiver Value, needle Value, start f64, length f64, current ArraySparseIndexOfMatch) !ArraySparseIndexOfMatch {
+	mut best := current.index
+	mut found := current.found
+	for raw_key in values.keys() {
+		key := accessor_visible_key(raw_key)
+		if !decimal_index_key_in_range(key, start, length) {
+			continue
+		}
+		index := key.f64()
+		if found && index >= best {
+			continue
+		}
+		item := runtime.array_like_index_number_value(receiver, index)!
+		if runtime.throwing {
+			return ArraySparseIndexOfMatch{
+				found: found
+				index: best
+			}
+		}
+		if array_search_strict_equal(item, needle) {
+			best = index
+			found = true
+		}
+	}
+	return ArraySparseIndexOfMatch{
+		found: found
+		index: best
+	}
 }
 
 fn (mut runtime Runtime) array_keys_values(receiver Value) !Value {

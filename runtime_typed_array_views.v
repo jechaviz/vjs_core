@@ -1,5 +1,11 @@
 module veloscript_core
 
+const typed_array_materialized_prefix = '__veloscript_typed_array_materialized__:'
+
+fn typed_array_materialized_key(index int) string {
+	return '${typed_array_materialized_prefix}${index}'
+}
+
 fn typed_array_buffer_ref_name(view Value) ?string {
 	ref := view.hidden[typed_array_buffer_ref_key] or { return none }
 	if ref.kind != .str {
@@ -58,6 +64,9 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 	if byte_index < 0 || byte_index + byte_count > buffer.items.len {
 		return undefined_value()
 	}
+	if _ := view.hidden[typed_array_materialized_key(index)] {
+		return view.items[index]
+	}
 	return typed_array_element(view.text, buffer.items[byte_index])!
 }
 
@@ -80,7 +89,10 @@ fn (mut runtime Runtime) typed_array_set_current_index(view Value, index int, va
 	if index < updated_items.len {
 		updated_items[index] = stored
 	}
-	updated := array_value_preserve_metadata_with_length(view, updated_items, length)
+	mut hidden := view.hidden.clone()
+	hidden[typed_array_materialized_key(index)] = bool_value(true)
+	marked := value_with_own_properties(view, view.fields, hidden)
+	updated := array_value_preserve_metadata_with_length(marked, updated_items, length)
 	buffer := runtime.typed_array_backing_buffer(view) or { return updated }
 	if runtime.array_buffer_is_detached(buffer) {
 		return runtime.throw_type_error('ArrayBuffer is detached')

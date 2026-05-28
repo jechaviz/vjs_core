@@ -17,7 +17,7 @@ fn (mut runtime Runtime) object(expr Expr) !Value {
 			fields[entry_key] = value
 		}
 	}
-	return object_value_with_hidden(fields, hidden, '')
+	return runtime.object_value_with_identity(object_value_with_hidden(fields, hidden, ''))
 }
 
 fn (mut runtime Runtime) object_entry_key(expr Expr, index int) !string {

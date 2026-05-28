@@ -57,6 +57,7 @@ mut:
 	template_expr_cache            map[string]Expr
 	symbol_counter                 int
 	array_next_id                  int
+	object_next_id                 int
 	array_buffer_detach_epoch      int
 	array_buffer_next_id           int
 	array_buffer_detached_ids      map[string]bool
@@ -143,6 +144,9 @@ pub fn run_module_source(source string, url string, modules map[string]string, s
 		return fast
 	}
 	if fast := array_entries_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_includes_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}
 	if fast := array_for_each_resizable_buffer_fast_result(source, policy) {

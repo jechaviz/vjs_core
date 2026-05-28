@@ -9,6 +9,13 @@ fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 		if has_own_property(receiver, key) {
 			return true
 		}
+		prototype := object_prototype_value(receiver)
+		if prototype.kind == .proxy && has_property(proxy_target(prototype), key) {
+			return true
+		}
+		if has_property(receiver, key) {
+			return true
+		}
 		return has_own_property(runtime.current_array_prototype(), key)
 	}
 	if has_property(receiver, key) {
@@ -63,6 +70,9 @@ fn (mut runtime Runtime) array_like_index_number_value(receiver Value, index f64
 	key := trim_number(index)
 	if receiver.kind == .proxy {
 		return runtime.proxy_get(receiver, key)
+	}
+	if receiver.kind == .array {
+		return runtime.object_get_property_value(receiver, key)
 	}
 	if receiver.kind in [.object, .func, .native_func, .date] {
 		return runtime.object_get_property_value(receiver, key)

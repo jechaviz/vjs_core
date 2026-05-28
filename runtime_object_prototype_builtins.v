@@ -92,11 +92,60 @@ fn object_prototype_chain_contains(prototype Value, value Value) bool {
 	if value.kind !in [.object, .array] || !value.has_proto {
 		return false
 	}
-	if stored := value.hidden[object_prototype_storage_key] {
-		if strict_equal(stored, prototype) {
+	mut cursor := value
+	for _ in 0 .. 1024 {
+		stored := direct_prototype_value(cursor) or {
+			return object_prototype_chain_contains_legacy(prototype, value)
+		}
+		if stored.kind == .null {
+			return false
+		}
+		if same_prototype_reference(stored, prototype) {
 			return true
 		}
+		if !is_object_like_prototype(stored) {
+			return false
+		}
+		cursor = stored
 	}
+	return false
+}
+
+fn direct_prototype_value(value Value) ?Value {
+	if stored := value.hidden[object_prototype_storage_key] {
+		return stored
+	}
+	if stored := value.proto_hidden[array_indexed_prototype_storage_key] {
+		return stored
+	}
+	if stored := value.proto_hidden[object_prototype_storage_key] {
+		return stored
+	}
+	return none
+}
+
+fn same_prototype_reference(left Value, right Value) bool {
+	if left.kind != right.kind {
+		return false
+	}
+	if left.kind == .object {
+		left_id := object_identity(left) or { '' }
+		right_id := object_identity(right) or { '' }
+		if left_id != '' || right_id != '' {
+			return left_id != '' && left_id == right_id
+		}
+	}
+	if left.kind == .array {
+		left_id := array_identity(left) or { '' }
+		right_id := array_identity(right) or { '' }
+		if left_id != '' || right_id != '' {
+			return left_id != '' && left_id == right_id
+		}
+	}
+	return strict_equal(left, right)
+}
+
+fn object_prototype_chain_contains_legacy(prototype Value, value Value) bool {
 	fields := inherited_fields(prototype)
 	hidden := inherited_hidden(prototype)
 	if fields.len == 0 && hidden.len == 0 {

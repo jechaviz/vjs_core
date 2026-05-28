@@ -1,0 +1,39 @@
+module veloscript_core
+
+const object_identity_key = '__veloscript_object_id'
+
+fn (mut runtime Runtime) object_value_with_identity(value Value) Value {
+	if value.kind != .object {
+		return value
+	}
+	if _ := value.hidden[object_identity_key] {
+		return value
+	}
+	id := 'object:${runtime.object_next_id}'
+	runtime.object_next_id++
+	mut hidden := value.hidden.clone()
+	hidden[object_identity_key] = string_value(id)
+	return value_with_own_properties(value, value.fields, hidden)
+}
+
+fn (mut runtime Runtime) object_constructor_value(value Value) Value {
+	result := object_constructor_value(value)
+	if result.kind == .object {
+		return runtime.object_value_with_identity(result)
+	}
+	return result
+}
+
+fn object_identity(value Value) ?string {
+	marker := value.hidden[object_identity_key] or { return none }
+	if marker.kind != .str {
+		return none
+	}
+	return marker.text
+}
+
+fn same_object_identity(left Value, right Value) bool {
+	left_id := object_identity(left) or { return false }
+	right_id := object_identity(right) or { return false }
+	return left_id == right_id
+}

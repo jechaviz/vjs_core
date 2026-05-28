@@ -25,6 +25,11 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 	if name == 'Array' {
 		return runtime.array_constructor_values(runtime.eval_argument_values(args)!)
 	}
+	if name == 'Object' {
+		values := runtime.eval_argument_values(args)!
+		value := if values.len > 0 { values[0] } else { undefined_value() }
+		return runtime.object_constructor_value(value)
+	}
 	if name == 'import' {
 		values := runtime.eval_argument_values(args)!
 		source := if values.len > 0 { values[0].display() } else { '' }

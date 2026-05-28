@@ -51,7 +51,7 @@ fn object_property_lookup(base Value, key string) Value {
 }
 
 fn is_object_like_prototype(value Value) bool {
-	return value.kind in [.object, .array, .func, .native_func]
+	return value.kind in [.object, .array, .func, .native_func, .proxy]
 }
 
 fn is_constructor_return_object(value Value) bool {

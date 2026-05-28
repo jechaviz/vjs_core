@@ -46,9 +46,11 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 
 fn (mut runtime Runtime) array_includes_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {
-		return error('Array.prototype.includes receiver is not object coercible')
+		return runtime.throw_type_error('Array.prototype.includes receiver is not object coercible')
 	}
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
 	length_number := runtime.array_like_length_number_value(receiver)!
+	mut current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
 	needle := if values.len > 0 { values[0] } else { undefined_value() }
 	if length_number <= 0 {
 		return bool_value(false)
@@ -60,7 +62,7 @@ fn (mut runtime Runtime) array_includes_values(receiver Value, values []Value) !
 	}
 	if length_number > 1_000_000 && receiver.kind == .object {
 		start_number := array_includes_start_number(from_number, length_number)
-		return array_like_sparse_includes(receiver, needle, start_number, length_number)
+		return array_like_sparse_includes(current_receiver, needle, start_number, length_number)
 	}
 	length := int(length_number)
 	start := if values.len > 1 {
@@ -76,11 +78,12 @@ fn (mut runtime Runtime) array_includes_values(receiver Value, values []Value) !
 		return bool_value(true)
 	}
 	for index in start .. length {
-		item := runtime.array_like_index_value(receiver, index)!
+		current_receiver = runtime.array_callback_live_receiver(receiver, receiver_ref)
+		item := runtime.array_like_index_value(current_receiver, index)!
 		if runtime.throwing {
 			return undefined_value()
 		}
-		if same_value_zero(item, needle) {
+		if array_search_same_value_zero(item, needle) {
 			return bool_value(true)
 		}
 	}
@@ -92,7 +95,7 @@ fn array_like_sparse_includes(receiver Value, needle Value, start_number f64, le
 		if !decimal_index_key_in_range(key, start_number, length_number) {
 			continue
 		}
-		if same_value_zero(receiver.fields[key], needle) {
+		if array_search_same_value_zero(receiver.fields[key], needle) {
 			return bool_value(true)
 		}
 	}
@@ -100,7 +103,7 @@ fn array_like_sparse_includes(receiver Value, needle Value, start_number f64, le
 		if !decimal_index_key_in_range(key, start_number, length_number) {
 			continue
 		}
-		if same_value_zero(receiver.hidden[key], needle) {
+		if array_search_same_value_zero(receiver.hidden[key], needle) {
 			return bool_value(true)
 		}
 	}
@@ -205,7 +208,7 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 		return runtime.array_like_length_from_value(object_property_lookup(receiver, 'length'))!
 	}
 	if receiver.kind == .array {
-		return f64(array_logical_length(receiver))
+		return array_logical_length_number(receiver)
 	}
 	if receiver.kind == .str {
 		return f64(receiver.text.len)
@@ -440,18 +443,7 @@ fn array_includes_start_index(from_number f64, length int) int {
 }
 
 fn (mut runtime Runtime) array_index_of(base Value, args []Expr) !Value {
-	needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-	start := if args.len > 1 {
-		array_forward_start_index(to_number(runtime.eval_expr(args[1])!), base.items.len)
-	} else {
-		0
-	}
-	for index in start .. base.items.len {
-		if strict_equal(base.items[index], needle) {
-			return number_value(index)
-		}
-	}
-	return number_value(-1)
+	return runtime.array_index_of_values(base, runtime.eval_argument_values(args)!)
 }
 
 fn array_forward_start_index(from_number f64, length int) int {
@@ -510,22 +502,7 @@ fn (mut runtime Runtime) array_reduce_right(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_last_index_of(base Value, args []Expr) !Value {
-	needle := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-	mut index := if args.len > 1 {
-		array_backward_start_index(to_number(runtime.eval_expr(args[1])!), base.items.len)
-	} else {
-		base.items.len - 1
-	}
-	for index >= 0 {
-		if strict_equal(base.items[index], needle) {
-			return number_value(index)
-		}
-		if index == 0 {
-			break
-		}
-		index--
-	}
-	return number_value(-1)
+	return runtime.array_last_index_of_values(base, runtime.eval_argument_values(args)!)
 }
 
 fn array_backward_start_index(from_number f64, length int) int {

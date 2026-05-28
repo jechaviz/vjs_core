@@ -32,9 +32,18 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if value := own_data_property_value(base, key) {
 		return value
 	}
-	getter := object_property_lookup(base, accessor_get_key(key))
-	if is_callable(getter) {
-		value, updated := runtime.call_callable_value_with_this_result(getter, [], base)!
+	if getter := own_accessor_getter_value(base, key) {
+		if is_callable(getter) {
+			value, updated := runtime.call_callable_value_with_this_result(getter, [], base)!
+			runtime.last_property_receiver_updated = true
+			runtime.last_property_receiver_value = updated
+			return value
+		}
+		return undefined_value()
+	}
+	inherited_getter := object_property_lookup(base, accessor_get_key(key))
+	if is_callable(inherited_getter) {
+		value, updated := runtime.call_callable_value_with_this_result(inherited_getter, [], base)!
 		runtime.last_property_receiver_updated = true
 		runtime.last_property_receiver_value = updated
 		return value
@@ -72,9 +81,20 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	if value := own_data_property_value(base, key) {
 		return value
 	}
-	getter := object_property_lookup(base, accessor_get_key(key))
-	if is_callable(getter) {
-		value, updated := runtime.call_callable_value_with_this_result(getter, [], receiver)!
+	if getter := own_accessor_getter_value(base, key) {
+		if is_callable(getter) {
+			value, updated := runtime.call_callable_value_with_this_result(getter, [],
+				receiver)!
+			runtime.last_property_receiver_updated = true
+			runtime.last_property_receiver_value = updated
+			return value
+		}
+		return undefined_value()
+	}
+	inherited_getter := object_property_lookup(base, accessor_get_key(key))
+	if is_callable(inherited_getter) {
+		value, updated := runtime.call_callable_value_with_this_result(inherited_getter, [],
+			receiver)!
 		runtime.last_property_receiver_updated = true
 		runtime.last_property_receiver_value = updated
 		return value
@@ -150,6 +170,16 @@ fn own_data_property_value(base Value, key string) ?Value {
 	}
 	if value := base.hidden[key] {
 		return value
+	}
+	return none
+}
+
+fn own_accessor_getter_value(base Value, key string) ?Value {
+	if getter := base.hidden[accessor_get_key(key)] {
+		return getter
+	}
+	if _ := base.hidden[accessor_set_key(key)] {
+		return undefined_value()
 	}
 	return none
 }
