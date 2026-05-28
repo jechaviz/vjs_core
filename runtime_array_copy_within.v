@@ -243,7 +243,7 @@ fn (mut runtime Runtime) copy_array_items_backward(receiver Value, mut items []V
 }
 
 fn (mut runtime Runtime) copy_array_item(receiver Value, mut items []Value, mut holes []int, from_index int, to_index int) ! {
-	if runtime.copy_within_has_source(receiver, from_index) {
+	if runtime.copy_within_has_source(receiver, from_index)! {
 		for items.len <= to_index {
 			items << undefined_value()
 		}
@@ -256,14 +256,9 @@ fn (mut runtime Runtime) copy_array_item(receiver Value, mut items []Value, mut 
 	holes << to_index
 }
 
-fn (runtime Runtime) copy_within_has_source(receiver Value, index int) bool {
+fn (mut runtime Runtime) copy_within_has_source(receiver Value, index int) !bool {
 	if receiver.kind == .array {
-		if array_has_index_property(receiver, index) {
-			return true
-		}
-		key := index.str()
-		return runtime.current_array_prototype_property(key).kind != .undefined
-			|| runtime.current_object_prototype_property(key).kind != .undefined
+		return runtime.array_like_has_property(receiver, index.str())
 	}
 	return runtime.array_concat_has_property(receiver, index.str())
 }

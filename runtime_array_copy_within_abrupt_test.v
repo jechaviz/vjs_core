@@ -42,6 +42,13 @@ fn test_runtime_array_copy_within_call_updates_array_like_this_binding() {
 	assert result.value.display() == '-3:false:-1'
 }
 
+fn test_runtime_array_copy_within_reads_custom_array_prototype_after_start_coercion() {
+	source := 'function longDenseArray() { var a = [0]; for (var i = 0; i < 32; i++) a[i] = i; return a; } var currArray = longDenseArray(); Object.setPrototypeOf(currArray, longDenseArray()); function shorten() { currArray.length = 5; return 24; } currArray.copyWithin(0, { valueOf: shorten }); currArray[0] + ":" + currArray[4] + ":" + currArray[7] + ":" + currArray.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '24:28:31:8'
+}
+
 fn test_runtime_array_copy_within_call_does_not_rebind_boolean_literals() {
 	source := 'var result = Array.prototype.copyWithin.call(true); (result instanceof Boolean) + ":" + true;'
 	result := run(source, empty_dom(), strict_policy())

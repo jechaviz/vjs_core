@@ -106,6 +106,12 @@ fn (mut runtime Runtime) array_like_array_index_value(receiver Value, index int)
 		}
 		return runtime.array_like_index_value(source, index)
 	}
+	if prototype := runtime.live_stored_prototype(receiver) {
+		value := runtime.prototype_own_property_value(prototype, key, receiver)!
+		if value.kind != .undefined || has_own_property(prototype, key) {
+			return value
+		}
+	}
 	prototype := runtime.current_array_prototype()
 	if has_own_property(prototype, key) {
 		return runtime.object_get_property_value(prototype, key)
