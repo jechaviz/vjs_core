@@ -326,7 +326,15 @@ fn (mut p Parser) parse_object() !Expr {
 				}
 			} else {
 				key := p.consume(.name, 'object key')!.lit
-				if key == 'async' && p.peek().kind == .name && p.peek_next().kind == .lparen {
+				if key == 'async' && p.peek().kind == .lbracket {
+					p.consume(.lbracket, '[')!
+					key_expr := p.parse_expr()!
+					p.consume(.rbracket, ']')!
+					params := p.parse_params()!
+					keys << '__computed__'
+					key_exprs << key_expr
+					values << p.object_method_expr_with_value(params, '__async_function__')!
+				} else if key == 'async' && p.peek().kind == .name && p.peek_next().kind == .lparen {
 					method_key := p.advance().lit
 					params := p.parse_params()!
 					keys << method_key

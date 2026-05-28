@@ -7,6 +7,13 @@ fn test_runtime_async_function_returns_settled_promise() {
 	assert result.value.display() == '7'
 }
 
+fn test_runtime_empty_async_function_resolves_undefined() {
+	result := run('var out = "unset"; (async function() {})().then(v => { out = String(v); }); out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'undefined'
+}
+
 fn test_runtime_await_unwraps_resolved_promise() {
 	result := run('async function f() { var x = await Promise.resolve(4); return x + 6; } var out = 0; f().then(v => { out = v; }); out;',
 		empty_dom(), strict_policy())
@@ -26,6 +33,13 @@ fn test_runtime_async_arrow_awaits_value() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '8'
+}
+
+fn test_runtime_async_arrow_block_can_mutate_object_argument() {
+	result := run('var resource = { disposed: false }; var f = async r => { r.disposed = true; }; f(resource).then(() => {}); resource.disposed;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
 }
 
 fn test_runtime_async_object_method_shorthand() {

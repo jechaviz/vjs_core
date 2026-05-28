@@ -34,3 +34,10 @@ fn test_runtime_async_disposable_stack_use_symbol_async_dispose() {
 	assert result.ok
 	assert result.value.display() == 'true:xtrue'
 }
+
+fn test_runtime_async_disposable_stack_move_keeps_async_brand() {
+	result := run('var stack1 = new AsyncDisposableStack(); var stack2 = stack1.move(); (stack2 !== stack1) + ":" + (stack2 instanceof AsyncDisposableStack);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true'
+}

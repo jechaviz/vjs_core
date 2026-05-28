@@ -14,6 +14,13 @@ fn test_runtime_promise_reject_catch() {
 	assert result.value.display() == 'bad:ok'
 }
 
+fn test_runtime_promise_instances_have_promise_prototype() {
+	result := run('Object.getPrototypeOf(Promise.resolve()) === Promise.prototype;', empty_dom(),
+		strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_new_promise_executor_resolves() {
 	result := run('var out = 0; new Promise(resolve => resolve(7)).then(v => { out = v; }); out;',
 		empty_dom(), strict_policy())

@@ -32,6 +32,9 @@ fn (mut runtime Runtime) object_get_prototype_of_values(values []Value) !Value {
 		.array {
 			object_prototype_value(base)
 		}
+		.promise {
+			builtin_promise_prototype_object()
+		}
 		else {
 			runtime.throw_type_error('Object.getPrototypeOf target is not object coercible')
 		}

@@ -19,3 +19,10 @@ fn test_runtime_object_computed_symbol_property_name() {
 	assert result.ok
 	assert result.value.display() == '5:0:1'
 }
+
+fn test_runtime_object_async_computed_method_name() {
+	result := run('var key = "run"; var o = { async [key](x) { return x + 1; } }; typeof o.run;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function'
+}

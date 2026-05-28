@@ -130,12 +130,19 @@ fn builtin_promise_constructor() Value {
 		'all':           static_native_function('Promise', 'all')
 		'allSettled':    static_native_function('Promise', 'allSettled')
 		'any':           static_native_function('Promise', 'any')
+		'prototype':     builtin_promise_prototype_object()
 		'race':          static_native_function('Promise', 'race')
 		'reject':        static_native_function('Promise', 'reject')
 		'resolve':       static_native_function('Promise', 'resolve')
 		'try':           static_native_function('Promise', 'try')
 		'withResolvers': static_native_function('Promise', 'withResolvers')
 	})
+}
+
+fn builtin_promise_prototype_object() Value {
+	return builtin_object_with_identity({}, {
+		property_key(symbol_to_string_tag_value()): string_value('Promise')
+	}, 'Promise.prototype', 'Promise.prototype')
 }
 
 fn builtin_math_object() Value {

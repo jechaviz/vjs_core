@@ -28,6 +28,9 @@ fn (mut runtime Runtime) function_value_with_identity(value Value) Value {
 
 fn (runtime Runtime) registered_function_value(value Value) Value {
 	id := function_identity(value) or { return value }
+	if value.body.len > 0 {
+		return value
+	}
 	registered := runtime.function_registry[id] or { return value }
 	closure := if value.closure.len > 0 { value.closure.clone() } else { registered.closure.clone() }
 	return Value{

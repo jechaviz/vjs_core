@@ -7,7 +7,7 @@ fn is_async_function(func Value) bool {
 }
 
 fn (mut runtime Runtime) call_async_function_values(func Value, arg_values []Value, this_value Value) !Value {
-	sync_func := function_value_with_flags(func, '')
+	sync_func := async_sync_function_value(func)
 	runtime.async_depth++
 	result := runtime.call_user_function_values(sync_func, arg_values, this_value, false) or {
 		runtime.async_depth--
@@ -21,6 +21,13 @@ fn (mut runtime Runtime) call_async_function_values(func Value, arg_values []Val
 		return runtime.settled_promise(thrown, true)
 	}
 	return runtime.promise_from_async_result(result)
+}
+
+fn async_sync_function_value(func Value) Value {
+	mut sync_func := function_value_with_flags(func, '')
+	mut hidden := sync_func.hidden.clone()
+	hidden.delete(function_identity_key)
+	return value_with_own_properties(sync_func, sync_func.fields, hidden)
 }
 
 fn (mut runtime Runtime) await_value(value Value) !Value {

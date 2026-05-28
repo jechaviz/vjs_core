@@ -194,9 +194,15 @@ fn (mut runtime Runtime) call_disposable_stack_method_values(owner string, metho
 		return runtime.disposable_stack_dispose_values(owner, receiver)
 	}
 	return match method {
-		'adopt' { runtime.disposable_stack_adopt_values(owner, receiver, values) }
-		'defer' { runtime.disposable_stack_defer_values(owner, receiver, values) }
-		'move' { runtime.disposable_stack_move_values(owner, receiver) }
+		'adopt' {
+			runtime.disposable_stack_adopt_values(owner, receiver, values)
+		}
+		'defer' {
+			runtime.disposable_stack_defer_values(owner, receiver, values)
+		}
+		'move' {
+			runtime.disposable_stack_move_values(owner, receiver)
+		}
 		'use' {
 			if owner == 'AsyncDisposableStack' {
 				runtime.async_disposable_stack_use_values(owner, receiver, values)
@@ -204,7 +210,9 @@ fn (mut runtime Runtime) call_disposable_stack_method_values(owner string, metho
 				runtime.disposable_stack_use_values(owner, receiver, values)
 			}
 		}
-		else { error('unsupported ${owner}.prototype.${method}') }
+		else {
+			error('unsupported ${owner}.prototype.${method}')
+		}
 	}
 }
 
@@ -296,7 +304,8 @@ fn (mut runtime Runtime) async_disposable_stack_use_values(owner string, receive
 	if !is_constructor_return_object(value) {
 		return runtime.throw_type_error('AsyncDisposableStack.prototype.use value is not an object')
 	}
-	mut disposer := runtime.object_get_property_value(value, property_key(symbol_async_dispose_value()))!
+	mut disposer := runtime.object_get_property_value(value,
+		property_key(symbol_async_dispose_value()))!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -341,10 +350,9 @@ fn (mut runtime Runtime) disposable_stack_move_values(owner string, receiver Val
 	if runtime.throwing {
 		return undefined_value()
 	}
-	moved := runtime.object_value_with_identity(disposable_stack_value('DisposableStack',
-		stack.items.clone(), false))
-	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, [],
-		true))
+	moved := runtime.object_value_with_identity(disposable_stack_value(owner, stack.items.clone(),
+		false))
+	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, [], true))
 	return moved
 }
 
