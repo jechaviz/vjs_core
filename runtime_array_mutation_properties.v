@@ -157,8 +157,7 @@ fn array_mutation_merge_this_items(before Value, live_after Value, this_after Va
 	for index, value in this_after.items {
 		before_had_value := index < before.items.len
 		before_value_changed := !before_had_value || !strict_equal(before.items[index], value)
-		hole_changed := array_index_is_hole(before, index) != array_index_is_hole(this_after,
-			index)
+		hole_changed := array_index_is_hole(before, index) != array_index_is_hole(this_after, index)
 		if !before_value_changed && !hole_changed {
 			continue
 		}
@@ -366,21 +365,25 @@ fn array_mutation_array_host_index(receiver Value, index int, value Value) Value
 	mut fields := receiver.fields.clone()
 	mut hidden := receiver.hidden.clone()
 	key := index.str()
-	fields.delete(key)
 	hidden.delete(key)
 	hidden.delete(array_hole_storage_key(index))
-	mut items := receiver.items.clone()
-	for items.len < index {
-		items << undefined_value()
-		hidden[array_hole_storage_key(items.len - 1)] = bool_value(true)
+	if index > receiver.items.len {
+		fields[key] = value
+		with_field := value_with_own_properties(receiver, fields, hidden)
+		return array_value_preserve_metadata_with_length_number(with_field, receiver.items, array_length_after_index_write_number(receiver,
+			index))
 	}
+	fields.delete(key)
+	mut items := receiver.items.clone()
 	if index == items.len {
 		items << value
 	} else {
 		items[index] = value
 	}
 	with_items := array_value_preserve_metadata(receiver, items)
-	return value_with_own_properties(with_items, fields, hidden)
+	with_fields := value_with_own_properties(with_items, fields, hidden)
+	return array_value_preserve_metadata_with_length_number(with_fields, with_fields.items, array_length_after_index_write_number(receiver,
+		index))
 }
 
 fn array_mutation_object_data_property(receiver Value, key string, value Value) Value {

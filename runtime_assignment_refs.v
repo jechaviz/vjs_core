@@ -262,28 +262,32 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 		return value
 	}
 	mut items := base.items.clone()
-	for items.len < index {
-		items << undefined_value()
-	}
-	if index == items.len {
-		items << stored
-	} else if index > items.len {
-		mut fields := base.fields.clone()
-		fields[index.str()] = stored
-		with_field := value_with_own_properties(base, fields, base.hidden)
-		updated := array_value_after_index_assignment(with_field, items, f64(array_length_after_index_write(base,
-			index)))
+	mut fields := base.fields.clone()
+	mut hidden := base.hidden.clone()
+	key := index.str()
+	hidden.delete(key)
+	hidden.delete(array_hole_storage_key(index))
+	if index > items.len {
+		fields[key] = stored
+		with_field := value_with_own_properties(base, fields, hidden)
+		updated := array_value_after_index_assignment(with_field, items, array_length_after_index_write_number(base,
+			index))
 		runtime.assign_name(name, updated)
 		return value
+	}
+	fields.delete(key)
+	if index == items.len {
+		items << stored
 	} else {
 		items[index] = stored
 	}
+	with_items := value_with_own_properties(base, fields, hidden)
 	updated := if is_typed_array_value(base) {
 		array_value_preserve_metadata(base, items)
 	} else if base.text == 'Arguments' {
-		array_value_preserve_metadata(base, items)
+		array_value_preserve_metadata(with_items, items)
 	} else {
-		array_value_preserve_metadata_with_length(base, items, array_length_after_index_write(base,
+		array_value_preserve_metadata_with_length(with_items, items, array_length_after_index_write(base,
 			index))
 	}
 	runtime.assign_name(name, updated)
@@ -305,17 +309,24 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if _ := runtime.scopes[offset].values[name] {
 			current := runtime.scopes[offset].values[name]
+			key := index.str()
 			if is_typed_array_value(current) {
 				runtime.scopes[offset].values[name] = runtime.typed_array_set_current_index(current,
 					index, stored)!
 			} else if array_index_is_materialized(current, index) {
 				runtime.scopes[offset].values[name].items[index] = stored
+				runtime.scopes[offset].values[name].fields.delete(key)
+				runtime.scopes[offset].values[name].hidden.delete(key)
+				runtime.scopes[offset].values[name].hidden.delete(array_hole_storage_key(index))
 			} else if index == current.items.len {
 				runtime.scopes[offset].values[name].items << stored
+				runtime.scopes[offset].values[name].fields.delete(key)
+				runtime.scopes[offset].values[name].hidden.delete(key)
+				runtime.scopes[offset].values[name].hidden.delete(array_hole_storage_key(index))
 			} else if index < array_logical_length(current) {
-				runtime.scopes[offset].values[name].fields[index.str()] = stored
+				runtime.scopes[offset].values[name].fields[key] = stored
 			} else {
-				runtime.scopes[offset].values[name].fields[index.str()] = stored
+				runtime.scopes[offset].values[name].fields[key] = stored
 			}
 			if !is_typed_array_value(runtime.scopes[offset].values[name])
 				&& runtime.scopes[offset].values[name].text != 'Arguments' {

@@ -34,3 +34,17 @@ fn test_runtime_array_map_result_observes_live_deleted_array_prototype_index() {
 	assert result.ok, result.error
 	assert result.value.display() == '3:false:undefined'
 }
+
+fn test_runtime_array_map_sparse_high_index_preserves_callback_parameters() {
+	source := 'var ok = true; var seen = []; var src = [0, 1, true, null, new Object(), "five"]; src[999999] = -6.6; var out = src.map(function(value, index, object) { seen.push(index); if (object[index] !== value) ok = false; return String(value); }); ok + ":" + seen.join(",") + ":" + out.length + ":" + out.hasOwnProperty("6") + ":" + out[999999];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true:0,1,2,3,4,5,999999:1000000:false:-6.6'
+}
+
+fn test_runtime_array_sparse_high_index_assignment_does_not_materialize_holes() {
+	source := 'var src = []; src[999999] = 1; src.length + ":" + src.hasOwnProperty("0") + ":" + src.hasOwnProperty("999999") + ":" + src[999999];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '1000000:false:true:1'
+}

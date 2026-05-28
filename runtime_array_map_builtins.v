@@ -18,9 +18,15 @@ fn (mut runtime Runtime) array_map_values(receiver Value, values []Value) !Value
 	if runtime.throwing {
 		return undefined_value()
 	}
+	post_length_receiver := runtime.array_callback_live_receiver(object_receiver, receiver_ref)
 	mut result := runtime.array_species_construct_result(object_receiver, length)!
 	if runtime.throwing {
 		return undefined_value()
+	}
+	if length_number >= f64(runtime.policy.max_array_items)
+		&& post_length_receiver.kind in [.array, .object] {
+		return runtime.array_map_sparse_values(object_receiver, receiver_ref, callback, this_arg,
+			length_number, result)
 	}
 	for index in 0 .. length {
 		current_receiver := runtime.array_callback_live_receiver(object_receiver, receiver_ref)
@@ -31,6 +37,35 @@ fn (mut runtime Runtime) array_map_values(receiver Value, values []Value) !Value
 			runtime.array_like_has_property(current_receiver, key)
 		}
 		if !exists {
+			continue
+		}
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		mapped := runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		result = runtime.array_create_data_property_or_throw(result, key, mapped)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+	}
+	return result
+}
+
+fn (mut runtime Runtime) array_map_sparse_values(receiver Value, receiver_ref string, callback Value, this_arg Value, length_number f64, seed Value) !Value {
+	mut result := seed
+	mut previous := -1
+	for {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		index := array_like_sparse_next_index(current_receiver, previous, length_number) or {
+			break
+		}
+		previous = index
+		key := index.str()
+		if !runtime.array_like_has_property(current_receiver, key) {
 			continue
 		}
 		item := runtime.array_like_index_value(current_receiver, index)!

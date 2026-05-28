@@ -169,6 +169,26 @@ fn array_like_sparse_indices(receiver Value, length_number f64) []int {
 	return indices
 }
 
+fn array_like_sparse_next_index(receiver Value, after int, length_number f64) ?int {
+	mut next := -1
+	if receiver.kind == .array {
+		for index in 0 .. min_int(receiver.items.len, int(length_number)) {
+			if index > after && !array_index_is_hole(receiver, index)
+				&& (next == -1 || index < next) {
+				next = index
+			}
+		}
+	}
+	next = sparse_next_index_from_keys(receiver.fields, after, length_number, next)
+	next = sparse_next_index_from_keys(receiver.hidden, after, length_number, next)
+	next = sparse_next_index_from_keys(receiver.proto_fields, after, length_number, next)
+	next = sparse_next_index_from_keys(receiver.proto_hidden, after, length_number, next)
+	if next == -1 {
+		return none
+	}
+	return next
+}
+
 fn collect_sparse_index_keys(values map[string]Value, length_number f64, mut seen map[int]bool) {
 	for key in values.keys() {
 		if !decimal_index_key_in_range(key, 0.0, length_number) {
@@ -176,4 +196,18 @@ fn collect_sparse_index_keys(values map[string]Value, length_number f64, mut see
 		}
 		seen[int(key.i64())] = true
 	}
+}
+
+fn sparse_next_index_from_keys(values map[string]Value, after int, length_number f64, current int) int {
+	mut next := current
+	for key in values.keys() {
+		if !decimal_index_key_in_range(key, f64(after + 1), length_number) {
+			continue
+		}
+		index := int(key.i64())
+		if next == -1 || index < next {
+			next = index
+		}
+	}
+	return next
 }
