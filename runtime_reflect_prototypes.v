@@ -2,7 +2,7 @@ module veloscript_core
 
 fn (mut runtime Runtime) reflect_new_target_prototype(new_target Value, constructor_name string) !Value {
 	prototype := runtime.object_get_property_value(new_target, 'prototype')!
-	if prototype.kind == .object {
+	if is_object_like_prototype(prototype) {
 		return prototype
 	}
 	return default_realm_prototype(value_realm(new_target), constructor_name)
@@ -26,6 +26,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	}
 	if constructor_name == 'SuppressedError' {
 		return suppressed_error_prototype_object()
+	}
+	if is_disposable_stack_constructor(constructor_name) && realm == other_realm_name {
+		return other_realm_disposable_stack_prototype_object(constructor_name)
+	}
+	if is_disposable_stack_constructor(constructor_name) {
+		return builtin_disposable_stack_prototype_object(constructor_name)
 	}
 	return object_value({})
 }

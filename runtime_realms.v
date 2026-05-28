@@ -38,6 +38,24 @@ fn other_realm_string_constructor() Value {
 	return value_with_realm(builtin_string_object(), other_realm_name)
 }
 
+fn test262_create_realm_object() Value {
+	return object_value({
+		'global': object_value({
+			'AggregateError':        other_realm_aggregate_error_constructor()
+			'Array':                 other_realm_array_constructor()
+			'ArrayBuffer':           other_realm_array_buffer_constructor()
+			'AsyncDisposableStack':  other_realm_disposable_stack_constructor('AsyncDisposableStack')
+			'DisposableStack':       other_realm_disposable_stack_constructor('DisposableStack')
+			'Function':              other_realm_function_constructor()
+			'Object':                other_realm_object_constructor()
+			'RegExp':                other_realm_regexp_constructor()
+			'String':                other_realm_string_constructor()
+			'SuppressedError':       other_realm_suppressed_error_constructor()
+			'TypeError':             global_native_function('TypeError')
+		})
+	})
+}
+
 fn is_array_constructor_intrinsic(value Value) bool {
 	return value.kind == .native_func && value.text == 'Global.Array'
 }
@@ -56,6 +74,19 @@ fn other_realm_array_buffer_constructor() Value {
 fn other_realm_array_buffer_prototype_object() Value {
 	return object_value_with_hidden({}, builtin_array_buffer_prototype_object().hidden,
 		'ArrayBuffer.prototype')
+}
+
+fn other_realm_disposable_stack_constructor(name string) Value {
+	mut ctor := builtin_disposable_stack_constructor(name)
+	ctor = value_with_realm(ctor, other_realm_name)
+	mut hidden := ctor.hidden.clone()
+	hidden['prototype'] = other_realm_disposable_stack_prototype_object(name)
+	return ctor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_disposable_stack_prototype_object(name string) Value {
+	return builtin_object_with_prototype_identity({}, builtin_disposable_stack_prototype_object(name).hidden,
+		builtin_object_prototype_object(), name, 'other.${name}.prototype')
 }
 
 fn other_realm_aggregate_error_constructor() Value {

@@ -13,6 +13,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	}
 	func := runtime.eval_expr(target)!
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		if is_disposable_stack_constructor(func.text.all_after('Global.')) {
+			return runtime.disposable_stack_construct_value(func.text.all_after('Global.'))
+		}
 		if is_array_buffer_native(func.text) {
 			return runtime.new_array_buffer_like_values(func.text, []Value{})!
 		}
@@ -75,6 +78,9 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		return runtime.new_typed_array(func.text.all_after('Global.'), target.args[1..])!
 	}
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		if is_disposable_stack_constructor(func.text.all_after('Global.')) {
+			return runtime.disposable_stack_construct_value(func.text.all_after('Global.'))
+		}
 		if is_array_buffer_native(func.text) {
 			return runtime.new_array_buffer_like_values(func.text,
 				runtime.eval_argument_values(target.args[1..])!)!
@@ -130,6 +136,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	}
 	func := runtime.lookup(name)!
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		if is_disposable_stack_constructor(func.text.all_after('Global.')) {
+			return runtime.disposable_stack_construct_value(func.text.all_after('Global.'))
+		}
 		if is_array_buffer_native(func.text) {
 			return runtime.new_array_buffer_like_values(func.text, []Value{})!
 		}
@@ -163,5 +172,6 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.SuppressedError' || name == 'Global.RegExp' || name == 'Global.Proxy'
 		|| name == 'Global.Iterator' || name == 'OtherRealm.RegExp' || name == 'Velo.RegExpSubclass'
 		|| name == 'Global.Function' || name == 'OtherRealm.Function' || is_typed_array_native(name)
-		|| is_array_buffer_native(name)
+		|| is_array_buffer_native(name) || name == 'Global.DisposableStack'
+		|| name == 'Global.AsyncDisposableStack'
 }

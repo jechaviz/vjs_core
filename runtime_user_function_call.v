@@ -5,9 +5,13 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_v
 	return runtime.call_user_function_values(func, arg_values, this_value, is_constructor)
 }
 
-fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Value, this_value Value, is_constructor bool) !Value {
+fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []Value, this_value Value, is_constructor bool) !Value {
+	func := runtime.registered_function_value(raw_func)
 	if is_constructor && func.body.len == 0 {
 		native_super := func.closure[class_native_super_key] or { Value{} }
+		if is_disposable_stack_constructor(native_super.text.all_after('Global.')) {
+			return runtime.disposable_stack_construct_value(native_super.text.all_after('Global.'))
+		}
 		if native_super.text == 'Global.DataView' {
 			return data_view_constructor_values(arg_values)
 		}
@@ -75,9 +79,10 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.strict_mode = runtime.strict_mode || function_strict
 	runtime.annex_b_param_blocked = annex_b_param_blockers(func)
 	runtime.call_depth++
-	has_closure := func.closure.len > 0
+	registered_closure := runtime.registered_function_closure(func)
+	has_closure := func.closure.len > 0 || registered_closure.len > 0
 	active_closure := if has_closure {
-		runtime.hydrated_closure(func.closure)
+		runtime.hydrated_closure(merged_function_closure(func.closure, registered_closure))
 	} else {
 		map[string]Value{}
 	}
@@ -118,8 +123,12 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	} else {
 		map[string]Value{}
 	}
+	final_scope_values := runtime.scopes[scope_index].values.clone()
+	runtime.register_named_function_closure_envs(direct_function_declared_names(func.body),
+		final_scope_values)
 	runtime.scopes.delete(runtime.scopes.len - 1)
 	if has_closure {
+		runtime.update_registered_function_closure(func, updated_closure)
 		runtime.scopes.delete(runtime.scopes.len - 1)
 		if closure_bindings_changed(active_closure, updated_closure) {
 			runtime.last_call_function_updated = true

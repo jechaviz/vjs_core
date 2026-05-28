@@ -47,6 +47,8 @@ mut:
 	promise_all_slots              []PromiseAllSlot
 	promise_any_slots              []PromiseAnySlot
 	bound_functions                []BoundFunctionSlot
+	function_closure_envs          map[string]map[string]Value
+	function_registry              map[string]Value
 	iterator_factory_slots         []IteratorFactorySlot
 	iterator_slots                 []IteratorSlot
 	generator_slots                []GeneratorSlot
@@ -99,6 +101,8 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		array_buffer_detached_ids:  map[string]bool{}
 		array_buffer_current_by_id: map[string]Value{}
 		proxy_revoked_ids:          map[string]bool{}
+		function_closure_envs:      map[string]map[string]Value{}
+		function_registry:          map[string]Value{}
 		eval_var_bindings:          map[string]bool{}
 		annex_b_param_blocked:      map[string]bool{}
 		current_module_url:         current_module_url

@@ -21,6 +21,20 @@ fn test_runtime_closure_state_persists_between_calls() {
 	assert result.value.display() == '1:2'
 }
 
+fn test_runtime_function_declaration_closure_sees_final_var_binding() {
+	result := run('(function(){ var x = 7; function read(){ return x; } return read; })()();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
+fn test_runtime_hoisted_sibling_function_closure_survives_return() {
+	result := run('(function(){ function first(){ return second(); } function second(){ return 7; } return first; })()();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7'
+}
+
 fn test_runtime_object_method_closure_sees_bound_local_object() {
 	result := run('function make() { var item = { name: "item", check() { return this === item; } }; return item.check(); } make();',
 		empty_dom(), strict_policy())

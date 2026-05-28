@@ -496,6 +496,14 @@ fn strict_equal(left Value, right Value) bool {
 		return function_identity(left) == none && function_identity(right) == none
 			&& left.display() == right.display()
 	}
+	if left.kind in [.object, .array] {
+		if same_value_identity(left, right) {
+			return true
+		}
+		if value_identity(left) != none || value_identity(right) != none {
+			return false
+		}
+	}
 	return left.display() == right.display()
 }
 

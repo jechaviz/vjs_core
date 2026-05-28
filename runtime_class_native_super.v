@@ -1,23 +1,30 @@
 module veloscript_core
 
 fn class_instance_super(parent Value) Value {
-	if parent.kind == .native_func && parent.text == 'Global.Iterator' {
-		prototype := object_property_lookup(parent, 'prototype')
-		if is_object_like_prototype(prototype) {
-			return prototype
-		}
+	if prototype := class_native_super_prototype(parent) {
+		return prototype
 	}
 	return object_value(parent.methods)
 }
 
 fn class_derived_prototype(parent Value) Value {
-	if parent.kind == .native_func && parent.text == 'Global.Iterator' {
-		prototype := object_property_lookup(parent, 'prototype')
-		if is_object_like_prototype(prototype) {
-			return object_value_with_prototype({}, {}, prototype, '')
-		}
+	if prototype := class_native_super_prototype(parent) {
+		return object_value_with_prototype({}, {}, prototype, '')
 	}
 	return object_value({})
+}
+
+fn class_native_super_prototype(parent Value) ?Value {
+	if parent.kind == .native_func
+		&& (parent.text == 'Global.Iterator'
+		|| parent.text == 'Global.DisposableStack'
+		|| parent.text == 'Global.AsyncDisposableStack') {
+		prototype := object_property_lookup(parent, 'prototype')
+		if is_object_like_prototype(prototype) {
+			return prototype
+		}
+	}
+	return none
 }
 
 fn function_value_with_class_prototype(value Value, prototype Value) Value {

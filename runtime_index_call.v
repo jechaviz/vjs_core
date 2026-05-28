@@ -25,8 +25,12 @@ fn (mut runtime Runtime) call_index_member(target Expr, args []Expr) !Value {
 		return runtime.call_user_function(method, args, base, false)
 	}
 	if method.kind == .native_func {
-		return runtime.call_native_function_values_with_this(method,
-			runtime.eval_argument_values(args)!, base)
+		result, updated_this, updated := runtime.call_callable_value_with_this_update(method,
+			runtime.eval_argument_values(args)!, base)!
+		if updated && target.args[0].kind == .identifier {
+			runtime.assign_name(target.args[0].value, updated_this)
+		}
+		return result
 	}
 	return runtime.throw_type_error('value is not callable')
 }

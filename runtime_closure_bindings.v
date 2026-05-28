@@ -122,6 +122,107 @@ fn (runtime Runtime) hydrated_closure(closure map[string]Value) map[string]Value
 	return values
 }
 
+fn (runtime Runtime) registered_function_closure(func Value) map[string]Value {
+	id := function_identity(func) or { return map[string]Value{} }
+	return runtime.function_closure_envs[id] or {
+		map[string]Value{}
+	}
+}
+
+fn merged_function_closure(base map[string]Value, registered map[string]Value) map[string]Value {
+	mut merged := base.clone()
+	for name, value in registered {
+		merged[name] = value
+	}
+	return merged
+}
+
+fn (mut runtime Runtime) update_registered_function_closure(func Value, closure map[string]Value) {
+	id := function_identity(func) or { return }
+	if _ := runtime.function_closure_envs[id] {
+		runtime.function_closure_envs[id] = closure_env_snapshot(closure)
+	}
+}
+
+fn (mut runtime Runtime) register_named_function_closure_envs(names []string, env map[string]Value) {
+	if names.len == 0 {
+		return
+	}
+	snapshot := closure_env_snapshot(env)
+	for name in names {
+		value := env[name] or { continue }
+		if value.kind == .func {
+			runtime.register_function_closure_env(value, snapshot)
+		}
+	}
+}
+
+fn (mut runtime Runtime) register_function_closure_env(func Value, snapshot map[string]Value) {
+	id := function_identity(func) or { return }
+	mut captured := closure_env_snapshot(func.closure)
+	for name, value in snapshot {
+		captured[name] = value
+	}
+	runtime.function_closure_envs[id] = captured.clone()
+}
+
+fn closure_env_snapshot(values map[string]Value) map[string]Value {
+	mut snapshot := map[string]Value{}
+	for name, value in values {
+		if name in ['this', 'arguments', new_target_binding_name] {
+			continue
+		}
+		snapshot[name] = closure_env_value(value)
+	}
+	return snapshot
+}
+
+fn closure_env_value(value Value) Value {
+	return match value.kind {
+		.func {
+			function_closure_env_reference(value)
+		}
+		.object, .native_func {
+			mut fields := map[string]Value{}
+			for key, field in value.fields {
+				fields[key] = closure_env_value(field)
+			}
+			mut hidden := map[string]Value{}
+			for key, item in value.hidden {
+				hidden[key] = if is_internal_storage_key(key) {
+					item
+				} else {
+					closure_env_value(item)
+				}
+			}
+			value_with_own_properties(value, fields, hidden)
+		}
+		.array {
+			mut items := []Value{cap: value.items.len}
+			for item in value.items {
+				items << closure_env_value(item)
+			}
+			array_value_preserve_metadata(value, items)
+		}
+		else {
+			value
+		}
+	}
+}
+
+fn function_closure_env_reference(value Value) Value {
+	return Value{
+		kind:           .func
+		text:           value.text
+		hidden:         value.hidden.clone()
+		flags:          value.flags
+		uses_arguments: value.uses_arguments
+		has_func_decls: value.has_func_decls
+		body_strict:    value.body_strict
+		has_defaults:   value.has_defaults
+	}
+}
+
 fn (runtime Runtime) current_live_binding(name string) ?Value {
 	for offset := runtime.scopes.len - 1; offset > 0; offset-- {
 		if runtime.scopes[offset].is_closure {

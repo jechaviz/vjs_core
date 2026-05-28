@@ -327,6 +327,8 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		result = runtime.array_constructor_values(args)!
 	} else if name == 'SuppressedError' {
 		result = runtime.suppressed_error_object_value_from_values(args)!
+	} else if is_disposable_stack_constructor(name) {
+		result = runtime.disposable_stack_construct_value(name)
 	} else if is_global_object_array_constructor(name) || is_error_constructor(name) {
 		result = call_global_builtin_values(name, args)!
 	} else if is_typed_array_native(target.text) {
@@ -523,7 +525,7 @@ fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target
 		fields[method_name] = method
 	}
 	prototype := runtime.reflect_new_target_prototype(new_target, value.text)!
-	has_proto := prototype.kind == .object
+	has_proto := is_object_like_prototype(prototype)
 	mut hidden := value.hidden.clone()
 	if has_proto {
 		hidden[object_prototype_storage_key] = prototype

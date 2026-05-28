@@ -1,162 +1,445 @@
 module veloscript_core
 
+const disposable_stack_disposed_key = '__veloscript_disposable_stack_disposed__'
+const disposable_stack_kind_key = '__veloscript_disposable_stack_kind__'
+
+struct DisposableStackThrow {
+	thrown bool
+	value  Value
+}
+
 fn is_disposable_stack_constructor(name string) bool {
 	return name == 'DisposableStack' || name == 'AsyncDisposableStack'
 }
 
 fn builtin_disposable_stack_constructor(name string) Value {
-	return function_value_with_name(function_value([], []), name)
+	mut constructor := disposable_stack_builtin_function(global_native_function(name), name, 0)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = builtin_disposable_stack_prototype_object(name)
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return constructor.with_hidden_static_methods(hidden)
+}
+
+fn builtin_disposable_stack_prototype_object(name string) Value {
+	mut hidden := map[string]Value{}
+	hidden['constructor'] = global_native_function(name)
+	hidden[accessor_get_key('disposed')] = disposable_stack_accessor_getter(name)
+	hidden['adopt'] = disposable_stack_prototype_native_function(name, 'adopt', 2)
+	hidden['defer'] = disposable_stack_prototype_native_function(name, 'defer', 1)
+	hidden['move'] = disposable_stack_prototype_native_function(name, 'move', 0)
+	hidden['use'] = disposable_stack_prototype_native_function(name, 'use', 1)
+	if name == 'AsyncDisposableStack' {
+		dispose_async := disposable_stack_prototype_native_function(name, 'disposeAsync', 0)
+		hidden['disposeAsync'] = dispose_async
+		hidden[property_key(symbol_async_dispose_value())] = dispose_async
+	} else {
+		dispose := disposable_stack_prototype_native_function(name, 'dispose', 0)
+		hidden['dispose'] = dispose
+		hidden[property_key(symbol_dispose_value())] = dispose
+	}
+	tag_key := property_key(symbol_to_string_tag_value())
+	hidden[tag_key] = string_value(name)
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		name, '${name}.prototype')
+}
+
+fn disposable_stack_builtin_function(value Value, name string, length int) Value {
+	mut hidden := value.hidden.clone()
+	hidden['name'] = string_value(name)
+	hidden['length'] = number_value(length)
+	hidden[descriptor_writable_key('name')] = bool_value(false)
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	return value.with_hidden_static_methods(hidden)
+}
+
+fn disposable_stack_prototype_native_function(owner string, name string, length int) Value {
+	return disposable_stack_builtin_function(native_function_value('${owner}.prototype.${name}', 0),
+		name, length)
+}
+
+fn disposable_stack_accessor_getter(owner string) Value {
+	return disposable_stack_builtin_function(native_function_value('${owner}.prototype.get.disposed',
+		0), 'get disposed', 0)
+}
+
+fn is_disposable_stack_prototype_native(name string) bool {
+	return name.starts_with('DisposableStack.prototype.')
+		|| name.starts_with('AsyncDisposableStack.prototype.')
+}
+
+fn disposable_stack_native_owner(name string) string {
+	if name.starts_with('AsyncDisposableStack.prototype.') {
+		return 'AsyncDisposableStack'
+	}
+	return 'DisposableStack'
+}
+
+fn disposable_stack_native_method(name string) string {
+	return name.all_after('${disposable_stack_native_owner(name)}.prototype.')
 }
 
 fn disposable_stack_value(name string, items []Value, disposed bool) Value {
+	return disposable_stack_value_with_prototype(name, items, disposed,
+		builtin_disposable_stack_prototype_object(name))
+}
+
+fn disposable_stack_value_with_prototype(name string, items []Value, disposed bool, prototype Value) Value {
+	return object_value_with_prototype({}, {
+		disposable_stack_disposed_key: bool_value(disposed)
+		disposable_stack_kind_key:     string_value(name)
+	}, prototype, name).with_items(items)
+}
+
+fn disposable_stack_value_preserve_metadata(base Value, items []Value, disposed bool) Value {
+	mut hidden := base.hidden.clone()
+	hidden[disposable_stack_disposed_key] = bool_value(disposed)
 	return Value{
-		kind:   .object
-		text:   name
-		fields: {
-			'disposed': bool_value(disposed)
-		}
-		items:  items.clone()
+		kind:         .object
+		text:         base.text
+		fields:       base.fields.clone()
+		hidden:       hidden
+		has_proto:    base.has_proto
+		proto_fields: base.proto_fields.clone()
+		proto_hidden: base.proto_hidden.clone()
+		extensible:   base.extensible
+		sealed:       base.sealed
+		frozen:       base.frozen
+		items:        items.clone()
+	}
+}
+
+fn (value Value) with_items(items []Value) Value {
+	return Value{
+		kind:         value.kind
+		text:         value.text
+		fields:       value.fields.clone()
+		hidden:       value.hidden.clone()
+		has_proto:    value.has_proto
+		proto_fields: value.proto_fields.clone()
+		proto_hidden: value.proto_hidden.clone()
+		extensible:   value.extensible
+		sealed:       value.sealed
+		frozen:       value.frozen
+		items:        items.clone()
 	}
 }
 
 fn is_disposable_stack_object(value Value) bool {
-	return value.kind == .object
-		&& (value.text == 'DisposableStack' || value.text == 'AsyncDisposableStack')
+	return value.kind == .object && value.text in ['DisposableStack', 'AsyncDisposableStack']
+}
+
+fn disposable_stack_has_state(value Value) bool {
+	return value.kind == .object && disposable_stack_disposed_key in value.hidden
+		&& disposable_stack_kind_key in value.hidden
+}
+
+fn disposable_stack_kind(value Value) string {
+	marker := value.hidden[disposable_stack_kind_key] or { return '' }
+	return if marker.kind == .str { marker.text } else { '' }
+}
+
+fn disposable_stack_is_disposed(value Value) bool {
+	marker := value.hidden[disposable_stack_disposed_key] or { return false }
+	return marker.truthy()
 }
 
 fn (mut runtime Runtime) new_disposable_stack(name string, _ []Expr) !Value {
-	return disposable_stack_value(name, [], false)
+	prototype := runtime.current_constructor_prototype(name,
+		builtin_disposable_stack_prototype_object(name))
+	return runtime.object_value_with_identity(disposable_stack_value_with_prototype(name, [],
+		false, prototype))
+}
+
+fn (mut runtime Runtime) disposable_stack_construct_value(name string) Value {
+	return runtime.object_value_with_identity(disposable_stack_value(name, [], false))
 }
 
 fn (mut runtime Runtime) call_disposable_stack_member(target Expr, base Value, args []Expr) !Value {
-	if object_property_lookup(base, 'disposed').truthy()
-		&& target.value !in ['dispose', 'disposeAsync'] {
-		return error('${base.text} is disposed')
+	values := runtime.eval_argument_values(args)!
+	saved_updated := runtime.last_call_this_updated
+	saved_value := runtime.last_call_this_value
+	runtime.last_call_this_updated = false
+	runtime.last_call_this_value = undefined_value()
+	result := runtime.call_disposable_stack_method_values(base.text, target.value, base, values)!
+	updated := runtime.last_call_this_updated
+	updated_value := runtime.last_call_this_value
+	runtime.last_call_this_updated = saved_updated
+	runtime.last_call_this_value = saved_value
+	if updated && target.args.len > 0 && target.args[0].kind == .identifier {
+		runtime.assign_name(target.args[0].value, updated_value)
 	}
-	if base.text == 'AsyncDisposableStack' {
-		return runtime.call_async_disposable_stack_member(target, base, args)!
-	}
-	return match target.value {
-		'defer' { runtime.disposable_stack_defer(target, base, args)! }
-		'use' { runtime.disposable_stack_use(target, base, args)! }
-		'adopt' { runtime.disposable_stack_adopt(target, base, args)! }
-		'dispose' { runtime.disposable_stack_dispose(target, base)! }
-		else { error('unsupported DisposableStack.prototype.${target.value}') }
-	}
+	return result
 }
 
 fn (mut runtime Runtime) call_async_disposable_stack_member(target Expr, base Value, args []Expr) !Value {
-	return match target.value {
-		'defer' { runtime.disposable_stack_defer(target, base, args)! }
-		'use' { runtime.async_disposable_stack_use(target, base, args)! }
-		'adopt' { runtime.disposable_stack_adopt(target, base, args)! }
-		'disposeAsync' { runtime.async_disposable_stack_dispose(target, base)! }
-		else { error('unsupported AsyncDisposableStack.prototype.${target.value}') }
+	return runtime.call_disposable_stack_member(target, base, args)
+}
+
+fn (mut runtime Runtime) call_disposable_stack_prototype_native_values(func Value, receiver Value, values []Value) !Value {
+	owner := disposable_stack_native_owner(func.text)
+	method := disposable_stack_native_method(func.text)
+	return runtime.call_disposable_stack_method_values(owner, method, receiver, values)
+}
+
+fn (mut runtime Runtime) call_disposable_stack_method_values(owner string, method string, receiver Value, values []Value) !Value {
+	if method == 'get.disposed' {
+		return runtime.disposable_stack_disposed_getter(owner, receiver)
+	}
+	if owner == 'AsyncDisposableStack' && method == 'disposeAsync' {
+		return runtime.async_disposable_stack_dispose_values(owner, receiver)
+	}
+	if owner == 'DisposableStack' && method == 'dispose' {
+		return runtime.disposable_stack_dispose_values(owner, receiver)
+	}
+	return match method {
+		'adopt' { runtime.disposable_stack_adopt_values(owner, receiver, values) }
+		'defer' { runtime.disposable_stack_defer_values(owner, receiver, values) }
+		'move' { runtime.disposable_stack_move_values(owner, receiver) }
+		'use' {
+			if owner == 'AsyncDisposableStack' {
+				runtime.async_disposable_stack_use_values(owner, receiver, values)
+			} else {
+				runtime.disposable_stack_use_values(owner, receiver, values)
+			}
+		}
+		else { error('unsupported ${owner}.prototype.${method}') }
 	}
 }
 
-fn (mut runtime Runtime) disposable_stack_defer(target Expr, base Value, args []Expr) !Value {
-	if args.len == 0 {
-		return error('DisposableStack.defer requires a callback')
+fn (mut runtime Runtime) disposable_stack_receiver(owner string, receiver Value, method string) !Value {
+	if !disposable_stack_has_state(receiver) {
+		return runtime.throw_type_error('${method} receiver lacks DisposableStack state')
 	}
-	callback := runtime.eval_expr(args[0])!
+	if disposable_stack_kind(receiver) != owner {
+		return runtime.throw_type_error('${method} receiver has incompatible DisposableStack state')
+	}
+	return receiver
+}
+
+fn (mut runtime Runtime) disposable_stack_pending_receiver(owner string, receiver Value, method string) !Value {
+	stack := runtime.disposable_stack_receiver(owner, receiver, method)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if disposable_stack_is_disposed(stack) {
+		return runtime.throw_js_error('ReferenceError', '${method} receiver is disposed')
+	}
+	return stack
+}
+
+fn (mut runtime Runtime) disposable_stack_disposed_getter(owner string, receiver Value) Value {
+	if !disposable_stack_has_state(receiver) {
+		return runtime.throw_type_error('DisposableStack.prototype.disposed receiver lacks DisposableStack state')
+	}
+	if disposable_stack_kind(receiver) != owner {
+		return runtime.throw_type_error('DisposableStack.prototype.disposed receiver has incompatible DisposableStack state')
+	}
+	return bool_value(disposable_stack_is_disposed(receiver))
+}
+
+fn (mut runtime Runtime) disposable_stack_defer_values(owner string, receiver Value, values []Value) !Value {
+	stack := runtime.disposable_stack_pending_receiver(owner, receiver, '${owner}.prototype.defer')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	callback := if values.len > 0 { values[0] } else { undefined_value() }
 	if !is_callable(callback) {
-		return error('DisposableStack.defer callback must be a function')
+		return runtime.throw_type_error('DisposableStack.prototype.defer callback is not callable')
 	}
-	mut items := base.items.clone()
+	mut items := stack.items.clone()
 	items << array_value([string_value('defer'), callback])
-	runtime.assign_disposable_stack_receiver(target, disposable_stack_value(base.text, items, false))
+	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, items,
+		false))
 	return undefined_value()
 }
 
-fn (mut runtime Runtime) disposable_stack_use(target Expr, base Value, args []Expr) !Value {
-	value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+fn (mut runtime Runtime) disposable_stack_use_values(owner string, receiver Value, values []Value) !Value {
+	stack := runtime.disposable_stack_pending_receiver(owner, receiver, '${owner}.prototype.use')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	value := if values.len > 0 { values[0] } else { undefined_value() }
 	if value.kind == .undefined || value.kind == .null {
 		return value
 	}
-	disposer := object_property_lookup(value, property_key(symbol_dispose_value()))
-	if !is_callable(disposer) {
-		return error('DisposableStack.use value is not disposable')
+	if !is_constructor_return_object(value) {
+		return runtime.throw_type_error('DisposableStack.prototype.use value is not an object')
 	}
-	mut items := base.items.clone()
+	disposer := runtime.object_get_property_value(value, property_key(symbol_dispose_value()))!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if disposer.kind == .undefined || disposer.kind == .null {
+		return runtime.throw_type_error('DisposableStack.prototype.use value is not disposable')
+	}
+	if !is_callable(disposer) {
+		return runtime.throw_type_error('DisposableStack.prototype.use value dispose method is not callable')
+	}
+	mut items := stack.items.clone()
 	items << array_value([string_value('use'), value, disposer])
-	runtime.assign_disposable_stack_receiver(target, disposable_stack_value(base.text, items, false))
+	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, items,
+		false))
 	return value
 }
 
-fn (mut runtime Runtime) async_disposable_stack_use(target Expr, base Value, args []Expr) !Value {
-	value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+fn (mut runtime Runtime) async_disposable_stack_use_values(owner string, receiver Value, values []Value) !Value {
+	stack := runtime.disposable_stack_pending_receiver(owner, receiver, '${owner}.prototype.use')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	value := if values.len > 0 { values[0] } else { undefined_value() }
 	if value.kind == .undefined || value.kind == .null {
 		return value
 	}
-	disposer := object_property_lookup(value, property_key(symbol_async_dispose_value()))
-	if !is_callable(disposer) {
-		return error('AsyncDisposableStack.use value is not async disposable')
+	if !is_constructor_return_object(value) {
+		return runtime.throw_type_error('AsyncDisposableStack.prototype.use value is not an object')
 	}
-	mut items := base.items.clone()
+	mut disposer := runtime.object_get_property_value(value, property_key(symbol_async_dispose_value()))!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if disposer.kind == .undefined || disposer.kind == .null {
+		disposer = runtime.object_get_property_value(value, property_key(symbol_dispose_value()))!
+		if runtime.throwing {
+			return undefined_value()
+		}
+	}
+	if disposer.kind == .undefined || disposer.kind == .null {
+		return runtime.throw_type_error('AsyncDisposableStack.prototype.use value is not disposable')
+	}
+	if !is_callable(disposer) {
+		return runtime.throw_type_error('AsyncDisposableStack.prototype.use value dispose method is not callable')
+	}
+	mut items := stack.items.clone()
 	items << array_value([string_value('use'), value, disposer])
-	runtime.assign_disposable_stack_receiver(target, disposable_stack_value(base.text, items, false))
+	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, items,
+		false))
 	return value
 }
 
-fn (mut runtime Runtime) disposable_stack_adopt(target Expr, base Value, args []Expr) !Value {
-	if args.len < 2 {
-		return error('DisposableStack.adopt requires value and callback')
+fn (mut runtime Runtime) disposable_stack_adopt_values(owner string, receiver Value, values []Value) !Value {
+	stack := runtime.disposable_stack_pending_receiver(owner, receiver, '${owner}.prototype.adopt')!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	value := runtime.eval_expr(args[0])!
-	callback := runtime.eval_expr(args[1])!
+	value := if values.len > 0 { values[0] } else { undefined_value() }
+	callback := if values.len > 1 { values[1] } else { undefined_value() }
 	if !is_callable(callback) {
-		return error('DisposableStack.adopt callback must be a function')
+		return runtime.throw_type_error('DisposableStack.prototype.adopt callback is not callable')
 	}
-	mut items := base.items.clone()
+	mut items := stack.items.clone()
 	items << array_value([string_value('adopt'), value, callback])
-	runtime.assign_disposable_stack_receiver(target, disposable_stack_value(base.text, items, false))
+	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, items,
+		false))
 	return value
 }
 
-fn (mut runtime Runtime) disposable_stack_dispose(target Expr, base Value) !Value {
-	for index := base.items.len - 1; index >= 0; index-- {
-		entry := base.items[index]
-		if entry.kind != .array || entry.items.len == 0 {
-			continue
-		}
-		kind := entry.items[0].display()
-		if kind == 'defer' && entry.items.len >= 2 {
-			runtime.call_callable_value(entry.items[1], [], undefined_value())!
-		} else if kind == 'use' && entry.items.len >= 3 {
-			runtime.call_callable_value(entry.items[2], [], entry.items[1])!
-		} else if kind == 'adopt' && entry.items.len >= 3 {
-			runtime.call_callable_value(entry.items[2], [entry.items[1]], undefined_value())!
+fn (mut runtime Runtime) disposable_stack_move_values(owner string, receiver Value) !Value {
+	stack := runtime.disposable_stack_pending_receiver(owner, receiver, '${owner}.prototype.move')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	moved := runtime.object_value_with_identity(disposable_stack_value('DisposableStack',
+		stack.items.clone(), false))
+	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, [],
+		true))
+	return moved
+}
+
+fn (mut runtime Runtime) disposable_stack_dispose_values(owner string, receiver Value) !Value {
+	stack := runtime.disposable_stack_receiver(owner, receiver, '${owner}.prototype.dispose')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if disposable_stack_is_disposed(stack) {
+		return undefined_value()
+	}
+	entries := stack.items.clone()
+	disposed_stack := disposable_stack_value_preserve_metadata(stack, [], true)
+	runtime.replace_disposable_stack_this(disposed_stack)
+	mut completion := undefined_value()
+	mut has_completion := false
+	for offset in 0 .. entries.len {
+		entry := entries[entries.len - 1 - offset]
+		outcome := runtime.disposable_stack_call_entry(entry)!
+		if outcome.thrown {
+			if has_completion {
+				completion = runtime.suppressed_error_object_value_from_values([outcome.value,
+					completion])!
+			} else {
+				completion = outcome.value
+				has_completion = true
+			}
 		}
 	}
-	runtime.assign_disposable_stack_receiver(target, disposable_stack_value(base.text, [], true))
+	runtime.replace_disposable_stack_this(disposed_stack)
+	if has_completion {
+		runtime.throwing = true
+		runtime.throw_value = completion
+	}
 	return undefined_value()
 }
 
-fn (mut runtime Runtime) async_disposable_stack_dispose(target Expr, base Value) !Value {
-	for index := base.items.len - 1; index >= 0; index-- {
-		entry := base.items[index]
-		if entry.kind != .array || entry.items.len == 0 {
-			continue
-		}
-		kind := entry.items[0].display()
-		result := if kind == 'defer' && entry.items.len >= 2 {
-			runtime.call_callable_value(entry.items[1], [], undefined_value())!
-		} else if kind == 'use' && entry.items.len >= 3 {
-			runtime.call_callable_value(entry.items[2], [], entry.items[1])!
-		} else if kind == 'adopt' && entry.items.len >= 3 {
-			runtime.call_callable_value(entry.items[2], [entry.items[1]], undefined_value())!
-		} else {
-			undefined_value()
+fn (mut runtime Runtime) async_disposable_stack_dispose_values(owner string, receiver Value) !Value {
+	stack := runtime.disposable_stack_receiver(owner, receiver, '${owner}.prototype.disposeAsync')!
+	if runtime.throwing {
+		return runtime.settled_promise(runtime.throw_value, true)
+	}
+	if disposable_stack_is_disposed(stack) {
+		return runtime.settled_promise(undefined_value(), false)
+	}
+	entries := stack.items.clone()
+	disposed_stack := disposable_stack_value_preserve_metadata(stack, [], true)
+	runtime.replace_disposable_stack_this(disposed_stack)
+	for offset in 0 .. entries.len {
+		entry := entries[entries.len - 1 - offset]
+		result := runtime.disposable_stack_call_entry_result(entry)!
+		if runtime.throwing {
+			thrown := runtime.throw_value
+			runtime.throwing = false
+			runtime.throw_value = undefined_value()
+			return runtime.settled_promise(thrown, true)
 		}
 		runtime.await_value(result)!
 	}
-	runtime.assign_disposable_stack_receiver(target, disposable_stack_value(base.text, [], true))
+	runtime.replace_disposable_stack_this(disposed_stack)
 	return runtime.settled_promise(undefined_value(), false)
 }
 
-fn (mut runtime Runtime) assign_disposable_stack_receiver(target Expr, value Value) {
-	if target.args.len > 0 && target.args[0].kind == .identifier {
-		runtime.assign_name(target.args[0].value, value)
+fn (mut runtime Runtime) disposable_stack_call_entry(entry Value) !DisposableStackThrow {
+	_ := runtime.disposable_stack_call_entry_result(entry)!
+	if runtime.throwing {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		return DisposableStackThrow{
+			thrown: true
+			value:  thrown
+		}
 	}
+	return DisposableStackThrow{}
+}
+
+fn (mut runtime Runtime) disposable_stack_call_entry_result(entry Value) !Value {
+	if entry.kind != .array || entry.items.len == 0 {
+		return undefined_value()
+	}
+	kind := entry.items[0].display()
+	if kind == 'defer' && entry.items.len >= 2 {
+		return runtime.call_callable_value(entry.items[1], [], undefined_value())
+	}
+	if kind == 'use' && entry.items.len >= 3 {
+		return runtime.call_callable_value(entry.items[2], [], entry.items[1])
+	}
+	if kind == 'adopt' && entry.items.len >= 3 {
+		return runtime.call_callable_value(entry.items[2], [entry.items[1]], undefined_value())
+	}
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) replace_disposable_stack_this(value Value) {
+	runtime.last_call_this_updated = true
+	runtime.last_call_this_value = value
 }

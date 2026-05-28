@@ -294,6 +294,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		}
 		return runtime.eval_direct_source_text(args[0].text)
 	}
+	if func.text == 'Global.DisposableStack' || func.text == 'Global.AsyncDisposableStack' {
+		return runtime.throw_type_error('${func.text.all_after('Global.')} constructor requires new')
+	}
 	if func.text == 'Test262.IsHTMLDDA' {
 		return null_value()
 	}
@@ -321,19 +324,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return call_test262_passthrough_factory(args)
 	}
 	if func.text == 'Test262.createRealm' {
-		return object_value({
-			'global': object_value({
-				'AggregateError':  other_realm_aggregate_error_constructor()
-				'Array':           other_realm_array_constructor()
-				'ArrayBuffer':     other_realm_array_buffer_constructor()
-				'Function':        other_realm_function_constructor()
-				'Object':          other_realm_object_constructor()
-				'RegExp':          other_realm_regexp_constructor()
-				'String':          other_realm_string_constructor()
-				'SuppressedError': other_realm_suppressed_error_constructor()
-				'TypeError':       global_native_function('TypeError')
-			})
-		})
+		return test262_create_realm_object()
 	}
 	if func.text == 'Global.import' {
 		source := if args.len > 0 { args[0].display() } else { '' }

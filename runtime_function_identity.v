@@ -6,14 +6,34 @@ fn (mut runtime Runtime) function_value_with_identity(value Value) Value {
 	if value.kind != .func {
 		return value
 	}
-	if _ := value.hidden[function_identity_key] {
+	if id := function_identity(value) {
+		if value.body.len > 0 {
+			runtime.function_registry[id] = value
+		} else {
+			if _ := runtime.function_registry[id] {
+			} else {
+				runtime.function_registry[id] = value
+			}
+		}
 		return value
 	}
 	id := 'function:${runtime.function_next_id}'
 	runtime.function_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[function_identity_key] = string_value(id)
-	return value_with_own_properties(value, value.fields, hidden)
+	result := value_with_own_properties(value, value.fields, hidden)
+	runtime.function_registry[id] = result
+	return result
+}
+
+fn (runtime Runtime) registered_function_value(value Value) Value {
+	id := function_identity(value) or { return value }
+	registered := runtime.function_registry[id] or { return value }
+	closure := if value.closure.len > 0 { value.closure.clone() } else { registered.closure.clone() }
+	return Value{
+		...registered
+		closure: closure
+	}
 }
 
 fn function_identity(value Value) ?string {
