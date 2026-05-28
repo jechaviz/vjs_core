@@ -345,7 +345,8 @@ fn (mut runtime Runtime) iterable_items_value(base Value) ![]Value {
 			return []
 		}
 		if is_callable(iterator_method) {
-			iterator := runtime.call_callable_value(iterator_method, [], base)!
+			iterator :=
+				runtime.call_callable_value_preserving_this_update(iterator_method, [], base)!
 			if runtime.throwing {
 				return []
 			}

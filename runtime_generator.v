@@ -269,7 +269,8 @@ fn (mut runtime Runtime) start_generator_delegate(mut slot GeneratorSlot, source
 	if source.kind == .object || source.kind == .func || source.kind == .native_func {
 		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
 		if is_callable(iterator_method) {
-			iterator := runtime.call_callable_value(iterator_method, [], source)!
+			iterator := runtime.call_callable_value_preserving_this_update(iterator_method, [],
+				source)!
 			if runtime.throwing {
 				return
 			}
@@ -292,7 +293,9 @@ fn (mut runtime Runtime) generator_delegate_next(mut slot GeneratorSlot) !Value 
 		slot.delegate_active = false
 		return undefined_value()
 	}
-	result := runtime.call_callable_value(next, [], slot.delegate_iterator)!
+	result, updated_iterator := runtime.call_callable_value_with_this_result(next, [],
+		slot.delegate_iterator)!
+	slot.delegate_iterator = updated_iterator
 	if runtime.throwing {
 		slot.delegate_active = false
 		return undefined_value()
@@ -323,7 +326,9 @@ fn (mut runtime Runtime) return_generator_slot(mut slot GeneratorSlot, args []Va
 				slot.delegate_active = false
 				return runtime.throw_type_error('iterator return method is not callable')
 			}
-			result := runtime.call_callable_value(return_method, [value], slot.delegate_iterator)!
+			result := runtime.call_callable_value_preserving_this_update(return_method, [
+				value,
+			], slot.delegate_iterator)!
 			if runtime.throwing {
 				slot.done = true
 				slot.delegate_active = false
@@ -358,7 +363,10 @@ fn (mut runtime Runtime) throw_generator_slot(mut slot GeneratorSlot, args []Val
 				slot.delegate_active = false
 				return runtime.throw_type_error('iterator throw method is not callable')
 			}
-			result := runtime.call_callable_value(throw_method, [value], slot.delegate_iterator)!
+			result, updated_iterator := runtime.call_callable_value_with_this_result(throw_method, [
+				value,
+			], slot.delegate_iterator)!
+			slot.delegate_iterator = updated_iterator
 			if runtime.throwing {
 				slot.done = true
 				slot.delegate_active = false

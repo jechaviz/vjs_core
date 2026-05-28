@@ -385,8 +385,11 @@ fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
 		return []
 	}
 	mut items := []Value{}
+	mut current_iterator := iterator
 	for {
-		result := runtime.call_callable_value(next, [], iterator)!
+		result, updated_iterator := runtime.call_callable_value_with_this_result(next, [],
+			current_iterator)!
+		current_iterator = updated_iterator
 		if runtime.throwing {
 			return items
 		}
@@ -516,8 +519,10 @@ fn (mut runtime Runtime) call_iterator_map(func Value, values []Value) !Value {
 	items := runtime.iterator_remaining_items(int(func.number))!
 	mut mapped := []Value{cap: items.len}
 	for index, item in items {
-		mapped << runtime.call_callable_value(values[0], [item, number_value(index)],
-			undefined_value())!
+		mapped << runtime.call_callable_value_preserving_this_update(values[0], [
+			item,
+			number_value(index),
+		], undefined_value())!
 	}
 	return runtime.iterator_object_from_items(mapped)
 }
@@ -529,8 +534,10 @@ fn (mut runtime Runtime) call_iterator_filter(func Value, values []Value) !Value
 	items := runtime.iterator_remaining_items(int(func.number))!
 	mut filtered := []Value{}
 	for index, item in items {
-		keep := runtime.call_callable_value(values[0], [item, number_value(index)],
-			undefined_value())!
+		keep := runtime.call_callable_value_preserving_this_update(values[0], [
+			item,
+			number_value(index),
+		], undefined_value())!
 		if keep.truthy() {
 			filtered << item
 		}

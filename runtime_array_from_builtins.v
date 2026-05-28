@@ -220,7 +220,7 @@ fn (mut runtime Runtime) array_from_close_iterator_after_throw(iterator Value) !
 		return
 	}
 	if is_callable(return_method) {
-		runtime.call_callable_value(return_method, [], iterator)!
+		runtime.call_callable_value_preserving_this_update(return_method, [], iterator)!
 	}
 	if !runtime.throwing {
 		runtime.throwing = true
@@ -256,7 +256,8 @@ fn (mut runtime Runtime) array_from_mapped_item(item Value, index int, mapper Va
 	} else {
 		this_arg
 	}
-	return runtime.call_callable_value(mapper, [item, number_value(index)], receiver)
+	return runtime.call_callable_value_preserving_this_update(mapper, [item, number_value(index)],
+		receiver)
 }
 
 fn (mut runtime Runtime) array_from_iterator_object(source Value) !Value {
@@ -269,7 +270,7 @@ fn (mut runtime Runtime) array_from_iterator_object(source Value) !Value {
 		runtime.throw_type_error('Array.from iterator method is not callable')
 		return undefined_value()
 	}
-	iterator := runtime.call_callable_value(iterator_method, [], source)!
+	iterator := runtime.call_callable_value_preserving_this_update(iterator_method, [], source)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -404,7 +405,10 @@ fn (mut runtime Runtime) array_from_async_collect(values []Value, constructor Va
 			return array_value([])
 		}
 		mapped := if has_mapper {
-			runtime.call_callable_value(mapper, [awaited, number_value(index)], this_arg)!
+			runtime.call_callable_value_preserving_this_update(mapper, [
+				awaited,
+				number_value(index),
+			], this_arg)!
 		} else {
 			awaited
 		}
@@ -443,7 +447,10 @@ fn (mut runtime Runtime) array_from_async_iterator_collect(source Value, mapper 
 			runtime.array_from_close_iterator_after_throw(current_iterator)!
 			return array_value([])
 		}
-		mapped := runtime.call_callable_value(mapper, [awaited, number_value(index)], this_arg)!
+		mapped := runtime.call_callable_value_preserving_this_update(mapper, [
+			awaited,
+			number_value(index),
+		], this_arg)!
 		if runtime.throwing {
 			runtime.array_from_close_iterator_after_throw(current_iterator)!
 			return array_value([])
@@ -482,7 +489,10 @@ fn (mut runtime Runtime) array_from_async_constructed_iterator_collect(source Va
 			return array_value([])
 		}
 		value := if has_mapper {
-			mapped := runtime.call_callable_value(mapper, [awaited, number_value(index)], this_arg)!
+			mapped := runtime.call_callable_value_preserving_this_update(mapper, [
+				awaited,
+				number_value(index),
+			], this_arg)!
 			if runtime.throwing {
 				runtime.array_from_close_iterator_after_throw(current_iterator)!
 				return array_value([])
@@ -517,7 +527,8 @@ fn (mut runtime Runtime) array_from_source_items(source Value) ![]Value {
 				runtime.throw_type_error('Array.from @@iterator method is not callable')
 				return []
 			}
-			iterator := runtime.call_callable_value(iterator_method, [], source)!
+			iterator := runtime.call_callable_value_preserving_this_update(iterator_method, [],
+				source)!
 			if runtime.throwing {
 				return []
 			}

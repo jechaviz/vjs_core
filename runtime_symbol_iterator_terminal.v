@@ -7,8 +7,10 @@ fn (mut runtime Runtime) call_iterator_flat_map(func Value, values []Value) !Val
 	items := runtime.iterator_remaining_items(int(func.number))!
 	mut flattened := []Value{}
 	for index, item in items {
-		mapped := runtime.call_callable_value(values[0], [item, number_value(index)],
-			undefined_value())!
+		mapped := runtime.call_callable_value_preserving_this_update(values[0], [
+			item,
+			number_value(index),
+		], undefined_value())!
 		flattened << iterable_items(mapped)!
 	}
 	return runtime.iterator_object_from_items(flattened)
@@ -20,7 +22,11 @@ fn (mut runtime Runtime) call_iterator_some(func Value, values []Value) !Value {
 	}
 	items := runtime.iterator_remaining_items(int(func.number))!
 	for index, item in items {
-		if runtime.call_callable_value(values[0], [item, number_value(index)], undefined_value())!.truthy() {
+		if runtime.call_callable_value_preserving_this_update(values[0], [
+			item,
+			number_value(index),
+		], undefined_value())!.truthy()
+		{
 			return bool_value(true)
 		}
 	}
@@ -33,7 +39,10 @@ fn (mut runtime Runtime) call_iterator_every(func Value, values []Value) !Value 
 	}
 	items := runtime.iterator_remaining_items(int(func.number))!
 	for index, item in items {
-		if !runtime.call_callable_value(values[0], [item, number_value(index)], undefined_value())!.truthy() {
+		if !runtime.call_callable_value_preserving_this_update(values[0], [
+			item,
+			number_value(index),
+		], undefined_value())!.truthy() {
 			return bool_value(false)
 		}
 	}
@@ -46,7 +55,11 @@ fn (mut runtime Runtime) call_iterator_find(func Value, values []Value) !Value {
 	}
 	items := runtime.iterator_remaining_items(int(func.number))!
 	for index, item in items {
-		if runtime.call_callable_value(values[0], [item, number_value(index)], undefined_value())!.truthy() {
+		if runtime.call_callable_value_preserving_this_update(values[0], [
+			item,
+			number_value(index),
+		], undefined_value())!.truthy()
+		{
 			return item
 		}
 	}
@@ -69,8 +82,11 @@ fn (mut runtime Runtime) call_iterator_reduce(func Value, values []Value) !Value
 		items[0]
 	}
 	for index < items.len {
-		acc = runtime.call_callable_value(values[0], [acc, items[index], number_value(index)],
-			undefined_value())!
+		acc = runtime.call_callable_value_preserving_this_update(values[0], [
+			acc,
+			items[index],
+			number_value(index),
+		], undefined_value())!
 		index++
 	}
 	return acc
@@ -82,7 +98,10 @@ fn (mut runtime Runtime) call_iterator_for_each(func Value, values []Value) !Val
 	}
 	items := runtime.iterator_remaining_items(int(func.number))!
 	for index, item in items {
-		runtime.call_callable_value(values[0], [item, number_value(index)], undefined_value())!
+		runtime.call_callable_value_preserving_this_update(values[0], [
+			item,
+			number_value(index),
+		], undefined_value())!
 	}
 	return undefined_value()
 }
