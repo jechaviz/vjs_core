@@ -127,7 +127,11 @@ fn (mut runtime Runtime) array_reverse_get_property(receiver Value, key string) 
 
 fn (mut runtime Runtime) array_reverse_set_property(receiver Value, key string, value Value, receiver_ref string) !Value {
 	if receiver.kind == .proxy {
-		had_set_trap := is_proxy_trap_callable(proxy_trap(proxy_handler(receiver), 'set'))
+		set_trap := runtime.proxy_trap_value(proxy_handler(receiver), 'set')!
+		if runtime.throwing {
+			return receiver
+		}
+		had_set_trap := is_proxy_trap_callable(set_trap)
 		runtime.proxy_set_member('', receiver, key, value)!
 		if runtime.throwing {
 			return receiver

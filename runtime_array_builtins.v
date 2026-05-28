@@ -156,7 +156,12 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return array_value(base.items[from..to])
 		}
 		'splice' {
-			return runtime.array_splice(target, base, args)!
+			receiver := array_receiver_name(target, 'splice')!
+			value := runtime.array_splice_values(base, runtime.eval_argument_values(args)!)!
+			if runtime.last_call_this_updated {
+				runtime.assign_name(receiver, runtime.last_call_this_value)
+			}
+			return value
 		}
 		'map' {
 			return runtime.array_map(base, args)!

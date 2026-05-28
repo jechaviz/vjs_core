@@ -38,7 +38,7 @@ fn proxy_constructor_values(values []Value) !Value {
 	if !is_proxy_object_like(target) {
 		return error('Proxy target must be an object')
 	}
-	if handler.kind != .object {
+	if !is_proxy_object_like(handler) {
 		return error('Proxy handler must be an object')
 	}
 	return proxy_value(target, handler)
@@ -119,6 +119,13 @@ fn proxy_trap(handler Value, name string) Value {
 	return object_property_lookup(handler, name)
 }
 
+fn (mut runtime Runtime) proxy_trap_value(handler Value, name string) !Value {
+	if handler.kind == .proxy {
+		return runtime.proxy_get(handler, name)
+	}
+	return proxy_trap(handler, name)
+}
+
 fn is_proxy_trap_callable(trap Value) bool {
 	return trap.kind == .func || trap.kind == .native_func
 }
@@ -129,7 +136,7 @@ fn (mut runtime Runtime) proxy_get(base Value, key string) !Value {
 	}
 	target := runtime.proxy_target_live(base)
 	handler := proxy_handler(base)
-	trap := proxy_trap(handler, 'get')
+	trap := runtime.proxy_trap_value(handler, 'get')!
 	if is_proxy_trap_callable(trap) {
 		return runtime.call_callable_value(trap, [target, proxy_property_key_value(key),
 			base], undefined_value())
@@ -150,7 +157,7 @@ fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key strin
 	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
-	trap := proxy_trap(handler, 'set')
+	trap := runtime.proxy_trap_value(handler, 'set')!
 	if is_proxy_trap_callable(trap) {
 		result := runtime.call_callable_value(trap, [target, string_value(key), value, base],
 			undefined_value())!
@@ -172,7 +179,7 @@ fn (mut runtime Runtime) proxy_get_own_property_descriptor(base Value, key strin
 	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
-	trap := proxy_trap(handler, 'getOwnPropertyDescriptor')
+	trap := runtime.proxy_trap_value(handler, 'getOwnPropertyDescriptor')!
 	if is_proxy_trap_callable(trap) {
 		return runtime.call_callable_value(trap, [target, string_value(key)], undefined_value())
 	}
@@ -186,7 +193,7 @@ fn (mut runtime Runtime) proxy_define_property(base Value, key string, descripto
 	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
-	trap := proxy_trap(handler, 'defineProperty')
+	trap := runtime.proxy_trap_value(handler, 'defineProperty')!
 	if is_proxy_trap_callable(trap) {
 		return runtime.call_callable_value(trap, [target, string_value(key), descriptor],
 			undefined_value())!.truthy()
@@ -202,7 +209,7 @@ fn (mut runtime Runtime) proxy_delete_property(base Value, key string) !bool {
 	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
-	trap := proxy_trap(handler, 'deleteProperty')
+	trap := runtime.proxy_trap_value(handler, 'deleteProperty')!
 	if is_proxy_trap_callable(trap) {
 		return runtime.call_callable_value(trap, [target, string_value(key)], undefined_value())!.truthy()
 	}
@@ -247,7 +254,7 @@ fn (mut runtime Runtime) proxy_has(base Value, key string) !bool {
 	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
-	trap := proxy_trap(handler, 'has')
+	trap := runtime.proxy_trap_value(handler, 'has')!
 	if is_proxy_trap_callable(trap) {
 		return runtime.call_callable_value(trap, [target, string_value(key)], undefined_value())!.truthy()
 	}
@@ -261,7 +268,7 @@ fn (mut runtime Runtime) proxy_own_keys(base Value) ![]Value {
 	}
 	target := proxy_target(base)
 	handler := proxy_handler(base)
-	trap := proxy_trap(handler, 'ownKeys')
+	trap := runtime.proxy_trap_value(handler, 'ownKeys')!
 	if is_proxy_trap_callable(trap) {
 		keys := runtime.call_callable_value(trap, [target], undefined_value())!
 		if keys.kind != .array {

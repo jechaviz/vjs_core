@@ -130,6 +130,11 @@ fn (mut runtime Runtime) array_create_data_property_or_throw(base Value, key str
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if base.kind == .array {
+		updated := array_create_array_data_property(base, key, value)
+		runtime.sync_array_identity_aliases(base, updated)
+		return updated
+	}
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
 	fields[key] = value
@@ -141,12 +146,25 @@ fn (mut runtime Runtime) array_create_data_property_or_throw(base Value, key str
 	return value_with_own_properties(base, fields, hidden)
 }
 
+fn array_create_array_data_property(base Value, key string, value Value) Value {
+	updated := array_mutation_array_data_property(base, key, value)
+	mut hidden := updated.hidden.clone()
+	hidden.delete(accessor_get_key(key))
+	hidden.delete(accessor_set_key(key))
+	hidden.delete(descriptor_writable_key(key))
+	hidden.delete(descriptor_configurable_key(key))
+	return value_with_own_properties(updated, updated.fields, hidden)
+}
+
 fn (mut runtime Runtime) array_create_proxy_data_property_or_throw(base Value, key string, value Value) !Value {
 	if runtime.proxy_is_revoked(base) {
 		return runtime.throw_type_error('Proxy has been revoked')
 	}
 	handler := proxy_handler(base)
-	trap := proxy_trap(handler, 'defineProperty')
+	trap := runtime.proxy_trap_value(handler, 'defineProperty')!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if is_proxy_trap_callable(trap) {
 		descriptor := array_data_property_descriptor(value)
 		success := runtime.call_callable_value(trap, [
@@ -179,11 +197,21 @@ fn array_data_property_descriptor(value Value) Value {
 }
 
 fn (mut runtime Runtime) array_set_constructed_length_or_throw(base Value, length int) !Value {
+	return runtime.array_set_constructed_length_number_or_throw(base, f64(length))
+}
+
+fn (mut runtime Runtime) array_set_constructed_length_number_or_throw(base Value, length f64) !Value {
 	if base.kind == .proxy {
-		return runtime.array_set_proxy_constructed_length_or_throw(base, length)
+		return runtime.array_set_proxy_constructed_length_number_or_throw(base, length)
 	}
 	if base.kind == .array {
-		return array_value_preserve_metadata_with_length_number(base, base.items, f64(length))
+		if !is_array_length(length) {
+			return runtime.throw_js_error('RangeError', 'Invalid array length')
+		}
+		updated := array_value_preserve_metadata_with_length_number(base, base.items,
+			length)
+		runtime.sync_array_identity_aliases(base, updated)
+		return updated
 	}
 	key := 'length'
 	value := number_value(length)
@@ -209,11 +237,18 @@ fn (mut runtime Runtime) array_set_constructed_length_or_throw(base Value, lengt
 }
 
 fn (mut runtime Runtime) array_set_proxy_constructed_length_or_throw(base Value, length int) !Value {
+	return runtime.array_set_proxy_constructed_length_number_or_throw(base, f64(length))
+}
+
+fn (mut runtime Runtime) array_set_proxy_constructed_length_number_or_throw(base Value, length f64) !Value {
 	if runtime.proxy_is_revoked(base) {
 		return runtime.throw_type_error('Proxy has been revoked')
 	}
 	handler := proxy_handler(base)
-	trap := proxy_trap(handler, 'set')
+	trap := runtime.proxy_trap_value(handler, 'set')!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if is_proxy_trap_callable(trap) {
 		ok := runtime.call_callable_value(trap, [
 			proxy_target(base),
@@ -229,9 +264,17 @@ fn (mut runtime Runtime) array_set_proxy_constructed_length_or_throw(base Value,
 		}
 		return base
 	}
-	target := runtime.array_set_constructed_length_or_throw(proxy_target(base), length)!
+	target := runtime.array_set_constructed_length_number_or_throw(proxy_target(base), length)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return proxy_value_with_target(base, target)
+	updated := proxy_value_with_target(base, target)
+	_ := runtime.proxy_get_own_property_descriptor(updated, 'length')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !runtime.proxy_define_property(updated, 'length', array_data_property_descriptor(number_value(length)))! {
+		return runtime.throw_type_error('Array species result proxy rejected length')
+	}
+	return updated
 }

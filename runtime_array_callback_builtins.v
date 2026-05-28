@@ -101,12 +101,20 @@ fn (mut runtime Runtime) array_filter_species_preflight(receiver Value) ! {
 }
 
 fn (mut runtime Runtime) array_species_construct_result(receiver Value, length int) !Value {
+	return runtime.array_species_construct_result_number(receiver, f64(length))
+}
+
+fn (mut runtime Runtime) array_species_construct_result_number(receiver Value, length f64) !Value {
 	species := runtime.array_species_constructor_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
 	if species.kind == .undefined {
-		return runtime.array_value_with_length([], length)
+		if length > js_max_array_length {
+			return runtime.throw_js_error('RangeError', 'Invalid array length')
+		}
+		return array_value_preserve_metadata_with_length_number(runtime.array_value([]), [],
+			length)
 	}
 	return runtime.reflect_construct_target(species, [number_value(length)], species)
 }

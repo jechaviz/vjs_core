@@ -40,7 +40,7 @@ fn (mut runtime Runtime) call_array_prototype_native_values(name string, receive
 		'slice' { runtime.array_slice_values(receiver, values) }
 		'some' { runtime.array_some_values(receiver, values) }
 		'sort' { runtime.throw_type_error('Array.prototype.sort is not implemented for generic receivers') }
-		'splice' { runtime.throw_type_error('Array.prototype.splice is not implemented for generic receivers') }
+		'splice' { runtime.array_splice_values(receiver, values) }
 		'toLocaleString' { runtime.array_to_locale_string_values(receiver) }
 		'toReversed' { runtime.array_to_reversed_values(receiver) }
 		'toSorted' { runtime.array_to_sorted_values(receiver, values) }
