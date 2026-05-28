@@ -53,7 +53,7 @@ fn (mut runtime Runtime) mark_array_push_receiver_updated(updated Value) {
 }
 
 fn (mut runtime Runtime) array_push_set_property(receiver Value, key string, value Value, receiver_ref string) !ArrayPushSetResult {
-	setter := runtime.array_push_accessor_value(receiver, key, true)
+	setter := runtime.array_mutation_accessor_value(receiver, key, true)
 	if is_callable(setter) {
 		runtime.call_callable_value(setter, [value], receiver)!
 		return ArrayPushSetResult{
@@ -61,107 +61,22 @@ fn (mut runtime Runtime) array_push_set_property(receiver Value, key string, val
 			via_setter: true
 		}
 	}
-	getter := runtime.array_push_accessor_value(receiver, key, false)
+	getter := runtime.array_mutation_accessor_value(receiver, key, false)
 	if getter.kind != .undefined {
 		runtime.throw_type_error('Cannot set getter-only property')
 		return ArrayPushSetResult{
 			value: receiver
 		}
 	}
-	if !array_push_allows_data_write(receiver, key) {
+	if !array_mutation_allows_data_write(receiver, key) {
 		runtime.throw_type_error('Cannot set array push property')
 		return ArrayPushSetResult{
 			value: receiver
 		}
 	}
 	return ArrayPushSetResult{
-		value: array_push_data_property(receiver, key, value)
+		value: array_mutation_data_property(receiver, key, value)
 	}
-}
-
-fn (runtime Runtime) array_push_accessor_value(receiver Value, key string, setter bool) Value {
-	storage_key := if setter { accessor_set_key(key) } else { accessor_get_key(key) }
-	if value := receiver.hidden[storage_key] {
-		return value
-	}
-	if receiver.kind == .array {
-		if prototype := array_stored_prototype(receiver) {
-			if array_prototype_reference_is_live_default(prototype) {
-				return object_property_lookup(runtime.current_array_prototype(), storage_key)
-			}
-		}
-	}
-	return object_property_lookup(receiver, storage_key)
-}
-
-fn array_push_allows_data_write(receiver Value, key string) bool {
-	if receiver.kind == .array {
-		if receiver.frozen {
-			return false
-		}
-		if is_array_index_property_key(key) && !property_descriptor_writable(receiver, 'length')
-			&& key.f64() >= array_logical_length_number(receiver) {
-			return false
-		}
-	}
-	return object_allows_property_write(receiver, key)
-}
-
-fn array_push_data_property(receiver Value, key string, value Value) Value {
-	return match receiver.kind {
-		.array { array_push_array_data_property(receiver, key, value) }
-		.object, .func, .native_func, .date { array_push_object_data_property(receiver, key, value) }
-		else { receiver }
-	}
-}
-
-fn array_push_array_data_property(receiver Value, key string, value Value) Value {
-	if is_array_index_property_key(key) {
-		index := int(key.i64())
-		if index <= max_host_index_integer {
-			return array_push_array_host_index(receiver, index, value)
-		}
-	}
-	mut fields := receiver.fields.clone()
-	mut hidden := receiver.hidden.clone()
-	if key in hidden {
-		hidden[key] = value
-	} else {
-		fields[key] = value
-	}
-	return value_with_own_properties(receiver, fields, hidden)
-}
-
-fn array_push_array_host_index(receiver Value, index int, value Value) Value {
-	mut fields := receiver.fields.clone()
-	mut hidden := receiver.hidden.clone()
-	key := index.str()
-	fields.delete(key)
-	hidden.delete(key)
-	hidden.delete(array_hole_storage_key(index))
-	mut items := receiver.items.clone()
-	for items.len < index {
-		items << undefined_value()
-		hidden[array_hole_storage_key(items.len - 1)] = bool_value(true)
-	}
-	if index == items.len {
-		items << value
-	} else {
-		items[index] = value
-	}
-	with_items := array_value_preserve_metadata(receiver, items)
-	return value_with_own_properties(with_items, fields, hidden)
-}
-
-fn array_push_object_data_property(receiver Value, key string, value Value) Value {
-	mut fields := receiver.fields.clone()
-	mut hidden := receiver.hidden.clone()
-	if key in hidden {
-		hidden[key] = value
-	} else {
-		fields[key] = value
-	}
-	return value_with_own_properties(receiver, fields, hidden)
 }
 
 fn (mut runtime Runtime) array_push_set_length(receiver Value, length f64) !Value {

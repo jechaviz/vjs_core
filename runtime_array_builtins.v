@@ -86,15 +86,10 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'reverse' {
 			receiver := array_receiver_name(target, 'reverse')!
-			mut items := base.items.clone()
-			for left := 0; left < items.len / 2; left++ {
-				right := items.len - 1 - left
-				tmp := items[left]
-				items[left] = items[right]
-				items[right] = tmp
+			value := runtime.array_reverse_values(base)!
+			if runtime.last_call_this_updated {
+				runtime.assign_name(receiver, runtime.last_call_this_value)
 			}
-			value := array_value(items)
-			runtime.assign_name(receiver, value)
 			return value
 		}
 		'fill' {

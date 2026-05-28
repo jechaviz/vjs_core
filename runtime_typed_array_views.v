@@ -64,9 +64,6 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 	if byte_index < 0 || byte_index + byte_count > buffer.items.len {
 		return undefined_value()
 	}
-	if _ := view.hidden[typed_array_materialized_key(index)] {
-		return view.items[index]
-	}
 	return typed_array_element(view.text, buffer.items[byte_index])!
 }
 
