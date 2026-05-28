@@ -7,6 +7,13 @@ fn test_runtime_typed_array_search_methods_seed() {
 	assert result.value.display() == 'true:3:1:false:true:-1:true:true:0:false'
 }
 
+fn test_runtime_array_includes_preserves_resizable_float_special_values() {
+	source := 'var rab = new ArrayBuffer(32, {maxByteLength: 64}); var f64 = new Float64Array(rab); f64[0] = -Infinity; f64[1] = Infinity; f64[2] = NaN; Array.prototype.includes.call(f64, -Infinity) + ":" + Array.prototype.includes.call(f64, Infinity) + ":" + Array.prototype.includes.call(f64, NaN);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true'
+}
+
 fn test_runtime_typed_array_map_filter_preserve_brand_seed() {
 	result := run('var a = new Uint8Array([1, 2]); var mapped = a.map((x, i, arr) => x + 255 + i + (arr instanceof Uint8Array ? 0 : 1000)); var filtered = new Uint8Array([1, 2, 3]).filter((x, i, arr) => x > 1 && arr instanceof Uint8Array); (mapped instanceof Uint8Array) + ":" + mapped.join("-") + ":" + mapped.BYTES_PER_ELEMENT + ":" + filtered.join("-") + ":" + (filtered instanceof Uint8Array);',
 		empty_dom(), strict_policy())

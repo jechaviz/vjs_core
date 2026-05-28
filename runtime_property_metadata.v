@@ -20,6 +20,7 @@ fn is_internal_storage_key(key string) bool {
 	return is_descriptor_storage_key(key) || key == regexp_realm_key || key == regexp_subclass_key
 		|| key == typed_array_buffer_ref_key || key == typed_array_buffer_value_key
 		|| key == typed_array_byte_offset_key || key.starts_with(typed_array_materialized_prefix)
+		|| key.starts_with(typed_array_buffer_materialized_prefix)
 		|| key == iterator_detachment_sensitive_key || key == function_realm_key
 		|| key == array_identity_key || key == object_identity_key
 		|| key == function_identity_key

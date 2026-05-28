@@ -1,9 +1,14 @@
 module veloscript_core
 
 const typed_array_materialized_prefix = '__veloscript_typed_array_materialized__:'
+const typed_array_buffer_materialized_prefix = '__veloscript_typed_array_buffer_materialized__:'
 
 fn typed_array_materialized_key(index int) string {
 	return '${typed_array_materialized_prefix}${index}'
+}
+
+fn typed_array_buffer_materialized_key(name string, byte_index int) string {
+	return '${typed_array_buffer_materialized_prefix}${name}:${byte_index}'
 }
 
 fn typed_array_buffer_ref_name(view Value) ?string {
@@ -64,6 +69,9 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 	if byte_index < 0 || byte_index + byte_count > buffer.items.len {
 		return undefined_value()
 	}
+	if stored := buffer.hidden[typed_array_buffer_materialized_key(view.text, byte_index)] {
+		return stored
+	}
 	return typed_array_element(view.text, buffer.items[byte_index])!
 }
 
@@ -99,9 +107,13 @@ fn (mut runtime Runtime) typed_array_set_current_index(view Value, index int, va
 		return updated
 	}
 	mut bytes := buffer.items.clone()
+	mut buffer_hidden := buffer.hidden.clone()
 	bytes[byte_index] = typed_array_low_byte(stored)
-	updated_buffer := runtime.array_buffer_value_preserve_identity(buffer, array_buffer_value_preserve_metadata(buffer,
-		bytes))
+	buffer_hidden[typed_array_buffer_materialized_key(view.text, byte_index)] = stored
+	mut materialized_buffer := array_buffer_value_preserve_metadata(buffer, bytes)
+	materialized_buffer = value_with_own_properties(materialized_buffer, materialized_buffer.fields,
+		buffer_hidden)
+	updated_buffer := runtime.array_buffer_value_preserve_identity(buffer, materialized_buffer)
 	if ref := typed_array_buffer_ref_name(view) {
 		runtime.assign_name(ref, updated_buffer)
 	}
