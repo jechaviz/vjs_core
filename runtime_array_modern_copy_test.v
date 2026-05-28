@@ -42,6 +42,20 @@ fn test_runtime_array_copy_within_literal_receiver_clamps_end() {
 	assert result.value.display() == '1-2-3-3:1-2-3-3'
 }
 
+fn test_runtime_array_slice_clamps_nan_and_infinity_offsets() {
+	source := '[1, 2, 3].slice(Infinity, -Infinity).length + ":" + [1, 2, 3].slice(-Infinity, Infinity).join("-") + ":" + [1, 2, 3].slice(NaN, 2).join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '0:1-2-3:1-2'
+}
+
+fn test_runtime_array_slice_preserves_proxy_receiver_after_trap() {
+	source := 'var array = []; var start = Number.MAX_SAFE_INTEGER - 2; array[start] = 8; array[start + 1] = 9; function trap(t, pk, r) { if (pk === "length") return Number.MAX_SAFE_INTEGER + 3; return Reflect.get(t, pk, r); } var proxy = new Proxy(array, {get: trap}); var first = Array.prototype.slice.call(proxy, start); var second = Array.prototype.slice.call(proxy, start, start + 1); first.join("-") + ":" + second.join("-") + ":" + (start in proxy) + ":" + proxy[start];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '8-9:8:true:8'
+}
+
 fn test_runtime_array_copy_within_detached_call_returns_updated_array() {
 	source := 'Array.prototype.copyWithin.call([0, 1, 2, 3], 0, 1, 6).join("-") + ":" + Array.prototype.copyWithin.length;'
 	result := run(source, empty_dom(), strict_policy())

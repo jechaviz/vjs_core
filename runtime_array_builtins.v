@@ -137,18 +137,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 		}
 		'slice' {
 			values := runtime.eval_argument_values(args)!
-			start_number := if values.len > 0 { runtime.to_number_value(values[0])! } else { 0.0 }
-			end_number := if values.len > 1 && values[1].kind != .undefined {
-				runtime.to_number_value(values[1])!
-			} else {
-				f64(base.items.len)
-			}
-			from := clamp_index_number(start_number, base.items.len)
-			to := clamp_index_number(end_number, base.items.len)
-			if to < from {
-				return array_value([])
-			}
-			return array_value(base.items[from..to])
+			return runtime.array_slice_values(base, values)
 		}
 		'splice' {
 			receiver := array_receiver_name(target, 'splice')!

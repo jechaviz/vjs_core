@@ -220,12 +220,5 @@ fn (mut runtime Runtime) array_reduce_has_property(receiver Value, index int) !b
 }
 
 fn (mut runtime Runtime) array_reduce_has_property_number(receiver Value, index f64) !bool {
-	if index >= 0 && index <= max_host_index_integer {
-		return runtime.array_reduce_has_property(receiver, int(index))
-	}
-	key := trim_number(index)
-	if receiver.kind == .proxy {
-		return runtime.proxy_has(receiver, key)
-	}
-	return runtime.array_like_has_property(receiver, key)
+	return runtime.array_like_has_property_number(receiver, index)
 }

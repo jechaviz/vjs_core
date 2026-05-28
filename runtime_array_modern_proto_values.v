@@ -271,26 +271,64 @@ fn (mut runtime Runtime) array_slice_values(receiver Value, values []Value) !Val
 	if receiver.is_nullish() {
 		return error('Array.prototype.slice receiver is not object coercible')
 	}
-	length := runtime.array_like_length_value(receiver)!
+	length := runtime.array_like_length_number_value(receiver)!
 	start_number := if values.len > 0 { runtime.to_number_value(values[0])! } else { 0.0 }
 	end_number := if values.len > 1 && values[1].kind != .undefined {
 		runtime.to_number_value(values[1])!
 	} else {
-		f64(length)
+		length
 	}
 	if runtime.throwing {
 		return undefined_value()
 	}
-	from := clamp_index(int(math.trunc(start_number)), length)
-	to := clamp_index(int(math.trunc(end_number)), length)
-	if to <= from {
-		return array_value([])
+	from := array_slice_bound(start_number, length)
+	to := array_slice_bound(end_number, length)
+	count := if to > from { to - from } else { 0.0 }
+	mut result := runtime.array_species_construct_result_number(receiver, count)!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	mut items := []Value{cap: to - from}
-	for index in from .. to {
-		items << runtime.array_like_index_value(receiver, index)!
+	mut offset := 0.0
+	for offset < count {
+		from_index := from + offset
+		if runtime.array_like_has_property_number(receiver, from_index)! {
+			item := runtime.array_like_index_number_value(receiver, from_index)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			result = runtime.array_create_data_property_or_throw(result, trim_number(offset),
+				item)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+		}
+		offset++
 	}
-	return array_value(items)
+	return runtime.array_set_constructed_length_number_or_throw(result, count)
+}
+
+fn array_slice_bound(value f64, length f64) f64 {
+	if is_nan_number(value) || value == 0.0 {
+		return 0.0
+	}
+	if !is_finite_number(value) {
+		if value < 0.0 {
+			return 0.0
+		}
+		return length
+	}
+	integer := math.trunc(value)
+	if integer < 0.0 {
+		adjusted := length + integer
+		if adjusted < 0.0 {
+			return 0.0
+		}
+		return adjusted
+	}
+	if integer > length {
+		return length
+	}
+	return integer
 }
 
 fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Value {

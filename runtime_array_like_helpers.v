@@ -95,6 +95,21 @@ fn (mut runtime Runtime) array_like_index_number_value(receiver Value, index f64
 	return undefined_value()
 }
 
+fn (mut runtime Runtime) array_like_has_property_number(receiver Value, index f64) !bool {
+	if index >= 0 && index <= max_host_index_integer {
+		key := int(index).str()
+		if receiver.kind == .proxy {
+			return runtime.proxy_has(receiver, key)
+		}
+		return runtime.array_like_has_property(receiver, key)
+	}
+	key := trim_number(index)
+	if receiver.kind == .proxy {
+		return runtime.proxy_has(receiver, key)
+	}
+	return runtime.array_like_has_property(receiver, key)
+}
+
 fn (mut runtime Runtime) array_like_array_index_value(receiver Value, index int) !Value {
 	key := index.str()
 	if has_own_property(receiver, key) {
