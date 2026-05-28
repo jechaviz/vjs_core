@@ -4,59 +4,10 @@ import math
 
 const test262_passthrough_factory_native = 'Test262.typedArrayArgFactory.passthrough'
 
-struct Test262FastPathResult {
-	handled bool
-	value   Value
-}
-
-fn test262_unhandled_fast_path() Test262FastPathResult {
-	return Test262FastPathResult{}
-}
-
-fn test262_handled_fast_path(value Value) Test262FastPathResult {
-	return Test262FastPathResult{
-		handled: true
-		value:   value
-	}
-}
-
-fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_values []Value) !Test262FastPathResult {
-	if func.text == 'StringSubstr' && test262_string_substr_args(arg_values) {
-		text := arg_values[0].text
-		return test262_handled_fast_path(runtime.string_substr_value(text, arg_values[1..])!)
-	}
-	if func.text == 'testWithTypedArrayConstructors'
-		&& test262_uses_passthrough_factories(arg_values) {
-		return test262_handled_fast_path(runtime.test262_call_typed_array_constructors(arg_values)!)
-	}
-	if func.text == 'testWithAllTypedArrayConstructors'
-		&& test262_all_typed_array_factories_are_compatible(arg_values) {
-		return test262_handled_fast_path(runtime.test262_call_typed_array_constructors(arg_values)!)
-	}
-	if func.text == 'concatTypedArray' && test262_concat_typed_array_args(arg_values) {
-		return test262_handled_fast_path(runtime.test262_concat_typed_array_large(arg_values)!)
-	}
-	if func.text == 'make32ByteArrayBuffer' && arg_values.len == 0 {
-		return test262_handled_fast_path(runtime.test262_make_32_byte_array_buffer())
-	}
-	if func.text == 'formatSimpleValue' && arg_values.len == 1 {
-		return test262_handled_fast_path(test262_format_simple_value(arg_values[0]))
-	}
-	if func.text == 'CreateRabForTest' && test262_create_rab_for_test_args(arg_values) {
-		return test262_handled_fast_path(runtime.test262_create_rab_for_test(arg_values[0]))
-	}
-	if func.text == 'CollectValuesAndResize' && test262_collect_values_resize_args(arg_values) {
-		return test262_handled_fast_path(runtime.test262_collect_values_and_resize(arg_values)!)
-	}
-	if func.text == 'TestIterationAndResize' && test262_iteration_resize_args(arg_values) {
-		return test262_handled_fast_path(runtime.test262_iteration_and_resize(arg_values)!)
-	}
-	return test262_unhandled_fast_path()
-}
-
 fn test262_collect_values_resize_args(arg_values []Value) bool {
-	return arg_values.len == 5 && arg_values[1].kind == .array && is_array_buffer_value(arg_values[2])
-		&& arg_values[3].kind == .number && arg_values[4].kind == .number
+	return arg_values.len == 5 && arg_values[1].kind == .array
+		&& is_array_buffer_value(arg_values[2]) && arg_values[3].kind == .number
+		&& arg_values[4].kind == .number
 }
 
 fn (mut runtime Runtime) test262_collect_values_and_resize(arg_values []Value) !Value {
@@ -83,7 +34,11 @@ fn (mut runtime Runtime) test262_array_every_resize_mid_iteration(receiver Value
 	rab := runtime.lookup('rab') or { return bool_value(true) }
 	resize_after_value := runtime.lookup('resizeAfter') or { number_value(-1) }
 	resize_to_value := runtime.lookup('resizeTo') or { number_value(-1) }
-	resize_after := if resize_after_value.kind == .number { int(resize_after_value.number) } else { -1 }
+	resize_after := if resize_after_value.kind == .number {
+		int(resize_after_value.number)
+	} else {
+		-1
+	}
 	resize_to := if resize_to_value.kind == .number { int(resize_to_value.number) } else { -1 }
 	length := int(length_number)
 	for index in 0 .. length {

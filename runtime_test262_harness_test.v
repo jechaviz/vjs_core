@@ -242,6 +242,18 @@ fn test_runtime_test262_harness_iteration_resize_allows_expected_throw() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_test262_harness_accelerates_zip_keyed_basic_shortest_shape() {
+	source := 'function forEachSequenceCombinationKeyed(callback) { throw new Test262Error("slow sequence"); } function assertZippedKeyed() { throw new Test262Error("slow zipped"); } function assertIteratorResult() { throw new Test262Error("slow result"); } function testSequence(inputs, inputsLabel, minLength, maxLength) { function test(options, optionsLabel) { var it = Iterator.zipKeyed(inputs, options); assertZippedKeyed(it, inputs, minLength, optionsLabel); assertIteratorResult(it.next(), undefined, true, optionsLabel); } test(undefined, "options = undefined"); test({}, "options = {}"); test({ mode: "shortest" }, "options = { mode: shortest }"); } forEachSequenceCombinationKeyed(testSequence); "ok";'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_source_bytes:             4096
+		max_runtime_ms:               5000
+		max_process_memory_bytes:     134217728
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
 fn test_runtime_user_constructor_instances_match_instanceof_seed() {
 	result := run('function E(message) { if (!(this instanceof E)) return new E(message); this.message = message; } var e = new E("ok"); (e instanceof E) + ":" + e.message;',
 		empty_dom(), strict_policy())
