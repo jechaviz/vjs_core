@@ -34,3 +34,10 @@ fn test_runtime_object_from_entries_arrays_and_maps() {
 	assert result.ok
 	assert result.value.display() == '1:2:3:4'
 }
+
+fn test_runtime_object_alias_member_assignment_is_live() {
+	source := 'var left = { value: 1 }; var right = left; right.value = 7; left.value + ":" + right.value;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '7:7'
+}

@@ -117,13 +117,16 @@ fn (mut runtime Runtime) assign_identifier(name string, value Value) !Value {
 
 fn (mut runtime Runtime) assign_name(name string, value Value) Value {
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
-		if _ := runtime.scopes[offset].values[name] {
+		if previous := runtime.scopes[offset].values[name] {
 			runtime.scopes[offset].values[name] = value
 			if runtime.scopes[offset].is_closure {
 				runtime.propagate_closure_assignment(name, value, offset - 1)
 			}
 			if offset == 0 {
 				runtime.sync_global_binding_property(name, value)
+			}
+			if same_value_identity(previous, value) {
+				runtime.sync_identity_aliases(previous, value)
 			}
 			return value
 		}

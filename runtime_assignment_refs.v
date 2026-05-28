@@ -331,6 +331,9 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 				runtime.sync_typed_array_buffer_ref(updated)!
 				runtime.sync_typed_array_buffer_value(updated)!
 			}
+			if same_value_identity(current, updated) {
+				runtime.sync_identity_aliases(current, updated)
+			}
 			return true
 		}
 	}

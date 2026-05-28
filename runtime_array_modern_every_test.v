@@ -83,3 +83,31 @@ fn test_runtime_array_find_index_tracks_resized_typed_array_buffer() {
 	assert result.ok
 	assert result.value.display() == '-1|0,0,undefined|2'
 }
+
+fn test_runtime_array_some_uses_live_length_getter_receiver() {
+	source := 'var obj = {}; Object.defineProperty(obj, "length", { get: function() { obj[2] = "length"; return 3; }, configurable: true }); Array.prototype.some.call(obj, function(value, index) { return index === 2 && value === "length"; });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_array_some_sparse_large_length_visits_existing_indices() {
+	source := 'var obj = {0: 12, length: "Infinity"}; Array.prototype.some.call(obj, function(value) { return value > 10; });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_array_some_callback_receiver_object_mutation_is_live() {
+	source := 'var obj = {0: 9, 1: 8, length: 2}; Array.prototype.some.call(obj, function(value, index, receiver) { if (index === 0) receiver[index + 1] = 11; return value > 10; });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_array_callback_receiver_array_mutation_is_live() {
+	source := 'var array = [9, 8]; Array.prototype.some.call(array, function(value, index, receiver) { if (index === 0) receiver[index + 1] = 11; return value > 10; });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true'
+}

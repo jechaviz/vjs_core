@@ -240,7 +240,11 @@ fn (mut runtime Runtime) array_some(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) array_some_values(receiver Value, values []Value) !Value {
-	length := runtime.array_like_length_value(receiver)!
+	if receiver.is_nullish() {
+		return runtime.throw_type_error('Array.prototype.some receiver is not object coercible')
+	}
+	receiver_ref := runtime.array_callback_receiver_ref(receiver)
+	length_number := runtime.array_like_length_number_value(receiver)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -248,12 +252,23 @@ fn (mut runtime Runtime) array_some_values(receiver Value, values []Value) !Valu
 	if runtime.throwing {
 		return undefined_value()
 	}
+	post_length_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+	if length_number >= f64(runtime.policy.max_array_items)
+		&& post_length_receiver.kind in [.array, .object] {
+		return runtime.array_some_sparse_values(post_length_receiver, callback, this_arg,
+			length_number)
+	}
+	length := int(length_number)
 	for index in 0 .. length {
-		if !runtime.array_like_has_property(receiver, index.str()) {
+		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
+		if !runtime.array_like_has_property(current_receiver, index.str()) {
 			continue
 		}
-		item := runtime.array_like_index_value(receiver, index)!
-		if runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
+		item := runtime.array_like_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
 			return bool_value(true)
 		}
 	}
@@ -369,6 +384,16 @@ fn (mut runtime Runtime) array_every_sparse_values(receiver Value, callback Valu
 		}
 	}
 	return bool_value(true)
+}
+
+fn (mut runtime Runtime) array_some_sparse_values(receiver Value, callback Value, this_arg Value, length_number f64) !Value {
+	for index in array_like_sparse_indices(receiver, length_number) {
+		item := runtime.array_like_index_value(receiver, index)!
+		if runtime.call_array_callback(callback, this_arg, item, index, receiver)!.truthy() {
+			return bool_value(true)
+		}
+	}
+	return bool_value(false)
 }
 
 fn (mut runtime Runtime) array_find(base Value, args []Expr) !Value {
