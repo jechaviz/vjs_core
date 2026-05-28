@@ -52,7 +52,7 @@ fn test_runtime_object_keys_and_has_own_property() {
 	result := run('var o = {b: 2, a: 1}; Object.keys(o).join(",") + ":" + o.hasOwnProperty("a") + ":" + o.hasOwnProperty("z");',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'a,b:true:false'
+	assert result.value.display() == 'b,a:true:false'
 }
 
 fn test_runtime_array_shift_unshift_and_slice() {

@@ -279,6 +279,8 @@ fn (mut p Parser) parse_object() !Expr {
 			keys << '__spread__'
 			key_exprs << Expr{}
 			values << p.parse_expr()!
+		} else if p.match_kind(.star) {
+			p.parse_object_generator_method(mut keys, mut key_exprs, mut values)!
 		} else {
 			if p.match_kind(.lbracket) {
 				key_expr := p.parse_expr()!
@@ -381,6 +383,39 @@ fn (mut p Parser) parse_object() !Expr {
 		key_exprs: key_exprs
 		args:      values
 	}
+}
+
+fn (mut p Parser) parse_object_generator_method(mut keys []string, mut key_exprs []Expr, mut values []Expr) ! {
+	if p.match_kind(.lbracket) {
+		key_expr := p.parse_expr()!
+		p.consume(.rbracket, ']')!
+		params := p.parse_params()!
+		keys << '__computed__'
+		key_exprs << key_expr
+		values << p.object_method_expr_with_value(params, '__generator__')!
+		return
+	}
+	if p.match_kind(.str) {
+		key := p.previous().lit
+		params := p.parse_params()!
+		keys << key
+		key_exprs << Expr{}
+		values << p.object_method_expr_with_value(params, '__generator__')!
+		return
+	}
+	if p.match_kind(.number) {
+		key := object_literal_number_key(p.previous().lit)
+		params := p.parse_params()!
+		keys << key
+		key_exprs << Expr{}
+		values << p.object_method_expr_with_value(params, '__generator__')!
+		return
+	}
+	key := p.consume(.name, 'object key')!.lit
+	params := p.parse_params()!
+	keys << key
+	key_exprs << Expr{}
+	values << p.object_method_expr_with_value(params, '__generator__')!
 }
 
 fn is_object_computed_accessor_start(key string, current Token) bool {

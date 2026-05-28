@@ -19,7 +19,7 @@ fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value)
 		'has' { runtime.reflect_has_values(values)! }
 		'get' { runtime.reflect_get_values(values)! }
 		'getOwnPropertyDescriptor' { runtime.reflect_get_own_property_descriptor_values(values)! }
-		'getPrototypeOf' { object_get_prototype_of_values(values)! }
+		'getPrototypeOf' { runtime.object_get_prototype_of_values(values)! }
 		'ownKeys' { runtime.reflect_own_keys_values(values)! }
 		'apply' { runtime.reflect_apply_values(values) }
 		'construct' { runtime.reflect_construct_values(values) }

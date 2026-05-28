@@ -3,6 +3,8 @@ module veloscript_core
 fn (mut runtime Runtime) object(expr Expr) !Value {
 	mut fields := map[string]Value{}
 	mut hidden := map[string]Value{}
+	mut property_order := []string{}
+	mut prototype := undefined_value()
 	for index, value_expr in expr.args {
 		value := runtime.eval_expr(value_expr)!
 		key := expr.keys[index]
@@ -11,13 +13,39 @@ fn (mut runtime Runtime) object(expr Expr) !Value {
 			continue
 		}
 		entry_key := runtime.object_entry_key(expr, index)!
+		if key == '__proto__' && value.kind in [.object, .array, .func, .native_func, .proxy, .null] {
+			prototype = value
+			continue
+		}
 		if is_accessor_storage_key(entry_key) {
 			hidden[entry_key] = value
+			visible_key := accessor_visible_key(entry_key)
+			hidden[descriptor_enumerable_key(visible_key)] = bool_value(true)
+			if !is_symbol_property_key(visible_key) && !is_array_index_property_key(visible_key)
+				&& visible_key !in property_order {
+				property_order << visible_key
+			}
 		} else {
 			fields[entry_key] = value
+			if !is_symbol_property_key(entry_key) && !is_array_index_property_key(entry_key)
+				&& entry_key !in property_order {
+				property_order << entry_key
+			}
 		}
 	}
-	return runtime.object_value_with_identity(object_value_with_hidden(fields, hidden, ''))
+	if property_order.len > 0 {
+		hidden[property_order_storage_key] = string_value(property_order.join('|'))
+	}
+	base := if prototype.kind == .undefined {
+		object_value_with_hidden(fields, hidden, '')
+	} else if prototype.kind == .null {
+		mut null_hidden := hidden.clone()
+		null_hidden[null_prototype_object_key] = bool_value(true)
+		object_value_with_hidden(fields, null_hidden, '')
+	} else {
+		object_value_with_prototype(fields, hidden, prototype, '')
+	}
+	return runtime.object_value_with_identity(base)
 }
 
 fn (mut runtime Runtime) object_entry_key(expr Expr, index int) !string {

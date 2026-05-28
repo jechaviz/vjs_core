@@ -54,7 +54,7 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	} else {
 		this_value
 	}
-	mut values := function_call_bindings(func, arg_values, effective_this)
+	mut values := runtime.function_call_bindings(func, arg_values, effective_this)
 	values[new_target_binding_name] = if is_constructor { func } else { undefined_value() }
 	saved_returning := runtime.returning
 	saved_return_value := runtime.return_value
@@ -76,9 +76,14 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	runtime.annex_b_param_blocked = annex_b_param_blockers(func)
 	runtime.call_depth++
 	has_closure := func.closure.len > 0
+	active_closure := if has_closure {
+		runtime.hydrated_closure(func.closure)
+	} else {
+		map[string]Value{}
+	}
 	if has_closure {
 		runtime.scopes << Scope{
-			values:     func.closure
+			values:     active_closure.clone()
 			is_closure: true
 		}
 	}
@@ -108,9 +113,24 @@ fn (mut runtime Runtime) call_user_function_values(func Value, arg_values []Valu
 	} else {
 		undefined_value()
 	}
+	updated_closure := if has_closure {
+		runtime.scopes[runtime.scopes.len - 2].values.clone()
+	} else {
+		map[string]Value{}
+	}
 	runtime.scopes.delete(runtime.scopes.len - 1)
 	if has_closure {
 		runtime.scopes.delete(runtime.scopes.len - 1)
+		if closure_bindings_changed(active_closure, updated_closure) {
+			runtime.last_call_function_updated = true
+			runtime.last_call_function_value = Value{
+				...func
+				closure: updated_closure.clone()
+			}
+		}
+		if runtime.closure_alias_sync_required(active_closure, updated_closure) {
+			runtime.sync_function_closure_aliases(func, updated_closure)
+		}
 	}
 	runtime.call_depth--
 	if !is_constructor {
@@ -149,30 +169,32 @@ fn annex_b_param_blockers(func Value) map[string]bool {
 	return blockers
 }
 
-fn function_call_bindings(func Value, arg_values []Value, this_value Value) map[string]Value {
+fn (mut runtime Runtime) function_call_bindings(func Value, arg_values []Value, this_value Value) map[string]Value {
 	mut values := map[string]Value{}
-	values['this'] = this_value
+	values['this'] = runtime.binding_reference_value(this_value)
 	if func.text != '' {
 		if _ := func.closure[func.text] {
 			values[func.text] = func
 		}
 	}
 	if func.uses_arguments {
-		values['arguments'] = arguments_value(arg_values)
+		values['arguments'] = runtime.binding_reference_value(arguments_value(arg_values))
 	}
 	for index, param in func.params {
-		values[param] = if index < arg_values.len {
+		value := if index < arg_values.len {
 			arg_values[index]
 		} else {
 			undefined_value()
 		}
+		values[param] = runtime.binding_reference_value(value)
 	}
 	if func.rest != '' {
-		values[func.rest] = if arg_values.len > func.params.len {
+		rest_value := if arg_values.len > func.params.len {
 			array_value(arg_values[func.params.len..])
 		} else {
 			array_value([])
 		}
+		values[func.rest] = runtime.binding_reference_value(rest_value)
 	}
 	return values
 }

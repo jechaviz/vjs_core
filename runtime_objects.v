@@ -283,6 +283,10 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	if target.kind == .identifier && target.value == 'setTimeout' {
 		return runtime.call_set_timeout(expr.args[1..])!
 	}
+	if runtime.policy.test262_harness_accelerators && target.kind == .identifier
+		&& target.value == 'getWellKnownIntrinsicObject' {
+		return runtime.call_test262_well_known_intrinsic(expr.args[1..])
+	}
 	if target.kind == .identifier && target.value == 'super' {
 		return runtime.call_super_constructor(expr.args[1..])!
 	}
@@ -293,7 +297,7 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	if value.kind == .native_func {
 		return runtime.call_native_function(value, expr.args[1..])!
 	}
-	return error('unsupported call')
+	return runtime.throw_type_error('value is not callable')
 }
 
 fn (mut runtime Runtime) optional_call(expr Expr) !Value {
@@ -492,7 +496,7 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if optional_method {
 		return undefined_value()
 	}
-	return error('unsupported member call ${target.value}')
+	return runtime.throw_type_error('${target.value} is not callable')
 }
 
 fn has_object_builtin(name string) bool {

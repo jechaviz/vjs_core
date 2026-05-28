@@ -9,11 +9,21 @@ fn first_object_static_arg(values []Value, name string) !Value {
 
 fn object_constructor_value(value Value) Value {
 	return match value.kind {
-		.undefined, .null { object_value({}) }
-		.object, .array, .func, .native_func, .date, .regexp, .promise, .proxy, .set, .map { value }
-		.boolean { boolean_object_constructor_values([value]) }
-		.number { number_object_constructor_values([value]) }
-		.str { string_object_constructor_values([value]) }
+		.undefined, .null {
+			object_value({})
+		}
+		.object, .array, .func, .native_func, .date, .regexp, .promise, .proxy, .set, .map {
+			value
+		}
+		.boolean {
+			boolean_object_constructor_values([value])
+		}
+		.number {
+			number_object_constructor_values([value])
+		}
+		.str {
+			string_object_constructor_values([value])
+		}
 		.bigint {
 			object_value_with_prototype({
 				'value': value
@@ -24,7 +34,9 @@ fn object_constructor_value(value Value) Value {
 				'value': value
 			}, {}, builtin_symbol_prototype_object(), 'Symbol')
 		}
-		else { object_value({}) }
+		else {
+			object_value({})
+		}
 	}
 }
 
@@ -132,17 +144,28 @@ fn object_define_property_values(values []Value) !Value {
 	getter := descriptor_value(descriptor, 'get')
 	setter := descriptor_value(descriptor, 'set')
 	enumerable := descriptor_value(descriptor, 'enumerable').truthy()
-	if target.kind == .array && target.text != 'Arguments' && key == 'length' && value.kind == .number {
+	is_accessor_descriptor := stored_own_property_exists(descriptor, 'get')
+		|| stored_own_property_exists(descriptor, 'set')
+	is_data_descriptor := stored_own_property_exists(descriptor, 'value')
+		|| stored_own_property_exists(descriptor, 'writable')
+	if target.kind == .array && target.text != 'Arguments' && key == 'length'
+		&& value.kind == .number {
 		return array_value_preserve_metadata_with_length_number(target, target.items, value.number)
 	}
 	existed := stored_own_property_exists(target, key)
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()
-	if getter.kind != .undefined || setter.kind != .undefined {
+	if existed && !is_accessor_descriptor && !is_data_descriptor {
+		sync_descriptor_configurable(mut hidden, descriptor, key, existed)
+		sync_descriptor_enumerable(mut hidden, descriptor, key)
+		return object_define_property_result(target, fields, hidden, key)
+	}
+	if is_accessor_descriptor {
 		fields.delete(key)
 		hidden.delete(key)
 		hidden.delete(descriptor_writable_key(key))
 		sync_descriptor_configurable(mut hidden, descriptor, key, existed)
+		sync_descriptor_enumerable(mut hidden, descriptor, key)
 		if getter.kind != .undefined {
 			hidden[accessor_get_key(key)] = getter
 		}
@@ -153,6 +176,7 @@ fn object_define_property_values(values []Value) !Value {
 	}
 	sync_descriptor_writable(mut hidden, descriptor, key)
 	sync_descriptor_configurable(mut hidden, descriptor, key, existed)
+	hidden.delete(descriptor_enumerable_key(key))
 	hidden.delete(accessor_get_key(key))
 	hidden.delete(accessor_set_key(key))
 	if enumerable {

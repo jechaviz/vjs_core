@@ -59,6 +59,9 @@ mut:
 	source_ref           string
 	detach_epoch         int
 	detachment_sensitive bool
+	is_direct            bool
+	direct_iterator      Value
+	direct_next          Value
 	is_concat            bool
 	concat_iterables     []IteratorConcatIterable
 	concat_index         int
@@ -67,6 +70,11 @@ mut:
 	concat_active        bool
 	concat_started       bool
 	concat_executing     bool
+	is_zip               bool
+	zip_keyed            bool
+	zip_mode             string
+	zip_entries          []IteratorZipEntry
+	zip_executing        bool
 }
 
 fn symbol_iterator_value() Value {
@@ -133,7 +141,14 @@ fn (mut runtime Runtime) iterator_from_values(values []Value) !Value {
 	if values.len == 0 {
 		return error('Iterator.from requires a source')
 	}
-	return runtime.iterator_object_from_items(runtime.iterator_source_items(values[0])!)
+	record := runtime.iterator_get_iterator(values[0])!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if iterator_object_slot(record.iterator) or { -1 } >= 0 {
+		return record.iterator
+	}
+	return runtime.iterator_object_from_direct_record(record)
 }
 
 fn (mut runtime Runtime) symbol_constructor_values(values []Value) Value {
@@ -268,13 +283,23 @@ fn (mut runtime Runtime) iterator_object_from_source_items_ref_kind_and_detach(s
 	return runtime.iterator_object(slot)
 }
 
+fn (mut runtime Runtime) iterator_object_from_direct_record(record IteratorDirectRecord) Value {
+	slot := runtime.iterator_slots.len
+	runtime.iterator_slots << IteratorSlot{
+		is_direct:       true
+		direct_iterator: record.iterator
+		direct_next:     record.next
+	}
+	return runtime.iterator_object(slot)
+}
+
 fn (mut runtime Runtime) iterator_object(slot int) Value {
 	mut hidden := iterator_prototype_hidden(slot)
 	hidden[iterator_slot_key] = number_value(slot)
 	if runtime.iterator_slots[slot].detachment_sensitive {
 		hidden[iterator_detachment_sensitive_key] = bool_value(true)
 	}
-	if runtime.iterator_slots[slot].is_concat {
+	if runtime.iterator_slots[slot].is_concat || runtime.iterator_slots[slot].is_zip {
 		hidden['return'] = iterator_prototype_method(iterator_return_native, slot, 'return', 0)
 		hidden[property_key(symbol_to_string_tag_value())] = string_value('Iterator Helper')
 	}
@@ -392,8 +417,14 @@ fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
 			done: true
 		}
 	}
+	if runtime.iterator_slots[slot].is_direct {
+		return runtime.direct_iterator_next_step_slot(slot)
+	}
 	if runtime.iterator_slots[slot].is_concat {
 		return runtime.concat_iterator_next_step_slot(slot)
+	}
+	if runtime.iterator_slots[slot].is_zip {
+		return runtime.zip_iterator_next_step_slot(slot)
 	}
 	if is_typed_array_value(runtime.iterator_slots[slot].source) {
 		return runtime.typed_array_iterator_next_step_slot(slot)
@@ -410,6 +441,22 @@ fn (mut runtime Runtime) iterator_next_step_slot(slot int) !IteratorNextStep {
 	runtime.iterator_slots[slot].index++
 	return IteratorNextStep{
 		value: value
+	}
+}
+
+fn (mut runtime Runtime) direct_iterator_next_step_slot(slot int) !IteratorNextStep {
+	step := runtime.iterator_step_value(IteratorDirectRecord{
+		iterator: runtime.iterator_slots[slot].direct_iterator
+		next:     runtime.iterator_slots[slot].direct_next
+	})!
+	if runtime.throwing || step.done {
+		runtime.iterator_slots[slot].done = true
+		return IteratorNextStep{
+			done: true
+		}
+	}
+	return IteratorNextStep{
+		value: step.value
 	}
 }
 

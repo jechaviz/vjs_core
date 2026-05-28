@@ -2,6 +2,8 @@ module veloscript_core
 
 const descriptor_writable_prefix = '__veloscript_descriptor_writable__:'
 const descriptor_configurable_prefix = '__veloscript_descriptor_configurable__:'
+const descriptor_enumerable_prefix = '__veloscript_descriptor_enumerable__:'
+const property_order_storage_key = '__veloscript_property_order__'
 
 fn descriptor_writable_key(key string) string {
 	return descriptor_writable_prefix + key
@@ -11,9 +13,14 @@ fn descriptor_configurable_key(key string) string {
 	return descriptor_configurable_prefix + key
 }
 
+fn descriptor_enumerable_key(key string) string {
+	return descriptor_enumerable_prefix + key
+}
+
 fn is_descriptor_storage_key(key string) bool {
 	return key.starts_with(descriptor_writable_prefix)
 		|| key.starts_with(descriptor_configurable_prefix)
+		|| key.starts_with(descriptor_enumerable_prefix)
 }
 
 fn is_internal_storage_key(key string) bool {
@@ -22,10 +29,10 @@ fn is_internal_storage_key(key string) bool {
 		|| key == typed_array_byte_offset_key || key.starts_with(typed_array_materialized_prefix)
 		|| key.starts_with(typed_array_buffer_materialized_prefix)
 		|| key == iterator_detachment_sensitive_key || key == function_realm_key
-		|| key == array_identity_key || key == object_identity_key
-		|| key == function_identity_key
+		|| key == array_identity_key || key == object_identity_key || key == function_identity_key
 		|| key == array_buffer_identity_key || key == array_length_storage_key
 		|| key == object_prototype_storage_key || key == class_native_super_key
+		|| key == property_order_storage_key || key == null_prototype_object_key
 		|| is_property_ref_key(key)
 }
 
@@ -55,6 +62,11 @@ fn property_descriptor_configurable(base Value, key string, fallback bool) bool 
 	return marker.truthy()
 }
 
+fn property_descriptor_enumerable(base Value, key string, fallback bool) bool {
+	marker := base.hidden[descriptor_enumerable_key(key)] or { return fallback }
+	return marker.truthy()
+}
+
 fn sync_descriptor_writable(mut hidden map[string]Value, descriptor Value, key string) {
 	if !stored_own_property_exists(descriptor, 'writable') {
 		return
@@ -75,4 +87,15 @@ fn sync_descriptor_configurable(mut hidden map[string]Value, descriptor Value, k
 		return
 	}
 	hidden[descriptor_configurable_key(key)] = bool_value(false)
+}
+
+fn sync_descriptor_enumerable(mut hidden map[string]Value, descriptor Value, key string) {
+	if !stored_own_property_exists(descriptor, 'enumerable') {
+		return
+	}
+	if descriptor_value(descriptor, 'enumerable').truthy() {
+		hidden[descriptor_enumerable_key(key)] = bool_value(true)
+		return
+	}
+	hidden[descriptor_enumerable_key(key)] = bool_value(false)
 }

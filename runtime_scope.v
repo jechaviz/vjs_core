@@ -31,8 +31,9 @@ fn (mut runtime Runtime) declare(name string, value Value) {
 	if runtime.scopes.len == 0 {
 		runtime.scopes << Scope{}
 	}
+	bound := runtime.bound_value_for_name(name, value)
 	last := runtime.scopes.len - 1
-	runtime.scopes[last].values[name] = value
+	runtime.scopes[last].values[name] = bound
 	runtime.scopes[last].consts.delete(name)
 }
 
@@ -43,54 +44,57 @@ fn (mut runtime Runtime) declare_const(name string, value Value) {
 }
 
 fn (mut runtime Runtime) declare_var(name string, value Value) {
+	bound := runtime.bound_value_for_name(name, value)
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if runtime.scopes[offset].annex_b_catch_var[name] or { false } {
-			runtime.scopes[offset].values[name] = value
+			runtime.scopes[offset].values[name] = bound
 			return
 		}
 		if !runtime.scopes[offset].is_block {
-			runtime.scopes[offset].values[name] = value
+			runtime.scopes[offset].values[name] = bound
 			runtime.scopes[offset].consts.delete(name)
 			if offset == 0 {
-				runtime.sync_global_binding_property(name, value)
+				runtime.sync_global_binding_property(name, bound)
 			}
 			return
 		}
 	}
-	runtime.declare(name, value)
+	runtime.declare(name, bound)
 }
 
 fn (mut runtime Runtime) declare_var_if_missing(name string, value Value) {
+	bound := runtime.bound_value_for_name(name, value)
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if !runtime.scopes[offset].is_block {
 			if _ := runtime.scopes[offset].values[name] {
 				return
 			}
-			runtime.scopes[offset].values[name] = value
+			runtime.scopes[offset].values[name] = bound
 			runtime.scopes[offset].consts.delete(name)
 			if offset == 0 {
-				runtime.sync_global_binding_property(name, value)
+				runtime.sync_global_binding_property(name, bound)
 			}
 			return
 		}
 	}
 	if !runtime.has_binding(name) {
-		runtime.declare(name, value)
+		runtime.declare(name, bound)
 	}
 }
 
 fn (mut runtime Runtime) declare_annex_b_function_var(name string, value Value) {
+	bound := runtime.bound_value_for_name(name, value)
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if !runtime.scopes[offset].is_block {
-			runtime.scopes[offset].values[name] = value
+			runtime.scopes[offset].values[name] = bound
 			runtime.scopes[offset].consts.delete(name)
 			if offset == 0 {
-				runtime.sync_global_binding_property(name, value)
+				runtime.sync_global_binding_property(name, bound)
 			}
 			return
 		}
 	}
-	runtime.declare(name, value)
+	runtime.declare(name, bound)
 }
 
 fn (mut runtime Runtime) declare_mode(mode string, name string, value Value) {
@@ -116,23 +120,24 @@ fn (mut runtime Runtime) assign_identifier(name string, value Value) !Value {
 }
 
 fn (mut runtime Runtime) assign_name(name string, value Value) Value {
+	bound := runtime.bound_value_for_name(name, value)
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if previous := runtime.scopes[offset].values[name] {
-			runtime.scopes[offset].values[name] = value
+			runtime.scopes[offset].values[name] = bound
 			if runtime.scopes[offset].is_closure {
-				runtime.propagate_closure_assignment(name, value, offset - 1)
+				runtime.propagate_closure_assignment(name, bound, offset - 1)
 			}
 			if offset == 0 {
-				runtime.sync_global_binding_property(name, value)
+				runtime.sync_global_binding_property(name, bound)
 			}
-			if same_value_identity(previous, value) {
-				runtime.sync_identity_aliases(previous, value)
+			if same_value_identity(previous, bound) {
+				runtime.sync_identity_aliases(previous, bound)
 			}
-			return value
+			return bound
 		}
 	}
-	runtime.declare_var(name, value)
-	return value
+	runtime.declare_var(name, bound)
+	return bound
 }
 
 fn (mut runtime Runtime) propagate_closure_assignment(name string, value Value, start int) {

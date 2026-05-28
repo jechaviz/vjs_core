@@ -81,3 +81,10 @@ fn test_runtime_generator_yields_inside_for_loop() {
 	assert result.ok
 	assert result.value.display() == '0,1,2,9'
 }
+
+fn test_runtime_object_generator_computed_method_iterates_once() {
+	source := 'var obj = { *[Symbol.iterator]() { for (var i = 0; i <= 2; i++) yield i; } }; var out = []; for (var value of obj) out.push(value); out.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0,1,2'
+}

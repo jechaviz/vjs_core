@@ -21,6 +21,20 @@ fn test_runtime_closure_state_persists_between_calls() {
 	assert result.value.display() == '1:2'
 }
 
+fn test_runtime_object_method_closure_sees_bound_local_object() {
+	result := run('function make() { var item = { name: "item", check() { return this === item; } }; return item.check(); } make();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_sibling_method_closures_share_live_outer_state() {
+	result := run('function make() { var log = []; var first = { push() { log.push("first"); } }; var second = { push() { log.push("second"); } }; second.push(); first.push(); return log.join("-"); } make();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'second-first'
+}
+
 fn test_runtime_array_higher_order_methods() {
 	result := run('var a = [1, 2, 3, 4]; var mapped = a.map(x => x * 2).join("-"); var filtered = a.filter(x => x > 2).join("-"); var total = a.reduce((sum, x) => sum + x, 0); mapped + ":" + filtered + ":" + total + ":" + a.includes(3) + ":" + a.indexOf(4);',
 		empty_dom(), strict_policy())

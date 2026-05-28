@@ -107,7 +107,7 @@ fn (mut runtime Runtime) generator_scopes(func Value, arg_values []Value, this_v
 		}
 	}
 	runtime.scopes << Scope{
-		values: function_call_bindings(func, arg_values, this_value)
+		values: runtime.function_call_bindings(func, arg_values, this_value)
 	}
 	runtime.apply_default_params(func, arg_values.len) or {
 		runtime.scopes.delete(runtime.scopes.len - 1)

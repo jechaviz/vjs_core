@@ -115,6 +115,12 @@ fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	if runtime.iterator_slots[slot].is_concat {
 		return runtime.concat_iterator_remaining_items(slot)
 	}
+	if runtime.iterator_slots[slot].is_zip {
+		return runtime.zip_iterator_remaining_items(slot)
+	}
+	if runtime.iterator_slots[slot].is_direct {
+		return runtime.direct_iterator_remaining_items(slot)
+	}
 	start := runtime.iterator_slots[slot].index
 	items := runtime.iterator_slot_items(slot)!
 	item_kind := runtime.iterator_slots[slot].item_kind
@@ -141,6 +147,18 @@ fn (mut runtime Runtime) iterator_slot_items(slot int) ![]Value {
 		}
 	}
 	return runtime.iterator_slots[slot].items
+}
+
+fn (mut runtime Runtime) direct_iterator_remaining_items(slot int) ![]Value {
+	mut items := []Value{}
+	for {
+		step := runtime.direct_iterator_next_step_slot(slot)!
+		if runtime.throwing || step.done {
+			return items
+		}
+		items << step.value
+	}
+	return items
 }
 
 fn (runtime Runtime) validate_iterator_slot(slot int) ! {
@@ -173,8 +191,16 @@ fn (mut runtime Runtime) collect_iterator_next_values(next Value) ![]Value {
 }
 
 fn iterator_result(value Value, done bool) Value {
-	return object_value({
-		'done':  bool_value(done)
-		'value': value
-	})
+	return Value{
+		kind:      .object
+		fields:    {
+			'value': value
+			'done':  bool_value(done)
+		}
+		hidden:    {
+			property_order_storage_key:   string_value('value|done')
+			object_prototype_storage_key: builtin_object_prototype_reference()
+		}
+		has_proto: true
+	}
 }

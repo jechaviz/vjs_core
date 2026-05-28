@@ -1,11 +1,41 @@
 module veloscript_core
 
 fn (mut runtime Runtime) object_create(args []Expr) !Value {
-	return object_create_values(runtime.eval_argument_values(args)!)
+	return runtime.object_value_with_identity(object_create_values(runtime.eval_argument_values(args)!)!)
 }
 
 fn (mut runtime Runtime) object_get_prototype_of(args []Expr) !Value {
-	return object_get_prototype_of_values(runtime.eval_argument_values(args)!)
+	return runtime.object_get_prototype_of_values(runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) object_get_prototype_of_values(values []Value) !Value {
+	if values.len == 0 {
+		return runtime.throw_type_error('Object.getPrototypeOf requires an argument')
+	}
+	base := values[0]
+	return match base.kind {
+		.object {
+			object_prototype_value(base)
+		}
+		.func {
+			builtin_function_prototype_object()
+		}
+		.native_func {
+			if is_typed_array_native(base.text) {
+				builtin_typed_array_intrinsic_constructor()
+			} else if is_error_constructor_native_with_error_parent(base.text) {
+				builtin_error_constructor()
+			} else {
+				builtin_function_prototype_object()
+			}
+		}
+		.array {
+			object_prototype_value(base)
+		}
+		else {
+			runtime.throw_type_error('Object.getPrototypeOf target is not object coercible')
+		}
+	}
 }
 
 fn (mut runtime Runtime) object_set_prototype_of(args []Expr) !Value {

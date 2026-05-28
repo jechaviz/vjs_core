@@ -35,6 +35,31 @@ fn test262_native_assert_member(name string) ?Value {
 	return none
 }
 
+fn (mut runtime Runtime) call_test262_well_known_intrinsic(args []Expr) !Value {
+	values := runtime.eval_argument_values(args)!
+	key := if values.len > 0 { values[0].display() } else { '' }
+	return match key {
+		'%IteratorHelperPrototype%' {
+			object_prototype_value(runtime.iterator_object_from_items([]))
+		}
+		'%Iterator%' {
+			runtime.lookup('Iterator') or { undefined_value() }
+		}
+		'%ArrayIteratorPrototype%' {
+			object_prototype_value(runtime.array_values_values(array_value([]))!)
+		}
+		'%WrapForValidIteratorPrototype%' {
+			object_prototype_value(runtime.iterator_object_from_direct_record(IteratorDirectRecord{
+				iterator: object_value({})
+				next:     undefined_value()
+			}))
+		}
+		else {
+			undefined_value()
+		}
+	}
+}
+
 fn is_test262_assert_native(name string) bool {
 	return name.starts_with('Test262.assert.')
 }

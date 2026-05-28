@@ -39,6 +39,8 @@ mut:
 	throw_value                    Value
 	last_call_this_updated         bool
 	last_call_this_value           Value
+	last_call_function_updated     bool
+	last_call_function_value       Value
 	last_property_receiver_updated bool
 	last_property_receiver_value   Value
 	promise_slots                  []PromiseSlot
@@ -103,6 +105,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		strict_modules:             strict_modules
 		return_value:               undefined_value()
 		throw_value:                undefined_value()
+		last_call_function_value:   undefined_value()
 		scopes:                     [
 			Scope{
 				values: builtin_global_scope_values(dom)

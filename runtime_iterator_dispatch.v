@@ -2,8 +2,10 @@ module veloscript_core
 
 fn builtin_iterator_constructor() Value {
 	return global_native_function('Iterator').with_hidden_static_methods({
-		'concat': static_native_function('Iterator', 'concat')
-		'from':   static_native_function('Iterator', 'from')
+		'concat':   static_native_function('Iterator', 'concat')
+		'from':     static_native_function('Iterator', 'from')
+		'zip':      static_native_function('Iterator', 'zip')
+		'zipKeyed': static_native_function('Iterator', 'zipKeyed')
 	})
 }
 
@@ -11,6 +13,8 @@ fn (mut runtime Runtime) call_iterator_static_values(name string, values []Value
 	return match name {
 		'concat' { runtime.iterator_concat_values(values) }
 		'from' { runtime.iterator_from_values(values) }
+		'zip' { runtime.iterator_zip_values(values, false) }
+		'zipKeyed' { runtime.iterator_zip_values(values, true) }
 		else { error('unsupported Iterator.${name}') }
 	}
 }

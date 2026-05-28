@@ -172,13 +172,16 @@ fn object_is_values(values []Value) Value {
 fn object_key_names(base Value) ![]string {
 	match base.kind {
 		.object {
-			return sorted_property_keys(string_property_keys(base.fields))
+			return ordered_property_keys(base,
+				sorted_property_keys(string_property_keys(base.fields)))
 		}
 		.func, .native_func {
-			return sorted_property_keys(string_property_keys(base.fields))
+			return ordered_property_keys(base,
+				sorted_property_keys(string_property_keys(base.fields)))
 		}
 		.regexp {
-			return sorted_property_keys(string_property_keys(base.fields))
+			return ordered_property_keys(base,
+				sorted_property_keys(string_property_keys(base.fields)))
 		}
 		.array {
 			mut keys := []string{cap: base.items.len + base.fields.len}
@@ -212,6 +215,30 @@ fn object_key_names(base Value) ![]string {
 			return error('Object target is not object coercible')
 		}
 	}
+}
+
+fn ordered_property_keys(base Value, fallback []string) []string {
+	marker := base.hidden[property_order_storage_key] or { return fallback }
+	if marker.kind != .str {
+		return fallback
+	}
+	mut ordered := []string{cap: fallback.len}
+	for key in fallback {
+		if is_array_index_property_key(key) && key !in ordered {
+			ordered << key
+		}
+	}
+	for key in marker.text.split('|') {
+		if key in fallback && !is_array_index_property_key(key) && key !in ordered {
+			ordered << key
+		}
+	}
+	for key in fallback {
+		if key !in ordered {
+			ordered << key
+		}
+	}
+	return ordered
 }
 
 fn string_property_keys(fields map[string]Value) []string {

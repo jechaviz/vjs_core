@@ -28,5 +28,5 @@ fn (mut runtime Runtime) call_index_member(target Expr, args []Expr) !Value {
 		return runtime.call_native_function_values_with_this(method,
 			runtime.eval_argument_values(args)!, base)
 	}
-	return error('unsupported call')
+	return runtime.throw_type_error('value is not callable')
 }

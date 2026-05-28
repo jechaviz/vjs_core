@@ -72,7 +72,7 @@ fn error_static_function_length(method string) int {
 
 fn iterator_static_function_length(method string) int {
 	return match method {
-		'from' { 1 }
+		'from', 'zip', 'zipKeyed' { 1 }
 		else { 0 }
 	}
 }

@@ -88,7 +88,7 @@ fn own_property(base Value, key string) OwnProperty {
 					exists:       true
 					get:          getter
 					set:          setter
-					enumerable:   false
+					enumerable:   property_descriptor_enumerable(base, key, false)
 					configurable: property_descriptor_configurable(base, key, configurable)
 					accessor:     true
 				}
@@ -119,6 +119,7 @@ fn own_property(base Value, key string) OwnProperty {
 					exists:       true
 					get:          getter
 					set:          setter
+					enumerable:   property_descriptor_enumerable(base, key, false)
 					configurable: property_descriptor_configurable(base, key, true)
 					accessor:     true
 				}
@@ -212,7 +213,7 @@ fn own_property_names(base Value) ![]string {
 					keys << key
 				}
 			}
-			keys = sorted_property_keys(keys)
+			keys = ordered_property_keys(base, sorted_property_keys(keys))
 		}
 		.array, .str {
 			keys << 'length'

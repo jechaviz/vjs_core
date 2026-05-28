@@ -159,6 +159,9 @@ fn (mut runtime Runtime) call_iterator_return_with_receiver(func Value, receiver
 fn (mut runtime Runtime) call_iterator_return_slot(slot int) !Value {
 	runtime.validate_iterator_slot(slot)!
 	if !runtime.iterator_slots[slot].is_concat {
+		if runtime.iterator_slots[slot].is_zip {
+			return runtime.call_zip_iterator_return_slot(slot)
+		}
 		runtime.iterator_slots[slot].done = true
 		return iterator_result(undefined_value(), true)
 	}

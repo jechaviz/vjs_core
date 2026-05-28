@@ -42,6 +42,41 @@ fn test_runtime_iterator_concat_accepts_primitive_wrapper_iterables() {
 	assert result.value.display() == 'true:x'
 }
 
+fn test_runtime_iterator_zip_shortest_longest_and_strict_modes() {
+	source := 'var shortest = Array.from(Iterator.zip([[1, 2], ["a"]])).map(x => x.join("")).join("|"); var longest = Array.from(Iterator.zip([[1], ["a", "b"]], {mode: "longest", padding: ["p", "q"]})).map(x => x.join("")).join("|"); var strict = ""; try { Iterator.zip([[1], [2, 3]], {mode: "strict"}).toArray(); } catch (e) { strict = e.name; } shortest + ":" + longest + ":" + strict + ":" + Iterator.zip.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1a:1a|pb:TypeError:1'
+}
+
+fn test_runtime_iterator_zip_keyed_returns_null_prototype_objects() {
+	source := 'var rows = Array.from(Iterator.zipKeyed({a: [1, 2], b: ["x", "y"]})); var proto = Object.getPrototypeOf(rows[0]) === null; Object.keys(rows[0]).join("-") + ":" + Object.values(rows[1]).join("-") + ":" + proto + ":" + Iterator.zipKeyed.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a-b:2-y:true:1'
+}
+
+fn test_runtime_iterator_zip_uses_helper_prototype_shape() {
+	source := 'var zipped = Iterator.zip([]); var helper = Iterator.from([]).drop(0); (zipped instanceof Iterator) + ":" + (Object.getPrototypeOf(zipped) === Object.getPrototypeOf(helper));'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_function_constructor_sees_iterator_global() {
+	source := 'var proto = Function("return Object.getPrototypeOf(Iterator.from([]).drop(0))")(); typeof proto.next;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function'
+}
+
+fn test_runtime_iterator_zip_keyed_observes_descriptor_changes() {
+	source := 'var log = []; var iterables = Object.create(null, { b: { enumerable: true, get() { log.push("b"); Object.defineProperty(iterables, "c", { enumerable: false }); return ["B"]; } }, c: { enumerable: true, configurable: true, get() { throw new Error("c"); } }, d: { enumerable: true, get() { log.push("d"); Object.defineProperty(iterables, "e", { enumerable: true }); return ["D"]; } }, e: { enumerable: false, configurable: true, get() { log.push("e"); return ["E"]; } } }); var rows = Array.from(Iterator.zipKeyed(iterables)); log.join("") + ":" + Object.keys(rows[0]).join("") + ":" + Object.values(rows[0]).join("");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'bde:bde:BDE'
+}
+
 fn test_runtime_iterator_map_filter_take_chain() {
 	result := run('Iterator.from([1, 2, 3, 4]).map(x => x * 2).filter(x => x > 4).take(2).toArray().join("-");',
 		empty_dom(), strict_policy())

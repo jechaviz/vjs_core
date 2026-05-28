@@ -77,4 +77,5 @@ fn delete_property_storage(mut fields map[string]Value, mut hidden map[string]Va
 	hidden.delete(accessor_set_key(key))
 	hidden.delete(descriptor_writable_key(key))
 	hidden.delete(descriptor_configurable_key(key))
+	hidden.delete(descriptor_enumerable_key(key))
 }

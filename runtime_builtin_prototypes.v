@@ -147,6 +147,10 @@ fn builtin_object_prototype_object() Value {
 	}, 'Object', 'Object.prototype')
 }
 
+fn builtin_object_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'Object', 'Object.prototype')
+}
+
 fn object_prototype_native_function(name string, length int) Value {
 	return function_with_metadata(native_function_value('Object.prototype.${name}', 0), name,
 		length)
