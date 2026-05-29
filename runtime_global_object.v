@@ -143,6 +143,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'decodeURIComponent':   global_native_function('decodeURIComponent')
 		'escape':               global_function_with_metadata('escape', 1)
 		'unescape':             global_function_with_metadata('unescape', 1)
+		'setTimeout':           global_function_with_metadata('setTimeout', 2)
 		'import':               global_native_function('import')
 		'eval':                 global_native_function('eval')
 		'undefined':            undefined_value()
@@ -169,6 +170,7 @@ fn builtin_262_object() Value {
 	return object_value_with_hidden({}, {
 		'IsHTMLDDA':            native_function_value('Test262.IsHTMLDDA', 0)
 		'AbstractModuleSource': builtin_abstract_module_source_constructor()
+		'agent':                builtin_262_agent_object()
 		'createRealm':          native_function_value('Test262.createRealm', 0)
 		'detachArrayBuffer':    native_function_value('Test262.detachArrayBuffer', 0)
 		'evalScript':           function_with_metadata(native_function_value('Test262.evalScript',

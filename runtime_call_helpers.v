@@ -25,12 +25,7 @@ fn args_match_plain_arity(args []Expr, arity int) bool {
 }
 
 fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
-	if !runtime.policy.allow_timers {
-		return error('timers blocked by policy')
-	}
-	delay := if args.len > 1 { int(runtime.eval_expr(args[1])!.number) } else { 0 }
-	runtime.ops << dom_op(.timer, '', 'setTimeout', 'callback', delay)
-	return number_value(0)
+	return runtime.call_global_set_timeout_values(runtime.eval_argument_values(args)!)
 }
 
 fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {

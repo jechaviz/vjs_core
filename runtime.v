@@ -48,6 +48,8 @@ mut:
 	promise_any_slots              []PromiseAnySlot
 	promise_capabilities           []PromiseCapability
 	bound_functions                []BoundFunctionSlot
+	test262_agent_reports          []Value
+	test262_agent_timers           []Test262AgentTimer
 	function_closure_envs          map[string]map[string]Value
 	function_registry              map[string]Value
 	iterator_factory_slots         []IteratorFactorySlot
@@ -203,6 +205,12 @@ fn (mut runtime Runtime) eval_program(program Program) !Value {
 	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()
 	for stmt in program.stmts {
+		if should_drain_test262_agent_timers_before_stmt(stmt) {
+			runtime.drain_test262_agent_timers()!
+			if runtime.throwing {
+				return error('uncaught ${runtime.throw_value.display()}')
+			}
+		}
 		runtime.compact_iterator_side_tables_if_needed()
 		runtime.tick()!
 		last = runtime.eval_stmt(stmt)!

@@ -246,6 +246,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Test262.IsHTMLDDA' {
 		return null_value()
 	}
+	if is_test262_agent_native(func.text) {
+		return runtime.call_test262_agent_native(func.text, args)
+	}
 	if func.text == promise_capability_executor_native {
 		return runtime.call_promise_capability_executor(func, args)
 	}

@@ -10,7 +10,7 @@ fn is_global_builtin(name string) bool {
 		'Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError',
 		'TypeError', 'URIError', 'SuppressedError', 'RegExp', 'Iterator', 'parseInt', 'parseFloat',
 		'isNaN', 'isFinite', 'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent',
-		'Proxy', 'escape', 'unescape', 'import', 'eval']
+		'Proxy', 'escape', 'unescape', 'setTimeout', 'import', 'eval']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -41,6 +41,9 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 			return runtime.settled_promise(string_value(err.msg()), true)
 		}
 		return runtime.settled_promise(namespace, false)
+	}
+	if name == 'setTimeout' {
+		return runtime.call_global_set_timeout_values(runtime.eval_argument_values(args)!)
 	}
 	if is_runtime_coercive_global_builtin(name) {
 		return runtime.call_runtime_coercive_global_builtin_values(name,

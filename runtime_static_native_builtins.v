@@ -33,6 +33,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 			value := if args.len > 0 { args[0] } else { undefined_value() }
 			return runtime.object_constructor_value(value)
 		}
+		if global_name == 'setTimeout' {
+			return runtime.call_global_set_timeout_values(args)
+		}
 		if is_runtime_coercive_global_builtin(global_name) {
 			return runtime.call_runtime_coercive_global_builtin_values(global_name, args)
 		}
