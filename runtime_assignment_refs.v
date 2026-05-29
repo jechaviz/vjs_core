@@ -292,10 +292,6 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 			index))
 	}
 	runtime.assign_name(name, updated)
-	if is_typed_array_value(updated) {
-		runtime.sync_typed_array_buffer_ref(updated)!
-		runtime.sync_typed_array_buffer_value(updated)!
-	}
 	return value
 }
 
@@ -338,10 +334,6 @@ fn (mut runtime Runtime) assign_array_numeric_index_in_scope(name string, index 
 			updated := runtime.scopes[offset].values[name]
 			if runtime.scopes[offset].is_closure {
 				runtime.propagate_closure_assignment(name, updated, offset - 1)
-			}
-			if is_typed_array_value(updated) {
-				runtime.sync_typed_array_buffer_ref(updated)!
-				runtime.sync_typed_array_buffer_value(updated)!
 			}
 			if same_value_identity(current, updated) {
 				runtime.sync_identity_aliases(current, updated)

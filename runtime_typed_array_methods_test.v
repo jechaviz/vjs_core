@@ -49,6 +49,13 @@ fn test_runtime_typed_array_reverse_preserves_brand_seed() {
 	assert result.value.display() == '3-2-1:true:1:true'
 }
 
+fn test_runtime_typed_array_reverse_updates_overlapping_buffer_views() {
+	source := 'var buffer = new ArrayBuffer(8); var sample = new Uint8Array(buffer, 0, 4); var other = new Uint8Array(buffer, 0, 5); sample[0] = 42; sample[1] = 43; sample[2] = 2; sample[3] = 1; other[4] = 7; sample.reverse(); var a = Array.from(sample).join("-") + "/" + Array.from(other).join("-"); sample[0] = 7; sample[1] = 17; sample[2] = 1; sample[3] = 0; other[4] = 42; other.reverse(); a + ":" + Array.from(other).join("-") + "/" + Array.from(sample).join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1-2-43-42/1-2-43-42-7:42-0-1-17-7/42-0-1-17'
+}
+
 fn test_runtime_typed_array_sort_preserves_brand_seed() {
 	result := run('var a = new Uint8Array([3, 1, 2]); var returned = a.sort(); var b = new Uint8Array([1, 2, 3]); b.sort((x, y) => y - x); a.join("-") + ":" + (a instanceof Uint8Array) + ":" + b.join("-") + ":" + (returned === a);',
 		empty_dom(), strict_policy())

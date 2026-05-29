@@ -12,6 +12,15 @@ fn typed_array_to_reversed(base Value) Value {
 }
 
 fn (mut runtime Runtime) typed_array_reverse(target Expr, base Value) !Value {
+	result := runtime.typed_array_reverse_values(base)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	runtime.assign_typed_array_receiver(target, result)
+	return result
+}
+
+fn (mut runtime Runtime) typed_array_reverse_values(base Value) !Value {
 	runtime.typed_array_validate_write_target(base, 'TypedArray.prototype.reverse')!
 	if runtime.throwing {
 		return undefined_value()
@@ -24,7 +33,6 @@ fn (mut runtime Runtime) typed_array_reverse(target Expr, base Value) !Value {
 		items[right] = tmp
 	}
 	result := runtime.typed_array_update_items_result(base, items)!
-	runtime.assign_typed_array_receiver(target, result)
 	runtime.last_call_this_updated = true
 	runtime.last_call_this_value = result
 	return result

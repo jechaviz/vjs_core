@@ -34,9 +34,19 @@ fn (runtime Runtime) current_array_buffer_value(value Value) Value {
 	id := array_buffer_identity(value) or { return value }
 	current := runtime.array_buffer_current_by_id[id] or { return value }
 	if is_array_buffer_value(current) {
-		return current
+		return array_buffer_with_reference_object_identity(current, value)
 	}
 	return value
+}
+
+fn array_buffer_with_reference_object_identity(current Value, reference Value) Value {
+	if _ := object_identity(current) {
+		return current
+	}
+	id := object_identity(reference) or { return current }
+	mut hidden := current.hidden.clone()
+	hidden[object_identity_key] = string_value(id)
+	return value_with_own_properties(current, current.fields, hidden)
 }
 
 fn (mut runtime Runtime) sync_array_buffer_identity_aliases(updated Value) {
