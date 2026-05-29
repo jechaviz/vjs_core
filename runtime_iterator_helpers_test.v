@@ -238,6 +238,13 @@ fn test_runtime_iterator_subclass_inherits_to_array_and_gets_next_once() {
 	assert result.value.display() == '2-1-0:1:true'
 }
 
+fn test_runtime_iterator_helper_for_of_keeps_active_slot() {
+	source := 'var gets = 0; var calls = 0; class TestIterator extends Iterator { get next() { gets++; var n = 4; return function() { calls++; return n > 0 ? { done: false, value: --n } : { done: true }; }; } } var seen = 0; for (const value of new TestIterator().map(x => x)) { seen++; } seen + ":" + calls + ":" + gets;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '4:5:1'
+}
+
 fn test_runtime_iterator_prototype_to_array_supports_plain_iterators() {
 	source := 'var count = 2; var plain = { next() { return count-- > 0 ? { done: false, value: count } : { done: true }; } }; var caught = ""; try { Iterator.prototype.toArray.call(null); } catch (e) { caught = e.name; } Iterator.prototype.toArray.call(plain).join("-") + ":" + caught;'
 	result := run(source, empty_dom(), strict_policy())

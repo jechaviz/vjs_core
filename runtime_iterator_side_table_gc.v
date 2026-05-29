@@ -38,6 +38,9 @@ fn (mut runtime Runtime) mark_iterator_side_table_roots(mut marks IteratorSideTa
 			runtime.mark_iterator_side_table_value(value, mut marks, 0)
 		}
 	}
+	for value in runtime.active_iterator_roots {
+		runtime.mark_iterator_side_table_value(value, mut marks, 0)
+	}
 	for _, value in runtime.module_cache {
 		runtime.mark_iterator_side_table_value(value, mut marks, 0)
 	}

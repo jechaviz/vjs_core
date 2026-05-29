@@ -53,6 +53,7 @@ mut:
 	iterator_factory_slots         []IteratorFactorySlot
 	iterator_slots                 []IteratorSlot
 	iterator_side_table_mark       int
+	active_iterator_roots          []Value
 	generator_slots                []GeneratorSlot
 	generator_collecting           bool
 	generator_collected            []Value

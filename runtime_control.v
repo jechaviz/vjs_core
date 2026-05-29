@@ -215,6 +215,10 @@ fn (mut runtime Runtime) eval_for_each_iterator_body(stmt Stmt, iterator Value) 
 	if slot := iterator_object_slot(iterator) {
 		return runtime.eval_for_each_iterator_slot_body(stmt, iterator, slot)
 	}
+	runtime.active_iterator_roots << iterator
+	defer {
+		runtime.active_iterator_roots.delete(runtime.active_iterator_roots.len - 1)
+	}
 	mut last := undefined_value()
 	next := object_property_lookup(iterator, 'next')
 	detach_epoch := runtime.array_buffer_detach_epoch
@@ -262,6 +266,10 @@ fn (mut runtime Runtime) eval_for_each_iterator_body(stmt Stmt, iterator Value) 
 }
 
 fn (mut runtime Runtime) eval_for_each_iterator_slot_body(stmt Stmt, iterator Value, slot int) !Value {
+	runtime.active_iterator_roots << iterator
+	defer {
+		runtime.active_iterator_roots.delete(runtime.active_iterator_roots.len - 1)
+	}
 	mut last := undefined_value()
 	detach_epoch := runtime.array_buffer_detach_epoch
 	detachment_sensitive := iterator_detachment_sensitive(iterator)
