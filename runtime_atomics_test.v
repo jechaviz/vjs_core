@@ -29,10 +29,10 @@ fn test_runtime_atomics_load_store_and_arithmetic() {
 }
 
 fn test_runtime_atomics_store_returns_untruncated_integer_value() {
-	source := 'var a = new Uint8Array(new SharedArrayBuffer(1)); var returned = Atomics.store(a, 0, -5); var value = { valueOf(){ return 33; } }; var b = new Int32Array(new SharedArrayBuffer(4)); var c = new Int32Array(new ArrayBuffer(4)); c[0] = value; var z = new Int32Array(new SharedArrayBuffer(4)); var zero = Atomics.store(z, 0, -0); var missing = Atomics.store(z, 0, undefined); returned + ":" + a[0] + ":" + Atomics.store(b, 0, value) + ":" + b[0] + ":" + c[0] + ":" + Object.is(zero, -0) + ":" + missing + ":" + z[0];'
+	source := 'var a = new Uint8Array(new SharedArrayBuffer(1)); var returned = Atomics.store(a, 0, -5); var value = { valueOf(){ return 33; } }; var b = new Int32Array(new SharedArrayBuffer(4)); var c = new Int32Array(new ArrayBuffer(4)); c[0] = value; var z = new Int32Array(new SharedArrayBuffer(4)); var zero = Atomics.store(z, 0, -0); var missing = Atomics.store(z, 0, undefined); var f = new Int32Array(new SharedArrayBuffer(8)); f[0] = 9; var fillResult = f.fill(0) === f; var waitAfterFill = Atomics.wait(f, 0, 0, 0); returned + ":" + a[0] + ":" + Atomics.store(b, 0, value) + ":" + b[0] + ":" + c[0] + ":" + Object.is(zero, -0) + ":" + missing + ":" + z[0] + ":" + fillResult + ":" + waitAfterFill;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == '-5:251:33:33:33:false:0:0'
+	assert result.value.display() == '-5:251:33:33:33:false:0:0:true:timed-out'
 }
 
 fn test_runtime_atomics_store_good_views_matrix() {
@@ -130,10 +130,10 @@ fn test_runtime_atomics_notify_single_agent_surface() {
 }
 
 fn test_runtime_atomics_wait_main_agent_and_wait_async_results() {
-	source := 'var a = new Int32Array(new SharedArrayBuffer(16)); var sync = Atomics.wait(a, 0, 1, 0); var main = Atomics.wait(a, 0, 0, 0); var neg = Atomics.wait(a, 0, 0, -1); var falsy = Atomics.wait(a, 0, 0, false); var mismatch = Atomics.waitAsync(a, 0, 1); var timed = Atomics.waitAsync(a, 0, 0, 0); sync + ":" + main + ":" + neg + ":" + falsy + ":" + mismatch.async + ":" + mismatch.value + ":" + timed.async + ":" + timed.value;'
+	source := 'var a = new Int32Array(new SharedArrayBuffer(16)); var sync = Atomics.wait(a, 0, 1, 0); var main = Atomics.wait(a, 0, 0, 0); var neg = Atomics.wait(a, 0, 0, -1); var truthy = Atomics.wait(a, 0, 0, true); var falsy = Atomics.wait(a, 0, 0, false); var mismatch = Atomics.waitAsync(a, 0, 1); var timed = Atomics.waitAsync(a, 0, 0, 0); sync + ":" + main + ":" + neg + ":" + truthy + ":" + falsy + ":" + mismatch.async + ":" + mismatch.value + ":" + timed.async + ":" + timed.value;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'not-equal:timed-out:timed-out:timed-out:false:not-equal:false:timed-out'
+	assert result.value.display() == 'not-equal:timed-out:timed-out:timed-out:timed-out:false:not-equal:false:timed-out'
 }
 
 fn test_runtime_atomics_wait_respects_can_block_policy() {

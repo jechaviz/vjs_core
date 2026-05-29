@@ -574,23 +574,3 @@ fn (mut runtime Runtime) typed_array_set(target Expr, base Value, args []Expr) !
 	runtime.assign_name(receiver, typed_array_value(base.text, items))
 	return undefined_value()
 }
-
-fn (mut runtime Runtime) typed_array_fill(target Expr, base Value, args []Expr) !Value {
-	receiver := array_receiver_name(target, 'fill')!
-	value := if args.len > 0 {
-		typed_array_element(base.text, runtime.eval_expr(args[0])!)!
-	} else {
-		typed_array_element(base.text, undefined_value())!
-	}
-	start := if args.len > 1 { int(to_number(runtime.eval_expr(args[1])!)) } else { 0 }
-	end := if args.len > 2 { int(to_number(runtime.eval_expr(args[2])!)) } else { base.items.len }
-	from := clamp_index(start, base.items.len)
-	to := clamp_index(end, base.items.len)
-	mut items := base.items.clone()
-	for index in from .. to {
-		items[index] = value
-	}
-	result := typed_array_value(base.text, items)
-	runtime.assign_name(receiver, result)
-	return result
-}
