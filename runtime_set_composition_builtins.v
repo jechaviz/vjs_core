@@ -58,8 +58,8 @@ fn (mut runtime Runtime) call_set_composition_value_method(name string, base Val
 			return bool_value(runtime.set_is_superset_record(receiver, other)!)
 		}
 		'isDisjointFrom' {
-			items := runtime.set_like_record_items(other)!
-			return bool_value(set_is_disjoint(base.items, items))
+			receiver := runtime.live_identity_value(base)
+			return bool_value(runtime.set_is_disjoint_record(receiver, other)!)
 		}
 		else {
 			return error('unsupported Set.prototype.${name}')
@@ -261,7 +261,7 @@ fn (mut runtime Runtime) set_is_superset_record(receiver Value, other SetLikeRec
 		return false
 	}
 	if iterator_concat_is_object(iterator) {
-		return runtime.set_iterator_values_are_in_receiver(iterator, receiver)
+		return runtime.set_iterator_values_match_receiver(iterator, receiver, true)
 	}
 	items := runtime.iterable_items_value(iterator)!
 	if runtime.throwing {
@@ -275,7 +275,52 @@ fn (mut runtime Runtime) set_is_superset_record(receiver Value, other SetLikeRec
 	return true
 }
 
-fn (mut runtime Runtime) set_iterator_values_are_in_receiver(iterator Value, receiver Value) !bool {
+fn (mut runtime Runtime) set_is_disjoint_record(receiver Value, other SetLikeRecord) !bool {
+	if f64(receiver.items.len) <= other.size {
+		mut index := 0
+		for {
+			live_receiver := runtime.live_identity_value(receiver)
+			if index >= live_receiver.items.len {
+				break
+			}
+			if runtime.set_like_record_has(other, live_receiver.items[index])! {
+				return false
+			}
+			if runtime.throwing {
+				return false
+			}
+			index++
+		}
+		return true
+	}
+	if other.direct {
+		for item in other.items {
+			if set_index(receiver.items, item) >= 0 {
+				return false
+			}
+		}
+		return true
+	}
+	iterator := runtime.call_callable_value_preserving_this_update(other.keys, [], other.source)!
+	if runtime.throwing {
+		return false
+	}
+	if iterator_concat_is_object(iterator) {
+		return runtime.set_iterator_values_match_receiver(iterator, receiver, false)
+	}
+	items := runtime.iterable_items_value(iterator)!
+	if runtime.throwing {
+		return false
+	}
+	for item in items {
+		if set_index(receiver.items, item) >= 0 {
+			return false
+		}
+	}
+	return true
+}
+
+fn (mut runtime Runtime) set_iterator_values_match_receiver(iterator Value, receiver Value, should_exist bool) !bool {
 	mut next := runtime.object_get_property_value(iterator, 'next')!
 	if runtime.throwing {
 		return false
@@ -322,7 +367,8 @@ fn (mut runtime Runtime) set_iterator_values_are_in_receiver(iterator Value, rec
 		if runtime.last_call_function_updated {
 			next = function_with_shared_closure_updates(next, runtime.last_call_function_value)
 		}
-		if set_index(runtime.live_identity_value(receiver).items, value) < 0 {
+		exists := set_index(runtime.live_identity_value(receiver).items, value) >= 0
+		if exists != should_exist {
 			runtime.iterator_close_record(IteratorDirectRecord{
 				iterator: current_iterator
 				next:     next
