@@ -50,8 +50,8 @@ fn (mut runtime Runtime) call_set_composition_value_method(name string, base Val
 			return set_value(items)
 		}
 		'isSubsetOf' {
-			items := runtime.set_like_record_items(other)!
-			return bool_value(set_is_subset(base.items, items))
+			receiver := runtime.live_identity_value(base)
+			return bool_value(runtime.set_is_subset_record(receiver, other)!)
 		}
 		'isSupersetOf' {
 			items := runtime.set_like_record_items(other)!
@@ -221,6 +221,27 @@ fn (mut runtime Runtime) set_symmetric_difference_record_items(receiver Value, o
 		}
 	}
 	return items
+}
+
+fn (mut runtime Runtime) set_is_subset_record(receiver Value, other SetLikeRecord) !bool {
+	if f64(receiver.items.len) > other.size {
+		return false
+	}
+	mut index := 0
+	for {
+		live_receiver := runtime.live_identity_value(receiver)
+		if index >= live_receiver.items.len {
+			break
+		}
+		if !runtime.set_like_record_has(other, live_receiver.items[index])! {
+			return false
+		}
+		if runtime.throwing {
+			return false
+		}
+		index++
+	}
+	return true
 }
 
 fn (mut runtime Runtime) set_like_keys_items(iterator Value) ![]Value {
