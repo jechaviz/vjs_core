@@ -21,9 +21,10 @@ fn test_runtime_hoists_function_declaration() {
 }
 
 fn test_runtime_invokes_function_expression() {
-	result := run('(function (x) { return x + 1; })(4);', empty_dom(), strict_policy())
+	result := run('(function f(x) { return x <= 1 ? 1 : x * f(x - 1); })(4) + ":" + typeof f;',
+		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '5'
+	assert result.value.display() == '24:undefined'
 }
 
 fn test_runtime_typeof_and_conditional_operator() {

@@ -51,6 +51,7 @@ pub struct Expr {
 pub:
 	kind      ExprKind
 	value     string
+	name      string
 	left      int = -1
 	right     int = -1
 	args      []Expr

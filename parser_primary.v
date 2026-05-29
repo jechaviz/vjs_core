@@ -30,13 +30,15 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 		p.advance()
 		p.advance()
 		mode := if p.match_kind(.star) { '__async_generator__' } else { '__async_function__' }
+		mut name := ''
 		if p.check(.name) && p.check_next_kind(.lparen) {
-			p.advance()
+			name = p.advance().lit
 		}
 		params := p.parse_params()!
 		expr = Expr{
 			kind:     .literal
 			value:    mode
+			name:     name
 			params:   params.names
 			defaults: params.defaults
 			rest:     params.rest
@@ -44,13 +46,15 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 		}
 	} else if p.match_name('function') {
 		mode := if p.match_kind(.star) { '__generator__' } else { '__function__' }
+		mut name := ''
 		if p.check(.name) && p.check_next_kind(.lparen) {
-			p.advance()
+			name = p.advance().lit
 		}
 		params := p.parse_params()!
 		expr = Expr{
 			kind:     .literal
 			value:    mode
+			name:     name
 			params:   params.names
 			defaults: params.defaults
 			rest:     params.rest
