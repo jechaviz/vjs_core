@@ -64,6 +64,7 @@ mut:
 	array_next_id                  int
 	object_next_id                 int
 	function_next_id               int
+	collection_next_id             int
 	array_buffer_detach_epoch      int
 	array_buffer_next_id           int
 	array_buffer_detached_ids      map[string]bool
@@ -337,11 +338,28 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			} else if expr.value == '__async_generator__' {
 				runtime.scoped_async_generator_function_value(expr.params, expr.defaults,
 					expr.rest, expr.body)
-			} else if expr.value.starts_with('__class_expr__:') {
-				runtime.class_expression_value(expr.value.all_after('__class_expr__:'))
 			} else {
 				literal_value(expr.value)
 			}
+		}
+		.class_expr {
+			mut parent := Expr{}
+			if expr.args.len > 0 {
+				parent = expr.args[0]
+			}
+			stmt := Stmt{
+				kind:     .class_decl
+				name:     expr.value
+				target:   parent
+				params:   expr.params
+				defaults: expr.defaults
+				rest:     expr.rest
+				body:     expr.body
+				methods:  expr.methods
+				fields:   expr.fields
+				post:     expr.post
+			}
+			runtime.scoped_class_value(stmt)!
 		}
 		.template {
 			runtime.template(expr)!
@@ -519,15 +537,6 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	}
 	ctor = runtime.apply_class_static_blocks(stmt.name, ctor, stmt.post)!
 	return runtime.function_value_with_identity(ctor)
-}
-
-fn (mut runtime Runtime) scoped_class_method_value(method ClassMethod, super_value Value) Value {
-	mut closure := runtime.capture_closure()
-	if super_value.kind != .undefined {
-		closure['super'] = super_value
-	}
-	return runtime.function_value_with_identity(function_value_with_closure(method.params,
-		method.defaults, method.rest, method.body, closure))
 }
 
 fn (runtime Runtime) capture_closure() map[string]Value {

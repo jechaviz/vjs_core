@@ -34,3 +34,24 @@ fn test_runtime_set_composition_predicates() {
 	assert result.ok
 	assert result.value.display() == 'true:true:true:false'
 }
+
+fn test_runtime_set_union_returns_distinct_set_identity() {
+	result := run('var s = new Set([1, 2]); var c = s.union(s); (c === s) + ":" + (c instanceof Set) + ":" + Array.from(c).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'false:true:1-2'
+}
+
+fn test_runtime_set_composition_accepts_class_generator_keys() {
+	result := run('class C { get size() { return 2; } has(value) { return value > 0; } * keys() { yield 2; yield 3; } } var c = new C(); Array.from(new Set([1]).union(c)).join("-") + ":" + typeof c.has + ":" + typeof c.keys;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-3:function:function'
+}
+
+fn test_runtime_set_composition_consumes_iterator_objects() {
+	result := run('var other = { size: 2, has(value) { return true; }, keys() { var i = 0; return { next() { i++; return i < 3 ? { value: i, done: false } : { value: undefined, done: true }; } }; } }; Array.from(new Set([0]).union(other)).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0-1-2'
+}

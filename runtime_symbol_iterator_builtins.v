@@ -341,7 +341,7 @@ fn iterator_prototype_method(native_name string, slot int, name string, length i
 }
 
 fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
-	mut next := runtime.object_get_property_value(iterator, 'next')!
+	next := runtime.object_get_property_value(iterator, 'next')!
 	if runtime.throwing {
 		return []
 	}
@@ -349,6 +349,11 @@ fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
 		runtime.throw_type_error('iterator next method is not callable')
 		return []
 	}
+	return runtime.iterator_object_items_with_next(iterator, next)
+}
+
+fn (mut runtime Runtime) iterator_object_items_with_next(iterator Value, initial_next Value) ![]Value {
+	mut next := initial_next
 	mut items := []Value{}
 	mut current_iterator := iterator
 	for {
@@ -367,16 +372,26 @@ fn (mut runtime Runtime) iterator_object_items(iterator Value) ![]Value {
 			runtime.throw_type_error('iterator next result is not an object')
 			return items
 		}
+		runtime.last_call_function_updated = false
+		runtime.last_call_function_value = undefined_value()
 		done := runtime.object_get_property_value(result, 'done')!
 		if runtime.throwing {
 			return items
 		}
+		if runtime.last_call_function_updated {
+			next = function_with_shared_closure_updates(next, runtime.last_call_function_value)
+		}
 		if done.truthy() {
 			break
 		}
+		runtime.last_call_function_updated = false
+		runtime.last_call_function_value = undefined_value()
 		value := runtime.object_get_property_value(result, 'value')!
 		if runtime.throwing {
 			return items
+		}
+		if runtime.last_call_function_updated {
+			next = function_with_shared_closure_updates(next, runtime.last_call_function_value)
 		}
 		items << value
 	}

@@ -6,7 +6,7 @@ fn is_collection_constructor(name string) bool {
 
 fn builtin_map_constructor() Value {
 	return function_value_with_name(function_value([], []), 'Map').with_hidden_static_methods({
-		'groupBy': static_native_function('Map', 'groupBy')
+		'groupBy':   static_native_function('Map', 'groupBy')
 		'prototype': builtin_map_prototype_object()
 	})
 }
@@ -18,11 +18,14 @@ fn builtin_set_constructor() Value {
 }
 
 fn builtin_map_prototype_object() Value {
-	return collection_prototype_object('Map', ['entries', 'forEach', 'get', 'has', 'keys', 'values'])
+	return collection_prototype_object('Map',
+		['entries', 'forEach', 'get', 'has', 'keys', 'values'])
 }
 
 fn builtin_set_prototype_object() Value {
-	return collection_prototype_object('Set', ['entries', 'forEach', 'has', 'keys', 'values'])
+	return collection_prototype_object('Set', ['entries', 'forEach', 'has', 'keys', 'values', 'union',
+		'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf',
+		'isDisjointFrom'])
 }
 
 fn collection_prototype_object(name string, methods []string) Value {
@@ -40,18 +43,30 @@ fn collection_prototype_object(name string, methods []string) Value {
 
 fn collection_method_length(method string) int {
 	return match method {
-		'forEach', 'get', 'has' { 1 }
-		else { 0 }
+		'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf',
+		'isDisjointFrom' {
+			1
+		}
+		'forEach', 'get', 'has' {
+			1
+		}
+		else {
+			0
+		}
 	}
 }
 
 fn collection_prototype_native_function(owner string, method string, length int) Value {
-	return function_with_metadata(native_function_value('${owner}.prototype.${method}', 0),
-		if method == 'get.size' { 'get size' } else { method }, length)
+	return function_with_metadata(native_function_value('${owner}.prototype.${method}', 0), if method == 'get.size' {
+		'get size'
+	} else {
+		method
+	}, length)
 }
 
 fn collection_prototype_member_value(owner string, method string) Value {
-	if owner == 'Set' && method in ['entries', 'forEach', 'has', 'keys', 'values'] {
+	if owner == 'Set'
+		&& method in ['entries', 'forEach', 'has', 'keys', 'values', 'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'] {
 		return collection_prototype_native_function(owner, method, collection_method_length(method))
 	}
 	if owner == 'Map' && method in ['entries', 'forEach', 'get', 'has', 'keys', 'values'] {
@@ -78,6 +93,9 @@ fn (mut runtime Runtime) call_collection_prototype_native_values(native_name str
 		return runtime.call_map_prototype_value_method(method, receiver, values)
 	}
 	if owner == 'Set' && receiver.kind == .set && receiver.text == '' {
+		if is_set_composition_method(method) {
+			return runtime.call_set_composition_value_method(method, receiver, values)
+		}
 		return runtime.call_set_prototype_value_method(method, receiver, values)
 	}
 	return runtime.throw_type_error('${owner}.prototype.${method} receiver has incompatible type')
@@ -85,7 +103,9 @@ fn (mut runtime Runtime) call_collection_prototype_native_values(native_name str
 
 fn (mut runtime Runtime) call_set_prototype_value_method(method string, receiver Value, values []Value) !Value {
 	return match method {
-		'get.size' { number_value(receiver.items.len) }
+		'get.size' {
+			number_value(receiver.items.len)
+		}
 		'has' {
 			mut needle := undefined_value()
 			if values.len > 0 {
@@ -93,8 +113,12 @@ fn (mut runtime Runtime) call_set_prototype_value_method(method string, receiver
 			}
 			bool_value(set_index(receiver.items, needle) >= 0)
 		}
-		'keys', 'values' { array_value(receiver.items) }
-		'entries' { set_entries(receiver.items) }
+		'keys', 'values' {
+			array_value(receiver.items)
+		}
+		'entries' {
+			set_entries(receiver.items)
+		}
 		'forEach' {
 			callback := collection_callback_value(values)!
 			for item in receiver.items {
@@ -102,20 +126,28 @@ fn (mut runtime Runtime) call_set_prototype_value_method(method string, receiver
 			}
 			undefined_value()
 		}
-		else { error('unsupported Set.prototype.${method}') }
+		else {
+			error('unsupported Set.prototype.${method}')
+		}
 	}
 }
 
 fn (mut runtime Runtime) call_map_prototype_value_method(method string, receiver Value, values []Value) !Value {
 	return match method {
-		'get.size' { number_value(receiver.items.len) }
+		'get.size' {
+			number_value(receiver.items.len)
+		}
 		'get' {
 			mut key := undefined_value()
 			if values.len > 0 {
 				key = values[0]
 			}
 			index := map_entry_index(receiver.items, key)
-			if index < 0 { undefined_value() } else { receiver.items[index].items[1] }
+			if index < 0 {
+				undefined_value()
+			} else {
+				receiver.items[index].items[1]
+			}
 		}
 		'has' {
 			mut key := undefined_value()
@@ -124,20 +156,28 @@ fn (mut runtime Runtime) call_map_prototype_value_method(method string, receiver
 			}
 			bool_value(map_entry_index(receiver.items, key) >= 0)
 		}
-		'keys' { map_keys(receiver.items) }
-		'values' { map_values(receiver.items) }
-		'entries' { map_entries(receiver.items) }
+		'keys' {
+			map_keys(receiver.items)
+		}
+		'values' {
+			map_values(receiver.items)
+		}
+		'entries' {
+			map_entries(receiver.items)
+		}
 		'forEach' {
 			callback := collection_callback_value(values)!
 			for entry in receiver.items {
 				if entry.kind == .array && entry.items.len >= 2 {
-					runtime.call_callable_value(callback, [entry.items[1], entry.items[0], receiver],
-						undefined_value())!
+					runtime.call_callable_value(callback,
+						[entry.items[1], entry.items[0], receiver], undefined_value())!
 				}
 			}
 			undefined_value()
 		}
-		else { error('unsupported Map.prototype.${method}') }
+		else {
+			error('unsupported Map.prototype.${method}')
+		}
 	}
 }
 
@@ -159,18 +199,24 @@ fn (mut runtime Runtime) new_collection(name string, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) new_set(args []Expr) !Value {
-	if args.len == 0 {
-		return set_value([])
+	return runtime.new_set_values(runtime.eval_argument_values(args)!, runtime.lookup('Set') or {
+		builtin_set_constructor()
+	})
+}
+
+fn (mut runtime Runtime) new_set_values(values []Value, constructor Value) !Value {
+	if values.len == 0 {
+		return set_value_with_constructor([], constructor)
 	}
-	source := runtime.eval_expr(args[0])!
+	source := values[0]
 	if source.kind == .undefined || source.kind == .null {
-		return set_value([])
+		return set_value_with_constructor([], constructor)
 	}
 	mut items := []Value{}
 	for item in iterable_items(source)! {
 		set_insert(mut items, item)
 	}
-	return set_value(items)
+	return set_value_with_constructor(items, constructor)
 }
 
 fn (mut runtime Runtime) new_map(args []Expr) !Value {
@@ -408,16 +454,16 @@ fn (mut runtime Runtime) assign_collection_receiver(target Expr, value Value) {
 
 fn set_value_like(base Value, items []Value) Value {
 	if base.text == 'WeakSet' {
-		return weak_set_value(items)
+		return set_value_preserve_metadata(base, items)
 	}
-	return set_value(items)
+	return set_value_preserve_metadata(base, items)
 }
 
 fn map_value_like(base Value, entries []Value) Value {
 	if base.text == 'WeakMap' {
-		return weak_map_value(entries)
+		return map_value_preserve_metadata(base, entries)
 	}
-	return map_value(entries)
+	return map_value_preserve_metadata(base, entries)
 }
 
 fn (runtime Runtime) validate_weak_collection_key(base Value, key Value) ! {

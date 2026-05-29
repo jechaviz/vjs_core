@@ -101,6 +101,12 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	if func.text == iterator_identity_native {
 		return this_arg
 	}
+	if func.text == generator_iterator_native || func.text == async_generator_iterator_native {
+		return this_arg
+	}
+	if is_generator_native_function(func) {
+		return runtime.call_generator_native_function_values(func, args)
+	}
 	if func.text == iterator_dispose_native {
 		return runtime.call_iterator_dispose_with_receiver(this_arg)
 	}

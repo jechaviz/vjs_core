@@ -11,6 +11,10 @@ fn (mut runtime Runtime) to_number_value(value Value) !f64 {
 		runtime.throw_type_error('Cannot convert a Symbol value to a number')
 		return 0.0
 	}
+	if primitive.kind == .bigint {
+		runtime.throw_type_error('Cannot convert a BigInt value to a number')
+		return 0.0
+	}
 	return to_number(primitive)
 }
 

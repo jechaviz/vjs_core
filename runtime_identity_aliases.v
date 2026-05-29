@@ -10,6 +10,9 @@ fn value_identity(value Value) ?string {
 	if value.kind == .func {
 		return function_identity(value)
 	}
+	if value.kind == .set || value.kind == .map {
+		return collection_identity(value)
+	}
 	return none
 }
 

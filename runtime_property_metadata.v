@@ -31,10 +31,10 @@ fn is_internal_storage_key(key string) bool {
 		|| key == disposable_stack_disposed_key || key == disposable_stack_kind_key
 		|| key == iterator_detachment_sensitive_key || key == function_realm_key
 		|| key == array_identity_key || key == object_identity_key || key == function_identity_key
-		|| key == array_buffer_identity_key || key == array_length_storage_key
-		|| key == object_prototype_storage_key || key == class_native_super_key
-		|| key == property_order_storage_key || key == null_prototype_object_key
-		|| is_property_ref_key(key)
+		|| key == collection_identity_key || key == array_buffer_identity_key
+		|| key == array_length_storage_key || key == object_prototype_storage_key
+		|| key == class_native_super_key || key == property_order_storage_key
+		|| key == null_prototype_object_key || is_property_ref_key(key)
 }
 
 fn stored_own_property_exists(base Value, key string) bool {

@@ -1,5 +1,12 @@
 module veloscript_core
 
+struct SetLikeRecord {
+	items  []Value
+	source Value
+	keys   Value
+	direct bool
+}
+
 fn is_set_composition_method(name string) bool {
 	return name == 'union' || name == 'intersection' || name == 'difference'
 		|| name == 'symmetricDifference' || name == 'isSubsetOf' || name == 'isSupersetOf'
@@ -7,28 +14,47 @@ fn is_set_composition_method(name string) bool {
 }
 
 fn (mut runtime Runtime) call_set_composition_member(name string, base Value, args []Expr) !Value {
-	other := runtime.set_composition_arg(args)!
+	return runtime.call_set_composition_value_method(name, base,
+		runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) call_set_composition_value_method(name string, base Value, values []Value) !Value {
+	other := runtime.set_composition_arg_values(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	match name {
 		'union' {
-			return set_value(set_union_items(base.items, other.items))
+			receiver := runtime.live_identity_value(base)
+			items := runtime.set_like_record_items(other)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			return set_value(set_union_items(receiver.items, items))
 		}
 		'intersection' {
-			return set_value(set_intersection_items(base.items, other.items))
+			items := runtime.set_like_record_items(other)!
+			return set_value(set_intersection_items(base.items, items))
 		}
 		'difference' {
-			return set_value(set_difference_items(base.items, other.items))
+			items := runtime.set_like_record_items(other)!
+			return set_value(set_difference_items(base.items, items))
 		}
 		'symmetricDifference' {
-			return set_value(set_symmetric_difference_items(base.items, other.items))
+			items := runtime.set_like_record_items(other)!
+			return set_value(set_symmetric_difference_items(base.items, items))
 		}
 		'isSubsetOf' {
-			return bool_value(set_is_subset(base.items, other.items))
+			items := runtime.set_like_record_items(other)!
+			return bool_value(set_is_subset(base.items, items))
 		}
 		'isSupersetOf' {
-			return bool_value(set_is_subset(other.items, base.items))
+			items := runtime.set_like_record_items(other)!
+			return bool_value(set_is_subset(items, base.items))
 		}
 		'isDisjointFrom' {
-			return bool_value(set_is_disjoint(base.items, other.items))
+			items := runtime.set_like_record_items(other)!
+			return bool_value(set_is_disjoint(base.items, items))
 		}
 		else {
 			return error('unsupported Set.prototype.${name}')
@@ -36,15 +62,111 @@ fn (mut runtime Runtime) call_set_composition_member(name string, base Value, ar
 	}
 }
 
-fn (mut runtime Runtime) set_composition_arg(args []Expr) !Value {
-	if args.len == 0 {
-		return error('Set composition requires a Set argument')
+fn (mut runtime Runtime) set_composition_arg_values(values []Value) !SetLikeRecord {
+	if values.len == 0 {
+		runtime.throw_type_error('Set composition requires a set-like argument')
+		return SetLikeRecord{}
 	}
-	other := runtime.eval_expr(args[0])!
-	if other.kind != .set {
-		return error('Set composition requires a Set argument')
+	other := values[0]
+	if other.kind == .set && other.text == '' {
+		return SetLikeRecord{
+			items:  other.items.clone()
+			direct: true
+		}
 	}
-	return other
+	if other.kind == .map && other.text == '' {
+		return SetLikeRecord{
+			items:  map_keys(other.items).items
+			direct: true
+		}
+	}
+	if !set_like_record_is_object(other) {
+		runtime.throw_type_error('Set composition requires a set-like object')
+		return SetLikeRecord{}
+	}
+	size := runtime.object_get_property_value(other, 'size')!
+	if runtime.throwing {
+		return SetLikeRecord{}
+	}
+	size_number := runtime.to_number_value(size)!
+	if runtime.throwing {
+		return SetLikeRecord{}
+	}
+	if is_nan_number(size_number) {
+		runtime.throw_type_error('Set-like size is NaN')
+		return SetLikeRecord{}
+	}
+	has := runtime.object_get_property_value(other, 'has')!
+	if runtime.throwing {
+		return SetLikeRecord{}
+	}
+	if !is_callable(has) {
+		runtime.throw_type_error('Set-like has is not callable')
+		return SetLikeRecord{}
+	}
+	keys := runtime.object_get_property_value(other, 'keys')!
+	if runtime.throwing {
+		return SetLikeRecord{}
+	}
+	if !is_callable(keys) {
+		runtime.throw_type_error('Set-like keys is not callable')
+		return SetLikeRecord{}
+	}
+	return SetLikeRecord{
+		source: other
+		keys:   keys
+	}
+}
+
+fn (mut runtime Runtime) set_like_record_items(record SetLikeRecord) ![]Value {
+	if record.direct {
+		return record.items.clone()
+	}
+	iterator := runtime.call_callable_value_preserving_this_update(record.keys, [], record.source)!
+	if runtime.throwing {
+		return []Value{}
+	}
+	return runtime.set_like_keys_items(iterator)
+}
+
+fn (mut runtime Runtime) set_like_keys_items(iterator Value) ![]Value {
+	if iterator_concat_is_object(iterator) {
+		next := runtime.object_get_property_value(iterator, 'next')!
+		if runtime.throwing {
+			return []Value{}
+		}
+		if is_callable(next) {
+			return runtime.iterator_object_items_with_next(iterator, next)
+		}
+	}
+	return runtime.iterable_items_value(iterator)
+}
+
+fn set_like_record_is_object(value Value) bool {
+	return value.kind in [.object, .array, .func, .native_func, .set, .map, .promise, .proxy, .date,
+		.regexp]
+}
+
+fn is_plain_set_constructor_value(value Value) bool {
+	return value.kind == .func && value.text == 'Set'
+}
+
+fn set_value_with_constructor(items []Value, constructor Value) Value {
+	mut result := set_value(items)
+	mut hidden := result.hidden.clone()
+	hidden['constructor'] = constructor
+	return value_with_own_properties(result, result.fields, hidden)
+}
+
+fn constructor_extends_collection(constructor Value, name string) bool {
+	parent := constructor.closure['super'] or { return false }
+	if parent.kind == .func && parent.text == name {
+		return true
+	}
+	if parent.kind == .func {
+		return constructor_extends_collection(parent, name)
+	}
+	return false
 }
 
 fn set_union_items(left []Value, right []Value) []Value {

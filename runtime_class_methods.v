@@ -24,3 +24,16 @@ fn class_method_storage_name(name string, accessor string) string {
 		else { name }
 	}
 }
+
+fn (mut runtime Runtime) scoped_class_method_value(method ClassMethod, super_value Value) Value {
+	mut closure := runtime.capture_closure()
+	if super_value.kind != .undefined {
+		closure['super'] = super_value
+	}
+	mut value := function_value_with_closure(method.params, method.defaults, method.rest,
+		method.body, closure)
+	if method.mode == '__generator__' {
+		value = function_value_with_flags(value, generator_function_flag)
+	}
+	return runtime.function_value_with_identity(value)
+}

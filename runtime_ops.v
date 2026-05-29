@@ -485,6 +485,15 @@ fn instanceof_match(left Value, right Value) bool {
 			return true
 		}
 	}
+	if left.kind == .set && left.text == '' {
+		constructor := object_property_lookup(left, 'constructor')
+		if constructor.kind != .undefined && strict_equal(constructor, right) {
+			return true
+		}
+		if right.kind == .func && right.text == 'Set' {
+			return true
+		}
+	}
 	return false
 }
 
@@ -512,6 +521,9 @@ fn strict_equal(left Value, right Value) bool {
 		}
 		return function_identity(left) == none && function_identity(right) == none
 			&& left.display() == right.display()
+	}
+	if left.kind in [.set, .map] {
+		return same_collection_identity(left, right)
 	}
 	if left.kind in [.object, .array] {
 		if same_value_identity(left, right) {

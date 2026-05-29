@@ -16,6 +16,9 @@ fn (mut runtime Runtime) binding_reference_value(value Value) Value {
 		.func {
 			runtime.function_value_with_identity(value)
 		}
+		.set, .map {
+			runtime.collection_value_with_identity(value)
+		}
 		else {
 			value
 		}
@@ -32,6 +35,9 @@ fn (mut runtime Runtime) value_with_closure_binding(value Value, name string, bo
 		}
 		.array {
 			runtime.array_with_closure_binding(value, name, bound)
+		}
+		.set, .map {
+			runtime.collection_with_closure_binding(value, name, bound)
 		}
 		else {
 			value
@@ -418,4 +424,26 @@ fn array_with_function_closure(value Value, id string, closure map[string]Value)
 	result.fields = fields.clone()
 	result.hidden = hidden.clone()
 	return result, changed
+}
+
+fn function_with_shared_closure_updates(func Value, updated Value) Value {
+	if func.kind != .func || updated.kind != .func || func.closure.len == 0
+		|| updated.closure.len == 0 {
+		return func
+	}
+	mut closure := func.closure.clone()
+	mut changed := false
+	for name, value in updated.closure {
+		if _ := closure[name] {
+			closure[name] = value
+			changed = true
+		}
+	}
+	if !changed {
+		return func
+	}
+	return Value{
+		...func
+		closure: closure
+	}
 }

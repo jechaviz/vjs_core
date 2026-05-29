@@ -47,6 +47,13 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		}
 		return result
 	}
+	if is_plain_set_constructor_value(parent) {
+		result := runtime.new_set_values(runtime.eval_argument_values(args)!, parent)!
+		if !runtime.throwing {
+			runtime.assign_name('this', result)
+		}
+		return result
+	}
 	if parent.kind != .func {
 		return error('super constructor missing')
 	}

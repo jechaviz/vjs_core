@@ -15,6 +15,7 @@ pub enum ExprKind {
 	call
 	optional_call
 	new_expr
+	class_expr
 	spread
 	object
 	array
@@ -59,6 +60,9 @@ pub:
 	params    []string
 	defaults  []Expr
 	rest      string
+	methods   []ClassMethod
+	fields    []ClassField
+	post      []Stmt
 }
 
 pub struct SwitchCase {
@@ -73,6 +77,7 @@ pub:
 	name      string
 	name_expr Expr
 	is_static bool
+	mode      string
 	accessor  string
 	body      []Stmt
 	params    []string
