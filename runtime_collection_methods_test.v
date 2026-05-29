@@ -14,6 +14,27 @@ fn test_runtime_collection_clear_mutates_receiver() {
 	assert result.value.display() == '0:0:undefined:undefined'
 }
 
+fn test_runtime_map_constructor_is_inherited_from_prototype() {
+	result := run('[Map.prototype.constructor === Map, (new Map()).constructor === Map].join(":");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_map_for_each_visits_deleted_then_readded_key() {
+	result := run('var map = new Map([["foo", 0], ["bar", 1]]); var count = 0; var out = []; map.forEach(function(value, key) { if (count === 0) { map.delete("foo"); map.set("foo", "baz"); } out.push(key + "=" + value); count++; }); count + ":" + out.join(",") + ":" + map.size;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '3:foo=0,bar=1,foo=baz:2'
+}
+
+fn test_runtime_map_get_or_insert_computed_throw_preserves_receiver() {
+	result := run('var map = new Map([[0, "zero"]]); var caught = ""; try { map.getOrInsertComputed(1, function() { throw new TypeError("boom"); }); } catch (e) { caught = e.name; } caught + ":" + map.get(0) + ":" + map.has(1);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:zero:false'
+}
+
 fn test_runtime_set_union_and_intersection_composition() {
 	result := run('var a = new Set([1, 2]); var b = new Set([2, 3]); Array.from(a.union(b)).join("-") + ":" + Array.from(a.intersection(b)).join("-") + ":" + Array.from(a).join("-");',
 		empty_dom(), strict_policy())

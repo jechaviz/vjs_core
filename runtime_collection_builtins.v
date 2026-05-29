@@ -18,8 +18,8 @@ fn builtin_set_constructor() Value {
 }
 
 fn builtin_map_prototype_object() Value {
-	return collection_prototype_object('Map',
-		['entries', 'forEach', 'get', 'has', 'keys', 'values'])
+	return collection_prototype_object('Map', ['clear', 'delete', 'entries', 'forEach', 'get',
+		'getOrInsert', 'getOrInsertComputed', 'has', 'keys', 'set', 'values'])
 }
 
 fn builtin_set_prototype_object() Value {
@@ -56,6 +56,9 @@ fn collection_prototype_object(name string, methods []string) Value {
 
 fn collection_method_length(method string) int {
 	return match method {
+		'set', 'getOrInsert', 'getOrInsertComputed' {
+			2
+		}
 		'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf',
 		'isDisjointFrom' {
 			1
@@ -82,6 +85,9 @@ fn collection_prototype_native_function(owner string, method string, length int)
 }
 
 fn collection_prototype_member_value(owner string, method string) Value {
+	if method == 'constructor' {
+		return collection_constructor_property(owner)
+	}
 	if owner == 'Set' && method == 'keys' {
 		return collection_prototype_native_function(owner, 'values',
 			collection_method_length('values'))
@@ -90,7 +96,8 @@ fn collection_prototype_member_value(owner string, method string) Value {
 		&& method in ['add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys', 'values', 'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'] {
 		return collection_prototype_native_function(owner, method, collection_method_length(method))
 	}
-	if owner == 'Map' && method in ['entries', 'forEach', 'get', 'has', 'keys', 'values'] {
+	if owner == 'Map'
+		&& method in ['clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'keys', 'set', 'values'] {
 		return collection_prototype_native_function(owner, method, collection_method_length(method))
 	}
 	return undefined_value()
@@ -163,9 +170,23 @@ fn (mut runtime Runtime) call_set_prototype_value_method(method string, receiver
 }
 
 fn (mut runtime Runtime) call_map_prototype_value_method(method string, receiver Value, values []Value) !Value {
-	return match method {
+	match method {
+		'set' {
+			key := if values.len > 0 { values[0] } else { undefined_value() }
+			value := if values.len > 1 { values[1] } else { undefined_value() }
+			return runtime.map_set_receiver_value(receiver, key, value)!
+		}
+		'delete' {
+			key := if values.len > 0 { values[0] } else { undefined_value() }
+			_, deleted := runtime.map_delete_receiver_value(receiver, key)!
+			return bool_value(deleted)
+		}
+		'clear' {
+			runtime.map_clear_receiver_value(receiver)
+			return undefined_value()
+		}
 		'get.size' {
-			number_value(receiver.items.len)
+			return number_value(receiver.items.len)
 		}
 		'get' {
 			mut key := undefined_value()
@@ -174,39 +195,41 @@ fn (mut runtime Runtime) call_map_prototype_value_method(method string, receiver
 			}
 			index := map_entry_index(receiver.items, key)
 			if index < 0 {
-				undefined_value()
-			} else {
-				receiver.items[index].items[1]
+				return undefined_value()
 			}
+			return receiver.items[index].items[1]
 		}
 		'has' {
 			mut key := undefined_value()
 			if values.len > 0 {
 				key = values[0]
 			}
-			bool_value(map_entry_index(receiver.items, key) >= 0)
+			return bool_value(map_entry_index(receiver.items, key) >= 0)
 		}
 		'keys' {
-			map_keys(receiver.items)
+			return runtime.iterator_object_from_source_with_kind(receiver, 'map_key', false)
 		}
 		'values' {
-			map_values(receiver.items)
+			return runtime.iterator_object_from_source_with_kind(receiver, 'map_value', false)
 		}
 		'entries' {
-			map_entries(receiver.items)
+			return runtime.iterator_object_from_source_with_kind(receiver, 'map_entry', false)
 		}
 		'forEach' {
-			callback := runtime.collection_callback_value(values)!
-			for entry in receiver.items {
-				if entry.kind == .array && entry.items.len >= 2 {
-					runtime.call_callable_value(callback,
-						[entry.items[1], entry.items[0], receiver], undefined_value())!
-				}
-			}
-			undefined_value()
+			return runtime.map_for_each_values(receiver, values)!
+		}
+		'getOrInsert' {
+			key := if values.len > 0 { values[0] } else { undefined_value() }
+			value := if values.len > 1 { values[1] } else { undefined_value() }
+			return runtime.map_get_or_insert_receiver_value(receiver, key, value)!
+		}
+		'getOrInsertComputed' {
+			key := if values.len > 0 { values[0] } else { undefined_value() }
+			callback := if values.len > 1 { values[1] } else { undefined_value() }
+			return runtime.map_get_or_insert_computed_receiver_value(receiver, key, callback)!
 		}
 		else {
-			error('unsupported Map.prototype.${method}')
+			return error('unsupported Map.prototype.${method}')
 		}
 	}
 }
@@ -371,10 +394,7 @@ fn (mut runtime Runtime) call_map_member(target Expr, base Value, args []Expr) !
 		'set' {
 			key := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
 			value := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
-			runtime.validate_weak_collection_key(base, key)!
-			mut entries := base.items.clone()
-			map_upsert(mut entries, key, value)
-			result := map_value_like(base, entries)
+			result := runtime.map_set_receiver_value(base, key, value)!
 			runtime.assign_collection_receiver(target, result)
 			return result
 		}
@@ -394,48 +414,51 @@ fn (mut runtime Runtime) call_map_member(target Expr, base Value, args []Expr) !
 		}
 		'delete' {
 			key := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-			runtime.validate_weak_collection_key(base, key)!
-			mut entries := base.items.clone()
-			index := map_entry_index(entries, key)
-			if index < 0 {
-				return bool_value(false)
-			}
-			entries.delete(index)
-			result := map_value_like(base, entries)
+			result, deleted := runtime.map_delete_receiver_value(base, key)!
 			runtime.assign_collection_receiver(target, result)
-			return bool_value(true)
+			return bool_value(deleted)
 		}
 		'clear' {
 			runtime.ensure_strong_collection_member(base, target.value)!
-			runtime.assign_collection_receiver(target, map_value_like(base, []))
+			result := runtime.map_clear_receiver_value(base)
+			runtime.assign_collection_receiver(target, result)
 			return undefined_value()
 		}
 		'keys' {
 			runtime.ensure_strong_collection_member(base, target.value)!
-			return map_keys(base.items)
+			return runtime.iterator_object_from_source_with_kind(base, 'map_key', false)
 		}
 		'values' {
 			runtime.ensure_strong_collection_member(base, target.value)!
-			return map_values(base.items)
+			return runtime.iterator_object_from_source_with_kind(base, 'map_value', false)
 		}
 		'entries' {
 			runtime.ensure_strong_collection_member(base, target.value)!
-			return map_entries(base.items)
+			return runtime.iterator_object_from_source_with_kind(base, 'map_entry', false)
 		}
 		'forEach' {
 			runtime.ensure_strong_collection_member(base, target.value)!
-			callback := runtime.collection_callback(args)!
-			receiver := map_value(base.items)
-			for entry in base.items {
-				if entry.kind == .array && entry.items.len >= 2 {
-					runtime.call_callable_value(callback, [
-						entry.items[1],
-						entry.items[0],
-						receiver,
-					], undefined_value())!
-				}
+			return runtime.map_for_each_exprs(base, args)!
+		}
+		'getOrInsert' {
+			runtime.ensure_strong_collection_member(base, target.value)!
+			key := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			value := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
+			result := runtime.map_get_or_insert_receiver_value(base, key, value)!
+			if runtime.last_call_this_updated {
+				runtime.assign_collection_receiver(target, runtime.last_call_this_value)
 			}
-			return undefined_value()
+			return result
+		}
+		'getOrInsertComputed' {
+			runtime.ensure_strong_collection_member(base, target.value)!
+			key := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+			callback := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
+			result := runtime.map_get_or_insert_computed_receiver_value(base, key, callback)!
+			if runtime.last_call_this_updated {
+				runtime.assign_collection_receiver(target, runtime.last_call_this_value)
+			}
+			return result
 		}
 		else {
 			runtime.ensure_strong_collection_member(base, target.value)!

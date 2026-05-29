@@ -544,12 +544,42 @@ fn (runtime Runtime) typed_array_view_out_of_bounds(view Value) bool {
 }
 
 fn iterator_slot_value(item_kind string, index int, item Value) Value {
-	return match item_kind {
-		'key' { number_value(index) }
-		'entry' { array_value([number_value(index), item]) }
-		'set_entry' { array_value([item, item]) }
-		else { item }
+	match item_kind {
+		'key' {
+			return number_value(index)
+		}
+		'entry' {
+			return array_value([number_value(index), item])
+		}
+		'set_entry' {
+			return array_value([item, item])
+		}
+		'map_key' {
+			return map_iterator_entry_part(item, 0)
+		}
+		'map_value' {
+			return map_iterator_entry_part(item, 1)
+		}
+		'map_entry' {
+			return map_iterator_entry_value(item)
+		}
+		else {}
 	}
+
+	return item
+}
+
+fn map_iterator_entry_part(item Value, index int) Value {
+	if item.kind == .array && item.items.len > index {
+		return item.items[index]
+	}
+	return undefined_value()
+}
+
+fn map_iterator_entry_value(item Value) Value {
+	key := map_iterator_entry_part(item, 0)
+	value := map_iterator_entry_part(item, 1)
+	return array_value([key, value])
 }
 
 fn (mut runtime Runtime) call_iterator_map(func Value, values []Value) !Value {
