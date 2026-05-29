@@ -408,7 +408,11 @@ fn (mut runtime Runtime) reflect_construct_promise_values(args []Value) !Value {
 
 fn (mut runtime Runtime) reflect_construct_user_function(func Value, arg_values []Value, new_target Value) !Value {
 	mut values := map[string]Value{}
-	values['this'] = runtime.reflect_object_with_constructor(object_value({}), new_target)!
+	this_value := runtime.reflect_object_with_constructor(object_value({}), new_target)!
+	if runtime.throwing {
+		return this_value
+	}
+	values['this'] = this_value
 	values[new_target_binding_name] = new_target
 	if func.uses_arguments {
 		values['arguments'] = arguments_value(arg_values)
@@ -525,6 +529,9 @@ fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target
 		fields[method_name] = method
 	}
 	prototype := runtime.reflect_new_target_prototype(new_target, value.text)!
+	if runtime.throwing {
+		return prototype
+	}
 	has_proto := is_object_like_prototype(prototype)
 	mut hidden := value.hidden.clone()
 	if has_proto {

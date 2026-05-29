@@ -8,7 +8,58 @@ fn is_weak_ref_constructor(name string) bool {
 }
 
 fn builtin_weak_ref_constructor(name string) Value {
-	return function_value_with_name(function_value([], []), name)
+	prototype := if name == 'WeakRef' {
+		builtin_weak_ref_prototype_object()
+	} else {
+		builtin_finalization_registry_prototype_object()
+	}
+	return function_value_with_name(function_value([], []), name).with_hidden_static_methods({
+		'prototype': prototype
+	})
+}
+
+fn builtin_weak_ref_prototype_object() Value {
+	return weak_ref_prototype_object('WeakRef', {
+		'deref': function_with_metadata(native_function_value('WeakRef.prototype.deref', 0),
+			'deref', 0)
+	})
+}
+
+fn builtin_finalization_registry_prototype_object() Value {
+	return weak_ref_prototype_object('FinalizationRegistry', {
+		'register':   function_with_metadata(native_function_value('FinalizationRegistry.prototype.register',
+			0), 'register', 2)
+		'unregister': function_with_metadata(native_function_value('FinalizationRegistry.prototype.unregister',
+			0), 'unregister', 1)
+	})
+}
+
+fn weak_ref_prototype_object(name string, methods map[string]Value) Value {
+	mut hidden := methods.clone()
+	hidden['constructor'] = collection_constructor_property(name)
+	tag_key := property_key(symbol_to_string_tag_value())
+	hidden[tag_key] = string_value(name)
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'${name}.prototype', '${name}.prototype')
+}
+
+fn is_weak_ref_prototype_native(name string) bool {
+	return name.starts_with('WeakRef.prototype.')
+		|| name.starts_with('FinalizationRegistry.prototype.')
+}
+
+fn (mut runtime Runtime) call_weak_ref_prototype_native_values(native_name string, receiver Value, values []Value) !Value {
+	if native_name == 'WeakRef.prototype.deref' {
+		return runtime.weak_ref_deref_value(receiver)
+	}
+	if native_name == 'FinalizationRegistry.prototype.register' {
+		return runtime.finalization_registry_register_values(receiver, values)
+	}
+	if native_name == 'FinalizationRegistry.prototype.unregister' {
+		return runtime.finalization_registry_unregister_values(receiver, values)
+	}
+	return error('unsupported weak reference native ${native_name}')
 }
 
 fn (mut runtime Runtime) new_weak_ref_like(name string, args []Expr) !Value {
@@ -42,24 +93,113 @@ fn (mut runtime Runtime) new_finalization_registry(args []Expr) !Value {
 }
 
 fn weak_ref_value(target Value) Value {
-	return Value{
-		kind:   .object
-		text:   'WeakRef'
-		hidden: {
-			weak_ref_target_key: target
-		}
-	}
+	return object_value_with_prototype({}, {
+		weak_ref_target_key: target
+	}, builtin_weak_ref_prototype_object(), 'WeakRef')
 }
 
 fn finalization_registry_value(callback Value, entries []Value) Value {
-	return Value{
-		kind:   .object
-		text:   'FinalizationRegistry'
-		hidden: {
-			finalization_registry_callback_key: callback
-		}
-		items:  entries.clone()
+	return object_value_with_prototype({}, {
+		finalization_registry_callback_key: callback
+	}, builtin_finalization_registry_prototype_object(), 'FinalizationRegistry').with_items(entries)
+}
+
+fn weak_ref_has_target(value Value) bool {
+	return value.kind == .object && value.text == 'WeakRef' && weak_ref_target_key in value.hidden
+}
+
+fn finalization_registry_has_cells(value Value) bool {
+	return value.kind == .object && value.text == 'FinalizationRegistry'
+		&& finalization_registry_callback_key in value.hidden
+}
+
+fn (mut runtime Runtime) weak_ref_deref_value(receiver Value) !Value {
+	if !weak_ref_has_target(receiver) {
+		return runtime.throw_type_error('WeakRef.prototype.deref receiver has incompatible type')
 	}
+	return receiver.hidden[weak_ref_target_key] or { undefined_value() }
+}
+
+fn finalization_registry_value_like(base Value, entries []Value) Value {
+	callback := base.hidden[finalization_registry_callback_key] or { undefined_value() }
+	return finalization_registry_value(callback, entries)
+}
+
+fn (mut runtime Runtime) reset_weak_ref_this_update() {
+	runtime.last_call_this_updated = false
+	runtime.last_call_this_value = undefined_value()
+}
+
+fn (mut runtime Runtime) commit_weak_ref_this_update(receiver Value, updated Value) {
+	runtime.last_call_this_updated = true
+	runtime.last_call_this_value = updated
+	runtime.sync_identity_aliases(receiver, updated)
+}
+
+fn (mut runtime Runtime) validate_finalization_registry_receiver(receiver Value) !Value {
+	if !finalization_registry_has_cells(receiver) {
+		return runtime.throw_type_error('FinalizationRegistry receiver has incompatible type')
+	}
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) validate_finalization_registry_target(target Value) !Value {
+	if !is_weak_key(target) {
+		return runtime.throw_type_error('FinalizationRegistry target key must be an object')
+	}
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) validate_finalization_registry_token(token Value, allow_undefined bool) !Value {
+	if token.kind == .undefined && allow_undefined {
+		return undefined_value()
+	}
+	if !is_weak_key(token) {
+		return runtime.throw_type_error('FinalizationRegistry unregister token key must be an object')
+	}
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) finalization_registry_register_values(receiver Value, values []Value) !Value {
+	runtime.reset_weak_ref_this_update()
+	runtime.validate_finalization_registry_receiver(receiver)!
+	if values.len == 0 {
+		return runtime.throw_type_error('FinalizationRegistry.register requires target')
+	}
+	weak_target := values[0]
+	runtime.validate_finalization_registry_target(weak_target)!
+	held_value := if values.len > 1 { values[1] } else { undefined_value() }
+	if strict_equal(weak_target, held_value) {
+		return runtime.throw_type_error('FinalizationRegistry target and held value must differ')
+	}
+	token := if values.len > 2 { values[2] } else { undefined_value() }
+	runtime.validate_finalization_registry_token(token, true)!
+	mut entries := receiver.items.clone()
+	entries << array_value([weak_target, held_value, token])
+	runtime.commit_weak_ref_this_update(receiver, finalization_registry_value_like(receiver,
+		entries))
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) finalization_registry_unregister_values(receiver Value, values []Value) !Value {
+	runtime.reset_weak_ref_this_update()
+	runtime.validate_finalization_registry_receiver(receiver)!
+	token := if values.len > 0 { values[0] } else { undefined_value() }
+	runtime.validate_finalization_registry_token(token, false)!
+	mut entries := receiver.items.clone()
+	mut removed := false
+	mut index := entries.len - 1
+	for entries.len > 0 && index >= 0 {
+		entry := entries[index]
+		if entry.kind == .array && entry.items.len >= 3 && same_value_zero(entry.items[2], token) {
+			entries.delete(index)
+			removed = true
+		}
+		index--
+	}
+	runtime.commit_weak_ref_this_update(receiver, finalization_registry_value_like(receiver,
+		entries))
+	return bool_value(removed)
 }
 
 fn is_weak_ref_object(value Value) bool {
@@ -93,43 +233,21 @@ fn (mut runtime Runtime) call_finalization_registry_member(target Expr, base Val
 }
 
 fn (mut runtime Runtime) finalization_registry_register(target Expr, base Value, args []Expr) !Value {
-	if args.len < 2 {
-		return error('FinalizationRegistry.register requires target and held value')
+	result := runtime.finalization_registry_register_values(base,
+		runtime.eval_argument_values(args)!)!
+	if runtime.last_call_this_updated {
+		runtime.assign_weak_ref_receiver(target, runtime.last_call_this_value)
 	}
-	weak_target := runtime.eval_expr(args[0])!
-	validate_weak_key('FinalizationRegistry target', weak_target)!
-	held_value := runtime.eval_expr(args[1])!
-	token := if args.len > 2 { runtime.eval_expr(args[2])! } else { undefined_value() }
-	if token.kind != .undefined {
-		validate_weak_key('FinalizationRegistry unregister token', token)!
-	}
-	mut entries := base.items.clone()
-	entries << array_value([weak_target, held_value, token])
-	runtime.assign_weak_ref_receiver(target, finalization_registry_value(base.hidden[finalization_registry_callback_key],
-		entries))
-	return undefined_value()
+	return result
 }
 
 fn (mut runtime Runtime) finalization_registry_unregister(target Expr, base Value, args []Expr) !Value {
-	if args.len == 0 {
-		return bool_value(false)
+	result := runtime.finalization_registry_unregister_values(base,
+		runtime.eval_argument_values(args)!)!
+	if runtime.last_call_this_updated {
+		runtime.assign_weak_ref_receiver(target, runtime.last_call_this_value)
 	}
-	token := runtime.eval_expr(args[0])!
-	validate_weak_key('FinalizationRegistry unregister token', token)!
-	mut entries := base.items.clone()
-	mut removed := false
-	mut index := entries.len - 1
-	for entries.len > 0 && index >= 0 {
-		entry := entries[index]
-		if entry.kind == .array && entry.items.len >= 3 && same_value_zero(entry.items[2], token) {
-			entries.delete(index)
-			removed = true
-		}
-		index--
-	}
-	runtime.assign_weak_ref_receiver(target, finalization_registry_value(base.hidden[finalization_registry_callback_key],
-		entries))
-	return bool_value(removed)
+	return result
 }
 
 fn (mut runtime Runtime) assign_weak_ref_receiver(target Expr, value Value) {

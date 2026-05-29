@@ -72,6 +72,9 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	if is_collection_prototype_native(func.text) {
 		return runtime.call_collection_prototype_native_values(func.text, this_arg, args)
 	}
+	if is_weak_ref_prototype_native(func.text) {
+		return runtime.call_weak_ref_prototype_native_values(func.text, this_arg, args)
+	}
 	if is_regexp_prototype_native(func.text) {
 		name := func.text.all_after('RegExp.prototype.')
 		if this_arg.kind != .regexp {

@@ -2,6 +2,9 @@ module veloscript_core
 
 fn (mut runtime Runtime) reflect_new_target_prototype(new_target Value, constructor_name string) !Value {
 	prototype := runtime.object_get_property_value(new_target, 'prototype')!
+	if runtime.throwing {
+		return prototype
+	}
 	if is_object_like_prototype(prototype) {
 		return prototype
 	}
@@ -32,6 +35,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	}
 	if is_disposable_stack_constructor(constructor_name) {
 		return builtin_disposable_stack_prototype_object(constructor_name)
+	}
+	if constructor_name == 'WeakRef' {
+		return builtin_weak_ref_prototype_object()
+	}
+	if constructor_name == 'FinalizationRegistry' {
+		return builtin_finalization_registry_prototype_object()
 	}
 	return object_value({})
 }
