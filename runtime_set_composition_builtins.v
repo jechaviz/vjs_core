@@ -54,8 +54,8 @@ fn (mut runtime Runtime) call_set_composition_value_method(name string, base Val
 			return bool_value(runtime.set_is_subset_record(receiver, other)!)
 		}
 		'isSupersetOf' {
-			items := runtime.set_like_record_items(other)!
-			return bool_value(set_is_subset(items, base.items))
+			receiver := runtime.live_identity_value(base)
+			return bool_value(runtime.set_is_superset_record(receiver, other)!)
 		}
 		'isDisjointFrom' {
 			items := runtime.set_like_record_items(other)!
@@ -240,6 +240,95 @@ fn (mut runtime Runtime) set_is_subset_record(receiver Value, other SetLikeRecor
 			return false
 		}
 		index++
+	}
+	return true
+}
+
+fn (mut runtime Runtime) set_is_superset_record(receiver Value, other SetLikeRecord) !bool {
+	if f64(receiver.items.len) < other.size {
+		return false
+	}
+	if other.direct {
+		for item in other.items {
+			if set_index(receiver.items, item) < 0 {
+				return false
+			}
+		}
+		return true
+	}
+	iterator := runtime.call_callable_value_preserving_this_update(other.keys, [], other.source)!
+	if runtime.throwing {
+		return false
+	}
+	if iterator_concat_is_object(iterator) {
+		return runtime.set_iterator_values_are_in_receiver(iterator, receiver)
+	}
+	items := runtime.iterable_items_value(iterator)!
+	if runtime.throwing {
+		return false
+	}
+	for item in items {
+		if set_index(receiver.items, item) < 0 {
+			return false
+		}
+	}
+	return true
+}
+
+fn (mut runtime Runtime) set_iterator_values_are_in_receiver(iterator Value, receiver Value) !bool {
+	mut next := runtime.object_get_property_value(iterator, 'next')!
+	if runtime.throwing {
+		return false
+	}
+	if !is_callable(next) {
+		runtime.throw_type_error('iterator next method is not callable')
+		return false
+	}
+	mut current_iterator := iterator
+	for {
+		runtime.last_call_function_updated = false
+		runtime.last_call_function_value = undefined_value()
+		result, updated_iterator := runtime.call_callable_value_with_this_result(next, [],
+			current_iterator)!
+		current_iterator = updated_iterator
+		if runtime.last_call_function_updated {
+			next = runtime.last_call_function_value
+		}
+		if runtime.throwing {
+			return false
+		}
+		if result.kind != .object {
+			runtime.throw_type_error('iterator next result is not an object')
+			return false
+		}
+		runtime.last_call_function_updated = false
+		runtime.last_call_function_value = undefined_value()
+		done := runtime.object_get_property_value(result, 'done')!
+		if runtime.throwing {
+			return false
+		}
+		if runtime.last_call_function_updated {
+			next = function_with_shared_closure_updates(next, runtime.last_call_function_value)
+		}
+		if done.truthy() {
+			return true
+		}
+		runtime.last_call_function_updated = false
+		runtime.last_call_function_value = undefined_value()
+		value := runtime.object_get_property_value(result, 'value')!
+		if runtime.throwing {
+			return false
+		}
+		if runtime.last_call_function_updated {
+			next = function_with_shared_closure_updates(next, runtime.last_call_function_value)
+		}
+		if set_index(runtime.live_identity_value(receiver).items, value) < 0 {
+			runtime.iterator_close_record(IteratorDirectRecord{
+				iterator: current_iterator
+				next:     next
+			})!
+			return false
+		}
 	}
 	return true
 }
