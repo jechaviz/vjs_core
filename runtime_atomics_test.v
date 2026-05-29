@@ -56,6 +56,23 @@ fn test_runtime_atomics_exchange_compare_exchange_and_lock_free() {
 	assert result.value.display() == '3:7:7:11:true:0'
 }
 
+fn test_runtime_atomics_object_prototype_is_object_prototype() {
+	result := run('Object.getPrototypeOf(Atomics) === Object.prototype;', empty_dom(),
+		strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_atomics_pause_surface_and_validation() {
+	source := 'var ok = [Atomics.pause(), Atomics.pause(0), Atomics.pause(-0), Atomics.pause(42)].every(function(v) { return v === undefined; }); var names = []; for (var v of [true, null, 1.5, NaN, Infinity, "42", 42n, {}, { valueOf(){ return 42; } }]) { try { Atomics.pause(v); } catch (e) { names.push(e.name); } } ok + ":" + Atomics.pause.length + ":" + Atomics.pause.name + ":" + names.length + ":" + names.every(function(n) { return n === "TypeError"; });'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 8192
+		max_steps:        20000
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'true:0:pause:9:true'
+}
+
 fn test_runtime_atomics_bitwise_updates_seed() {
 	result := run('var a = new Int32Array([12]); var oldAnd = Atomics.and(a, 0, 10); var afterAnd = a[0]; var oldOr = Atomics.or(a, 0, 2); var afterOr = a[0]; var oldXor = Atomics.xor(a, 0, 15); oldAnd + ":" + afterAnd + ":" + oldOr + ":" + afterOr + ":" + oldXor + ":" + a[0];',
 		empty_dom(), strict_policy())

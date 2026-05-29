@@ -51,6 +51,7 @@ fn builtin_atomics_object() Value {
 		'load':            static_native_function('Atomics', 'load')
 		'notify':          static_native_function('Atomics', 'notify')
 		'or':              static_native_function('Atomics', 'or')
+		'pause':           static_native_function('Atomics', 'pause')
 		'store':           static_native_function('Atomics', 'store')
 		'sub':             static_native_function('Atomics', 'sub')
 		'wait':            static_native_function('Atomics', 'wait')
@@ -59,7 +60,7 @@ fn builtin_atomics_object() Value {
 	}
 	hidden[tag_key] = string_value('Atomics')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return object_value_with_hidden({}, hidden, 'Atomics')
+	return object_value_with_prototype({}, hidden, builtin_object_prototype_object(), 'Atomics')
 }
 
 fn builtin_date_constructor() Value {

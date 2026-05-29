@@ -40,6 +40,7 @@ fn (mut runtime Runtime) atomics_static_values(name string, values []Value) !(Va
 		'exchange' { runtime.atomics_exchange(values)! }
 		'compareExchange' { runtime.atomics_compare_exchange(values)! }
 		'notify' { runtime.atomics_notify(values)!, undefined_value(), false }
+		'pause' { runtime.atomics_pause(values)!, undefined_value(), false }
 		'wait' { runtime.atomics_wait(values)!, undefined_value(), false }
 		'waitAsync' { runtime.atomics_wait_async(values)!, undefined_value(), false }
 		else { error('unsupported Atomics.${name}') }
@@ -196,6 +197,16 @@ fn atomics_value_arg(values []Value, index int) Value {
 		return undefined_value()
 	}
 	return values[index]
+}
+
+fn (mut runtime Runtime) atomics_pause(values []Value) !Value {
+	if values.len == 0 || values[0].kind == .undefined {
+		return undefined_value()
+	}
+	if values[0].kind != .number || !is_integer_number(values[0].number) {
+		return runtime.throw_type_error('Atomics.pause iterationNumber must be an integral Number')
+	}
+	return undefined_value()
 }
 
 fn (mut runtime Runtime) atomics_notify(values []Value) !Value {
