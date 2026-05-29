@@ -78,5 +78,5 @@ fn (mut runtime Runtime) data_view_writeback_value(base Value, view_bytes []Valu
 	}
 	runtime.array_buffer_value_preserve_identity(current, array_buffer_value_preserve_metadata(current,
 		buffer_bytes))
-	return data_view_value_with_buffer(view_bytes, start, buffer)
+	return data_view_value_with_buffer_auto(view_bytes, start, buffer, data_view_auto_length(base))
 }

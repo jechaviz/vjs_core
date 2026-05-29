@@ -138,6 +138,7 @@ fn array_prototype_native_function(name string, length int) Value {
 
 fn builtin_object_prototype_object() Value {
 	return builtin_object_with_identity({}, {
+		'constructor':          global_native_function('Object')
 		'hasOwnProperty':       object_prototype_native_function('hasOwnProperty', 1)
 		'isPrototypeOf':        object_prototype_native_function('isPrototypeOf', 1)
 		'propertyIsEnumerable': object_prototype_native_function('propertyIsEnumerable', 1)

@@ -42,6 +42,25 @@ fn (mut runtime Runtime) data_view_require_js_range(length int, offset int, byte
 	return true
 }
 
+fn (mut runtime Runtime) data_view_validate_constructed_view(base Value) bool {
+	buffer := data_view_buffer(base)
+	if runtime.array_buffer_is_detached(buffer) {
+		runtime.throw_type_error('ArrayBuffer is detached')
+		return false
+	}
+	current := runtime.current_array_buffer_value(buffer)
+	offset := data_view_byte_offset(base)
+	if offset > current.items.len {
+		runtime.throw_js_error('RangeError', 'DataView offset out of range')
+		return false
+	}
+	if !data_view_auto_length(base) && offset + base.items.len > current.items.len {
+		runtime.throw_js_error('RangeError', 'DataView offset out of range')
+		return false
+	}
+	return true
+}
+
 fn data_view_value_arg_value(values []Value, index int) Value {
 	if values.len <= index {
 		return undefined_value()

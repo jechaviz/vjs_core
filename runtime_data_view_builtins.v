@@ -2,28 +2,41 @@ module veloscript_core
 
 import math
 
+const data_view_buffer_key = '__veloscript_data_view_buffer'
+const data_view_byte_length_key = '__veloscript_data_view_byte_length'
+const data_view_byte_offset_key = '__veloscript_data_view_byte_offset'
+const data_view_auto_length_key = '__veloscript_data_view_auto_length'
+
 fn (mut runtime Runtime) data_view_constructor_values(values []Value) !Value {
 	if values.len == 0 || !is_array_buffer_value(values[0]) {
-		return error('DataView requires an ArrayBuffer')
+		return runtime.throw_type_error('DataView requires an ArrayBuffer')
+	}
+	byte_offset := runtime.data_view_constructor_index(values, 1, 0)!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	if runtime.array_buffer_is_detached(values[0]) {
-		return error('ArrayBuffer is detached')
+		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
-	buffer := runtime.current_array_buffer_value(values[0])
-	byte_offset := data_view_constructor_index(values, 1, 0)!
+	mut buffer := runtime.current_array_buffer_value(values[0])
 	if byte_offset > buffer.items.len {
-		return error('DataView offset out of range')
+		return runtime.throw_js_error('RangeError', 'DataView offset out of range')
 	}
-	byte_length := if values.len > 2 && values[2].kind != .undefined {
-		data_view_constructor_index(values, 2, 0)!
+	auto_length := values.len <= 2 || values[2].kind == .undefined
+	byte_length := if !auto_length {
+		runtime.data_view_constructor_index(values, 2, 0)!
 	} else {
 		buffer.items.len - byte_offset
 	}
-	if byte_offset + byte_length > buffer.items.len {
-		return error('DataView offset out of range')
+	if runtime.throwing {
+		return undefined_value()
 	}
-	return data_view_value_with_buffer(buffer.items[byte_offset..byte_offset + byte_length],
-		byte_offset, values[0])
+	buffer = runtime.current_array_buffer_value(values[0])
+	if byte_offset + byte_length > buffer.items.len {
+		return runtime.throw_js_error('RangeError', 'DataView offset out of range')
+	}
+	return data_view_value_with_buffer_auto(buffer.items[byte_offset..byte_offset + byte_length],
+		byte_offset, values[0], auto_length)
 }
 
 fn data_view_value(bytes []Value) Value {
@@ -35,15 +48,21 @@ fn data_view_value_with_offset(bytes []Value, byte_offset int) Value {
 }
 
 fn data_view_value_with_buffer(bytes []Value, byte_offset int, buffer Value) Value {
+	return data_view_value_with_buffer_auto(bytes, byte_offset, buffer, false)
+}
+
+fn data_view_value_with_buffer_auto(bytes []Value, byte_offset int, buffer Value, auto_length bool) Value {
 	prototype := builtin_data_view_prototype_object()
+	hidden := {
+		data_view_buffer_key:      buffer
+		data_view_byte_length_key: number_value(bytes.len)
+		data_view_byte_offset_key: number_value(byte_offset)
+		data_view_auto_length_key: bool_value(auto_length)
+	}
 	return Value{
 		kind:         .object
 		text:         'DataView'
-		fields:       {
-			'byteLength': number_value(bytes.len)
-			'byteOffset': number_value(byte_offset)
-			'buffer':     buffer
-		}
+		hidden:       hidden
 		has_proto:    true
 		proto_fields: inherited_fields(prototype)
 		proto_hidden: inherited_hidden(prototype)
@@ -64,9 +83,19 @@ fn (mut runtime Runtime) call_data_view_prototype_native_values(name string, rec
 			data_view_buffer(receiver)
 		}
 		'get.byteLength' {
-			number_value(receiver.items.len)
+			if !runtime.data_view_require_attached(receiver) {
+				return undefined_value()
+			}
+			length := runtime.data_view_current_byte_length(receiver)
+			if runtime.throwing {
+				return undefined_value()
+			}
+			number_value(length)
 		}
 		'get.byteOffset' {
+			if !runtime.data_view_require_attached(receiver) {
+				return undefined_value()
+			}
 			number_value(data_view_byte_offset(receiver))
 		}
 		'getInt8', 'getUint8', 'getInt16', 'getUint16', 'getInt32', 'getUint32', 'getFloat16',
@@ -131,32 +160,25 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 			runtime.data_view_set_member_value(target, base, args)!
 		}
 		else {
-			error('unsupported DataView.prototype.${target.value}')
+			runtime.call_data_view_object_member(target, base, args)!
 		}
 	}
 }
 
-fn data_view_constructor_index(values []Value, index int, default_value int) !int {
+fn (mut runtime Runtime) data_view_constructor_index(values []Value, index int, default_value int) !int {
 	if values.len <= index || values[index].kind == .undefined {
 		return default_value
 	}
-	number := to_number(values[index])
-	if is_nan_number(number) || number == 0 {
-		return 0
-	}
-	if number < 0 || !is_finite_number(number) {
-		return error('DataView offset out of range')
-	}
-	return int(number)
+	return runtime.to_index_value(values[index], 'DataView offset')
 }
 
 fn data_view_byte_offset(base Value) int {
-	value := base.fields['byteOffset'] or { return 0 }
+	value := base.hidden[data_view_byte_offset_key] or { base.fields['byteOffset'] or { return 0 } }
 	return int(value.number)
 }
 
 fn data_view_buffer(base Value) Value {
-	value := object_property_lookup(base, 'buffer')
+	value := base.hidden[data_view_buffer_key] or { object_property_lookup(base, 'buffer') }
 	if is_array_buffer_value(value) {
 		return value
 	}
@@ -164,7 +186,48 @@ fn data_view_buffer(base Value) Value {
 }
 
 fn data_view_updated_value(base Value, bytes []Value) Value {
-	return data_view_value_with_buffer(bytes, data_view_byte_offset(base), data_view_buffer(base))
+	return data_view_value_with_buffer_auto(bytes, data_view_byte_offset(base),
+		data_view_buffer(base), data_view_auto_length(base))
+}
+
+fn data_view_auto_length(base Value) bool {
+	marker := base.hidden[data_view_auto_length_key] or { return false }
+	return marker.truthy()
+}
+
+fn (mut runtime Runtime) data_view_current_byte_length(base Value) int {
+	if !data_view_auto_length(base) {
+		return base.items.len
+	}
+	buffer := runtime.current_array_buffer_value(data_view_buffer(base))
+	offset := data_view_byte_offset(base)
+	if offset > buffer.items.len {
+		runtime.throw_type_error('DataView view is out of bounds')
+		return 0
+	}
+	return buffer.items.len - offset
+}
+
+fn (mut runtime Runtime) call_data_view_object_member(target Expr, base Value, args []Expr) !Value {
+	method := runtime.object_get_property_value(base, target.value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if method.kind == .func {
+		return runtime.call_user_function(method, args, base, false)!
+	}
+	if method.kind == .native_func {
+		result, updated_this, updated := runtime.call_callable_value_with_this_update(method,
+			runtime.eval_argument_values(args)!, base)!
+		if updated && target.args.len > 0 && target.args[0].kind == .identifier {
+			runtime.assign_name(target.args[0].value, updated_this)
+		}
+		return result
+	}
+	if method.kind != .undefined {
+		return runtime.throw_type_error('${target.value} is not callable')
+	}
+	return runtime.call_object_member(target.value, base, args)
 }
 
 fn data_view_little_endian(mut runtime Runtime, args []Expr, index int) !bool {

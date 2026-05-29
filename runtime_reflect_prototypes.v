@@ -12,11 +12,20 @@ fn (mut runtime Runtime) reflect_new_target_prototype(new_target Value, construc
 }
 
 fn default_realm_prototype(realm string, constructor_name string) Value {
+	if constructor_name == 'Object' {
+		return builtin_object_prototype_object()
+	}
 	if constructor_name == 'ArrayBuffer' && realm == other_realm_name {
 		return other_realm_array_buffer_prototype_object()
 	}
 	if constructor_name == 'ArrayBuffer' {
 		return builtin_array_buffer_prototype_object()
+	}
+	if constructor_name == 'DataView' && realm == other_realm_name {
+		return other_realm_data_view_prototype_object()
+	}
+	if constructor_name == 'DataView' {
+		return builtin_data_view_prototype_object()
 	}
 	if constructor_name == 'AggregateError' && realm == other_realm_name {
 		return other_realm_aggregate_error_prototype_object()

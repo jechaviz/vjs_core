@@ -70,6 +70,27 @@ fn test_runtime_data_view_reads_shared_array_buffer_storage() {
 	assert result.value.display() == '16909060:67305985'
 }
 
+fn test_runtime_data_view_constructor_metadata_and_internal_accessors() {
+	source := 'var buffer = new ArrayBuffer(4); var view = new DataView(buffer, 1); DataView.length + ":" + DataView.name + ":" + view.hasOwnProperty("byteLength") + ":" + view.byteLength + ":" + view.byteOffset + ":" + (view.buffer === buffer) + ":" + (view.constructor === DataView);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:DataView:false:3:1:true:true'
+}
+
+fn test_runtime_data_view_reflect_construct_uses_custom_prototype() {
+	source := 'function C() {} var proto = {}; C.prototype = proto; var view = Reflect.construct(DataView, [new ArrayBuffer(2), 0], C); (Object.getPrototypeOf(view) === proto) + ":" + (view.constructor === Object);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_data_view_detached_and_resizable_accessors() {
+	source := 'var detached = ""; var b = new ArrayBuffer(1); var d = new DataView(b); $262.detachArrayBuffer(b); try { d.byteLength; } catch (e) { detached = e.name; } var r = new ArrayBuffer(4, {maxByteLength: 5}); var view = new DataView(r, 1); var before = view.byteLength; r.resize(5); var grown = view.byteLength; r.resize(3); detached + ":" + before + ":" + grown + ":" + view.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:3:4:2'
+}
+
 fn test_runtime_data_view_prototype_setters_write_back_receiver() {
 	source := 'var buffer = new ArrayBuffer(4); var view = new DataView(buffer); DataView.prototype.setUint8.call(view, 0, 257); DataView.prototype.setUint16.call(view, 1, 258); view.getUint8(0) + ":" + view.getUint16(1) + ":" + DataView.prototype.setUint8.length;'
 	result := run(source, empty_dom(), strict_policy())

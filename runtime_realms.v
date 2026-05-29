@@ -45,6 +45,7 @@ fn test262_create_realm_object() Value {
 			'Array':                other_realm_array_constructor()
 			'ArrayBuffer':          other_realm_array_buffer_constructor()
 			'AsyncDisposableStack': other_realm_disposable_stack_constructor('AsyncDisposableStack')
+			'DataView':             other_realm_data_view_constructor()
 			'DisposableStack':      other_realm_disposable_stack_constructor('DisposableStack')
 			'Function':             other_realm_function_constructor()
 			'FinalizationRegistry': other_realm_weak_ref_constructor('FinalizationRegistry')
@@ -77,6 +78,22 @@ fn other_realm_array_buffer_constructor() Value {
 fn other_realm_array_buffer_prototype_object() Value {
 	return object_value_with_hidden({}, builtin_array_buffer_prototype_object().hidden,
 		'ArrayBuffer.prototype')
+}
+
+fn other_realm_data_view_constructor() Value {
+	mut constructor := function_with_metadata(native_function_value('OtherRealm.DataView', 0),
+		'DataView', 1)
+	constructor = value_with_realm(constructor, other_realm_name)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = other_realm_data_view_prototype_object()
+	return constructor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_data_view_prototype_object() Value {
+	mut hidden := builtin_data_view_prototype_object().hidden.clone()
+	hidden['constructor'] = native_function_value('OtherRealm.DataView', 0)
+	hidden[object_identity_key] = string_value('object:other.DataView.prototype')
+	return object_value_with_hidden({}, hidden, 'DataView.prototype')
 }
 
 fn other_realm_weak_ref_constructor(name string) Value {

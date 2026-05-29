@@ -374,11 +374,18 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	if runtime.throwing {
 		return result
 	}
-	if has_prechecked_prototype {
-		return runtime.reflect_apply_new_target_with_prototype(result, target, new_target,
-			prechecked_prototype)
+	final := if has_prechecked_prototype {
+		runtime.reflect_apply_new_target_with_prototype(result, target, new_target,
+			prechecked_prototype)!
+	} else {
+		runtime.reflect_apply_new_target(result, target, new_target)!
 	}
-	return runtime.reflect_apply_new_target(result, target, new_target)
+	if array_buffer_native_constructor_name(target.text) == 'DataView' && is_data_view_value(final) {
+		if !runtime.data_view_validate_constructed_view(final) {
+			return undefined_value()
+		}
+	}
+	return final
 }
 
 fn reflect_construct_date_values(args []Value) !Value {

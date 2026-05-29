@@ -83,13 +83,20 @@ fn array_buffer_prototype_native_name(name string) string {
 }
 
 fn builtin_data_view_constructor() Value {
-	return global_native_function('DataView').with_hidden_static_methods({
+	mut hidden := {
+		'length':    number_value(1)
+		'name':      string_value('DataView')
 		'prototype': builtin_data_view_prototype_object()
-	})
+	}
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	hidden[descriptor_writable_key('name')] = bool_value(false)
+	return global_native_function('DataView').with_hidden_static_methods(hidden)
 }
 
 fn builtin_data_view_prototype_object() Value {
-	mut hidden := map[string]Value{}
+	mut hidden := {
+		'constructor': global_native_function('DataView')
+	}
 	for method in data_view_method_names() {
 		hidden[method] = data_view_prototype_method(method, data_view_method_length(method))
 	}
