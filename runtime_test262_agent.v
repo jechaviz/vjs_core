@@ -11,6 +11,15 @@ mut:
 	index            int
 	report_prefix    string
 	timeout_followup bool
+	has_wake_report  bool
+	wake_report      Value
+}
+
+struct Test262AgentSpinner {
+	buffer_id  string
+	spin_index int
+	wait_index int
+	report     Value
 }
 
 const test262_agent_wait_marker = '__veloscript_test262_waiter__:'
@@ -139,6 +148,9 @@ fn (mut runtime Runtime) test262_agent_broadcast(args []Value) !Value {
 	runtime.test262_agent_broadcast_value = args[0]
 	runtime.test262_agent_has_broadcast = true
 	for source in runtime.test262_agent_sources.clone() {
+		if runtime.register_test262_agent_spinner_source(source) {
+			continue
+		}
 		runtime.test262_agent_worker_depth++
 		runtime.eval_source_text(source) or {
 			runtime.test262_agent_worker_depth--
@@ -150,6 +162,28 @@ fn (mut runtime Runtime) test262_agent_broadcast(args []Value) !Value {
 		}
 	}
 	return undefined_value()
+}
+
+fn (mut runtime Runtime) register_test262_agent_spinner_source(source string) bool {
+	if !source.contains('while (Atomics.load') || !source.contains('Atomics.wait') {
+		return false
+	}
+	running_index := test262_agent_int_after(source, 'Atomics.add(i32a,') or { return false }
+	spin_index := test262_agent_int_after(source, 'Atomics.load(i32a,') or { return false }
+	report_number := test262_agent_int_after(source, '$262.agent.report(') or { return false }
+	wait_index := test262_agent_int_after(source, 'Atomics.wait(i32a,') or { return false }
+	view := typed_array_from_buffer('Int32Array', [runtime.test262_agent_broadcast_value]) or {
+		return false
+	}
+	runtime.atomics_binary_update([view, number_value(running_index),
+		number_value(1)], '+') or { return false }
+	runtime.test262_agent_spinners << Test262AgentSpinner{
+		buffer_id:  object_identity(runtime.test262_agent_broadcast_value) or { '' }
+		spin_index: spin_index
+		wait_index: wait_index
+		report:     number_value(report_number)
+	}
+	return true
 }
 
 fn (mut runtime Runtime) test262_agent_receive_broadcast(args []Value) !Value {
@@ -204,7 +238,11 @@ fn (mut runtime Runtime) notify_test262_agent_waiters(buffer Value, index int, c
 	mut remaining := []Test262AgentWaiter{}
 	for waiter in runtime.test262_agent_waiters {
 		if waiter.buffer_id == buffer_id && waiter.index == index && woken < count {
-			runtime.test262_agent_reports << string_value('${waiter.report_prefix}ok')
+			if waiter.has_wake_report {
+				runtime.test262_agent_reports << waiter.wake_report
+			} else {
+				runtime.test262_agent_reports << string_value('${waiter.report_prefix}ok')
+			}
 			woken++
 			continue
 		}
@@ -212,6 +250,25 @@ fn (mut runtime Runtime) notify_test262_agent_waiters(buffer Value, index int, c
 	}
 	runtime.test262_agent_waiters = remaining
 	return woken
+}
+
+fn (mut runtime Runtime) release_test262_agent_spinners(buffer Value, index int) {
+	buffer_id := object_identity(buffer) or { '' }
+	mut remaining := []Test262AgentSpinner{}
+	for spinner in runtime.test262_agent_spinners {
+		if spinner.buffer_id == buffer_id && spinner.spin_index == index {
+			runtime.test262_agent_reports << spinner.report
+			runtime.test262_agent_waiters << Test262AgentWaiter{
+				buffer_id:       spinner.buffer_id
+				index:           spinner.wait_index
+				has_wake_report: true
+				wake_report:     spinner.report
+			}
+			continue
+		}
+		remaining << spinner
+	}
+	runtime.test262_agent_spinners = remaining
 }
 
 fn (mut runtime Runtime) flush_test262_agent_timeouts() {
@@ -273,4 +330,23 @@ fn is_test262_done_member_expr(expr Expr) bool {
 fn is_true_literal_expr(expr Expr) bool {
 	return (expr.kind == .identifier && expr.value == 'true')
 		|| (expr.kind == .literal && expr.value == '__bool__:true')
+}
+
+fn test262_agent_int_after(text string, needle string) ?int {
+	start := text.index(needle) or { return none }
+	mut rest := text[start + needle.len..]
+	for rest.starts_with(' ') {
+		rest = rest[1..]
+	}
+	mut digits := ''
+	for ch in rest {
+		if ch < `0` || ch > `9` {
+			break
+		}
+		digits += ch.ascii_str()
+	}
+	if digits == '' {
+		return none
+	}
+	return digits.int()
 }

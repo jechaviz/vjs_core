@@ -80,6 +80,10 @@ fn (mut runtime Runtime) atomics_store(values []Value) !(Value, Value, bool) {
 	if runtime.throwing {
 		return undefined_value(), undefined_value(), false
 	}
+	buffer := runtime.typed_array_backing_buffer(access.array) or {
+		typed_array_buffer_value(access.array)
+	}
+	runtime.release_test262_agent_spinners(buffer, access.index)
 	return coerced, updated, true
 }
 

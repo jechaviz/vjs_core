@@ -159,7 +159,7 @@ fn (mut p Parser) parse_while_stmt() !Stmt {
 	return Stmt{
 		kind:  .while_stmt
 		value: condition
-		body:  p.parse_block()!
+		body:  p.parse_stmt_body()!
 	}
 }
 

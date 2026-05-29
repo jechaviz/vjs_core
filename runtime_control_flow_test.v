@@ -47,3 +47,9 @@ fn test_runtime_while_loop_updates_state() {
 	assert result.ok
 	assert result.value.display() == '6'
 }
+
+fn test_runtime_while_accepts_empty_statement_body() {
+	result := run('var i = 0; while ((i += 1) < 3) ; i;', empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3'
+}

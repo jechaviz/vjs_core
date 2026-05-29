@@ -73,3 +73,13 @@ fn test_runtime_test262_agent_notify_all_on_location_shape() {
 	assert result.ok, result.error
 	assert result.value.display() == '4:3:A ok|A ok|A ok|B timed-out|W timeout after Atomics.notify'
 }
+
+fn test_runtime_test262_agent_releases_spinners_in_store_order() {
+	source := r'const NUMAGENT = 3; const WAIT_INDEX = 0; const SPIN = 1; const RUNNING = SPIN + NUMAGENT; const BUFFER_SIZE = RUNNING + 1; for (var i = 0; i < NUMAGENT; i++) { $262.agent.start(`$262.agent.receiveBroadcast(function(sab) { const i32a = new Int32Array(sab); Atomics.add(i32a, ${RUNNING}, 1); while (Atomics.load(i32a, ${SPIN + i}) === 0) {} $262.agent.report(${i}); Atomics.wait(i32a, ${WAIT_INDEX}, 0); $262.agent.report(${i}); $262.agent.leaving(); });`); } const i32a = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT * BUFFER_SIZE)); $262.agent.broadcast(i32a.buffer); var waiterlist = []; for (var i = 0; i < NUMAGENT; i++) { Atomics.store(i32a, SPIN + i, 1); waiterlist.push($262.agent.getReport()); } var notified = []; for (var i = 0; i < NUMAGENT; i++) { Atomics.notify(i32a, WAIT_INDEX, 1); notified.push($262.agent.getReport()); } waiterlist.join("") + ":" + notified.join("");'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 8192
+		max_steps:        20000
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '012:012'
+}

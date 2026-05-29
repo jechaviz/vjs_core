@@ -54,6 +54,7 @@ mut:
 	test262_agent_broadcast_value  Value
 	test262_agent_has_broadcast    bool
 	test262_agent_waiters          []Test262AgentWaiter
+	test262_agent_spinners         []Test262AgentSpinner
 	test262_agent_worker_depth     int
 	function_closure_envs          map[string]map[string]Value
 	function_registry              map[string]Value
