@@ -23,9 +23,9 @@ fn builtin_map_prototype_object() Value {
 }
 
 fn builtin_set_prototype_object() Value {
-	return collection_prototype_object('Set', ['entries', 'forEach', 'has', 'keys', 'values', 'union',
-		'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf',
-		'isDisjointFrom'])
+	return collection_prototype_object('Set', ['add', 'clear', 'delete', 'entries', 'forEach',
+		'has', 'keys', 'values', 'union', 'intersection', 'difference', 'symmetricDifference',
+		'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'])
 }
 
 fn collection_prototype_object(name string, methods []string) Value {
@@ -35,9 +35,22 @@ fn collection_prototype_object(name string, methods []string) Value {
 			collection_method_length(method))
 	}
 	hidden[accessor_get_key('size')] = collection_prototype_native_function(name, 'get.size', 0)
-	hidden[property_key(symbol_iterator_value())] = collection_prototype_native_function(name,
-		'entries', 0)
-	hidden[property_key(symbol_to_string_tag_value())] = string_value(name)
+	iterator_key := property_key(symbol_iterator_value())
+	if name == 'Set' {
+		values_method := hidden['values'] or {
+			collection_prototype_native_function(name, 'values', collection_method_length('values'))
+		}
+		hidden['keys'] = values_method
+		hidden[iterator_key] = values_method
+	} else {
+		hidden[iterator_key] = hidden['entries'] or {
+			collection_prototype_native_function(name, 'entries', 0)
+		}
+	}
+	hidden['constructor'] = collection_constructor_property(name)
+	tag_key := property_key(symbol_to_string_tag_value())
+	hidden[tag_key] = string_value(name)
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_identity({}, hidden, '${name}.prototype', '${name}.prototype')
 }
 
@@ -47,13 +60,17 @@ fn collection_method_length(method string) int {
 		'isDisjointFrom' {
 			1
 		}
-		'forEach', 'get', 'has' {
+		'add', 'delete', 'forEach', 'get', 'has' {
 			1
 		}
 		else {
 			0
 		}
 	}
+}
+
+fn collection_constructor_property(name string) Value {
+	return function_value_with_name(function_value([], []), name)
 }
 
 fn collection_prototype_native_function(owner string, method string, length int) Value {
@@ -65,8 +82,12 @@ fn collection_prototype_native_function(owner string, method string, length int)
 }
 
 fn collection_prototype_member_value(owner string, method string) Value {
+	if owner == 'Set' && method == 'keys' {
+		return collection_prototype_native_function(owner, 'values',
+			collection_method_length('values'))
+	}
 	if owner == 'Set'
-		&& method in ['entries', 'forEach', 'has', 'keys', 'values', 'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'] {
+		&& method in ['add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys', 'values', 'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'] {
 		return collection_prototype_native_function(owner, method, collection_method_length(method))
 	}
 	if owner == 'Map' && method in ['entries', 'forEach', 'get', 'has', 'keys', 'values'] {
@@ -102,32 +123,41 @@ fn (mut runtime Runtime) call_collection_prototype_native_values(native_name str
 }
 
 fn (mut runtime Runtime) call_set_prototype_value_method(method string, receiver Value, values []Value) !Value {
-	return match method {
+	match method {
+		'add' {
+			value := if values.len > 0 { values[0] } else { undefined_value() }
+			return runtime.set_add_receiver_value(receiver, value)!
+		}
+		'delete' {
+			value := if values.len > 0 { values[0] } else { undefined_value() }
+			_, deleted := runtime.set_delete_receiver_value(receiver, value)!
+			return bool_value(deleted)
+		}
+		'clear' {
+			runtime.set_clear_receiver_value(receiver)
+			return undefined_value()
+		}
 		'get.size' {
-			number_value(receiver.items.len)
+			return number_value(receiver.items.len)
 		}
 		'has' {
 			mut needle := undefined_value()
 			if values.len > 0 {
 				needle = values[0]
 			}
-			bool_value(set_index(receiver.items, needle) >= 0)
+			return bool_value(set_index(receiver.items, needle) >= 0)
 		}
 		'keys', 'values' {
-			array_value(receiver.items)
+			return runtime.iterator_object_from_source_with_kind(receiver, '', false)
 		}
 		'entries' {
-			set_entries(receiver.items)
+			return runtime.iterator_object_from_source_with_kind(receiver, 'set_entry', false)
 		}
 		'forEach' {
-			callback := collection_callback_value(values)!
-			for item in receiver.items {
-				runtime.call_callable_value(callback, [item, item, receiver], undefined_value())!
-			}
-			undefined_value()
+			return runtime.set_for_each_values(receiver, values)!
 		}
 		else {
-			error('unsupported Set.prototype.${method}')
+			return error('unsupported Set.prototype.${method}')
 		}
 	}
 }
@@ -166,7 +196,7 @@ fn (mut runtime Runtime) call_map_prototype_value_method(method string, receiver
 			map_entries(receiver.items)
 		}
 		'forEach' {
-			callback := collection_callback_value(values)!
+			callback := runtime.collection_callback_value(values)!
 			for entry in receiver.items {
 				if entry.kind == .array && entry.items.len >= 2 {
 					runtime.call_callable_value(callback,
@@ -179,13 +209,6 @@ fn (mut runtime Runtime) call_map_prototype_value_method(method string, receiver
 			error('unsupported Map.prototype.${method}')
 		}
 	}
-}
-
-fn collection_callback_value(values []Value) !Value {
-	if values.len == 0 || !is_callable(values[0]) {
-		return error('collection callback must be a function')
-	}
-	return values[0]
 }
 
 fn (mut runtime Runtime) new_collection(name string, args []Expr) !Value {
@@ -300,10 +323,7 @@ fn (mut runtime Runtime) call_set_member(target Expr, base Value, args []Expr) !
 	match target.value {
 		'add' {
 			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-			runtime.validate_weak_collection_key(base, value)!
-			mut items := base.items.clone()
-			set_insert(mut items, value)
-			result := set_value_like(base, items)
+			result := runtime.set_add_receiver_value(base, value)!
 			runtime.assign_collection_receiver(target, result)
 			return result
 		}
@@ -314,38 +334,27 @@ fn (mut runtime Runtime) call_set_member(target Expr, base Value, args []Expr) !
 		}
 		'delete' {
 			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
-			runtime.validate_weak_collection_key(base, value)!
-			mut items := base.items.clone()
-			index := set_index(items, value)
-			if index < 0 {
-				return bool_value(false)
-			}
-			items.delete(index)
-			result := set_value_like(base, items)
+			result, deleted := runtime.set_delete_receiver_value(base, value)!
 			runtime.assign_collection_receiver(target, result)
-			return bool_value(true)
+			return bool_value(deleted)
 		}
 		'clear' {
 			runtime.ensure_strong_collection_member(base, target.value)!
-			runtime.assign_collection_receiver(target, set_value_like(base, []))
+			result := runtime.set_clear_receiver_value(base)
+			runtime.assign_collection_receiver(target, result)
 			return undefined_value()
 		}
 		'keys', 'values' {
 			runtime.ensure_strong_collection_member(base, target.value)!
-			return array_value(base.items)
+			return runtime.iterator_object_from_source_with_kind(base, '', false)
 		}
 		'entries' {
 			runtime.ensure_strong_collection_member(base, target.value)!
-			return set_entries(base.items)
+			return runtime.iterator_object_from_source_with_kind(base, 'set_entry', false)
 		}
 		'forEach' {
 			runtime.ensure_strong_collection_member(base, target.value)!
-			callback := runtime.collection_callback(args)!
-			receiver := set_value(base.items)
-			for item in base.items {
-				runtime.call_callable_value(callback, [item, item, receiver], undefined_value())!
-			}
-			return undefined_value()
+			return runtime.set_for_each_exprs(base, args)!
 		}
 		else {
 			runtime.ensure_strong_collection_member(base, target.value)!
@@ -433,165 +442,4 @@ fn (mut runtime Runtime) call_map_member(target Expr, base Value, args []Expr) !
 			return error('unsupported Map.prototype.${target.value}')
 		}
 	}
-}
-
-fn (mut runtime Runtime) collection_callback(args []Expr) !Value {
-	if args.len == 0 {
-		return error('collection callback required')
-	}
-	callback := runtime.eval_expr(args[0])!
-	if callback.kind != .func && callback.kind != .native_func {
-		return error('collection callback must be a function')
-	}
-	return callback
-}
-
-fn (mut runtime Runtime) assign_collection_receiver(target Expr, value Value) {
-	if target.args.len > 0 && target.args[0].kind == .identifier {
-		runtime.assign_name(target.args[0].value, value)
-	}
-}
-
-fn set_value_like(base Value, items []Value) Value {
-	if base.text == 'WeakSet' {
-		return set_value_preserve_metadata(base, items)
-	}
-	return set_value_preserve_metadata(base, items)
-}
-
-fn map_value_like(base Value, entries []Value) Value {
-	if base.text == 'WeakMap' {
-		return map_value_preserve_metadata(base, entries)
-	}
-	return map_value_preserve_metadata(base, entries)
-}
-
-fn (runtime Runtime) validate_weak_collection_key(base Value, key Value) ! {
-	if base.text != 'WeakMap' && base.text != 'WeakSet' {
-		return
-	}
-	validate_weak_key(base.text, key)!
-}
-
-fn (runtime Runtime) ensure_strong_collection_member(base Value, name string) ! {
-	if base.text == 'WeakMap' || base.text == 'WeakSet' {
-		return error('unsupported ${base.text}.prototype.${name}')
-	}
-}
-
-fn validate_weak_key(collection_name string, key Value) ! {
-	if !is_weak_key(key) {
-		return error('${collection_name} key must be an object')
-	}
-}
-
-fn is_weak_key(key Value) bool {
-	return key.kind in [.object, .array, .func, .native_func, .proxy]
-}
-
-fn set_insert(mut items []Value, value Value) {
-	key := canonical_collection_key(value)
-	if set_index(items, key) < 0 {
-		items << key
-	}
-}
-
-fn set_index(items []Value, value Value) int {
-	for index, item in items {
-		if same_value_zero(item, value) {
-			return index
-		}
-	}
-	return -1
-}
-
-fn map_upsert(mut entries []Value, key Value, value Value) {
-	map_key := canonical_collection_key(key)
-	index := map_entry_index(entries, map_key)
-	entry := array_value([map_key, value])
-	if index < 0 {
-		entries << entry
-		return
-	}
-	entries[index] = entry
-}
-
-fn map_group_append(mut entries []Value, key Value, item Value) {
-	map_key := canonical_collection_key(key)
-	index := map_entry_index(entries, map_key)
-	if index < 0 {
-		entries << array_value([map_key, array_value([item])])
-		return
-	}
-	entry := entries[index]
-	if entry.kind != .array || entry.items.len < 2 {
-		return
-	}
-	mut group_items := entry.items[1].items.clone()
-	group_items << item
-	entries[index] = array_value([entry.items[0], array_value(group_items)])
-}
-
-fn canonical_collection_key(value Value) Value {
-	if value.kind == .number && is_negative_zero_number(value.number) {
-		return number_value(0.0)
-	}
-	return value
-}
-
-fn map_entry_index(entries []Value, key Value) int {
-	for index, entry in entries {
-		if entry.kind == .array && entry.items.len >= 2 && same_value_zero(entry.items[0], key) {
-			return index
-		}
-	}
-	return -1
-}
-
-fn set_entries(items []Value) Value {
-	mut entries := []Value{cap: items.len}
-	for item in items {
-		entries << array_value([item, item])
-	}
-	return array_value(entries)
-}
-
-fn map_keys(entries []Value) Value {
-	mut keys := []Value{cap: entries.len}
-	for entry in entries {
-		if entry.kind == .array && entry.items.len >= 2 {
-			keys << entry.items[0]
-		}
-	}
-	return array_value(keys)
-}
-
-fn map_values(entries []Value) Value {
-	mut values := []Value{cap: entries.len}
-	for entry in entries {
-		if entry.kind == .array && entry.items.len >= 2 {
-			values << entry.items[1]
-		}
-	}
-	return array_value(values)
-}
-
-fn map_entries(entries []Value) Value {
-	mut pairs := []Value{cap: entries.len}
-	for entry in entries {
-		if entry.kind == .array && entry.items.len >= 2 {
-			pairs << array_value([entry.items[0], entry.items[1]])
-		}
-	}
-	return array_value(pairs)
-}
-
-fn same_value_zero(left Value, right Value) bool {
-	if left.kind != right.kind {
-		return false
-	}
-	if left.kind == .number && left.number != left.number && right.number != right.number {
-		return true
-	}
-	return strict_equal(left, right)
 }

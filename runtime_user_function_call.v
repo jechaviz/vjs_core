@@ -59,7 +59,9 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	runtime.guard_function_activation(arg_values.len, func.closure.len,
 		'function call ${func.text}')!
 	function_strict := func.body_strict
-	effective_this := if !function_strict && this_value.is_nullish() {
+	effective_this := if is_arrow_function(func) {
+		arrow_function_this(func)
+	} else if !function_strict && this_value.is_nullish() {
 		runtime.global_this_value()
 	} else {
 		this_value

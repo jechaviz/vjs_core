@@ -547,6 +547,7 @@ fn iterator_slot_value(item_kind string, index int, item Value) Value {
 	return match item_kind {
 		'key' { number_value(index) }
 		'entry' { array_value([number_value(index), item]) }
+		'set_entry' { array_value([item, item]) }
 		else { item }
 	}
 }

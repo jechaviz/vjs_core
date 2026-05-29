@@ -57,7 +57,8 @@ fn (mut runtime Runtime) iterator_remaining_items(slot int) ![]Value {
 	start := runtime.iterator_slots[slot].index
 	items := runtime.iterator_slot_items(slot)!
 	item_kind := runtime.iterator_slots[slot].item_kind
-	mut remaining := []Value{cap: items.len - start}
+	remaining_cap := if items.len > start { items.len - start } else { 0 }
+	mut remaining := []Value{cap: remaining_cap}
 	for index in start .. items.len {
 		remaining << iterator_slot_value(item_kind, index, items[index])
 	}
@@ -70,6 +71,9 @@ fn (mut runtime Runtime) iterator_slot_items(slot int) ![]Value {
 	source := runtime.iterator_slots[slot].source
 	if is_typed_array_value(source) {
 		return runtime.typed_array_current_items(source)
+	}
+	if source.kind in [.set, .map] {
+		return runtime.live_identity_value(source).items
 	}
 	source_ref := runtime.iterator_slots[slot].source_ref
 	if source_ref != '' {

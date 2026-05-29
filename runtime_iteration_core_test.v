@@ -32,7 +32,7 @@ fn test_runtime_for_in_iterates_object_and_array_keys() {
 	result := run('var out = ""; var o = {b: 2, a: 1}; for (var k in o) { out += k; } var indexes = ""; for (var i in [4, 5]) { indexes += i; } out + ":" + indexes;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'ab:01'
+	assert result.value.display() == 'ba:01'
 }
 
 fn test_runtime_for_of_iterates_array_values_and_string_chars() {

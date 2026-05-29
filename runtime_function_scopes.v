@@ -1,0 +1,41 @@
+module veloscript_core
+
+fn is_call_assignment_target(expr Expr) bool {
+	return expr.kind == .call || expr.kind == .optional_call
+}
+
+fn (mut runtime Runtime) scoped_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return runtime.function_value_with_identity(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode))
+}
+
+fn (mut runtime Runtime) scoped_arrow_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	value := function_value_with_arrow_this(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode),
+		runtime.current_this_value())
+	return runtime.function_value_with_identity(value)
+}
+
+fn (mut runtime Runtime) scoped_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return runtime.function_value_with_identity(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode),
+		generator_function_flag))
+}
+
+fn (mut runtime Runtime) scoped_async_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return runtime.function_value_with_identity(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode), async_function_flag))
+}
+
+fn (mut runtime Runtime) scoped_async_arrow_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	value := function_value_with_arrow_this(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode), async_function_flag),
+		runtime.current_this_value())
+	return runtime.function_value_with_identity(value)
+}
+
+fn (mut runtime Runtime) scoped_async_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
+	return runtime.function_value_with_identity(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+		defaults, rest, body, runtime.capture_closure()), runtime.strict_mode),
+		async_generator_function_flag))
+}

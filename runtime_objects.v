@@ -260,7 +260,10 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 		}
 		.set, .map {
 			if is_symbol_iterator_key(key) && base.text != 'WeakSet' && base.text != 'WeakMap' {
-				return runtime.iterator_factory_value(base.items)
+				if base.kind == .set {
+					return collection_prototype_member_value('Set', 'values')
+				}
+				return collection_prototype_member_value('Map', 'entries')
 			}
 			undefined_value()
 		}

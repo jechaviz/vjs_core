@@ -10,7 +10,7 @@ fn (mut p Parser) parse_arrow() !Expr {
 		params := [p.advance().lit]
 		p.consume(.arrow, '=>')!
 		return p.parse_arrow_body_with_value(params, [Expr{}], '', []Stmt{},
-			'__async_function__')
+			'__async_arrow_function__')
 	}
 	if p.is_async_parenthesized_arrow() {
 		p.advance()
@@ -18,7 +18,7 @@ fn (mut p Parser) parse_arrow() !Expr {
 		params := p.parse_params_after_open()!
 		p.consume(.arrow, '=>')!
 		return p.parse_arrow_body_with_value(params.names, params.defaults, params.rest,
-			params.prologue, '__async_function__')
+			params.prologue, '__async_arrow_function__')
 	}
 	if p.check(.name) && p.check_next_kind(.arrow) {
 		params := [p.advance().lit]
@@ -61,7 +61,7 @@ fn (mut p Parser) parse_parenthesized_arrow() !Expr {
 }
 
 fn (mut p Parser) parse_arrow_body(params []string, defaults []Expr, rest string, prologue []Stmt) !Expr {
-	return p.parse_arrow_body_with_value(params, defaults, rest, prologue, '__function__')
+	return p.parse_arrow_body_with_value(params, defaults, rest, prologue, '__arrow_function__')
 }
 
 fn (mut p Parser) parse_arrow_body_with_value(params []string, defaults []Expr, rest string, prologue []Stmt, value string) !Expr {
