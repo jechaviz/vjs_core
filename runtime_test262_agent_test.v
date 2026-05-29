@@ -23,3 +23,53 @@ fn test_runtime_test262_agent_timer_drains_before_async_done_check() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_test262_agent_broadcast_notifies_deferred_waiter() {
+	source := '$262.agent.start(`$262.agent.receiveBroadcast(function(sab) { const i32a = new Int32Array(sab); Atomics.add(i32a, 1, 1); $262.agent.report("A " + Atomics.wait(i32a, 0, 0)); $262.agent.leaving(); });`); var i32a = new Int32Array(new SharedArrayBuffer(8)); $262.agent.broadcast(i32a.buffer); Atomics.load(i32a, 1) + ":" + Atomics.notify(i32a, 0) + ":" + $262.agent.getReport();'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 4096
+		max_steps:        4096
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '1:1:A ok'
+}
+
+fn test_runtime_test262_agent_sleep_times_out_deferred_waiter() {
+	source := '$262.agent.start(`$262.agent.receiveBroadcast(function(sab) { const i32a = new Int32Array(sab); Atomics.add(i32a, 1, 1); $262.agent.report(Atomics.wait(i32a, 0, 0, 100)); $262.agent.leaving(); });`); var i32a = new Int32Array(new SharedArrayBuffer(8)); $262.agent.broadcast(i32a.buffer); $262.agent.trySleep(100); Atomics.load(i32a, 1) + ":" + $262.agent.getReport();'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 4096
+		max_steps:        4096
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '1:timed-out'
+}
+
+fn test_runtime_test262_agent_broadcast_notifies_bigint_waiters() {
+	source := '$262.agent.start(`$262.agent.receiveBroadcast(function(sab) { const i64a = new BigInt64Array(sab); Atomics.add(i64a, 2, 1n); $262.agent.report("A " + Atomics.wait(i64a, 0, 0n)); $262.agent.leaving(); });`); var i64a = new BigInt64Array(new SharedArrayBuffer(32)); $262.agent.broadcast(i64a.buffer); Atomics.load(i64a, 2) + ":" + Atomics.notify(i64a, 0) + ":" + $262.agent.getReport();'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 4096
+		max_steps:        4096
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '1:1:A ok'
+}
+
+fn test_runtime_test262_agent_safe_broadcast_notifies_bigint_waiters() {
+	source := 'function safeBroadcast(typedArray) { let Constructor = Object.getPrototypeOf(typedArray).constructor; let temp = new Constructor(new SharedArrayBuffer(Constructor.BYTES_PER_ELEMENT)); Atomics.wait(temp, 0, BigInt(1)); $262.agent.broadcast(typedArray.buffer); } $262.agent.start(`$262.agent.receiveBroadcast(function(sab) { const i64a = new BigInt64Array(sab); Atomics.add(i64a, 2, 1n); $262.agent.report("A " + Atomics.wait(i64a, 0, 0n)); $262.agent.leaving(); });`); var i64a = new BigInt64Array(new SharedArrayBuffer(32)); safeBroadcast(i64a); Atomics.load(i64a, 2) + ":" + Atomics.notify(i64a, 0) + ":" + $262.agent.getReport();'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 8192
+		max_steps:        4096
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '1:1:A ok'
+}
+
+fn test_runtime_test262_agent_notify_all_on_location_shape() {
+	source := r'function safeBroadcast(typedArray) { let Constructor = Object.getPrototypeOf(typedArray).constructor; let temp = new Constructor(new SharedArrayBuffer(Constructor.BYTES_PER_ELEMENT)); Atomics.wait(temp, 0, BigInt(1)); $262.agent.broadcast(typedArray.buffer); } const WAIT_INDEX = 0; const WAIT_FAKE = 1; const RUNNING = 2; const NOTIFY_INDEX = 3; const NUMAGENT = 3; const TIMEOUT = 1000; const i64a = new BigInt64Array(new SharedArrayBuffer(BigInt64Array.BYTES_PER_ELEMENT * 4)); for (var i = 0; i < NUMAGENT; i++) { $262.agent.start(`$262.agent.receiveBroadcast(function(sab) { const i64a = new BigInt64Array(sab); Atomics.add(i64a, ${RUNNING}, 1n); $262.agent.report("A " + Atomics.wait(i64a, ${WAIT_INDEX}, 0n)); $262.agent.leaving(); });`); } $262.agent.start(`$262.agent.receiveBroadcast(function(sab) { const i64a = new BigInt64Array(sab); Atomics.add(i64a, ${RUNNING}, 1n); $262.agent.report("B " + Atomics.wait(i64a, ${WAIT_FAKE}, 0n, ${TIMEOUT})); const result = Atomics.load(i64a, ${NOTIFY_INDEX}) === 1n ? "timeout after Atomics.notify" : "timeout before Atomics.notify"; $262.agent.report("W " + result); $262.agent.leaving(); });`); safeBroadcast(i64a); var running = Atomics.load(i64a, RUNNING); var notified = Atomics.notify(i64a, WAIT_INDEX); Atomics.store(i64a, NOTIFY_INDEX, 1n); $262.agent.trySleep(TIMEOUT); var reports = []; for (var j = 0; j < 5; j++) reports.push($262.agent.getReport()); reports.sort(); running + ":" + notified + ":" + reports.join("|");'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 12000
+		max_steps:        20000
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '4:3:A ok|A ok|A ok|B timed-out|W timeout after Atomics.notify'
+}

@@ -206,8 +206,7 @@ fn (mut runtime Runtime) atomics_notify(values []Value) !Value {
 	if !is_shared_array_buffer_value(access.buffer) {
 		return number_value(0)
 	}
-	_ = count
-	return number_value(0)
+	return number_value(runtime.notify_test262_agent_waiters(access.buffer, access.index, count))
 }
 
 fn (mut runtime Runtime) atomics_wait(values []Value) !Value {
@@ -219,7 +218,7 @@ fn (mut runtime Runtime) atomics_wait(values []Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
-	_ := runtime.atomics_wait_timeout(values)!
+	timeout := runtime.atomics_wait_timeout(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -229,6 +228,12 @@ fn (mut runtime Runtime) atomics_wait(values []Value) !Value {
 	}
 	if !strict_equal(current, expected) {
 		return string_value('not-equal')
+	}
+	if runtime.test262_agent_worker_depth > 0 {
+		if timeout == 0 {
+			return string_value('timed-out')
+		}
+		return runtime.register_test262_agent_waiter(access.buffer, access.index)
 	}
 	return runtime.throw_type_error('Atomics.wait cannot suspend on this agent')
 }

@@ -50,6 +50,11 @@ mut:
 	bound_functions                []BoundFunctionSlot
 	test262_agent_reports          []Value
 	test262_agent_timers           []Test262AgentTimer
+	test262_agent_sources          []string
+	test262_agent_broadcast_value  Value
+	test262_agent_has_broadcast    bool
+	test262_agent_waiters          []Test262AgentWaiter
+	test262_agent_worker_depth     int
 	function_closure_envs          map[string]map[string]Value
 	function_registry              map[string]Value
 	iterator_factory_slots         []IteratorFactorySlot
@@ -98,25 +103,26 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		return error('dom exceeds policy max_dom_nodes=${policy.max_dom_nodes}')
 	}
 	return Runtime{
-		policy:                     policy
-		dom:                        dom
-		started_at_ms:              time.now().unix_milli()
-		modules:                    modules.clone()
-		module_cache:               map[string]Value{}
-		template_expr_cache:        map[string]Expr{}
-		array_buffer_detached_ids:  map[string]bool{}
-		array_buffer_current_by_id: map[string]Value{}
-		proxy_revoked_ids:          map[string]bool{}
-		function_closure_envs:      map[string]map[string]Value{}
-		function_registry:          map[string]Value{}
-		eval_var_bindings:          map[string]bool{}
-		annex_b_param_blocked:      map[string]bool{}
-		current_module_url:         current_module_url
-		strict_modules:             strict_modules
-		return_value:               undefined_value()
-		throw_value:                undefined_value()
-		last_call_function_value:   undefined_value()
-		scopes:                     [
+		policy:                        policy
+		dom:                           dom
+		started_at_ms:                 time.now().unix_milli()
+		modules:                       modules.clone()
+		module_cache:                  map[string]Value{}
+		template_expr_cache:           map[string]Expr{}
+		array_buffer_detached_ids:     map[string]bool{}
+		array_buffer_current_by_id:    map[string]Value{}
+		proxy_revoked_ids:             map[string]bool{}
+		function_closure_envs:         map[string]map[string]Value{}
+		function_registry:             map[string]Value{}
+		eval_var_bindings:             map[string]bool{}
+		annex_b_param_blocked:         map[string]bool{}
+		current_module_url:            current_module_url
+		strict_modules:                strict_modules
+		return_value:                  undefined_value()
+		throw_value:                   undefined_value()
+		last_call_function_value:      undefined_value()
+		test262_agent_broadcast_value: undefined_value()
+		scopes:                        [
 			Scope{
 				values: builtin_global_scope_values(dom)
 			},
