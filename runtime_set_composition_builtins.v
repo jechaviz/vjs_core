@@ -40,8 +40,9 @@ fn (mut runtime Runtime) call_set_composition_value_method(name string, base Val
 			return set_value(items)
 		}
 		'difference' {
-			items := runtime.set_like_record_items(other)!
-			return set_value(set_difference_items(base.items, items))
+			receiver := runtime.live_identity_value(base)
+			items := runtime.set_difference_record_items(receiver, other)!
+			return set_value(items)
 		}
 		'symmetricDifference' {
 			items := runtime.set_like_record_items(other)!
@@ -169,6 +170,33 @@ fn (mut runtime Runtime) set_intersection_record_items(receiver Value, other Set
 	for item in other_items {
 		if set_index(receiver.items, item) >= 0 {
 			set_insert(mut items, item)
+		}
+	}
+	return items
+}
+
+fn (mut runtime Runtime) set_difference_record_items(receiver Value, other SetLikeRecord) ![]Value {
+	if f64(receiver.items.len) <= other.size {
+		mut items := []Value{}
+		for item in receiver.items {
+			if !runtime.set_like_record_has(other, item)! {
+				set_insert(mut items, item)
+			}
+			if runtime.throwing {
+				return items
+			}
+		}
+		return items
+	}
+	mut items := receiver.items.clone()
+	other_items := runtime.set_like_record_items(other)!
+	if runtime.throwing {
+		return items
+	}
+	for item in other_items {
+		index := set_index(items, item)
+		if index >= 0 {
+			items.delete(index)
 		}
 	}
 	return items
