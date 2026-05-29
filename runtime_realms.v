@@ -41,17 +41,19 @@ fn other_realm_string_constructor() Value {
 fn test262_create_realm_object() Value {
 	return object_value({
 		'global': object_value({
-			'AggregateError':        other_realm_aggregate_error_constructor()
-			'Array':                 other_realm_array_constructor()
-			'ArrayBuffer':           other_realm_array_buffer_constructor()
-			'AsyncDisposableStack':  other_realm_disposable_stack_constructor('AsyncDisposableStack')
-			'DisposableStack':       other_realm_disposable_stack_constructor('DisposableStack')
-			'Function':              other_realm_function_constructor()
-			'Object':                other_realm_object_constructor()
-			'RegExp':                other_realm_regexp_constructor()
-			'String':                other_realm_string_constructor()
-			'SuppressedError':       other_realm_suppressed_error_constructor()
-			'TypeError':             global_native_function('TypeError')
+			'AggregateError':       other_realm_aggregate_error_constructor()
+			'Array':                other_realm_array_constructor()
+			'ArrayBuffer':          other_realm_array_buffer_constructor()
+			'AsyncDisposableStack': other_realm_disposable_stack_constructor('AsyncDisposableStack')
+			'DisposableStack':      other_realm_disposable_stack_constructor('DisposableStack')
+			'Function':             other_realm_function_constructor()
+			'FinalizationRegistry': other_realm_weak_ref_constructor('FinalizationRegistry')
+			'Object':               other_realm_object_constructor()
+			'RegExp':               other_realm_regexp_constructor()
+			'String':               other_realm_string_constructor()
+			'SuppressedError':      other_realm_suppressed_error_constructor()
+			'TypeError':            global_native_function('TypeError')
+			'WeakRef':              other_realm_weak_ref_constructor('WeakRef')
 		})
 	})
 }
@@ -76,6 +78,24 @@ fn other_realm_array_buffer_prototype_object() Value {
 		'ArrayBuffer.prototype')
 }
 
+fn other_realm_weak_ref_constructor(name string) Value {
+	mut ctor := weak_ref_constructor_value(name, other_realm_weak_ref_prototype_object(name))
+	ctor = value_with_realm(ctor, other_realm_name)
+	mut hidden := ctor.hidden.clone()
+	hidden['prototype'] = other_realm_weak_ref_prototype_object(name)
+	return ctor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_weak_ref_prototype_object(name string) Value {
+	prototype := if name == 'WeakRef' {
+		builtin_weak_ref_prototype_object()
+	} else {
+		builtin_finalization_registry_prototype_object()
+	}
+	return builtin_object_with_prototype_identity({}, prototype.hidden,
+		builtin_object_prototype_object(), name, 'other.${name}.prototype')
+}
+
 fn other_realm_disposable_stack_constructor(name string) Value {
 	mut ctor := builtin_disposable_stack_constructor(name)
 	ctor = value_with_realm(ctor, other_realm_name)
@@ -85,8 +105,9 @@ fn other_realm_disposable_stack_constructor(name string) Value {
 }
 
 fn other_realm_disposable_stack_prototype_object(name string) Value {
-	return builtin_object_with_prototype_identity({}, builtin_disposable_stack_prototype_object(name).hidden,
-		builtin_object_prototype_object(), name, 'other.${name}.prototype')
+	return builtin_object_with_prototype_identity({},
+		builtin_disposable_stack_prototype_object(name).hidden, builtin_object_prototype_object(),
+		name, 'other.${name}.prototype')
 }
 
 fn other_realm_aggregate_error_constructor() Value {

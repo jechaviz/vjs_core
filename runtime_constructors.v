@@ -16,6 +16,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 		if is_disposable_stack_constructor(func.text.all_after('Global.')) {
 			return runtime.disposable_stack_construct_value(func.text.all_after('Global.'))
 		}
+		if is_weak_ref_native_constructor(func.text) {
+			return runtime.new_weak_ref_like_values(func.text.all_after('.'), []Value{})!
+		}
 		if is_array_buffer_native(func.text) {
 			return runtime.new_array_buffer_like_values(func.text, []Value{})!
 		}
@@ -81,6 +84,10 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		if is_disposable_stack_constructor(func.text.all_after('Global.')) {
 			return runtime.disposable_stack_construct_value(func.text.all_after('Global.'))
 		}
+		if is_weak_ref_native_constructor(func.text) {
+			return runtime.new_weak_ref_like_values(func.text.all_after('.'),
+				runtime.eval_argument_values(target.args[1..])!)!
+		}
 		if is_array_buffer_native(func.text) {
 			return runtime.new_array_buffer_like_values(func.text,
 				runtime.eval_argument_values(target.args[1..])!)!
@@ -139,6 +146,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 		if is_disposable_stack_constructor(func.text.all_after('Global.')) {
 			return runtime.disposable_stack_construct_value(func.text.all_after('Global.'))
 		}
+		if is_weak_ref_native_constructor(func.text) {
+			return runtime.new_weak_ref_like_values(func.text.all_after('.'), []Value{})!
+		}
 		if is_array_buffer_native(func.text) {
 			return runtime.new_array_buffer_like_values(func.text, []Value{})!
 		}
@@ -173,5 +183,5 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.Iterator' || name == 'OtherRealm.RegExp' || name == 'Velo.RegExpSubclass'
 		|| name == 'Global.Function' || name == 'OtherRealm.Function' || is_typed_array_native(name)
 		|| is_array_buffer_native(name) || name == 'Global.DisposableStack'
-		|| name == 'Global.AsyncDisposableStack'
+		|| name == 'Global.AsyncDisposableStack' || is_weak_ref_native_constructor(name)
 }

@@ -13,6 +13,27 @@ fn test_runtime_weak_ref_rejects_primitive_target() {
 	assert result.error.contains('WeakRef target must be an object')
 }
 
+fn test_runtime_weak_ref_and_finalization_registry_constructor_metadata() {
+	result := run('var wl = Object.getOwnPropertyDescriptor(WeakRef, "length"); var wn = Object.getOwnPropertyDescriptor(WeakRef, "name"); var fl = Object.getOwnPropertyDescriptor(FinalizationRegistry, "length"); var fn = Object.getOwnPropertyDescriptor(FinalizationRegistry, "name"); wl.value + ":" + wl.writable + ":" + wn.value + ":" + wn.writable + ":" + fl.value + ":" + fl.writable + ":" + fn.value + ":" + fn.writable;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:false:WeakRef:false:1:false:FinalizationRegistry:false'
+}
+
+fn test_runtime_weak_ref_and_finalization_registry_require_new() {
+	result := run('var weakCaught = false; try { WeakRef({}); } catch (e) { weakCaught = e.constructor === TypeError; } var registryCaught = false; try { FinalizationRegistry(function () {}); } catch (e) { registryCaught = e.constructor === TypeError; } weakCaught + ":" + registryCaught;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_weak_ref_constructor_hides_internal_slots() {
+	result := run('var target = {}; var ref = new WeakRef(target); Object.getOwnPropertyNames(ref).length + ":" + Object.getOwnPropertySymbols(ref).length + ":" + (Object.getPrototypeOf(ref) === WeakRef.prototype) + ":" + (ref.deref() === target);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0:0:true:true'
+}
+
 fn test_runtime_weak_ref_prototype_deref_accepts_call_receiver() {
 	result := run('var target = {value: 11}; var ref = new WeakRef(target); WeakRef.prototype.deref.call(ref) === target;',
 		empty_dom(), strict_policy())
@@ -52,6 +73,20 @@ fn test_runtime_finalization_registry_rejects_primitive_target() {
 		empty_dom(), strict_policy())
 	assert !result.ok
 	assert result.error.contains('FinalizationRegistry target key must be an object')
+}
+
+fn test_runtime_finalization_registry_constructor_hides_internal_slots() {
+	result := run('var registry = new FinalizationRegistry(function () {}); Object.getOwnPropertyNames(registry).length + ":" + Object.getOwnPropertySymbols(registry).length + ":" + (Object.getPrototypeOf(registry) === FinalizationRegistry.prototype);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0:0:true'
+}
+
+fn test_runtime_weak_ref_reflect_construct_uses_other_realm_default_prototypes() {
+	result := run('var other = $262.createRealm().global; var weakNewTarget = new other.Function(); weakNewTarget.prototype = undefined; var ref = Reflect.construct(WeakRef, [{}], weakNewTarget); var registryNewTarget = new other.Function(); registryNewTarget.prototype = undefined; var registry = Reflect.construct(FinalizationRegistry, [function () {}], registryNewTarget); (Object.getPrototypeOf(ref) === other.WeakRef.prototype) + ":" + (Object.getPrototypeOf(registry) === other.FinalizationRegistry.prototype);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
 }
 
 fn test_runtime_finalization_registry_register_allows_missing_held_value() {

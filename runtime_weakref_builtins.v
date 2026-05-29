@@ -7,15 +7,29 @@ fn is_weak_ref_constructor(name string) bool {
 	return name == 'WeakRef' || name == 'FinalizationRegistry'
 }
 
+fn is_weak_ref_native_constructor(name string) bool {
+	return name == 'Global.WeakRef' || name == 'Global.FinalizationRegistry'
+		|| name == 'OtherRealm.WeakRef' || name == 'OtherRealm.FinalizationRegistry'
+}
+
 fn builtin_weak_ref_constructor(name string) Value {
 	prototype := if name == 'WeakRef' {
 		builtin_weak_ref_prototype_object()
 	} else {
 		builtin_finalization_registry_prototype_object()
 	}
-	return function_value_with_name(function_value([], []), name).with_hidden_static_methods({
-		'prototype': prototype
-	})
+	return weak_ref_constructor_value(name, prototype)
+}
+
+fn weak_ref_constructor_value(name string, prototype Value) Value {
+	mut value := function_with_metadata(global_native_function(name), name, 1)
+	mut hidden := value.hidden.clone()
+	hidden['prototype'] = prototype
+	hidden[descriptor_writable_key('name')] = bool_value(false)
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return value.with_hidden_static_methods(hidden)
 }
 
 fn builtin_weak_ref_prototype_object() Value {
@@ -70,24 +84,40 @@ fn (mut runtime Runtime) new_weak_ref_like(name string, args []Expr) !Value {
 	}
 }
 
-fn (mut runtime Runtime) new_weak_ref(args []Expr) !Value {
-	if args.len == 0 {
-		return error('WeakRef target must be an object')
+fn (mut runtime Runtime) new_weak_ref_like_values(name string, values []Value) !Value {
+	return match name {
+		'WeakRef' { runtime.new_weak_ref_values(values)! }
+		'FinalizationRegistry' { runtime.new_finalization_registry_values(values)! }
+		else { error('unsupported weak reference constructor ${name}') }
 	}
-	target := runtime.eval_expr(args[0])!
+}
+
+fn (mut runtime Runtime) new_weak_ref(args []Expr) !Value {
+	return runtime.new_weak_ref_values(runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) new_weak_ref_values(values []Value) !Value {
+	if values.len == 0 {
+		return runtime.throw_type_error('WeakRef target must be an object')
+	}
+	target := values[0]
 	if !is_weak_key(target) {
-		return error('WeakRef target must be an object')
+		return runtime.throw_type_error('WeakRef target must be an object')
 	}
 	return weak_ref_value(target)
 }
 
 fn (mut runtime Runtime) new_finalization_registry(args []Expr) !Value {
-	if args.len == 0 {
-		return error('FinalizationRegistry cleanup callback must be a function')
+	return runtime.new_finalization_registry_values(runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) new_finalization_registry_values(values []Value) !Value {
+	if values.len == 0 {
+		return runtime.throw_type_error('FinalizationRegistry cleanup callback must be a function')
 	}
-	callback := runtime.eval_expr(args[0])!
+	callback := values[0]
 	if callback.kind != .func && callback.kind != .native_func {
-		return error('FinalizationRegistry cleanup callback must be a function')
+		return runtime.throw_type_error('FinalizationRegistry cleanup callback must be a function')
 	}
 	return finalization_registry_value(callback, [])
 }
@@ -105,12 +135,11 @@ fn finalization_registry_value(callback Value, entries []Value) Value {
 }
 
 fn weak_ref_has_target(value Value) bool {
-	return value.kind == .object && value.text == 'WeakRef' && weak_ref_target_key in value.hidden
+	return value.kind == .object && weak_ref_target_key in value.hidden
 }
 
 fn finalization_registry_has_cells(value Value) bool {
-	return value.kind == .object && value.text == 'FinalizationRegistry'
-		&& finalization_registry_callback_key in value.hidden
+	return value.kind == .object && finalization_registry_callback_key in value.hidden
 }
 
 fn (mut runtime Runtime) weak_ref_deref_value(receiver Value) !Value {

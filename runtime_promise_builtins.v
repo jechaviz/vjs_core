@@ -237,6 +237,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.DisposableStack' || func.text == 'Global.AsyncDisposableStack' {
 		return runtime.throw_type_error('${func.text.all_after('Global.')} constructor requires new')
 	}
+	if is_weak_ref_native_constructor(func.text) {
+		return runtime.throw_type_error('${func.text.all_after('.')} constructor requires new')
+	}
 	if func.text == 'Test262.IsHTMLDDA' {
 		return null_value()
 	}

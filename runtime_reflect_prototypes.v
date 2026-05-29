@@ -36,6 +36,9 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if is_disposable_stack_constructor(constructor_name) {
 		return builtin_disposable_stack_prototype_object(constructor_name)
 	}
+	if is_weak_ref_constructor(constructor_name) && realm == other_realm_name {
+		return other_realm_weak_ref_prototype_object(constructor_name)
+	}
 	if constructor_name == 'WeakRef' {
 		return builtin_weak_ref_prototype_object()
 	}
