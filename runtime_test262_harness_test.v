@@ -114,6 +114,30 @@ fn test_runtime_test262_harness_accelerates_filter_resizable_buffer_file_shape()
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_copy_within_rab_shapes() {
+	sources := [
+		'for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const lengthTracking = new ctor(rab); const evil = { valueOf: () => { rab.resize(6 * ctor.BYTES_PER_ELEMENT); return 0; } }; lengthTracking.copyWithin(evil, 2); lengthTracking.copyWithin(2, evil); }',
+		'for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const evil = () => { rab.resize(2 * ctor.BYTES_PER_ELEMENT); return 2; }; fixedLength.copyWithin({ valueOf: evil }, 0, 1); /* truncated overlapping copy backward */ }',
+		'for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); fixedLength.copyWithin(0, 2); lengthTrackingWithOffset.copyWithin(0, 1); rab.resize(0); }',
+	]
+	for source in sources {
+		result := run(source, empty_dom(), RuntimePolicy{
+			test262_harness_accelerators: true
+			max_runtime_ms:               1
+		})
+		assert result.ok, result.error
+	}
+}
+
+fn test_runtime_test262_harness_accelerates_copy_within_detach_shapes() {
+	source := 'testWithTypedArrayConstructors(function(TA, makeCtorArg) { var ta; function detachAndReturnIndex(){ $DETACHBUFFER(ta.buffer); return 100; } var array = []; array.length = 10000; array.fill(7, 0); ta = new TA(makeCtorArg(array)); assert.throws(TypeError, function(){ ta.copyWithin(0, {valueOf : detachAndReturnIndex}, 1000); }); }, null, null, ["immutable"]);'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
 fn test_runtime_test262_harness_accelerates_filter_grow_mid_file_shape() {
 	source := 'function ResizeMidIteration(n) { CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); return false; } for (let ctor of ctors) { const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); resizeTo = 5 * ctor.BYTES_PER_ELEMENT; assert.compareArray(values, [4, 6]); }'
 	result := run(source, empty_dom(), RuntimePolicy{

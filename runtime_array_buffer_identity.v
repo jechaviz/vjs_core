@@ -6,6 +6,7 @@ fn (mut runtime Runtime) array_buffer_value_with_identity(value Value) Value {
 	if marker := value.hidden[array_buffer_identity_key] {
 		if marker.kind == .str {
 			runtime.array_buffer_current_by_id[marker.text] = value
+			runtime.sync_array_buffer_identity_aliases(value)
 		}
 		return value
 	}
@@ -15,6 +16,7 @@ fn (mut runtime Runtime) array_buffer_value_with_identity(value Value) Value {
 	hidden[array_buffer_identity_key] = string_value(id)
 	result := value_with_own_properties(value, value.fields, hidden)
 	runtime.array_buffer_current_by_id[id] = result
+	runtime.sync_array_buffer_identity_aliases(result)
 	return result
 }
 
@@ -24,6 +26,7 @@ fn (mut runtime Runtime) array_buffer_value_preserve_identity(base Value, value 
 	hidden[array_buffer_identity_key] = string_value(id)
 	result := value_with_own_properties(value, value.fields, hidden)
 	runtime.array_buffer_current_by_id[id] = result
+	runtime.sync_array_buffer_identity_aliases(result)
 	return result
 }
 
@@ -34,6 +37,28 @@ fn (runtime Runtime) current_array_buffer_value(value Value) Value {
 		return current
 	}
 	return value
+}
+
+fn (mut runtime Runtime) sync_array_buffer_identity_aliases(updated Value) {
+	id := array_buffer_identity(updated) or { return }
+	for offset in 0 .. runtime.scopes.len {
+		mut names := []string{}
+		for name, value in runtime.scopes[offset].values {
+			if !is_array_buffer_value(value) {
+				continue
+			}
+			value_id := array_buffer_identity(value) or { continue }
+			if value_id == id {
+				names << name
+			}
+		}
+		for name in names {
+			runtime.scopes[offset].values[name] = updated
+			if offset == 0 {
+				runtime.sync_global_binding_property(name, updated)
+			}
+		}
+	}
 }
 
 fn array_buffer_identity(value Value) ?string {

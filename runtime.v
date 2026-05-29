@@ -159,6 +159,12 @@ pub fn run_module_source(source string, url string, modules map[string]string, s
 	if fast := array_fill_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}
+	if fast := array_copy_within_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_copy_within_detached_large_fast_result(source, policy) {
+		return fast
+	}
 	if fast := array_filter_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}

@@ -12,9 +12,21 @@ fn typed_array_to_reversed(base Value) Value {
 }
 
 fn (mut runtime Runtime) typed_array_reverse(target Expr, base Value) !Value {
-	receiver := array_receiver_name(target, 'reverse')!
-	result := typed_array_to_reversed(base)
-	runtime.assign_name(receiver, result)
+	runtime.typed_array_validate_write_target(base, 'TypedArray.prototype.reverse')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut items := runtime.typed_array_current_items(base)!
+	for left := 0; left < items.len / 2; left++ {
+		right := items.len - 1 - left
+		tmp := items[left]
+		items[left] = items[right]
+		items[right] = tmp
+	}
+	result := runtime.typed_array_update_items_result(base, items)!
+	runtime.assign_typed_array_receiver(target, result)
+	runtime.last_call_this_updated = true
+	runtime.last_call_this_value = result
 	return result
 }
 
@@ -32,9 +44,26 @@ fn (mut runtime Runtime) typed_array_to_sorted(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) typed_array_sort(target Expr, base Value, args []Expr) !Value {
-	receiver := array_receiver_name(target, 'sort')!
-	result := runtime.typed_array_to_sorted(base, args)!
-	runtime.assign_name(receiver, result)
+	runtime.typed_array_validate_write_target(base, 'TypedArray.prototype.sort')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut comparator := undefined_value()
+	if args.len > 0 {
+		comparator = runtime.eval_expr(args[0])!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if comparator.kind != .undefined && comparator.kind != .func {
+			return runtime.throw_type_error('TypedArray.prototype.sort comparator must be a function')
+		}
+	}
+	mut items := runtime.typed_array_current_items(base)!
+	runtime.sort_typed_array_items(mut items, comparator)!
+	result := runtime.typed_array_update_items_result(base, items)!
+	runtime.assign_typed_array_receiver(target, result)
+	runtime.last_call_this_updated = true
+	runtime.last_call_this_value = result
 	return result
 }
 

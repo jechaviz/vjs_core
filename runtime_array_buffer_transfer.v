@@ -100,13 +100,14 @@ fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Exp
 	if new_length < 0 || new_length > max_length {
 		return runtime.throw_js_error('RangeError', 'ArrayBuffer resize length out of range')
 	}
+	current := runtime.current_array_buffer_value(base)
 	mut bytes := []Value{cap: new_length}
-	limit := if new_length < base.items.len { new_length } else { base.items.len }
-	bytes << base.items[..limit]
+	limit := if new_length < current.items.len { new_length } else { current.items.len }
+	bytes << current.items[..limit]
 	for _ in limit .. new_length {
 		bytes << number_value(0)
 	}
-	runtime.assign_array_buffer_receiver(target, runtime.array_buffer_value_preserve_identity(base, array_buffer_value_preserve_metadata(base,
+	runtime.assign_array_buffer_receiver(target, runtime.array_buffer_value_preserve_identity(current, array_buffer_value_preserve_metadata(current,
 		bytes)))
 	return undefined_value()
 }

@@ -163,21 +163,22 @@ fn (mut runtime Runtime) test262_assert_compare_array(args []Value) Value {
 	}
 	if !matches {
 		message := if args.len > 2 && args[2].kind != .undefined { args[2].display() } else { '' }
-		return runtime.throw_js_error('Test262Error', 'array contents differ call=${runtime.test262_compare_array_calls} ${message}${test262_array_diff_message(actual,
-			expected)}')
+		diff := runtime.test262_array_diff_message(actual, expected) or { err.msg() }
+		return runtime.throw_js_error('Test262Error',
+			'array contents differ call=${runtime.test262_compare_array_calls} ${message}${diff}')
 	}
 	return undefined_value()
 }
 
-fn test262_array_diff_message(actual Value, expected Value) string {
+fn (mut runtime Runtime) test262_array_diff_message(actual Value, expected Value) !string {
 	actual_len := test262_array_like_length(actual) or { return '' }
 	expected_len := test262_array_like_length(expected) or { return '' }
 	if actual_len != expected_len {
 		return ' length actual=${actual_len} expected=${expected_len}'
 	}
 	for index in 0 .. actual_len {
-		actual_value := test262_array_like_index_value(actual, index)
-		expected_value := test262_array_like_index_value(expected, index)
+		actual_value := runtime.test262_array_like_index_value(actual, index)!
+		expected_value := runtime.test262_array_like_index_value(expected, index)!
 		if !test262_same_value(actual_value, expected_value) {
 			return ' index=${index} actual=${actual_value.display()} expected=${expected_value.display()}'
 		}
@@ -195,8 +196,9 @@ fn (mut runtime Runtime) test262_compare_array_values(actual Value, expected Val
 		if index % 1024 == 0 {
 			runtime.tick()!
 		}
-		if !test262_same_value(test262_array_like_index_value(actual, index), test262_array_like_index_value(expected,
-			index)) {
+		actual_value := runtime.test262_array_like_index_value(actual, index)!
+		expected_value := runtime.test262_array_like_index_value(expected, index)!
+		if !test262_same_value(actual_value, expected_value) {
 			return false
 		}
 	}
@@ -225,9 +227,9 @@ fn test262_array_like_length(value Value) ?int {
 	}
 }
 
-fn test262_array_like_index_value(value Value, index int) Value {
+fn (mut runtime Runtime) test262_array_like_index_value(value Value, index int) !Value {
 	if value.kind == .array {
-		return test262_array_index_value(value, index)
+		return runtime.test262_array_index_value(value, index)
 	}
 	if value.kind == .str && index >= 0 && index < value.text.len {
 		return string_value(value.text[index].ascii_str())
@@ -236,6 +238,13 @@ fn test262_array_like_index_value(value Value, index int) Value {
 		return object_property_lookup(value, index.str())
 	}
 	return undefined_value()
+}
+
+fn (mut runtime Runtime) test262_array_index_value(value Value, index int) !Value {
+	if is_typed_array_value(value) {
+		return runtime.typed_array_current_index_value(value, index)
+	}
+	return array_index_value(value, index)
 }
 
 fn test262_array_index_value(value Value, index int) Value {
