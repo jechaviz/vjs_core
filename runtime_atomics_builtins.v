@@ -1,31 +1,36 @@
 module veloscript_core
 
+struct AtomicsAccess {
+	array Value
+	index int
+}
+
 fn (mut runtime Runtime) call_atomics_static(name string, args []Expr) !Value {
 	mut values := runtime.eval_argument_values(args)!
-	result, updated := atomics_static_values(name, values)!
-	if atomics_writes(name) && args.len > 0 && args[0].kind == .identifier {
+	result, updated, wrote := runtime.atomics_static_values(name, values)!
+	if wrote && args.len > 0 && args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, updated)
 	}
 	return result
 }
 
-fn call_atomics_static_values(name string, values []Value) !Value {
-	result, _ := atomics_static_values(name, values)!
+fn (mut runtime Runtime) call_atomics_static_values(name string, values []Value) !Value {
+	result, _, _ := runtime.atomics_static_values(name, values)!
 	return result
 }
 
-fn atomics_static_values(name string, values []Value) !(Value, Value) {
+fn (mut runtime Runtime) atomics_static_values(name string, values []Value) !(Value, Value, bool) {
 	return match name {
-		'isLockFree' { atomics_is_lock_free(values), undefined_value() }
-		'load' { atomics_load(values)!, undefined_value() }
-		'store' { atomics_store(values)! }
-		'add' { atomics_binary_update(values, '+')! }
-		'sub' { atomics_binary_update(values, '-')! }
-		'and' { atomics_binary_update(values, '&')! }
-		'or' { atomics_binary_update(values, '|')! }
-		'xor' { atomics_binary_update(values, '^')! }
-		'exchange' { atomics_exchange(values)! }
-		'compareExchange' { atomics_compare_exchange(values)! }
+		'isLockFree' { runtime.atomics_is_lock_free(values)!, undefined_value(), false }
+		'load' { runtime.atomics_load(values)!, undefined_value(), false }
+		'store' { runtime.atomics_store(values)! }
+		'add' { runtime.atomics_binary_update(values, '+')! }
+		'sub' { runtime.atomics_binary_update(values, '-')! }
+		'and' { runtime.atomics_binary_update(values, '&')! }
+		'or' { runtime.atomics_binary_update(values, '|')! }
+		'xor' { runtime.atomics_binary_update(values, '^')! }
+		'exchange' { runtime.atomics_exchange(values)! }
+		'compareExchange' { runtime.atomics_compare_exchange(values)! }
 		else { error('unsupported Atomics.${name}') }
 	}
 }
@@ -34,79 +39,200 @@ fn atomics_writes(name string) bool {
 	return name in ['add', 'and', 'compareExchange', 'exchange', 'or', 'store', 'sub', 'xor']
 }
 
-fn atomics_is_lock_free(values []Value) Value {
-	size := if values.len > 0 { int(to_number(values[0])) } else { 0 }
+fn (mut runtime Runtime) atomics_is_lock_free(values []Value) !Value {
+	number := if values.len > 0 { runtime.to_number_value(values[0])! } else { 0.0 }
+	if runtime.throwing {
+		return undefined_value()
+	}
+	size := if is_nan_number(number) || !is_finite_number(number) { 0 } else { int(number) }
 	return bool_value(size in [1, 2, 4, 8])
 }
 
-fn atomics_load(values []Value) !Value {
-	array, index := atomics_array_index(values)!
-	return array.items[index]
-}
-
-fn atomics_store(values []Value) !(Value, Value) {
-	array, index := atomics_array_index(values)!
-	coerced := typed_array_element(array.text, atomics_value_arg(values, 2)!)!
-	return coerced, typed_array_with_item(array, index, coerced)
-}
-
-fn atomics_binary_update(values []Value, op string) !(Value, Value) {
-	array, index := atomics_array_index(values)!
-	old := array.items[index]
-	delta := atomics_value_arg(values, 2)!
-	next := match op {
-		'+' { number_value(to_number(old) + to_number(delta)) }
-		'-' { number_value(to_number(old) - to_number(delta)) }
-		'&', '|', '^' { bitwise_binary_values(op, old, delta)! }
-		else { return error('unsupported Atomics update ${op}') }
+fn (mut runtime Runtime) atomics_load(values []Value) !Value {
+	access := runtime.atomics_array_access(values, false)!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	updated := typed_array_with_item(array, index, typed_array_element(array.text, next)!)
-	return old, updated
+	return runtime.typed_array_current_index_value(access.array, access.index)
 }
 
-fn atomics_exchange(values []Value) !(Value, Value) {
-	array, index := atomics_array_index(values)!
-	old := array.items[index]
-	next := typed_array_element(array.text, atomics_value_arg(values, 2)!)!
-	return old, typed_array_with_item(array, index, next)
+fn (mut runtime Runtime) atomics_store(values []Value) !(Value, Value, bool) {
+	access := runtime.atomics_array_access(values, true)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	coerced := runtime.atomics_coerce_stored_value(access.array, atomics_value_arg(values, 2))!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	updated := runtime.typed_array_set_current_index(access.array, access.index, coerced)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	return coerced, updated, true
 }
 
-fn atomics_compare_exchange(values []Value) !(Value, Value) {
-	array, index := atomics_array_index(values)!
-	old := array.items[index]
-	expected := typed_array_element(array.text, atomics_value_arg(values, 2)!)!
-	replacement := typed_array_element(array.text, atomics_value_arg(values, 3)!)!
+fn (mut runtime Runtime) atomics_binary_update(values []Value, op string) !(Value, Value, bool) {
+	access := runtime.atomics_array_access(values, true)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	old := runtime.typed_array_current_index_value(access.array, access.index)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	delta := runtime.atomics_coerce_operand_value(access.array, atomics_value_arg(values, 2))!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	next := atomics_updated_element(access.array, old, delta, op)!
+	updated := runtime.typed_array_set_current_index(access.array, access.index, next)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	return old, updated, true
+}
+
+fn (mut runtime Runtime) atomics_exchange(values []Value) !(Value, Value, bool) {
+	access := runtime.atomics_array_access(values, true)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	old := runtime.typed_array_current_index_value(access.array, access.index)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	next := runtime.atomics_coerce_stored_value(access.array, atomics_value_arg(values, 2))!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	updated := runtime.typed_array_set_current_index(access.array, access.index, next)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	return old, updated, true
+}
+
+fn (mut runtime Runtime) atomics_compare_exchange(values []Value) !(Value, Value, bool) {
+	access := runtime.atomics_array_access(values, true)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	old := runtime.typed_array_current_index_value(access.array, access.index)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	expected := runtime.atomics_coerce_stored_value(access.array, atomics_value_arg(values, 2))!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
+	replacement := runtime.atomics_coerce_stored_value(access.array, atomics_value_arg(values, 3))!
+	if runtime.throwing {
+		return undefined_value(), undefined_value(), false
+	}
 	if strict_equal(old, expected) {
-		return old, typed_array_with_item(array, index, replacement)
+		updated := runtime.typed_array_set_current_index(access.array, access.index, replacement)!
+		if runtime.throwing {
+			return undefined_value(), undefined_value(), false
+		}
+		return old, updated, true
 	}
-	return old, array
+	return old, access.array, false
 }
 
-fn atomics_array_index(values []Value) !(Value, int) {
-	if values.len < 2 || !is_typed_array_value(values[0]) || !atomics_supports_array(values[0]) {
-		return error('Atomics requires an integer typed array')
+fn (mut runtime Runtime) atomics_array_access(values []Value, write bool) !AtomicsAccess {
+	if values.len == 0 || !is_typed_array_value(values[0]) || !atomics_supports_array(values[0]) {
+		runtime.throw_type_error('Atomics requires an integer typed array')
+		return AtomicsAccess{}
 	}
-	index := int(to_number(values[1]))
-	if index < 0 || index >= values[0].items.len {
-		return error('Atomics index out of range')
+	array := values[0]
+	buffer := runtime.typed_array_backing_buffer(array) or { typed_array_buffer_value(array) }
+	if runtime.array_buffer_is_detached(buffer) {
+		runtime.throw_type_error('ArrayBuffer is detached')
+		return AtomicsAccess{}
 	}
-	return values[0], index
+	if write && array_buffer_immutable(buffer) {
+		runtime.throw_type_error('Atomics cannot write to an immutable ArrayBuffer')
+		return AtomicsAccess{}
+	}
+	index_value := if values.len > 1 { values[1] } else { undefined_value() }
+	index := runtime.to_index_value(index_value, 'Atomics index')!
+	if runtime.throwing {
+		return AtomicsAccess{}
+	}
+	if index >= runtime.typed_array_current_length(array) {
+		runtime.throw_js_error('RangeError', 'Atomics index out of range')
+		return AtomicsAccess{}
+	}
+	return AtomicsAccess{
+		array: array
+		index: index
+	}
 }
 
 fn atomics_supports_array(value Value) bool {
 	return value.text in ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array', 'Int32Array',
-		'Uint32Array']
+		'Uint32Array', 'BigInt64Array', 'BigUint64Array']
 }
 
-fn atomics_value_arg(values []Value, index int) !Value {
+fn atomics_value_arg(values []Value, index int) Value {
 	if values.len <= index {
-		return error('Atomics value argument missing')
+		return undefined_value()
 	}
 	return values[index]
 }
 
-fn typed_array_with_item(array Value, index int, value Value) Value {
-	mut items := array.items.clone()
-	items[index] = value
-	return typed_array_value(array.text, items)
+fn (mut runtime Runtime) atomics_coerce_stored_value(array Value, value Value) !Value {
+	operand := runtime.atomics_coerce_operand_value(array, value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return typed_array_element(array.text, operand)!
+}
+
+fn (mut runtime Runtime) atomics_coerce_operand_value(array Value, value Value) !Value {
+	if is_bigint_typed_array_constructor(array.text) {
+		return runtime.to_bigint_value(value)
+	}
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return number_value(number)
+}
+
+fn atomics_updated_element(array Value, old Value, delta Value, op string) !Value {
+	next := if is_bigint_typed_array_constructor(array.text) {
+		atomics_bigint_updated_element(array.text, old, delta, op)!
+	} else {
+		atomics_number_updated_element(old, delta, op)!
+	}
+	return typed_array_element(array.text, next)!
+}
+
+fn atomics_number_updated_element(old Value, delta Value, op string) !Value {
+	return match op {
+		'+' { number_value(to_number(old) + to_number(delta)) }
+		'-' { number_value(to_number(old) - to_number(delta)) }
+		'&', '|', '^' { bitwise_binary_values(op, old, delta)! }
+		else { error('unsupported Atomics update ${op}') }
+	}
+}
+
+fn atomics_bigint_updated_element(array_name string, old Value, delta Value, op string) !Value {
+	old_raw := bigint_to_u64_wrapped(old)!
+	delta_raw := bigint_to_u64_wrapped(delta)!
+	next_raw := match op {
+		'+' { old_raw + delta_raw }
+		'-' { old_raw - delta_raw }
+		'&' { old_raw & delta_raw }
+		'|' { old_raw | delta_raw }
+		'^' { old_raw ^ delta_raw }
+		else { return error('unsupported Atomics BigInt update ${op}') }
+	}
+
+	if array_name == 'BigUint64Array' {
+		return bigint_value(next_raw.str())
+	}
+	return bigint_from_signed_u64(next_raw)
 }

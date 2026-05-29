@@ -322,35 +322,39 @@ fn test262_uses_passthrough_factories(arg_values []Value) bool {
 	if arg_values.len > 3 && !arg_values[3].is_nullish() && arg_values[3].kind != .undefined {
 		return false
 	}
-	factories := arg_values[2]
-	if factories.kind != .array || array_logical_length(factories) != 1 {
-		return false
-	}
-	value := object_property_lookup(factories, '0')
-	return value.kind == .str && value.text == 'passthrough'
+	return test262_factory_list_is_single(arg_values[2], 'passthrough')
 }
 
 fn test262_all_typed_array_factories_are_compatible(arg_values []Value) bool {
-	if arg_values.len < 4 {
-		return true
-	}
-	include := arg_values[2]
-	exclude := arg_values[3]
+	include := if arg_values.len > 2 { arg_values[2] } else { undefined_value() }
 	if !include.is_nullish() && include.kind != .undefined {
-		return false
+		return test262_factory_list_is_single(include, 'passthrough')
 	}
+	exclude := if arg_values.len > 3 { arg_values[3] } else { undefined_value() }
 	if exclude.kind == .undefined || exclude.is_nullish() {
 		return true
 	}
-	if exclude.kind != .array {
+	return !test262_factory_list_contains(exclude, 'passthrough')
+}
+
+fn test262_factory_list_is_single(value Value, name string) bool {
+	if value.kind != .array || array_logical_length(value) != 1 {
 		return false
 	}
-	for item in exclude.items {
-		if item.kind == .str && item.text == 'passthrough' {
-			return false
+	item := object_property_lookup(value, '0')
+	return item.kind == .str && item.text == name
+}
+
+fn test262_factory_list_contains(value Value, name string) bool {
+	if value.kind != .array {
+		return false
+	}
+	for item in value.items {
+		if item.kind == .str && item.text == name {
+			return true
 		}
 	}
-	return true
+	return false
 }
 
 fn (mut runtime Runtime) test262_call_typed_array_constructors(arg_values []Value) !Value {

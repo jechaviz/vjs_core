@@ -41,7 +41,8 @@ fn builtin_reflect_object() Value {
 }
 
 fn builtin_atomics_object() Value {
-	return object_value_with_hidden({}, {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
 		'add':             static_native_function('Atomics', 'add')
 		'and':             static_native_function('Atomics', 'and')
 		'compareExchange': static_native_function('Atomics', 'compareExchange')
@@ -52,7 +53,10 @@ fn builtin_atomics_object() Value {
 		'store':           static_native_function('Atomics', 'store')
 		'sub':             static_native_function('Atomics', 'sub')
 		'xor':             static_native_function('Atomics', 'xor')
-	}, 'Atomics')
+	}
+	hidden[tag_key] = string_value('Atomics')
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return object_value_with_hidden({}, hidden, 'Atomics')
 }
 
 fn builtin_date_constructor() Value {

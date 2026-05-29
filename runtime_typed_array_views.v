@@ -111,11 +111,16 @@ fn (mut runtime Runtime) typed_array_set_current_index(view Value, index int, va
 	bytes[byte_index] = typed_array_low_byte(stored)
 	buffer_hidden[typed_array_buffer_materialized_key(view.text, byte_index)] = stored
 	mut materialized_buffer := array_buffer_value_preserve_metadata(buffer, bytes)
-	materialized_buffer = value_with_own_properties(materialized_buffer, materialized_buffer.fields,
-		buffer_hidden)
+	materialized_buffer = value_with_own_properties(materialized_buffer,
+		materialized_buffer.fields, buffer_hidden)
 	updated_buffer := runtime.array_buffer_value_preserve_identity(buffer, materialized_buffer)
 	if ref := typed_array_buffer_ref_name(view) {
 		runtime.assign_name(ref, updated_buffer)
+	}
+	if typed_array_buffer_value_key in updated.hidden {
+		mut updated_hidden := updated.hidden.clone()
+		updated_hidden[typed_array_buffer_value_key] = updated_buffer
+		return value_with_own_properties(updated, updated.fields, updated_hidden)
 	}
 	return updated
 }

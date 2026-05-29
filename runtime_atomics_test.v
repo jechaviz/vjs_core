@@ -48,3 +48,24 @@ fn test_runtime_atomics_bitwise_static_surface_and_detached_calls_seed() {
 	assert result.ok
 	assert result.value.display() == '12:8:8:10:10:5:function:0:true:false'
 }
+
+fn test_runtime_atomics_preserves_synthetic_buffer_identity() {
+	source := 'var buffer = new Int32Array([0, 0]).buffer; var view = new Int32Array(buffer); var old = Atomics.add(view, 0, 1); old + ":" + Atomics.load(view, 0) + ":" + view[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0:1:1'
+}
+
+fn test_runtime_atomics_bigint_preserves_synthetic_buffer_identity() {
+	source := 'var buffer = new BigInt64Array([0n, 0n]).buffer; var view = new BigInt64Array(buffer); var old = Atomics.add(view, 0, 1n); old + ":" + Atomics.load(view, 0) + ":" + view[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0:1:1'
+}
+
+fn test_runtime_atomics_immutable_write_rejects_before_coercion() {
+	source := 'var calls = []; var buffer = new ArrayBuffer(8).transferToImmutable(); var view = new Int32Array(buffer); var caught = ""; try { Atomics.add(view, { valueOf(){ calls.push("index"); return 0; } }, { valueOf(){ calls.push("value"); return 1; } }); } catch (e) { caught = e.name; } caught + ":" + calls.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:0'
+}

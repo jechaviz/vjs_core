@@ -19,7 +19,7 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		return call_array_buffer_static_values(name.all_after('ArrayBuffer.'), args)
 	}
 	if name.starts_with('Atomics.') {
-		return call_atomics_static_values(name.all_after('Atomics.'), args)
+		return runtime.call_atomics_static_values(name.all_after('Atomics.'), args)
 	}
 	if name.starts_with('Date.') {
 		return call_date_static_values(name.all_after('Date.'), args)
