@@ -97,7 +97,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Symbol':               builtin_symbol_object()
 		'Boolean':              builtin_boolean_object()
 		'ArrayBuffer':          builtin_array_buffer_constructor()
-		'SharedArrayBuffer':    global_native_function('SharedArrayBuffer')
+		'SharedArrayBuffer':    builtin_shared_array_buffer_constructor()
 		'DataView':             builtin_data_view_constructor()
 		'Int8Array':            builtin_typed_array_constructor('Int8Array')
 		'Uint8Array':           builtin_typed_array_constructor('Uint8Array')

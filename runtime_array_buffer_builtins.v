@@ -262,6 +262,24 @@ fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, 
 }
 
 fn (mut runtime Runtime) call_array_buffer_member(target Expr, base Value, args []Expr) !Value {
+	if is_shared_array_buffer_value(base) {
+		return match target.value {
+			'grow' {
+				values := runtime.eval_argument_values(args)!
+				result := runtime.shared_array_buffer_grow_values(base, values)!
+				if runtime.last_call_this_updated && target.args[0].kind == .identifier {
+					runtime.assign_name(target.args[0].value, runtime.last_call_this_value)
+				}
+				result
+			}
+			'slice' {
+				runtime.array_buffer_slice_values(base, runtime.eval_argument_values(args)!)!
+			}
+			else {
+				error('unsupported SharedArrayBuffer.prototype.${target.value}')
+			}
+		}
+	}
 	return match target.value {
 		'slice' {
 			runtime.array_buffer_slice_values(base, runtime.eval_argument_values(args)!)!
@@ -308,7 +326,8 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	from := clamp_index_number(start, length)
 	to := clamp_index_number(end, length)
 	if to < from {
-		return runtime.array_buffer_value_with_identity(array_buffer_value([]))
+		return runtime.array_buffer_value_with_identity(array_buffer_default_slice_value(receiver,
+			[]))
 	}
 	current := runtime.current_array_buffer_value(receiver)
 	if current.items.len < to {
@@ -319,8 +338,9 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	if runtime.throwing {
 		return undefined_value()
 	}
-	if reflect_same_constructor(species, global_native_function('ArrayBuffer')) {
-		return runtime.array_buffer_value_with_identity(array_buffer_value(items))
+	if reflect_same_constructor(species, array_buffer_default_slice_constructor(receiver)) {
+		return runtime.array_buffer_value_with_identity(array_buffer_default_slice_value(receiver,
+			items))
 	}
 	result := runtime.reflect_construct_target(species, [number_value(items.len)], species)!
 	if runtime.throwing {
@@ -349,7 +369,7 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 fn (mut runtime Runtime) array_buffer_slice_species_constructor(receiver Value) !Value {
 	constructor := object_property_lookup(receiver, 'constructor')
 	if constructor.kind == .undefined {
-		return global_native_function('ArrayBuffer')
+		return array_buffer_default_slice_constructor(receiver)
 	}
 	if constructor.kind !in [.object, .func, .native_func] {
 		return runtime.throw_type_error('ArrayBuffer constructor property is not an object')
@@ -361,12 +381,26 @@ fn (mut runtime Runtime) array_buffer_slice_species_constructor(receiver Value) 
 		}
 	}
 	if species.kind == .undefined || species.kind == .null {
-		return global_native_function('ArrayBuffer')
+		return array_buffer_default_slice_constructor(receiver)
 	}
 	if !runtime.reflect_is_constructor_value(species) {
 		return runtime.throw_type_error('ArrayBuffer species constructor is not a constructor')
 	}
 	return species
+}
+
+fn array_buffer_default_slice_constructor(receiver Value) Value {
+	if is_shared_array_buffer_value(receiver) {
+		return global_native_function('SharedArrayBuffer')
+	}
+	return global_native_function('ArrayBuffer')
+}
+
+fn array_buffer_default_slice_value(receiver Value, items []Value) Value {
+	if is_shared_array_buffer_value(receiver) {
+		return shared_array_buffer_value(items)
+	}
+	return array_buffer_value(items)
 }
 
 fn (mut runtime Runtime) array_buffer_slice_to_immutable_values(receiver Value, values []Value) !Value {

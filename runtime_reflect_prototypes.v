@@ -21,6 +21,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'ArrayBuffer' {
 		return builtin_array_buffer_prototype_object()
 	}
+	if constructor_name == 'SharedArrayBuffer' && realm == other_realm_name {
+		return other_realm_shared_array_buffer_prototype_object()
+	}
+	if constructor_name == 'SharedArrayBuffer' {
+		return builtin_shared_array_buffer_prototype_object()
+	}
 	if constructor_name == 'DataView' && realm == other_realm_name {
 		return other_realm_data_view_prototype_object()
 	}

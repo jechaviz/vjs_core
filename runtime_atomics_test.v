@@ -7,6 +7,20 @@ fn test_runtime_shared_array_buffer_constructor_seed() {
 	assert result.value.display() == '4:true:function'
 }
 
+fn test_runtime_shared_array_buffer_constructor_rejects_unsafe_lengths() {
+	source := 'var caught = ""; try { new SharedArrayBuffer(9007199254740991); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError'
+}
+
+fn test_runtime_shared_array_buffer_growable_and_slice_species() {
+	source := 'var b = new SharedArrayBuffer(1, {maxByteLength: 3}); var before = b.growable + ":" + b.maxByteLength; b.grow(2); var s = b.slice(0); before + ":" + b.byteLength + ":" + (s instanceof SharedArrayBuffer) + ":" + s.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:3:2:true:2'
+}
+
 fn test_runtime_atomics_load_store_and_arithmetic() {
 	result := run('var a = new Int32Array([1, 2]); var old = Atomics.add(a, 0, 4); var stored = Atomics.store(a, 1, 9); old + ":" + a[0] + ":" + stored + ":" + Atomics.load(a, 1);',
 		empty_dom(), strict_policy())

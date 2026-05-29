@@ -342,9 +342,10 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	} else if is_typed_array_native(target.text) {
 		result = runtime.typed_array_constructor_values(name, args)!
 	} else if is_array_buffer_native(target.text) {
-		if array_buffer_native_constructor_name(target.text) == 'ArrayBuffer'
+		binary_name := array_buffer_native_constructor_name(target.text)
+		if binary_name in ['ArrayBuffer', 'SharedArrayBuffer']
 			&& !reflect_same_constructor(target, new_target) {
-			prechecked_prototype = runtime.reflect_new_target_prototype(new_target, 'ArrayBuffer')!
+			prechecked_prototype = runtime.reflect_new_target_prototype(new_target, binary_name)!
 			if runtime.throwing {
 				return prechecked_prototype
 			}

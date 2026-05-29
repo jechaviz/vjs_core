@@ -54,6 +54,7 @@ fn test262_create_realm_object() Value {
 			'RegExp':               other_realm_regexp_constructor()
 			'String':               other_realm_string_constructor()
 			'SuppressedError':      other_realm_suppressed_error_constructor()
+			'SharedArrayBuffer':    other_realm_shared_array_buffer_constructor()
 			'TypeError':            global_native_function('TypeError')
 			'WeakRef':              other_realm_weak_ref_constructor('WeakRef')
 		})
@@ -78,6 +79,22 @@ fn other_realm_array_buffer_constructor() Value {
 fn other_realm_array_buffer_prototype_object() Value {
 	return object_value_with_hidden({}, builtin_array_buffer_prototype_object().hidden,
 		'ArrayBuffer.prototype')
+}
+
+fn other_realm_shared_array_buffer_constructor() Value {
+	mut constructor := function_with_metadata(native_function_value('OtherRealm.SharedArrayBuffer', 0),
+		'SharedArrayBuffer', 1)
+	constructor = value_with_realm(constructor, other_realm_name)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = other_realm_shared_array_buffer_prototype_object()
+	return constructor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_shared_array_buffer_prototype_object() Value {
+	mut hidden := builtin_shared_array_buffer_prototype_object().hidden.clone()
+	hidden['constructor'] = native_function_value('OtherRealm.SharedArrayBuffer', 0)
+	hidden[object_identity_key] = string_value('object:other.SharedArrayBuffer.prototype')
+	return object_value_with_hidden({}, hidden, 'SharedArrayBuffer.prototype')
 }
 
 fn other_realm_data_view_constructor() Value {

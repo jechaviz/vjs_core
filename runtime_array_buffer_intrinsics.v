@@ -37,6 +37,17 @@ fn builtin_array_buffer_constructor() Value {
 	return global_native_function('ArrayBuffer').with_hidden_static_methods(hidden)
 }
 
+fn builtin_shared_array_buffer_constructor() Value {
+	mut hidden := {
+		'length':    number_value(1)
+		'name':      string_value('SharedArrayBuffer')
+		'prototype': builtin_shared_array_buffer_prototype_object()
+	}
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	hidden[descriptor_writable_key('name')] = bool_value(false)
+	return global_native_function('SharedArrayBuffer').with_hidden_static_methods(hidden)
+}
+
 fn builtin_array_buffer_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
@@ -57,6 +68,22 @@ fn builtin_array_buffer_prototype_object() Value {
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_identity({}, hidden, 'ArrayBuffer.prototype',
 		'ArrayBuffer.prototype')
+}
+
+fn builtin_shared_array_buffer_prototype_object() Value {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor':                     global_native_function('SharedArrayBuffer')
+		'grow':                            shared_array_buffer_prototype_method('grow', 1)
+		'slice':                           shared_array_buffer_prototype_method('slice', 2)
+		accessor_get_key('byteLength'):    shared_array_buffer_prototype_getter('byteLength')
+		accessor_get_key('growable'):      shared_array_buffer_prototype_getter('growable')
+		accessor_get_key('maxByteLength'): shared_array_buffer_prototype_getter('maxByteLength')
+	}
+	hidden[tag_key] = string_value('SharedArrayBuffer')
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_object_with_identity({}, hidden, 'SharedArrayBuffer.prototype',
+		'SharedArrayBuffer.prototype')
 }
 
 fn array_buffer_prototype_method(name string, length int) Value {
@@ -80,6 +107,24 @@ fn is_array_buffer_prototype_native(name string) bool {
 
 fn array_buffer_prototype_native_name(name string) string {
 	return name.all_after(array_buffer_prototype_prefix)
+}
+
+fn shared_array_buffer_prototype_method(name string, length int) Value {
+	return function_with_metadata(native_function_value('SharedArrayBuffer.prototype.${name}', 0),
+		name, length)
+}
+
+fn shared_array_buffer_prototype_getter(name string) Value {
+	return function_with_metadata(native_function_value('SharedArrayBuffer.prototype.get.${name}',
+		0), 'get ${name}', 0)
+}
+
+fn is_shared_array_buffer_prototype_native(name string) bool {
+	return name.starts_with('SharedArrayBuffer.prototype.')
+}
+
+fn shared_array_buffer_prototype_native_name(name string) string {
+	return name.all_after('SharedArrayBuffer.prototype.')
 }
 
 fn builtin_data_view_constructor() Value {
