@@ -45,8 +45,9 @@ fn (mut runtime Runtime) call_set_composition_value_method(name string, base Val
 			return set_value(items)
 		}
 		'symmetricDifference' {
-			items := runtime.set_like_record_items(other)!
-			return set_value(set_symmetric_difference_items(base.items, items))
+			receiver := runtime.live_identity_value(base)
+			items := runtime.set_symmetric_difference_record_items(receiver, other)!
+			return set_value(items)
 		}
 		'isSubsetOf' {
 			items := runtime.set_like_record_items(other)!
@@ -197,6 +198,26 @@ fn (mut runtime Runtime) set_difference_record_items(receiver Value, other SetLi
 		index := set_index(items, item)
 		if index >= 0 {
 			items.delete(index)
+		}
+	}
+	return items
+}
+
+fn (mut runtime Runtime) set_symmetric_difference_record_items(receiver Value, other SetLikeRecord) ![]Value {
+	mut items := receiver.items.clone()
+	other_items := runtime.set_like_record_items(other)!
+	if runtime.throwing {
+		return items
+	}
+	for item in other_items {
+		live_receiver := runtime.live_identity_value(receiver)
+		if set_index(live_receiver.items, item) >= 0 {
+			index := set_index(items, item)
+			if index >= 0 {
+				items.delete(index)
+			}
+		} else {
+			set_insert(mut items, item)
 		}
 	}
 	return items
