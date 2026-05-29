@@ -19,7 +19,7 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 			return runtime.disposable_stack_construct_value(native_super.text.all_after('Global.'))
 		}
 		if native_super.text == 'Global.DataView' {
-			return data_view_constructor_values(arg_values)
+			return runtime.data_view_constructor_values(arg_values)
 		}
 		if is_typed_array_native(native_super.text) {
 			return runtime.typed_array_constructor_values(native_super.text.all_after('Global.'),

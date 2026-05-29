@@ -10,6 +10,10 @@ fn bigint_from_signed_u64(raw u64) Value {
 
 fn bigint_to_u64_wrapped(value Value) !u64 {
 	bigint := bigint_constructor_value(value)!
+	return bigint_to_u64_wrapped_bigint(bigint)
+}
+
+fn bigint_to_u64_wrapped_bigint(bigint Value) !u64 {
 	if bigint.text.starts_with('-') {
 		return u64(0) - decimal_digits_to_u64_wrapped(bigint.text[1..])!
 	}

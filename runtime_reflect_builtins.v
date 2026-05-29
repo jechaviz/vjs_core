@@ -358,7 +358,7 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 				result = runtime.shared_array_buffer_constructor_values(args)!
 			}
 			'DataView' {
-				result = data_view_constructor_values(args)!
+				result = runtime.data_view_constructor_values(args)!
 			}
 			else {
 				return error('unsupported binary constructor ${target.text}')

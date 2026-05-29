@@ -2,26 +2,27 @@ module veloscript_core
 
 import math
 
-fn data_view_constructor_values(values []Value) !Value {
+fn (mut runtime Runtime) data_view_constructor_values(values []Value) !Value {
 	if values.len == 0 || !is_array_buffer_value(values[0]) {
 		return error('DataView requires an ArrayBuffer')
 	}
-	if array_buffer_detached(values[0]) {
+	if runtime.array_buffer_is_detached(values[0]) {
 		return error('ArrayBuffer is detached')
 	}
+	buffer := runtime.current_array_buffer_value(values[0])
 	byte_offset := data_view_constructor_index(values, 1, 0)!
-	if byte_offset > values[0].items.len {
+	if byte_offset > buffer.items.len {
 		return error('DataView offset out of range')
 	}
 	byte_length := if values.len > 2 && values[2].kind != .undefined {
 		data_view_constructor_index(values, 2, 0)!
 	} else {
-		values[0].items.len - byte_offset
+		buffer.items.len - byte_offset
 	}
-	if byte_offset + byte_length > values[0].items.len {
+	if byte_offset + byte_length > buffer.items.len {
 		return error('DataView offset out of range')
 	}
-	return data_view_value_with_buffer(values[0].items[byte_offset..byte_offset + byte_length],
+	return data_view_value_with_buffer(buffer.items[byte_offset..byte_offset + byte_length],
 		byte_offset, values[0])
 }
 
@@ -59,60 +60,72 @@ fn (mut runtime Runtime) call_data_view_prototype_native_values(name string, rec
 		return runtime.throw_type_error('DataView.prototype.${name} receiver is not a DataView')
 	}
 	return match name {
-		'get.buffer' { data_view_buffer(receiver) }
-		'get.byteLength' { number_value(receiver.items.len) }
-		'get.byteOffset' { number_value(data_view_byte_offset(receiver)) }
-		'getUint8' { data_view_byte(receiver, data_view_offset_value(values, 0)!)! }
+		'get.buffer' {
+			data_view_buffer(receiver)
+		}
+		'get.byteLength' {
+			number_value(receiver.items.len)
+		}
+		'get.byteOffset' {
+			number_value(data_view_byte_offset(receiver))
+		}
+		'getUint8' {
+			runtime.data_view_byte(receiver, data_view_offset_value(values, 0)!)!
+		}
 		'getInt8' {
 			offset := data_view_offset_value(values, 0)!
-			number_value(f64(to_i8_number(int(data_view_byte(receiver, offset)!.number))))
+			number_value(f64(to_i8_number(int(runtime.data_view_byte(receiver, offset)!.number))))
 		}
 		'getUint16' {
 			offset := data_view_offset_value(values, 0)!
 			little := data_view_little_endian_value(values, 1)
-			number_value(f64(read_u16_bytes(receiver.items, offset, little)!))
+			number_value(f64(runtime.data_view_read_u16(receiver, offset, little)!))
 		}
 		'getInt16' {
 			offset := data_view_offset_value(values, 0)!
 			little := data_view_little_endian_value(values, 1)
-			number_value(f64(to_i16_number(read_u16_bytes(receiver.items, offset, little)!)))
+			number_value(f64(to_i16_number(runtime.data_view_read_u16(receiver, offset, little)!)))
 		}
 		'getUint32' {
 			offset := data_view_offset_value(values, 0)!
 			little := data_view_little_endian_value(values, 1)
-			number_value(f64(read_u32_bytes(receiver.items, offset, little)!))
+			number_value(f64(runtime.data_view_read_u32(receiver, offset, little)!))
 		}
 		'getInt32' {
 			offset := data_view_offset_value(values, 0)!
 			little := data_view_little_endian_value(values, 1)
-			number_value(f64(read_i32_bytes(receiver.items, offset, little)!))
+			number_value(f64(runtime.data_view_read_i32(receiver, offset, little)!))
 		}
 		'getFloat16' {
-			offset := data_view_offset_value(values, 0)!
-			little := data_view_little_endian_value(values, 1)
-			number_value(f16_value_from_bits(u16(read_u16_bytes(receiver.items, offset, little)!)))
+			runtime.data_view_get_float16_value(receiver, values)!
 		}
 		'getFloat32' {
 			offset := data_view_offset_value(values, 0)!
 			little := data_view_little_endian_value(values, 1)
-			number_value(read_f32_bytes(receiver.items, offset, little)!)
+			number_value(runtime.data_view_read_f32(receiver, offset, little)!)
 		}
 		'getFloat64' {
 			offset := data_view_offset_value(values, 0)!
 			little := data_view_little_endian_value(values, 1)
-			number_value(read_f64_bytes(receiver.items, offset, little)!)
+			number_value(runtime.data_view_read_f64(receiver, offset, little)!)
 		}
 		'getBigInt64' {
 			offset := data_view_offset_value(values, 0)!
 			little := data_view_little_endian_value(values, 1)
-			bigint_from_signed_u64(read_u64_bytes(receiver.items, offset, little)!)
+			bigint_from_signed_u64(runtime.data_view_read_u64(receiver, offset, little)!)
 		}
 		'getBigUint64' {
 			offset := data_view_offset_value(values, 0)!
 			little := data_view_little_endian_value(values, 1)
-			bigint_value(read_u64_bytes(receiver.items, offset, little)!.str())
+			bigint_value(runtime.data_view_read_u64(receiver, offset, little)!.str())
 		}
-		else { error('unsupported DataView.prototype.${name}') }
+		'setInt8', 'setUint8', 'setInt16', 'setUint16', 'setInt32', 'setUint32', 'setFloat16',
+		'setFloat32', 'setFloat64', 'setBigInt64', 'setBigUint64' {
+			runtime.data_view_set_value(name, receiver, values)!
+		}
+		else {
+			error('unsupported DataView.prototype.${name}')
+		}
 	}
 }
 
@@ -120,155 +133,66 @@ fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []E
 	return match target.value {
 		'getUint8' {
 			offset := data_view_offset(mut runtime, args, 0)!
-			data_view_byte(base, offset)!
+			runtime.data_view_byte(base, offset)!
 		}
 		'getInt8' {
 			offset := data_view_offset(mut runtime, args, 0)!
-			number_value(f64(to_i8_number(int(data_view_byte(base, offset)!.number))))
+			number_value(f64(to_i8_number(int(runtime.data_view_byte(base, offset)!.number))))
 		}
-		'setUint8' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			data_view_require_range(base.items.len, offset, 1)!
-			value := data_view_value_arg(mut runtime, args, 1)!
-			mut bytes := base.items.clone()
-			bytes[offset] = number_value(to_uint8_number(to_number(value)))
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
-		}
-		'setInt8' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			data_view_require_range(base.items.len, offset, 1)!
-			value := data_view_value_arg(mut runtime, args, 1)!
-			mut bytes := base.items.clone()
-			bytes[offset] = number_value(to_uint8_number(to_number(value)))
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
+		'setInt8', 'setUint8' {
+			runtime.data_view_set_member_value(target, base, args)!
 		}
 		'getUint16' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(f64(read_u16_bytes(base.items, offset, little)!))
+			number_value(f64(runtime.data_view_read_u16(base, offset, little)!))
 		}
 		'getInt16' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(f64(to_i16_number(read_u16_bytes(base.items, offset, little)!)))
+			number_value(f64(to_i16_number(runtime.data_view_read_u16(base, offset, little)!)))
 		}
-		'setUint16' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			value := int(to_number(data_view_value_arg(mut runtime, args, 1)!))
-			little := data_view_little_endian(mut runtime, args, 2)!
-			mut bytes := base.items.clone()
-			write_u16_bytes(mut bytes, offset, value, little)!
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
-		}
-		'setInt16' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			value := int(to_number(data_view_value_arg(mut runtime, args, 1)!))
-			little := data_view_little_endian(mut runtime, args, 2)!
-			mut bytes := base.items.clone()
-			write_u16_bytes(mut bytes, offset, value, little)!
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
+		'setInt16', 'setUint16' {
+			runtime.data_view_set_member_value(target, base, args)!
 		}
 		'getInt32' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(f64(read_i32_bytes(base.items, offset, little)!))
+			number_value(f64(runtime.data_view_read_i32(base, offset, little)!))
 		}
 		'getUint32' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(f64(read_u32_bytes(base.items, offset, little)!))
+			number_value(f64(runtime.data_view_read_u32(base, offset, little)!))
 		}
 		'getFloat32' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(read_f32_bytes(base.items, offset, little)!)
+			number_value(runtime.data_view_read_f32(base, offset, little)!)
 		}
 		'getFloat16' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(f16_value_from_bits(u16(read_u16_bytes(base.items, offset, little)!)))
+			runtime.data_view_get_float16_member(base, args)!
 		}
 		'getBigInt64' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			little := data_view_little_endian(mut runtime, args, 1)!
-			bigint_from_signed_u64(read_u64_bytes(base.items, offset, little)!)
+			bigint_from_signed_u64(runtime.data_view_read_u64(base, offset, little)!)
 		}
 		'getBigUint64' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			little := data_view_little_endian(mut runtime, args, 1)!
-			bigint_value(read_u64_bytes(base.items, offset, little)!.str())
+			bigint_value(runtime.data_view_read_u64(base, offset, little)!.str())
 		}
-		'setInt32' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			value := data_view_value_arg(mut runtime, args, 1)!
-			little := data_view_little_endian(mut runtime, args, 2)!
-			mut bytes := base.items.clone()
-			write_u32_bytes(mut bytes, offset, u32(to_int32_value(value)), little)!
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
-		}
-		'setUint32' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			value := data_view_value_arg(mut runtime, args, 1)!
-			little := data_view_little_endian(mut runtime, args, 2)!
-			mut bytes := base.items.clone()
-			write_u32_bytes(mut bytes, offset, to_uint32_value(value), little)!
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
-		}
-		'setFloat32' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			value := to_number(data_view_value_arg(mut runtime, args, 1)!)
-			little := data_view_little_endian(mut runtime, args, 2)!
-			mut bytes := base.items.clone()
-			write_f32_bytes(mut bytes, offset, value, little)!
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
-		}
-		'setFloat16' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			value := to_number(data_view_value_arg(mut runtime, args, 1)!)
-			little := data_view_little_endian(mut runtime, args, 2)!
-			mut bytes := base.items.clone()
-			write_u16_bytes(mut bytes, offset, int(f16_bits_from_f64(value)), little)!
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
-		}
-		'setBigInt64' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			value := data_view_value_arg(mut runtime, args, 1)!
-			little := data_view_little_endian(mut runtime, args, 2)!
-			mut bytes := base.items.clone()
-			write_u64_bytes(mut bytes, offset, bigint_to_u64_wrapped(value)!, little)!
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
-		}
-		'setBigUint64' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			value := data_view_value_arg(mut runtime, args, 1)!
-			little := data_view_little_endian(mut runtime, args, 2)!
-			mut bytes := base.items.clone()
-			write_u64_bytes(mut bytes, offset, bigint_to_u64_wrapped(value)!, little)!
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
+		'setInt32', 'setUint32', 'setFloat16', 'setFloat32', 'setBigInt64', 'setBigUint64' {
+			runtime.data_view_set_member_value(target, base, args)!
 		}
 		'getFloat64' {
 			offset := data_view_offset(mut runtime, args, 0)!
 			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(read_f64_bytes(base.items, offset, little)!)
+			number_value(runtime.data_view_read_f64(base, offset, little)!)
 		}
 		'setFloat64' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			value := to_number(data_view_value_arg(mut runtime, args, 1)!)
-			little := data_view_little_endian(mut runtime, args, 2)!
-			mut bytes := base.items.clone()
-			write_f64_bytes(mut bytes, offset, value, little)!
-			runtime.assign_data_view_receiver(target, data_view_updated_value(base, bytes))
-			undefined_value()
+			runtime.data_view_set_member_value(target, base, args)!
 		}
 		else {
 			error('unsupported DataView.prototype.${target.value}')
@@ -354,11 +278,6 @@ fn data_view_value_arg(mut runtime Runtime, args []Expr, index int) !Value {
 		return undefined_value()
 	}
 	return runtime.eval_expr(args[index])!
-}
-
-fn data_view_byte(base Value, offset int) !Value {
-	data_view_require_range(base.items.len, offset, 1)!
-	return base.items[offset]
 }
 
 fn data_view_require_range(length int, offset int, byte_count int) ! {

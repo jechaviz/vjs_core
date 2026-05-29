@@ -42,6 +42,13 @@ fn test_runtime_math_f16round_seed() {
 	assert result.value.display() == 'true:true:Infinity:true:function'
 }
 
+fn test_runtime_math_f16round_uses_ties_to_even() {
+	result := run('Math.f16round(2049) + ":" + Math.f16round(2051) + ":" + Math.f16round(4098);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2048:2052:4096'
+}
+
 fn test_runtime_math_edge_helpers_preserve_ecmascript_number_semantics() {
 	result := run('Object.is(Math.trunc(-0.5), -0) + ":" + Object.is(Math.sign(-0), -0) + ":" + String(Math.sign(NaN)) + ":" + Math.clz32(-1) + ":" + Math.clz32(4294967296) + ":" + Math.imul(2147483647, 2);',
 		empty_dom(), strict_policy())

@@ -90,7 +90,7 @@ fn builtin_data_view_constructor() Value {
 
 fn builtin_data_view_prototype_object() Value {
 	mut hidden := map[string]Value{}
-	for method in data_view_getter_method_names() {
+	for method in data_view_method_names() {
 		hidden[method] = data_view_prototype_method(method, data_view_method_length(method))
 	}
 	for getter in ['buffer', 'byteLength', 'byteOffset'] {
@@ -100,9 +100,20 @@ fn builtin_data_view_prototype_object() Value {
 	return builtin_object_with_identity({}, hidden, 'DataView.prototype', 'DataView.prototype')
 }
 
+fn data_view_method_names() []string {
+	mut names := data_view_getter_method_names()
+	names << data_view_setter_method_names()
+	return names
+}
+
 fn data_view_getter_method_names() []string {
 	return ['getBigInt64', 'getBigUint64', 'getFloat16', 'getFloat32', 'getFloat64', 'getInt8',
 		'getInt16', 'getInt32', 'getUint8', 'getUint16', 'getUint32']
+}
+
+fn data_view_setter_method_names() []string {
+	return ['setBigInt64', 'setBigUint64', 'setFloat16', 'setFloat32', 'setFloat64', 'setInt8',
+		'setInt16', 'setInt32', 'setUint8', 'setUint16', 'setUint32']
 }
 
 fn data_view_method_length(name string) int {

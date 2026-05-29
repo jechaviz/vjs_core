@@ -4,7 +4,7 @@ fn test_runtime_data_view_rejects_out_of_range_uint8_write() {
 	result := run('var v = new DataView(new ArrayBuffer(4), 1, 2); v.setUint8(2, 1);', empty_dom(),
 		strict_policy())
 	assert !result.ok
-	assert result.error == 'DataView offset out of range'
+	assert result.error == 'uncaught RangeError: DataView offset out of range'
 }
 
 fn test_runtime_data_view_offsets_coerce_nan_to_zero() {

@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array',
 	'Int32Array', 'Uint32Array', 'Uint8ClampedArray', 'BigInt64Array', 'BigUint64Array',
 	'Float16Array', 'Float32Array', 'Float64Array']
@@ -305,11 +307,14 @@ fn to_int8_typed_number(value f64) f64 {
 }
 
 fn to_uint8_number(value f64) f64 {
-	mut wrapped := int(value) % 256
+	if !is_finite_number(value) || value == 0 {
+		return 0
+	}
+	mut wrapped := math.fmod(math.trunc(value), 256.0)
 	if wrapped < 0 {
 		wrapped += 256
 	}
-	return f64(wrapped)
+	return wrapped
 }
 
 fn to_int16_typed_number(value f64) f64 {
@@ -324,11 +329,14 @@ fn to_int16_typed_number(value f64) f64 {
 }
 
 fn to_uint16_number(value f64) f64 {
-	mut wrapped := int(value) % 65536
+	if !is_finite_number(value) || value == 0 {
+		return 0
+	}
+	mut wrapped := math.fmod(math.trunc(value), 65536.0)
 	if wrapped < 0 {
 		wrapped += 65536
 	}
-	return f64(wrapped)
+	return wrapped
 }
 
 fn typed_array_bytes(name string) int {

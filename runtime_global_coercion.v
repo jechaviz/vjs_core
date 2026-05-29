@@ -14,11 +14,7 @@ fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string
 			number_value(runtime.to_number_value(value)!)
 		}
 		'BigInt' {
-			primitive := runtime.to_primitive_value(value, 'number')!
-			if runtime.throwing {
-				return undefined_value()
-			}
-			bigint_constructor_value(primitive)!
+			runtime.bigint_constructor_value_js(value)!
 		}
 		'String' {
 			if value.kind == .symbol {

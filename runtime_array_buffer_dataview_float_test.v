@@ -21,6 +21,13 @@ fn test_runtime_data_view_biguint64_little_endian() {
 	assert result.value.display() == '72623859790382856:578437695752307201:8:1'
 }
 
+fn test_runtime_data_view_bigint64_setter_uses_to_bigint_order() {
+	source := 'var missing = ""; try { new DataView(new ArrayBuffer(8)).setBigInt64(0); } catch (e) { missing = e.name; } var b = new ArrayBuffer(8); var view = new DataView(b); var poisoned = { valueOf: function(){ throw new Error("poisoned"); } }; var order = ""; $262.detachArrayBuffer(b); try { view.setBigInt64(0, poisoned); } catch (e) { order = e.name; } var range = ""; try { BigInt(1.5); } catch (e) { range = e.name; } missing + ":" + order + ":" + range;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:Error:RangeError'
+}
+
 fn test_runtime_data_view_float64_rejects_out_of_range() {
 	result := run('var v = new DataView(new ArrayBuffer(8)); v.getFloat64(1);', empty_dom(),
 		strict_policy())

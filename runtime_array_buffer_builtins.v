@@ -9,7 +9,7 @@ fn (mut runtime Runtime) new_array_buffer_like(name string, args []Expr) !Value 
 	return match name {
 		'ArrayBuffer' { runtime.array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
 		'SharedArrayBuffer' { runtime.shared_array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
-		'DataView' { data_view_constructor_values(runtime.eval_argument_values(args)!) }
+		'DataView' { runtime.data_view_constructor_values(runtime.eval_argument_values(args)!) }
 		else { error('unsupported binary constructor ${name}') }
 	}
 }
@@ -19,7 +19,7 @@ fn (mut runtime Runtime) new_array_buffer_like_values(native_name string, values
 	return match name {
 		'ArrayBuffer' { runtime.array_buffer_constructor_values(values) }
 		'SharedArrayBuffer' { runtime.shared_array_buffer_constructor_values(values) }
-		'DataView' { data_view_constructor_values(values) }
+		'DataView' { runtime.data_view_constructor_values(values) }
 		else { error('unsupported binary constructor ${name}') }
 	}
 }

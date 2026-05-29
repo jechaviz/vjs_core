@@ -2,8 +2,8 @@ module veloscript_core
 
 fn builtin_bigint_object() Value {
 	return global_native_function('BigInt').with_hidden_static_methods({
-		'asIntN':  static_native_function('BigInt', 'asIntN')
-		'asUintN': static_native_function('BigInt', 'asUintN')
+		'asIntN':    static_native_function('BigInt', 'asIntN')
+		'asUintN':   static_native_function('BigInt', 'asUintN')
 		'prototype': builtin_bigint_prototype_object()
 	})
 }
@@ -31,6 +31,65 @@ fn bigint_constructor_value(value Value) !Value {
 	return error('cannot convert value to BigInt')
 }
 
+fn (mut runtime Runtime) bigint_constructor_value_js(value Value) !Value {
+	primitive := runtime.to_primitive_value(value, 'number')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.bigint_from_primitive_for_constructor(primitive)
+}
+
+fn (mut runtime Runtime) bigint_from_primitive_for_constructor(value Value) Value {
+	if value.kind == .bigint {
+		return value
+	}
+	if value.kind == .number {
+		if !is_integer_number(value.number) {
+			return runtime.throw_js_error('RangeError', 'BigInt number must be an integer')
+		}
+		return bigint_value(i64(value.number).str())
+	}
+	if value.kind == .str {
+		clean := value.text.trim_space()
+		if clean == '' {
+			return runtime.throw_syntax_error('invalid BigInt literal')
+		}
+		text := bigint_literal_text(clean) or { return runtime.throw_syntax_error(err.msg()) }
+		return bigint_value(text)
+	}
+	if value.kind == .boolean {
+		return bigint_value(if value.boolean { '1' } else { '0' })
+	}
+	return runtime.throw_type_error('cannot convert value to BigInt')
+}
+
+fn (mut runtime Runtime) to_bigint_value(value Value) !Value {
+	primitive := runtime.to_primitive_value(value, 'number')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if primitive.kind == .bigint {
+		return primitive
+	}
+	if primitive.kind == .boolean {
+		return bigint_value(if primitive.boolean { '1' } else { '0' })
+	}
+	if primitive.kind == .str {
+		clean := primitive.text.trim_space()
+		if clean == '' {
+			runtime.throw_syntax_error('invalid BigInt literal')
+			return undefined_value()
+		}
+		text := bigint_literal_text(clean) or {
+			runtime.throw_syntax_error(err.msg())
+			return undefined_value()
+		}
+		return bigint_value(text)
+	}
+	runtime.throw_type_error('cannot convert value to BigInt')
+	return undefined_value()
+}
+
 fn bigint_literal_text(text string) !string {
 	if has_bigint_base_prefix(text) {
 		return parse_prefixed_bigint_text(text)!
@@ -42,9 +101,8 @@ fn bigint_literal_text(text string) !string {
 }
 
 fn has_bigint_base_prefix(text string) bool {
-	return text.len >= 2 && text[0] == `0`
-		&& (text[1] == `x` || text[1] == `X` || text[1] == `b` || text[1] == `B`
-		|| text[1] == `o` || text[1] == `O`)
+	return text.len >= 2 && text[0] == `0` && (text[1] == `x` || text[1] == `X`
+		|| text[1] == `b` || text[1] == `B` || text[1] == `o` || text[1] == `O`)
 }
 
 fn parse_prefixed_bigint_text(text string) !string {
@@ -57,6 +115,7 @@ fn parse_prefixed_bigint_text(text string) !string {
 		`o`, `O` { 8 }
 		else { return error('invalid BigInt literal') }
 	}
+
 	mut value := i64(0)
 	for index := 2; index < text.len; index++ {
 		digit := bigint_digit_value(text[index])
