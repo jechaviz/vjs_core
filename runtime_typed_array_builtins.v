@@ -1,7 +1,5 @@
 module veloscript_core
 
-import math
-
 const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array',
 	'Int32Array', 'Uint32Array', 'Uint8ClampedArray', 'BigInt64Array', 'BigUint64Array',
 	'Float16Array', 'Float32Array', 'Float64Array']
@@ -22,9 +20,17 @@ fn is_bigint_typed_array_constructor(name string) bool {
 }
 
 fn builtin_typed_array_constructor(name string) Value {
-	mut hidden := typed_array_constructor_static_hidden(name)
+	mut hidden := typed_array_constructor_hidden(name)
 	hidden['prototype'] = builtin_typed_array_prototype_object(name)
 	return global_native_function(name).with_hidden_static_methods(hidden)
+}
+
+fn typed_array_constructor_hidden(name string) map[string]Value {
+	mut hidden := function_with_metadata(global_native_function(name), name, 3).hidden.clone()
+	for key, value in typed_array_constructor_static_hidden(name) {
+		hidden[key] = value
+	}
+	return hidden
 }
 
 fn typed_array_constructor_static_hidden(name string) map[string]Value {
@@ -41,18 +47,18 @@ fn typed_array_constructor_static_hidden(name string) map[string]Value {
 }
 
 fn builtin_typed_array_constructor_reference(name string) Value {
-	return global_native_function(name).with_hidden_static_methods(typed_array_constructor_static_hidden(name))
+	return global_native_function(name).with_hidden_static_methods(typed_array_constructor_hidden(name))
 }
 
 fn builtin_typed_array_prototype_object(name string) Value {
-	return builtin_object_with_identity({}, {
+	return builtin_object_with_prototype_identity({}, {
 		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
 		'constructor':       builtin_typed_array_constructor_reference(name)
-	}, '${name}.prototype', '${name}.prototype')
+	}, builtin_typed_array_intrinsic_prototype_object(), '${name}.prototype', '${name}.prototype')
 }
 
 fn builtin_typed_array_intrinsic_constructor() Value {
-	return function_with_metadata(global_native_function('TypedArray'), 'TypedArray', 0)
+	return global_native_function('TypedArray').with_hidden_static_methods(typed_array_intrinsic_constructor_hidden(builtin_typed_array_intrinsic_prototype_object()))
 }
 
 fn typed_array_value(name string, items []Value) Value {
@@ -319,7 +325,8 @@ fn typed_array_element(name string, value Value) !Value {
 	}
 	return match name {
 		'Int8Array' { number_value(to_int8_typed_number(number)) }
-		'Uint8Array', 'Uint8ClampedArray' { number_value(to_uint8_number(number)) }
+		'Uint8Array' { number_value(to_uint8_number(number)) }
+		'Uint8ClampedArray' { number_value(to_uint8_clamped_number(number)) }
 		'Int16Array' { number_value(to_int16_typed_number(number)) }
 		'Uint16Array' { number_value(to_uint16_number(number)) }
 		'Int32Array' { number_value(f64(to_int32_value(number_value(number)))) }
@@ -333,56 +340,6 @@ fn typed_array_zero_element(name string) Value {
 		return bigint_value('0')
 	}
 	return number_value(0)
-}
-
-fn to_int8_typed_number(value f64) f64 {
-	if !is_finite_number(value) || value == 0 {
-		return 0
-	}
-	mut wrapped := math.fmod(math.trunc(value), 256.0)
-	if wrapped < 0 {
-		wrapped += 256
-	}
-	if wrapped >= 128 {
-		wrapped -= 256
-	}
-	return f64(wrapped)
-}
-
-fn to_uint8_number(value f64) f64 {
-	if !is_finite_number(value) || value == 0 {
-		return 0
-	}
-	mut wrapped := math.fmod(math.trunc(value), 256.0)
-	if wrapped < 0 {
-		wrapped += 256
-	}
-	return wrapped
-}
-
-fn to_int16_typed_number(value f64) f64 {
-	if !is_finite_number(value) || value == 0 {
-		return 0
-	}
-	mut wrapped := math.fmod(math.trunc(value), 65536.0)
-	if wrapped < 0 {
-		wrapped += 65536
-	}
-	if wrapped >= 32768 {
-		wrapped -= 65536
-	}
-	return f64(wrapped)
-}
-
-fn to_uint16_number(value f64) f64 {
-	if !is_finite_number(value) || value == 0 {
-		return 0
-	}
-	mut wrapped := math.fmod(math.trunc(value), 65536.0)
-	if wrapped < 0 {
-		wrapped += 65536
-	}
-	return wrapped
 }
 
 fn typed_array_bytes(name string) int {

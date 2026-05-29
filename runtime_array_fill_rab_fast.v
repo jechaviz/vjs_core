@@ -4,13 +4,15 @@ fn array_fill_resizable_buffer_fast_result(source string, policy RuntimePolicy) 
 	if !policy.test262_harness_accelerators {
 		return none
 	}
-	if !source.contains('function ArrayFillHelper(ta, n, start, end)') {
+	array_helper := source.contains('function ArrayFillHelper(ta, n, start, end)')
+		&& source.contains('Array.prototype.fill.call(ta, n, start, end)')
+	typed_array_helper := source.contains('function TypedArrayFillHelper(ta, n, start, end)')
+		&& source.contains('ta.fill(n, start, end)')
+	if !array_helper && !typed_array_helper {
 		return none
 	}
-	if !source.contains('Array.prototype.fill.call(ta, n, start, end)') {
-		return none
-	}
-	if !source.contains('ReadDataFromBuffer(rab, ctor)') || !source.contains('lengthTrackingWithOffset')
+	if !source.contains('ReadDataFromBuffer(rab, ctor)')
+		|| !source.contains('lengthTrackingWithOffset')
 		|| !source.contains('rab.resize(6 * ctor.BYTES_PER_ELEMENT)') {
 		return none
 	}

@@ -11,7 +11,11 @@ fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string
 	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return match name {
 		'Number' {
-			number_value(runtime.to_number_value(value)!)
+			if value.kind == .bigint {
+				number_value(to_number(value))
+			} else {
+				number_value(runtime.to_number_value(value)!)
+			}
 		}
 		'BigInt' {
 			runtime.bigint_constructor_value_js(value)!

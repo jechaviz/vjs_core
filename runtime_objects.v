@@ -60,6 +60,9 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				number_value(0)
 			} else if base.text != '' && name == 'BYTES_PER_ELEMENT' {
 				number_value(typed_array_bytes(base.text))
+			} else if is_typed_array_value(base)
+				&& typed_array_prototype_member_value(name).kind != .undefined {
+				typed_array_prototype_member_value(name)
 			} else {
 				value := object_property_lookup(base, name)
 				if value.kind == .undefined && base.text != 'Arguments' {

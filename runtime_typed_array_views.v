@@ -135,8 +135,17 @@ fn typed_array_index_value(view Value, index int) Value {
 	return object_property_lookup(view, index.str())
 }
 
-fn (runtime Runtime) typed_array_buffer_receiver_value(view Value) Value {
-	return runtime.typed_array_backing_buffer(view) or { typed_array_buffer_value(view) }
+fn (mut runtime Runtime) typed_array_buffer_receiver_value(view Value) Value {
+	buffer := runtime.typed_array_backing_buffer(view) or { typed_array_owned_buffer_value(view) }
+	if _ := array_buffer_identity(buffer) {
+		return buffer
+	}
+	identified := runtime.array_buffer_value_with_identity(buffer)
+	mut hidden := view.hidden.clone()
+	hidden[typed_array_buffer_value_key] = identified
+	runtime.last_property_receiver_updated = true
+	runtime.last_property_receiver_value = value_with_own_properties(view, view.fields, hidden)
+	return identified
 }
 
 fn (runtime Runtime) typed_array_backing_buffer(view Value) ?Value {

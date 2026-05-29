@@ -15,7 +15,8 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 	if descriptor.kind != .object {
 		return error('Object.defineProperty descriptor must be an object')
 	}
-	if target.kind == .array && target.text != 'Arguments' && key == 'length' {
+	if target.kind == .array && target.text != 'Arguments' && !is_typed_array_value(target)
+		&& key == 'length' {
 		return runtime.array_define_length_property(args, target, descriptor, throw_on_failure)!
 	}
 	value := object_define_property_values(values) or {

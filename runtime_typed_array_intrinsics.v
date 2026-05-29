@@ -1,0 +1,55 @@
+module veloscript_core
+
+const typed_array_prototype_prefix = 'TypedArray.prototype.'
+
+fn typed_array_intrinsic_constructor_hidden(prototype Value) map[string]Value {
+	mut hidden :=
+		function_with_metadata(global_native_function('TypedArray'), 'TypedArray', 0).hidden.clone()
+	hidden['prototype'] = prototype
+	return hidden
+}
+
+fn typed_array_intrinsic_constructor_reference() Value {
+	return global_native_function('TypedArray').with_hidden_static_methods(typed_array_intrinsic_constructor_hidden(builtin_typed_array_intrinsic_prototype_reference()))
+}
+
+fn builtin_typed_array_intrinsic_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'TypedArray.prototype', 'TypedArray.prototype')
+}
+
+fn builtin_typed_array_intrinsic_prototype_object() Value {
+	return builtin_object_with_prototype_identity({}, {
+		'constructor': typed_array_intrinsic_constructor_reference()
+		'fill':        typed_array_prototype_method('fill', 1)
+	}, builtin_object_prototype_object(), 'TypedArray.prototype', 'TypedArray.prototype')
+}
+
+fn typed_array_prototype_method(name string, length int) Value {
+	return function_with_metadata(native_function_value('${typed_array_prototype_prefix}${name}', 0),
+		name, length)
+}
+
+fn typed_array_prototype_member_value(name string) Value {
+	return match name {
+		'fill' { typed_array_prototype_method('fill', 1) }
+		else { undefined_value() }
+	}
+}
+
+fn is_typed_array_prototype_native(name string) bool {
+	return name.starts_with(typed_array_prototype_prefix)
+}
+
+fn typed_array_prototype_native_name(name string) string {
+	return name.all_after(typed_array_prototype_prefix)
+}
+
+fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	if !is_typed_array_value(receiver) {
+		return runtime.throw_type_error('TypedArray.prototype.${name} receiver is not a TypedArray')
+	}
+	return match name {
+		'fill' { runtime.typed_array_fill_values(receiver, values)! }
+		else { error('unsupported TypedArray.prototype.${name}') }
+	}
+}

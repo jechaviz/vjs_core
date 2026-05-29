@@ -148,8 +148,8 @@ fn object_define_property_values(values []Value) !Value {
 		|| stored_own_property_exists(descriptor, 'set')
 	is_data_descriptor := stored_own_property_exists(descriptor, 'value')
 		|| stored_own_property_exists(descriptor, 'writable')
-	if target.kind == .array && target.text != 'Arguments' && key == 'length'
-		&& value.kind == .number {
+	if target.kind == .array && target.text != 'Arguments' && !is_typed_array_value(target)
+		&& key == 'length' && value.kind == .number {
 		return array_value_preserve_metadata_with_length_number(target, target.items, value.number)
 	}
 	existed := stored_own_property_exists(target, key)

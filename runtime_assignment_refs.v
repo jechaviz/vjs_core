@@ -34,7 +34,8 @@ fn (mut runtime Runtime) postfix_update(target Expr, op string) !Value {
 		return undefined_value()
 	}
 	current := reference.value
-	value := runtime.binary_values(compound_binary_operator(op)!, current, literal_value('1'))!
+	step := if current.kind == .bigint { bigint_value('1') } else { literal_value('1') }
+	value := runtime.binary_values(compound_binary_operator(op)!, current, step)!
 	runtime.write_assignment_ref(reference, value)!
 	return current
 }
