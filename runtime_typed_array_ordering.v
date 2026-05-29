@@ -43,6 +43,14 @@ fn (mut runtime Runtime) typed_array_to_sorted(base Value, args []Expr) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
+	return runtime.typed_array_to_sorted_values(base, values)
+}
+
+fn (mut runtime Runtime) typed_array_to_sorted_values(base Value, values []Value) !Value {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.toSorted')!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	comparator := runtime.typed_array_sort_comparator(values)!
 	if runtime.throwing {
 		return undefined_value()

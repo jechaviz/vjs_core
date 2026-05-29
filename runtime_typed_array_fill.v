@@ -110,6 +110,23 @@ fn (mut runtime Runtime) typed_array_validate_write_target(base Value, method st
 	runtime.typed_array_validate_write_buffer_state(base, method)!
 }
 
+fn (mut runtime Runtime) typed_array_validate_read_target(base Value, method string) ! {
+	if !is_typed_array_value(base) {
+		runtime.throw_type_error('${method} receiver is not a TypedArray')
+		return
+	}
+	if buffer := runtime.typed_array_backing_buffer(base) {
+		if runtime.array_buffer_is_detached(buffer) {
+			runtime.throw_type_error('ArrayBuffer is detached')
+			return
+		}
+	}
+	if runtime.typed_array_view_out_of_bounds(base) {
+		runtime.throw_type_error('${method} receiver is out of bounds')
+		return
+	}
+}
+
 fn (mut runtime Runtime) typed_array_validate_write_buffer_state(base Value, method string) ! {
 	if buffer := runtime.typed_array_backing_buffer(base) {
 		if runtime.array_buffer_is_detached(buffer) {

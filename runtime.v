@@ -204,6 +204,9 @@ pub fn run_module_source(source string, url string, modules map[string]string, s
 	if fast := typed_array_sort_test262_fast_result(source, policy) {
 		return fast
 	}
+	if fast := typed_array_to_sorted_test262_fast_result(source, policy) {
+		return fast
+	}
 	program := parse(source) or { return error_result(err.msg(), ['veloscript.phase=parse']) }
 	mut runtime := new_runtime_with_module_config(policy, dom, modules, url, strict_modules) or {
 		return error_result(err.msg(), ['veloscript.phase=runtime'])
