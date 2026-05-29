@@ -41,3 +41,10 @@ fn test_runtime_typed_array_constructor_accepts_iterable_and_array_like_objects(
 	assert result.ok
 	assert result.value.display() == '1-2:3-4'
 }
+
+fn test_runtime_typed_array_instances_expose_constructor_prototype() {
+	source := 'var view = new BigInt64Array(new SharedArrayBuffer(8)); var proto = Object.getPrototypeOf(view); var Ctor = proto.constructor; (proto === BigInt64Array.prototype) + ":" + (new Ctor(new SharedArrayBuffer(Ctor.BYTES_PER_ELEMENT))).length + ":" + proto.BYTES_PER_ELEMENT;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:1:8'
+}

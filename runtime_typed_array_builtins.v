@@ -22,6 +22,12 @@ fn is_bigint_typed_array_constructor(name string) bool {
 }
 
 fn builtin_typed_array_constructor(name string) Value {
+	mut hidden := typed_array_constructor_static_hidden(name)
+	hidden['prototype'] = builtin_typed_array_prototype_object(name)
+	return global_native_function(name).with_hidden_static_methods(hidden)
+}
+
+fn typed_array_constructor_static_hidden(name string) map[string]Value {
 	mut hidden := {
 		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
 		'from':              static_native_function(name, 'from')
@@ -31,7 +37,18 @@ fn builtin_typed_array_constructor(name string) Value {
 		hidden['fromBase64'] = static_native_function(name, 'fromBase64')
 		hidden['fromHex'] = static_native_function(name, 'fromHex')
 	}
-	return global_native_function(name).with_hidden_static_methods(hidden)
+	return hidden
+}
+
+fn builtin_typed_array_constructor_reference(name string) Value {
+	return global_native_function(name).with_hidden_static_methods(typed_array_constructor_static_hidden(name))
+}
+
+fn builtin_typed_array_prototype_object(name string) Value {
+	return builtin_object_with_identity({}, {
+		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
+		'constructor':       builtin_typed_array_constructor_reference(name)
+	}, '${name}.prototype', '${name}.prototype')
 }
 
 fn builtin_typed_array_intrinsic_constructor() Value {
@@ -47,20 +64,28 @@ fn typed_array_value_owned(name string, items []Value) Value {
 }
 
 fn typed_array_value_with_hidden(name string, items []Value, hidden map[string]Value) Value {
+	prototype := builtin_typed_array_prototype_object(name)
 	return Value{
-		kind:   .array
-		text:   name
-		items:  items.clone()
-		hidden: hidden.clone()
+		kind:         .array
+		text:         name
+		items:        items.clone()
+		hidden:       hidden.clone()
+		has_proto:    true
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
 	}
 }
 
 fn typed_array_value_with_hidden_owned(name string, items []Value, hidden map[string]Value) Value {
+	prototype := builtin_typed_array_prototype_object(name)
 	return Value{
-		kind:   .array
-		text:   name
-		items:  items
-		hidden: hidden.clone()
+		kind:         .array
+		text:         name
+		items:        items
+		hidden:       hidden.clone()
+		has_proto:    true
+		proto_fields: inherited_fields(prototype)
+		proto_hidden: inherited_hidden(prototype)
 	}
 }
 
