@@ -71,6 +71,19 @@ fn is_runtime_global_object(value Value) bool {
 	return value.kind == .object && value.text == 'Window'
 }
 
+fn is_compact_global_object_reference(value Value) bool {
+	return is_runtime_global_object(value) && value.fields.len == 0 && value.hidden.len <= 1
+		&& object_identity(value) != none
+}
+
+fn global_object_reference_value(value Value) Value {
+	mut hidden := map[string]Value{}
+	if id := object_identity(value) {
+		hidden[object_identity_key] = string_value(id)
+	}
+	return object_value_with_hidden({}, hidden, value.text)
+}
+
 fn descriptor_has_own_value(descriptor Value) bool {
 	if _ := descriptor.fields['value'] {
 		return true

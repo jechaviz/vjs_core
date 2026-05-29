@@ -189,6 +189,9 @@ fn (mut runtime Runtime) closure_env_value(value Value) Value {
 			function_closure_env_reference(runtime.register_function_identity_value(value))
 		}
 		.object, .native_func {
+			if is_runtime_global_object(value) {
+				return global_object_reference_value(value)
+			}
 			mut fields := map[string]Value{}
 			for key, field in value.fields {
 				fields[key] = runtime.closure_env_value(field)

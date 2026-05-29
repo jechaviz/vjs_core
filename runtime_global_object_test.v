@@ -27,3 +27,10 @@ fn test_runtime_top_level_this_is_global_object() {
 	assert result.ok, result.error
 	assert result.value.display() == 'function:function:false'
 }
+
+fn test_runtime_global_this_stored_in_array_keeps_identity_and_properties() {
+	source := 'var expected = (function(){ return this; })(); var calls = []; function capture(){ calls.push([this, arguments]); } capture(1, 2); (calls[0][0] === expected) + ":" + (calls[0][0].Array === Array) + ":" + calls[0][1].length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:2'
+}

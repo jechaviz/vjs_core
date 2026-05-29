@@ -29,8 +29,23 @@ fn (runtime Runtime) current_array_prototype() Value {
 }
 
 fn (mut runtime Runtime) array_value(items []Value) Value {
-	return runtime.array_value_with_identity(array_value_with_prototype(items,
+	return runtime.array_value_with_identity(array_value_with_prototype(runtime.array_storage_items(items),
 		runtime.current_array_prototype()))
+}
+
+fn (runtime Runtime) array_storage_items(items []Value) []Value {
+	mut stored := []Value{cap: items.len}
+	for item in items {
+		stored << runtime.array_storage_value(item)
+	}
+	return stored
+}
+
+fn (runtime Runtime) array_storage_value(value Value) Value {
+	if is_runtime_global_object(value) {
+		return global_object_reference_value(value)
+	}
+	return value
 }
 
 fn (mut runtime Runtime) array_value_with_length(items []Value, length int) Value {

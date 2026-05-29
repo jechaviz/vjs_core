@@ -39,37 +39,55 @@ fn (mut runtime Runtime) typed_array_reverse_values(base Value) !Value {
 }
 
 fn (mut runtime Runtime) typed_array_to_sorted(base Value, args []Expr) !Value {
-	mut comparator := undefined_value()
-	if args.len > 0 {
-		comparator = runtime.eval_expr(args[0])!
-		if comparator.kind != .undefined && comparator.kind != .func {
-			return error('typed array toSorted comparator must be a function')
-		}
+	values := runtime.eval_argument_values(args)!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	mut items := base.items.clone()
+	comparator := runtime.typed_array_sort_comparator(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut items := runtime.typed_array_current_items(base)!
 	runtime.sort_typed_array_items(mut items, comparator)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	return typed_array_value(base.text, items)
 }
 
 fn (mut runtime Runtime) typed_array_sort(target Expr, base Value, args []Expr) !Value {
+	values := runtime.eval_argument_values(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	result := runtime.typed_array_sort_values(base, values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	runtime.assign_typed_array_receiver(target, result)
+	return result
+}
+
+fn (mut runtime Runtime) typed_array_sort_values(base Value, values []Value) !Value {
 	runtime.typed_array_validate_write_target(base, 'TypedArray.prototype.sort')!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	mut comparator := undefined_value()
-	if args.len > 0 {
-		comparator = runtime.eval_expr(args[0])!
-		if runtime.throwing {
-			return undefined_value()
-		}
-		if comparator.kind != .undefined && comparator.kind != .func {
-			return runtime.throw_type_error('TypedArray.prototype.sort comparator must be a function')
-		}
+	comparator := runtime.typed_array_sort_comparator(values)!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	mut items := runtime.typed_array_current_items(base)!
 	runtime.sort_typed_array_items(mut items, comparator)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if runtime.typed_array_view_out_of_bounds(base) {
+		runtime.last_call_this_updated = true
+		runtime.last_call_this_value = base
+		return base
+	}
 	result := runtime.typed_array_update_items_result(base, items)!
-	runtime.assign_typed_array_receiver(target, result)
 	runtime.last_call_this_updated = true
 	runtime.last_call_this_value = result
 	return result
@@ -88,35 +106,127 @@ fn (mut runtime Runtime) typed_array_with_value(base Value, args []Expr) !Value 
 	return typed_array_value(base.text, items)
 }
 
+fn (mut runtime Runtime) typed_array_sort_comparator(values []Value) !Value {
+	if values.len == 0 || values[0].kind == .undefined {
+		return undefined_value()
+	}
+	if !is_callable(values[0]) {
+		return runtime.throw_type_error('TypedArray.prototype.sort comparator must be callable')
+	}
+	return values[0]
+}
+
 fn (mut runtime Runtime) sort_typed_array_items(mut items []Value, comparator Value) ! {
-	for index in 1 .. items.len {
-		current := items[index]
-		mut cursor := index - 1
-		for cursor >= 0 {
-			if !runtime.typed_array_sort_should_swap(items[cursor], current, comparator)! {
-				break
+	if items.len < 2 {
+		return
+	}
+	mut scratch := items.clone()
+	mut width := 1
+	for width < items.len {
+		mut left := 0
+		for left < items.len {
+			mid := min_int(left + width, items.len)
+			right := min_int(left + width + width, items.len)
+			runtime.merge_typed_array_sort_run(items, mut scratch, left, mid, right,
+				comparator)!
+			if runtime.throwing {
+				return
 			}
-			items[cursor + 1] = items[cursor]
-			if cursor == 0 {
-				cursor = -1
-			} else {
-				cursor--
-			}
+			left += width + width
 		}
-		items[cursor + 1] = current
+		for index in 0 .. items.len {
+			items[index] = scratch[index]
+		}
+		width *= 2
 	}
 }
 
-fn (mut runtime Runtime) typed_array_sort_should_swap(left Value, right Value, comparator Value) !bool {
-	if comparator.kind == .func {
-		result := runtime.call_user_function_values(comparator, [left, right], undefined_value(),
-			false)!
-		return result.number > 0
+fn (mut runtime Runtime) merge_typed_array_sort_run(source []Value, mut target []Value, left int, mid int, right int, comparator Value) ! {
+	mut left_index := left
+	mut right_index := mid
+	for target_index in left .. right {
+		if left_index >= mid {
+			target[target_index] = source[right_index]
+			right_index++
+		} else if right_index >= right {
+			target[target_index] = source[left_index]
+			left_index++
+		} else {
+			compare := runtime.typed_array_sort_compare_values(source[right_index],
+				source[left_index], comparator)!
+			if runtime.throwing {
+				return
+			}
+			if compare < 0 {
+				target[target_index] = source[right_index]
+				right_index++
+			} else {
+				target[target_index] = source[left_index]
+				left_index++
+			}
+		}
 	}
-	left_nan := is_nan_number(left.number)
-	right_nan := is_nan_number(right.number)
+}
+
+fn (mut runtime Runtime) typed_array_sort_compare_values(left Value, right Value, comparator Value) !f64 {
+	if fast := runtime.typed_array_sort_fast_compare(comparator, left, right) {
+		return fast
+	}
+	if is_callable(comparator) {
+		result := runtime.call_callable_value(comparator, [left, right], undefined_value())!
+		if runtime.throwing {
+			return 0.0
+		}
+		number := runtime.to_number_value(result)!
+		if runtime.throwing || is_nan_number(number) {
+			return 0.0
+		}
+		return number
+	}
+	return typed_array_sort_default_compare_values(left, right)!
+}
+
+fn typed_array_sort_default_compare_values(left Value, right Value) !f64 {
+	if left.kind == .bigint && right.kind == .bigint {
+		left_int := to_bigint_i64(left)!
+		right_int := to_bigint_i64(right)!
+		if left_int < right_int {
+			return -1.0
+		}
+		if left_int > right_int {
+			return 1.0
+		}
+		return 0.0
+	}
+	left_number := to_number(left)
+	right_number := to_number(right)
+	left_nan := is_nan_number(left_number)
+	right_nan := is_nan_number(right_number)
 	if left_nan || right_nan {
-		return left_nan && !right_nan
+		if left_nan && right_nan {
+			return 0.0
+		}
+		if left_nan {
+			return 1.0
+		}
+		return -1.0
 	}
-	return left.number > right.number
+	if left_number == 0 && right_number == 0 {
+		left_negative_zero := is_negative_zero_number(left_number)
+		right_negative_zero := is_negative_zero_number(right_number)
+		if left_negative_zero && !right_negative_zero {
+			return -1.0
+		}
+		if !left_negative_zero && right_negative_zero {
+			return 1.0
+		}
+		return 0.0
+	}
+	if left_number < right_number {
+		return -1.0
+	}
+	if left_number > right_number {
+		return 1.0
+	}
+	return 0.0
 }

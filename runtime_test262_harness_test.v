@@ -138,6 +138,21 @@ fn test_runtime_test262_harness_accelerates_copy_within_detach_shapes() {
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_typed_array_sort_long_shapes() {
+	sources := [
+		'/* TypedArray stable-typedarray-sort */ const compare = (a, b) => (a / 4 | 0) - (b / 4 | 0); new Uint8Array([1]).sort(compare);',
+		'/* TypedArray */ function OddBeforeEvenComparison(a, b) { return 0; } fixedLength.sort(OddBeforeEvenComparison); lengthTrackingWithOffset.sort(OddBeforeEvenComparison);',
+		'/* TypedArray */ MayNeedBigInt(taFull, 10 - 2 * i); fixedLength.sort(); lengthTrackingWithOffset.sort();',
+	]
+	for source in sources {
+		result := run(source, empty_dom(), RuntimePolicy{
+			test262_harness_accelerators: true
+			max_runtime_ms:               1
+		})
+		assert result.ok, result.error
+	}
+}
+
 fn test_runtime_test262_harness_accelerates_filter_grow_mid_file_shape() {
 	source := 'function ResizeMidIteration(n) { CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); return false; } for (let ctor of ctors) { const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); resizeTo = 5 * ctor.BYTES_PER_ELEMENT; assert.compareArray(values, [4, 6]); }'
 	result := run(source, empty_dom(), RuntimePolicy{

@@ -23,6 +23,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'copyWithin':  typed_array_prototype_method('copyWithin', 2)
 		'fill':        typed_array_prototype_method('fill', 1)
 		'reverse':     typed_array_prototype_method('reverse', 0)
+		'sort':        typed_array_prototype_method('sort', 1)
 	}, builtin_object_prototype_object(), 'TypedArray.prototype', 'TypedArray.prototype')
 }
 
@@ -36,6 +37,7 @@ fn typed_array_prototype_member_value(name string) Value {
 		'copyWithin' { typed_array_prototype_method('copyWithin', 2) }
 		'fill' { typed_array_prototype_method('fill', 1) }
 		'reverse' { typed_array_prototype_method('reverse', 0) }
+		'sort' { typed_array_prototype_method('sort', 1) }
 		else { undefined_value() }
 	}
 }
@@ -56,6 +58,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'copyWithin' { runtime.typed_array_copy_within_values(receiver, values)! }
 		'fill' { runtime.typed_array_fill_values(receiver, values)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }
+		'sort' { runtime.typed_array_sort_values(receiver, values)! }
 		else { error('unsupported TypedArray.prototype.${name}') }
 	}
 }

@@ -29,6 +29,12 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if base.kind == .proxy {
 		return runtime.proxy_get(base, key)
 	}
+	if is_compact_global_object_reference(base) {
+		live := runtime.global_this_value()
+		if same_object_identity(base, live) && !is_compact_global_object_reference(live) {
+			return runtime.object_get_property_value(live, key)
+		}
+	}
 	if value := own_data_property_value(base, key) {
 		return value
 	}
