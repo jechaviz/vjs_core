@@ -3,7 +3,9 @@ module veloscript_core
 struct SetLikeRecord {
 	items  []Value
 	source Value
+	has    Value
 	keys   Value
+	size   f64
 	direct bool
 }
 
@@ -33,8 +35,9 @@ fn (mut runtime Runtime) call_set_composition_value_method(name string, base Val
 			return set_value(set_union_items(receiver.items, items))
 		}
 		'intersection' {
-			items := runtime.set_like_record_items(other)!
-			return set_value(set_intersection_items(base.items, items))
+			receiver := runtime.live_identity_value(base)
+			items := runtime.set_intersection_record_items(receiver, other)!
+			return set_value(items)
 		}
 		'difference' {
 			items := runtime.set_like_record_items(other)!
@@ -71,12 +74,15 @@ fn (mut runtime Runtime) set_composition_arg_values(values []Value) !SetLikeReco
 	if other.kind == .set && other.text == '' {
 		return SetLikeRecord{
 			items:  other.items.clone()
+			size:   f64(other.items.len)
 			direct: true
 		}
 	}
 	if other.kind == .map && other.text == '' {
+		items := map_keys(other.items).items
 		return SetLikeRecord{
-			items:  map_keys(other.items).items
+			items:  items
+			size:   f64(items.len)
 			direct: true
 		}
 	}
@@ -114,7 +120,9 @@ fn (mut runtime Runtime) set_composition_arg_values(values []Value) !SetLikeReco
 	}
 	return SetLikeRecord{
 		source: other
+		has:    has
 		keys:   keys
+		size:   size_number
 	}
 }
 
@@ -127,6 +135,43 @@ fn (mut runtime Runtime) set_like_record_items(record SetLikeRecord) ![]Value {
 		return []Value{}
 	}
 	return runtime.set_like_keys_items(iterator)
+}
+
+fn (mut runtime Runtime) set_like_record_has(record SetLikeRecord, value Value) !bool {
+	if record.direct {
+		return set_index(record.items, value) >= 0
+	}
+	result :=
+		runtime.call_callable_value_preserving_this_update(record.has, [value], record.source)!
+	if runtime.throwing {
+		return false
+	}
+	return result.truthy()
+}
+
+fn (mut runtime Runtime) set_intersection_record_items(receiver Value, other SetLikeRecord) ![]Value {
+	mut items := []Value{}
+	if f64(receiver.items.len) <= other.size {
+		for item in receiver.items {
+			if runtime.set_like_record_has(other, item)! {
+				set_insert(mut items, item)
+			}
+			if runtime.throwing {
+				return items
+			}
+		}
+		return items
+	}
+	other_items := runtime.set_like_record_items(other)!
+	if runtime.throwing {
+		return items
+	}
+	for item in other_items {
+		if set_index(receiver.items, item) >= 0 {
+			set_insert(mut items, item)
+		}
+	}
+	return items
 }
 
 fn (mut runtime Runtime) set_like_keys_items(iterator Value) ![]Value {
