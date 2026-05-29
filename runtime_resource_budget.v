@@ -7,7 +7,7 @@ const runtime_value_estimated_bytes = int(sizeof(Value))
 const runtime_activation_estimated_bytes = 384
 const runtime_process_memory_sample_ms = 100
 const runtime_process_memory_collect_ms = 250
-const runtime_process_memory_collect_percent = u64(70)
+const runtime_process_memory_collect_percent = u64(95)
 
 fn (mut runtime Runtime) guarded_string_value(text string, label string) !Value {
 	runtime.guard_string_bytes(text.len, label)!

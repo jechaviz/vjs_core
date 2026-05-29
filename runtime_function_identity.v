@@ -7,12 +7,9 @@ fn (mut runtime Runtime) function_value_with_identity(value Value) Value {
 		return value
 	}
 	if id := function_identity(value) {
-		if value.body.len > 0 {
-			runtime.function_registry[id] = value
-		} else {
+		if value.body.len == 0 {
 			if _ := runtime.function_registry[id] {
-			} else {
-				runtime.function_registry[id] = value
+				return value
 			}
 		}
 		return value
@@ -21,8 +18,15 @@ fn (mut runtime Runtime) function_value_with_identity(value Value) Value {
 	runtime.function_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[function_identity_key] = string_value(id)
-	result := value_with_own_properties(value, value.fields, hidden)
-	runtime.function_registry[id] = result
+	return value_with_own_properties(value, value.fields, hidden)
+}
+
+fn (mut runtime Runtime) register_function_identity_value(value Value) Value {
+	result := runtime.function_value_with_identity(value)
+	id := function_identity(result) or { return result }
+	if result.body.len > 0 {
+		runtime.function_registry[id] = result
+	}
 	return result
 }
 

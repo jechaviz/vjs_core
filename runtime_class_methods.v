@@ -26,7 +26,8 @@ fn class_method_storage_name(name string, accessor string) string {
 }
 
 fn (mut runtime Runtime) scoped_class_method_value(method ClassMethod, super_value Value) Value {
-	mut closure := runtime.capture_closure()
+	mut closure := runtime.capture_function_closure(method.params, method.defaults, method.rest,
+		method.body)
 	if super_value.kind != .undefined {
 		closure['super'] = super_value
 	}

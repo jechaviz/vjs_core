@@ -33,6 +33,7 @@ fn (mut runtime Runtime) eval_function_body(body []Stmt) !Value {
 fn (mut runtime Runtime) eval_stmt_list(body []Stmt) !Value {
 	mut last := undefined_value()
 	for child in body {
+		runtime.compact_iterator_side_tables_if_needed()
 		runtime.tick()!
 		last = runtime.eval_stmt(child)!
 		if runtime.returning || runtime.breaking || runtime.continuing || runtime.throwing {

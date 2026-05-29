@@ -146,7 +146,7 @@ fn merged_function_closure(base map[string]Value, registered map[string]Value) m
 fn (mut runtime Runtime) update_registered_function_closure(func Value, closure map[string]Value) {
 	id := function_identity(func) or { return }
 	if _ := runtime.function_closure_envs[id] {
-		runtime.function_closure_envs[id] = closure_env_snapshot(closure)
+		runtime.function_closure_envs[id] = runtime.closure_env_snapshot(closure)
 	}
 }
 
@@ -154,7 +154,7 @@ fn (mut runtime Runtime) register_named_function_closure_envs(names []string, en
 	if names.len == 0 {
 		return
 	}
-	snapshot := closure_env_snapshot(env)
+	snapshot := runtime.closure_env_snapshot(env)
 	for name in names {
 		value := env[name] or { continue }
 		if value.kind == .func {
@@ -165,40 +165,40 @@ fn (mut runtime Runtime) register_named_function_closure_envs(names []string, en
 
 fn (mut runtime Runtime) register_function_closure_env(func Value, snapshot map[string]Value) {
 	id := function_identity(func) or { return }
-	mut captured := closure_env_snapshot(func.closure)
+	mut captured := runtime.closure_env_snapshot(func.closure)
 	for name, value in snapshot {
 		captured[name] = value
 	}
 	runtime.function_closure_envs[id] = captured.clone()
 }
 
-fn closure_env_snapshot(values map[string]Value) map[string]Value {
+fn (mut runtime Runtime) closure_env_snapshot(values map[string]Value) map[string]Value {
 	mut snapshot := map[string]Value{}
 	for name, value in values {
 		if name in ['this', 'arguments', new_target_binding_name] {
 			continue
 		}
-		snapshot[name] = closure_env_value(value)
+		snapshot[name] = runtime.closure_env_value(value)
 	}
 	return snapshot
 }
 
-fn closure_env_value(value Value) Value {
+fn (mut runtime Runtime) closure_env_value(value Value) Value {
 	return match value.kind {
 		.func {
-			function_closure_env_reference(value)
+			function_closure_env_reference(runtime.register_function_identity_value(value))
 		}
 		.object, .native_func {
 			mut fields := map[string]Value{}
 			for key, field in value.fields {
-				fields[key] = closure_env_value(field)
+				fields[key] = runtime.closure_env_value(field)
 			}
 			mut hidden := map[string]Value{}
 			for key, item in value.hidden {
 				hidden[key] = if is_internal_storage_key(key) {
 					item
 				} else {
-					closure_env_value(item)
+					runtime.closure_env_value(item)
 				}
 			}
 			value_with_own_properties(value, fields, hidden)
@@ -206,7 +206,7 @@ fn closure_env_value(value Value) Value {
 		.array {
 			mut items := []Value{cap: value.items.len}
 			for item in value.items {
-				items << closure_env_value(item)
+				items << runtime.closure_env_value(item)
 			}
 			array_value_preserve_metadata(value, items)
 		}

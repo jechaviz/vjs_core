@@ -131,21 +131,30 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	} else {
 		map[string]Value{}
 	}
-	final_scope_values := runtime.scopes[scope_index].values.clone()
-	runtime.register_named_function_closure_envs(direct_function_declared_names(func.body),
-		final_scope_values)
+	closure_changed := if has_closure {
+		closure_bindings_changed(active_closure, updated_closure)
+	} else {
+		false
+	}
+	if func.has_func_decls {
+		final_scope_values := runtime.scopes[scope_index].values.clone()
+		runtime.register_named_function_closure_envs(direct_function_declared_names(func.body),
+			final_scope_values)
+	}
 	runtime.scopes.delete(runtime.scopes.len - 1)
 	if has_closure {
-		runtime.update_registered_function_closure(func, updated_closure)
+		if closure_changed {
+			runtime.update_registered_function_closure(func, updated_closure)
+		}
 		runtime.scopes.delete(runtime.scopes.len - 1)
-		if closure_bindings_changed(active_closure, updated_closure) {
+		if closure_changed {
 			runtime.last_call_function_updated = true
 			runtime.last_call_function_value = Value{
 				...func
 				closure: updated_closure.clone()
 			}
 		}
-		if runtime.closure_alias_sync_required(active_closure, updated_closure) {
+		if closure_changed && runtime.closure_alias_sync_required(active_closure, updated_closure) {
 			runtime.sync_function_closure_aliases(func, updated_closure)
 		}
 	}

@@ -52,6 +52,7 @@ mut:
 	function_registry              map[string]Value
 	iterator_factory_slots         []IteratorFactorySlot
 	iterator_slots                 []IteratorSlot
+	iterator_side_table_mark       int
 	generator_slots                []GeneratorSlot
 	generator_collecting           bool
 	generator_collected            []Value
@@ -201,6 +202,7 @@ fn (mut runtime Runtime) eval_program(program Program) !Value {
 	runtime.hoist_functions(program.stmts)
 	mut last := undefined_value()
 	for stmt in program.stmts {
+		runtime.compact_iterator_side_tables_if_needed()
 		runtime.tick()!
 		last = runtime.eval_stmt(stmt)!
 		if runtime.returning {
@@ -517,19 +519,6 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	}
 	ctor = runtime.apply_class_static_blocks(stmt.name, ctor, stmt.post)!
 	return runtime.function_value_with_identity(ctor)
-}
-
-fn (runtime Runtime) capture_closure() map[string]Value {
-	mut values := map[string]Value{}
-	for index, scope in runtime.scopes {
-		if index == 0 {
-			continue
-		}
-		for name, value in scope.values {
-			values[name] = value
-		}
-	}
-	return values
 }
 
 const runtime_time_guard_interval = 256
