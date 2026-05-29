@@ -130,10 +130,19 @@ fn test_runtime_atomics_notify_single_agent_surface() {
 }
 
 fn test_runtime_atomics_wait_main_agent_and_wait_async_results() {
-	source := 'var a = new Int32Array(new SharedArrayBuffer(16)); var sync = Atomics.wait(a, 0, 1, 0); var main = ""; try { Atomics.wait(a, 0, 0, 0); } catch (e) { main = e.name; } var mismatch = Atomics.waitAsync(a, 0, 1); var timed = Atomics.waitAsync(a, 0, 0, 0); sync + ":" + main + ":" + mismatch.async + ":" + mismatch.value + ":" + timed.async + ":" + timed.value;'
+	source := 'var a = new Int32Array(new SharedArrayBuffer(16)); var sync = Atomics.wait(a, 0, 1, 0); var main = Atomics.wait(a, 0, 0, 0); var neg = Atomics.wait(a, 0, 0, -1); var falsy = Atomics.wait(a, 0, 0, false); var mismatch = Atomics.waitAsync(a, 0, 1); var timed = Atomics.waitAsync(a, 0, 0, 0); sync + ":" + main + ":" + neg + ":" + falsy + ":" + mismatch.async + ":" + mismatch.value + ":" + timed.async + ":" + timed.value;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'not-equal:TypeError:false:not-equal:false:timed-out'
+	assert result.value.display() == 'not-equal:timed-out:timed-out:timed-out:false:not-equal:false:timed-out'
+}
+
+fn test_runtime_atomics_wait_respects_can_block_policy() {
+	source := 'var a = new Int32Array(new SharedArrayBuffer(4)); var caught = ""; try { Atomics.wait(a, 0, 0, 0); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		atomics_can_block: false
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
 }
 
 fn test_runtime_atomics_wait_bigint_and_shared_validation() {

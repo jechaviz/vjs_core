@@ -13,6 +13,7 @@ pub:
 	allow_timers                 bool = true
 	allow_events                 bool = true
 	test262_harness_accelerators bool
+	atomics_can_block            bool = true
 }
 
 pub fn strict_policy() RuntimePolicy {

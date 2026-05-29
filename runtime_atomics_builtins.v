@@ -244,10 +244,13 @@ fn (mut runtime Runtime) atomics_wait(values []Value) !Value {
 	if !strict_equal(current, expected) {
 		return string_value('not-equal')
 	}
+	if !runtime.policy.atomics_can_block && runtime.test262_agent_worker_depth == 0 {
+		return runtime.throw_type_error('Atomics.wait cannot suspend on this agent')
+	}
+	if timeout == 0 {
+		return string_value('timed-out')
+	}
 	if runtime.test262_agent_worker_depth > 0 {
-		if timeout == 0 {
-			return string_value('timed-out')
-		}
 		return runtime.register_test262_agent_waiter(access.buffer, access.index)
 	}
 	return runtime.throw_type_error('Atomics.wait cannot suspend on this agent')
