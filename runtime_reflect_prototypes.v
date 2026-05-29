@@ -45,5 +45,11 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'FinalizationRegistry' {
 		return builtin_finalization_registry_prototype_object()
 	}
+	if constructor_name == 'Iterator' && realm == other_realm_name {
+		return other_realm_iterator_prototype_object()
+	}
+	if constructor_name == 'Iterator' {
+		return builtin_iterator_prototype_object()
+	}
 	return object_value({})
 }

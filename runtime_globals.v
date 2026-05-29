@@ -8,9 +8,9 @@ const js_max_array_length = 4294967295.0
 fn is_global_builtin(name string) bool {
 	return name in ['Function', 'Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean',
 		'Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError',
-		'TypeError', 'URIError', 'SuppressedError', 'RegExp', 'parseInt', 'parseFloat', 'isNaN',
-		'isFinite', 'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent', 'Proxy',
-		'escape', 'unescape', 'import', 'eval']
+		'TypeError', 'URIError', 'SuppressedError', 'RegExp', 'Iterator', 'parseInt', 'parseFloat',
+		'isNaN', 'isFinite', 'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent',
+		'Proxy', 'escape', 'unescape', 'import', 'eval']
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
@@ -25,6 +25,9 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 	}
 	if name == 'Array' {
 		return runtime.array_constructor_values(runtime.eval_argument_values(args)!)
+	}
+	if name == 'Iterator' {
+		return runtime.throw_type_error('Iterator constructor requires a distinct newTarget')
 	}
 	if name == 'Object' {
 		values := runtime.eval_argument_values(args)!

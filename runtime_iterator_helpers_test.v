@@ -7,6 +7,20 @@ fn test_runtime_iterator_from_to_array_and_static_surface() {
 	assert result.value.display() == '1-2-3:function:function:true'
 }
 
+fn test_runtime_iterator_constructor_is_abstract_but_reflect_subclassable() {
+	source := 'var direct = false; var constructed = false; try { Iterator(); } catch (e) { direct = e.constructor === TypeError; } try { new Iterator(); } catch (e) { constructed = e.constructor === TypeError; } function C() {} C.prototype = null; var reflected = Reflect.construct(Iterator, [], C); direct + ":" + constructed + ":" + (Object.getPrototypeOf(reflected) === Iterator.prototype);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true'
+}
+
+fn test_runtime_iterator_reflect_construct_uses_new_target_realm_prototype() {
+	source := 'var other = $262.createRealm().global; var C = new other.Function(); C.prototype = undefined; var reflected = Reflect.construct(Iterator, [], C); Object.getPrototypeOf(reflected) === other.Iterator.prototype;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_iterator_from_wraps_direct_iterators_and_forwards_return() {
 	source := 'var n = 0; var closed = 0; var iter = { next() { return n < 3 ? { value: n++, done: false } : { done: true }; }, return() { closed++; return { value: 9, done: true }; } }; var wrapped = Iterator.from(iter); var first = wrapped.next().value; var returned = wrapped.return(); var noReturn = Iterator.from({}).return(); first + ":" + returned.value + ":" + returned.done + ":" + closed + ":" + noReturn.value + ":" + noReturn.done;'
 	result := run(source, empty_dom(), strict_policy())

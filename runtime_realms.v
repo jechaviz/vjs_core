@@ -48,6 +48,7 @@ fn test262_create_realm_object() Value {
 			'DisposableStack':      other_realm_disposable_stack_constructor('DisposableStack')
 			'Function':             other_realm_function_constructor()
 			'FinalizationRegistry': other_realm_weak_ref_constructor('FinalizationRegistry')
+			'Iterator':             other_realm_iterator_constructor()
 			'Object':               other_realm_object_constructor()
 			'RegExp':               other_realm_regexp_constructor()
 			'String':               other_realm_string_constructor()
@@ -108,6 +109,19 @@ fn other_realm_disposable_stack_prototype_object(name string) Value {
 	return builtin_object_with_prototype_identity({},
 		builtin_disposable_stack_prototype_object(name).hidden, builtin_object_prototype_object(),
 		name, 'other.${name}.prototype')
+}
+
+fn other_realm_iterator_constructor() Value {
+	mut ctor := builtin_iterator_constructor()
+	ctor = value_with_realm(ctor, other_realm_name)
+	mut hidden := ctor.hidden.clone()
+	hidden['prototype'] = other_realm_iterator_prototype_object()
+	return ctor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_iterator_prototype_object() Value {
+	return builtin_object_with_prototype_identity({}, builtin_iterator_prototype_object().hidden,
+		builtin_object_prototype_object(), 'Iterator', 'other.Iterator.prototype')
 }
 
 fn other_realm_aggregate_error_constructor() Value {
