@@ -43,14 +43,20 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 			if value.kind == .bigint {
 				bigint_value((-to_bigint_i64(value)!).str())
 			} else {
-				number_value(-to_number(value))
+				number := runtime.to_number_value(value)!
+				if runtime.throwing {
+					undefined_value()
+				} else {
+					number_value(-number)
+				}
 			}
 		}
 		'+' {
-			if value.kind == .bigint {
-				error('cannot convert BigInt to number')
+			number := runtime.to_number_value(value)!
+			if runtime.throwing {
+				undefined_value()
 			} else {
-				number_value(to_number(value))
+				number_value(number)
 			}
 		}
 		'~' {

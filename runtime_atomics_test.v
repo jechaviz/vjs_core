@@ -28,6 +28,27 @@ fn test_runtime_atomics_load_store_and_arithmetic() {
 	assert result.value.display() == '1:5:9:9'
 }
 
+fn test_runtime_atomics_store_returns_untruncated_integer_value() {
+	source := 'var a = new Uint8Array(new SharedArrayBuffer(1)); var returned = Atomics.store(a, 0, -5); var value = { valueOf(){ return 33; } }; var b = new Int32Array(new SharedArrayBuffer(4)); var c = new Int32Array(new ArrayBuffer(4)); c[0] = value; var z = new Int32Array(new SharedArrayBuffer(4)); var zero = Atomics.store(z, 0, -0); var missing = Atomics.store(z, 0, undefined); returned + ":" + a[0] + ":" + Atomics.store(b, 0, value) + ":" + b[0] + ":" + c[0] + ":" + Object.is(zero, -0) + ":" + missing + ":" + z[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '-5:251:33:33:33:false:0:0'
+}
+
+fn test_runtime_atomics_store_good_views_matrix() {
+	source := r'function ToInteger(v) { v = +v; if (isNaN(v)) { return 0; } if (v == 0 || !isFinite(v)) { return v; } if (v < 0) { return -Math.floor(Math.abs(v)); } return Math.floor(v); } var out = []; for (let TA of [Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array]) { const view = new TA(new SharedArrayBuffer(1024), 32, 20); const values = [10, -5, 12345, 123456789, Math.PI, "33", { valueOf: function() { return 33; } }, undefined]; for (let i = 0; i < values.length; i++) { let val = values[i]; let got = Atomics.store(view, 3, val); let expected = ToInteger(val); if (!Object.is(got, expected)) { out.push(TA.name + ":" + i + ":" + got + ":" + expected); } } } out.join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == ''
+}
+
+fn test_runtime_atomics_store_and_typed_array_assignment_coerce_bigint_objects() {
+	source := 'var value = { valueOf(){ return 33n; } }; var a = new BigInt64Array(new SharedArrayBuffer(8)); var b = new BigInt64Array(new ArrayBuffer(8)); b[0] = value; Atomics.store(a, 0, value) + ":" + a[0] + ":" + b[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '33:33:33'
+}
+
 fn test_runtime_atomics_exchange_compare_exchange_and_lock_free() {
 	result := run('var a = new Uint8Array([3]); var old = Atomics.exchange(a, 0, 7); var miss = Atomics.compareExchange(a, 0, 3, 9); var hit = Atomics.compareExchange(a, 0, 7, 11); old + ":" + miss + ":" + hit + ":" + a[0] + ":" + Atomics.isLockFree(4) + ":" + Object.keys(Atomics).length;',
 		empty_dom(), strict_policy())
@@ -40,6 +61,20 @@ fn test_runtime_atomics_bitwise_updates_seed() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '12:8:8:10:10:5'
+}
+
+fn test_runtime_atomics_bitwise_updates_shared_views_with_high_bits() {
+	source := 'var a = new Int16Array(new SharedArrayBuffer(128), 32, 20); a[8] = 0x33333333; var oldOr = Atomics.or(a, 8, 0xF0F0F0F0); var afterOr = a[8]; a[8] = 0x33333333; var oldXor = Atomics.xor(a, 8, 0xF0F0F0F0); oldOr + ":" + afterOr + ":" + oldXor + ":" + a[8];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '13107:-3085:13107:-15421'
+}
+
+fn test_runtime_atomics_bitwise_dynamic_constructor_updates_shared_views() {
+	source := 'function check(TA) { const sab = new SharedArrayBuffer(1024); const ab = new ArrayBuffer(16); const view = new TA(sab, 32, 20); const control = new TA(ab, 0, 2); view[8] = 0x33333333; control[0] = 0x33333333; var old = Atomics.or(view, 8, 0x55555555); var afterOne = view[8]; control[0] = 0xF7F7F7F7; var oldTwo = Atomics.or(view, 8, 0xF0F0F0F0); return old + ":" + afterOne + ":" + oldTwo + ":" + view[8] + ":" + control[0]; } check(Int16Array);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '13107:30583:30583:-2057:-2057'
 }
 
 fn test_runtime_atomics_bitwise_static_surface_and_detached_calls_seed() {

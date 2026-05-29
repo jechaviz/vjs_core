@@ -21,7 +21,7 @@ fn (mut runtime Runtime) typed_array_from_iterable_value(name string, source Val
 	}
 	mut values := []Value{cap: items.len}
 	for item in items {
-		values << typed_array_element(name, item)!
+		values << runtime.typed_array_coerce_element(name, item)!
 	}
 	return typed_array_value_owned(name, values)
 }
@@ -35,7 +35,7 @@ fn (mut runtime Runtime) typed_array_from_array_like_source(name string, source 
 		} else {
 			object_property_lookup(source, index.str())
 		}
-		values << typed_array_element(name, item)!
+		values << runtime.typed_array_coerce_element(name, item)!
 	}
 	return typed_array_value_owned(name, values)
 }

@@ -254,7 +254,7 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 		return error('negative array index')
 	}
 	stored := if is_typed_array_value(base) {
-		typed_array_element(base.text, value)!
+		runtime.typed_array_coerce_element(base.text, value)!
 	} else {
 		value
 	}

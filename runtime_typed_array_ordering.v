@@ -47,7 +47,7 @@ fn (mut runtime Runtime) typed_array_with_value(base Value, args []Expr) !Value 
 		return error('typed array with index out of range')
 	}
 	mut items := base.items.clone()
-	items[index] = typed_array_element(base.text, runtime.eval_expr(args[1])!)!
+	items[index] = runtime.typed_array_coerce_element(base.text, runtime.eval_expr(args[1])!)!
 	return typed_array_value(base.text, items)
 }
 

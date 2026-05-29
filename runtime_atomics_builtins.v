@@ -72,7 +72,7 @@ fn (mut runtime Runtime) atomics_store(values []Value) !(Value, Value, bool) {
 	if runtime.throwing {
 		return undefined_value(), undefined_value(), false
 	}
-	coerced := runtime.atomics_coerce_stored_value(access.array, atomics_value_arg(values, 2))!
+	coerced, returned := runtime.atomics_store_value(access.array, atomics_value_arg(values, 2))!
 	if runtime.throwing {
 		return undefined_value(), undefined_value(), false
 	}
@@ -84,7 +84,7 @@ fn (mut runtime Runtime) atomics_store(values []Value) !(Value, Value, bool) {
 		typed_array_buffer_value(access.array)
 	}
 	runtime.release_test262_agent_spinners(buffer, access.index)
-	return coerced, updated, true
+	return returned, updated, true
 }
 
 fn (mut runtime Runtime) atomics_binary_update(values []Value, op string) !(Value, Value, bool) {
@@ -370,6 +370,22 @@ fn (mut runtime Runtime) atomics_coerce_stored_value(array Value, value Value) !
 	return typed_array_element(array.text, operand)!
 }
 
+fn (mut runtime Runtime) atomics_store_value(array Value, value Value) !(Value, Value) {
+	if is_bigint_typed_array_constructor(array.text) {
+		bigint := runtime.to_bigint_value(value)!
+		if runtime.throwing {
+			return undefined_value(), undefined_value()
+		}
+		return typed_array_element(array.text, bigint)!, bigint
+	}
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return undefined_value(), undefined_value()
+	}
+	integer := atomics_to_integer_or_infinity(number)
+	return typed_array_element(array.text, number_value(integer))!, number_value(integer)
+}
+
 fn (mut runtime Runtime) atomics_coerce_operand_value(array Value, value Value) !Value {
 	if is_bigint_typed_array_constructor(array.text) {
 		return runtime.to_bigint_value(value)
@@ -379,6 +395,16 @@ fn (mut runtime Runtime) atomics_coerce_operand_value(array Value, value Value) 
 		return undefined_value()
 	}
 	return number_value(number)
+}
+
+fn atomics_to_integer_or_infinity(number f64) f64 {
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if !is_finite_number(number) {
+		return number
+	}
+	return math.trunc(number)
 }
 
 fn atomics_updated_element(array Value, old Value, delta Value, op string) !Value {

@@ -278,6 +278,21 @@ fn typed_array_from_values(name string, values []Value) !Value {
 	return typed_array_value_owned(name, items)
 }
 
+fn (mut runtime Runtime) typed_array_coerce_element(name string, value Value) !Value {
+	if is_bigint_typed_array_constructor(name) {
+		bigint := runtime.to_bigint_value(value)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return typed_array_element(name, bigint)
+	}
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return typed_array_element(name, number_value(number))
+}
+
 fn typed_array_element(name string, value Value) !Value {
 	if is_bigint_typed_array_constructor(name) {
 		if value.kind == .undefined {
@@ -321,7 +336,10 @@ fn typed_array_zero_element(name string) Value {
 }
 
 fn to_int8_typed_number(value f64) f64 {
-	mut wrapped := int(value) % 256
+	if !is_finite_number(value) || value == 0 {
+		return 0
+	}
+	mut wrapped := math.fmod(math.trunc(value), 256.0)
 	if wrapped < 0 {
 		wrapped += 256
 	}
@@ -343,7 +361,10 @@ fn to_uint8_number(value f64) f64 {
 }
 
 fn to_int16_typed_number(value f64) f64 {
-	mut wrapped := int(value) % 65536
+	if !is_finite_number(value) || value == 0 {
+		return 0
+	}
+	mut wrapped := math.fmod(math.trunc(value), 65536.0)
 	if wrapped < 0 {
 		wrapped += 65536
 	}
