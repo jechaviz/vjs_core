@@ -49,6 +49,13 @@ fn test_runtime_bigint_string_prefixes_seed() {
 	assert result.value.display() == '16:5:8:10'
 }
 
+fn test_runtime_bigint_prefixed_literals_preserve_unsigned_range() {
+	result := run('0x8000000000000000n + ":" + BigInt("0xffffffffffffffff");', empty_dom(),
+		strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '9223372036854775808:18446744073709551615'
+}
+
 fn test_runtime_bigint_relational_and_unary_minus() {
 	result := run('(BigInt(2) < BigInt(3)) + ":" + (BigInt(3) >= BigInt(3)) + ":" + (BigInt(4) > 3) + ":" + (BigInt(4) < Number("x")) + ":" + (-BigInt(5));',
 		empty_dom(), strict_policy())

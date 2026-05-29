@@ -32,7 +32,7 @@ fn test_runtime_data_view_float64_rejects_out_of_range() {
 	result := run('var v = new DataView(new ArrayBuffer(8)); v.getFloat64(1);', empty_dom(),
 		strict_policy())
 	assert !result.ok
-	assert result.error == 'DataView offset out of range'
+	assert result.error == 'uncaught RangeError: DataView offset out of range'
 }
 
 fn test_runtime_data_view_uint16_int16_endianness() {

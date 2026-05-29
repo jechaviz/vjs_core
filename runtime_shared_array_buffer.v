@@ -5,11 +5,7 @@ fn shared_array_buffer_constructor_values(values []Value) !Value {
 	if length < 0 {
 		return error('SharedArrayBuffer length must be non-negative')
 	}
-	mut bytes := []Value{cap: length}
-	for _ in 0 .. length {
-		bytes << number_value(0)
-	}
-	return shared_array_buffer_value(bytes)
+	return shared_array_buffer_value_with_length(length)
 }
 
 fn (mut runtime Runtime) shared_array_buffer_constructor_values(values []Value) !Value {
@@ -17,7 +13,15 @@ fn (mut runtime Runtime) shared_array_buffer_constructor_values(values []Value) 
 	if length > 0 {
 		runtime.guard_array_items(length, 'SharedArrayBuffer constructor')!
 	}
-	return shared_array_buffer_constructor_values(values)!
+	return runtime.array_buffer_value_with_identity(shared_array_buffer_value_with_length(length))
+}
+
+fn shared_array_buffer_value_with_length(length int) Value {
+	mut bytes := []Value{cap: length}
+	for _ in 0 .. length {
+		bytes << number_value(0)
+	}
+	return shared_array_buffer_value(bytes)
 }
 
 fn shared_array_buffer_value(bytes []Value) Value {

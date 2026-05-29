@@ -116,15 +116,36 @@ fn parse_prefixed_bigint_text(text string) !string {
 		else { return error('invalid BigInt literal') }
 	}
 
-	mut value := i64(0)
+	mut value := '0'
 	for index := 2; index < text.len; index++ {
 		digit := bigint_digit_value(text[index])
 		if digit < 0 || digit >= radix {
 			return error('invalid BigInt literal')
 		}
-		value = value * i64(radix) + i64(digit)
+		value = bigint_decimal_mul_add(value, radix, digit)
 	}
-	return value.str()
+	return value
+}
+
+fn bigint_decimal_mul_add(text string, radix int, digit int) string {
+	mut carry := digit
+	mut out := []u8{len: text.len}
+	for pos := text.len; pos > 0; pos-- {
+		index := pos - 1
+		next := int(text[index] - `0`) * radix + carry
+		out[index] = u8(next % 10 + 48)
+		carry = next / 10
+	}
+	mut prefix := ''
+	for carry > 0 {
+		prefix = u8(carry % 10 + 48).ascii_str() + prefix
+		carry /= 10
+	}
+	mut result := prefix + out.bytestr()
+	for result.len > 1 && result.starts_with('0') {
+		result = result[1..]
+	}
+	return result
 }
 
 fn bigint_digit_value(ch u8) int {

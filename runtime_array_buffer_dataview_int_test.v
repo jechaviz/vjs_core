@@ -18,7 +18,7 @@ fn test_runtime_data_view_uint32_rejects_out_of_range() {
 	result := run('var v = new DataView(new ArrayBuffer(4)); v.getUint32(1);', empty_dom(),
 		strict_policy())
 	assert !result.ok
-	assert result.error == 'DataView offset out of range'
+	assert result.error == 'uncaught RangeError: DataView offset out of range'
 }
 
 fn test_runtime_data_view_float32_reads_and_writes() {
@@ -61,6 +61,13 @@ fn test_runtime_data_view_writes_alias_underlying_buffer_offsets() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
 	assert result.value.display() == '14.5859375:21.1875'
+}
+
+fn test_runtime_data_view_reads_shared_array_buffer_storage() {
+	source := 'var buffer = new SharedArrayBuffer(4); var view = new DataView(buffer); view.setUint8(0, 1); view.setUint8(1, 2); view.setUint8(2, 3); view.setUint8(3, 4); view.getInt32(0) + ":" + view.getInt32(0, true);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '16909060:67305985'
 }
 
 fn test_runtime_data_view_prototype_setters_write_back_receiver() {

@@ -15,11 +15,24 @@ fn call_symbol_member(name string, base Value) !Value {
 	}
 }
 
-fn call_symbol_prototype_native_values(name string, receiver Value) !Value {
-	if receiver.kind != .symbol {
-		return error('Symbol.prototype.${name} receiver is not a Symbol')
+fn (mut runtime Runtime) call_symbol_prototype_native_values(name string, receiver Value) !Value {
+	symbol := symbol_this_value(receiver) or {
+		return runtime.throw_type_error('Symbol.prototype.${name} receiver is not a Symbol')
 	}
-	return call_symbol_member(name, receiver)
+	return call_symbol_member(name, symbol)
+}
+
+fn symbol_this_value(receiver Value) ?Value {
+	if receiver.kind == .symbol {
+		return receiver
+	}
+	if receiver.kind == .object && receiver.text == 'Symbol' {
+		value := object_property_lookup(receiver, 'value')
+		if value.kind == .symbol {
+			return value
+		}
+	}
+	return none
 }
 
 fn symbol_to_string_text(value Value) string {

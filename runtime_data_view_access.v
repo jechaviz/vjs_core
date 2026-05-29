@@ -1,38 +1,5 @@
 module veloscript_core
 
-fn (mut runtime Runtime) data_view_get_float16_value(receiver Value, values []Value) !Value {
-	offset := runtime.data_view_offset_index_value(values, 0)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	if !runtime.data_view_require_attached(receiver) {
-		return undefined_value()
-	}
-	if !runtime.data_view_require_js_range(receiver.items.len, offset, 2) {
-		return undefined_value()
-	}
-	little := data_view_little_endian_value(values, 1)
-	return number_value(f16_value_from_bits(u16(runtime.data_view_read_u16(receiver, offset, little)!)))
-}
-
-fn (mut runtime Runtime) data_view_get_float16_member(base Value, args []Expr) !Value {
-	offset := runtime.data_view_offset_index(args, 0)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	if !runtime.data_view_require_attached(base) {
-		return undefined_value()
-	}
-	if !runtime.data_view_require_js_range(base.items.len, offset, 2) {
-		return undefined_value()
-	}
-	little := data_view_little_endian(mut runtime, args, 1)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	return number_value(f16_value_from_bits(u16(runtime.data_view_read_u16(base, offset, little)!)))
-}
-
 fn (mut runtime Runtime) data_view_offset_index(args []Expr, index int) !int {
 	if args.len <= index {
 		return 0

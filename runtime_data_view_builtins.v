@@ -69,55 +69,9 @@ fn (mut runtime Runtime) call_data_view_prototype_native_values(name string, rec
 		'get.byteOffset' {
 			number_value(data_view_byte_offset(receiver))
 		}
-		'getUint8' {
-			runtime.data_view_byte(receiver, data_view_offset_value(values, 0)!)!
-		}
-		'getInt8' {
-			offset := data_view_offset_value(values, 0)!
-			number_value(f64(to_i8_number(int(runtime.data_view_byte(receiver, offset)!.number))))
-		}
-		'getUint16' {
-			offset := data_view_offset_value(values, 0)!
-			little := data_view_little_endian_value(values, 1)
-			number_value(f64(runtime.data_view_read_u16(receiver, offset, little)!))
-		}
-		'getInt16' {
-			offset := data_view_offset_value(values, 0)!
-			little := data_view_little_endian_value(values, 1)
-			number_value(f64(to_i16_number(runtime.data_view_read_u16(receiver, offset, little)!)))
-		}
-		'getUint32' {
-			offset := data_view_offset_value(values, 0)!
-			little := data_view_little_endian_value(values, 1)
-			number_value(f64(runtime.data_view_read_u32(receiver, offset, little)!))
-		}
-		'getInt32' {
-			offset := data_view_offset_value(values, 0)!
-			little := data_view_little_endian_value(values, 1)
-			number_value(f64(runtime.data_view_read_i32(receiver, offset, little)!))
-		}
-		'getFloat16' {
-			runtime.data_view_get_float16_value(receiver, values)!
-		}
-		'getFloat32' {
-			offset := data_view_offset_value(values, 0)!
-			little := data_view_little_endian_value(values, 1)
-			number_value(runtime.data_view_read_f32(receiver, offset, little)!)
-		}
-		'getFloat64' {
-			offset := data_view_offset_value(values, 0)!
-			little := data_view_little_endian_value(values, 1)
-			number_value(runtime.data_view_read_f64(receiver, offset, little)!)
-		}
-		'getBigInt64' {
-			offset := data_view_offset_value(values, 0)!
-			little := data_view_little_endian_value(values, 1)
-			bigint_from_signed_u64(runtime.data_view_read_u64(receiver, offset, little)!)
-		}
-		'getBigUint64' {
-			offset := data_view_offset_value(values, 0)!
-			little := data_view_little_endian_value(values, 1)
-			bigint_value(runtime.data_view_read_u64(receiver, offset, little)!.str())
+		'getInt8', 'getUint8', 'getInt16', 'getUint16', 'getInt32', 'getUint32', 'getFloat16',
+		'getFloat32', 'getFloat64', 'getBigInt64', 'getBigUint64' {
+			runtime.data_view_get_value(name, receiver, values)!
 		}
 		'setInt8', 'setUint8', 'setInt16', 'setUint16', 'setInt32', 'setUint32', 'setFloat16',
 		'setFloat32', 'setFloat64', 'setBigInt64', 'setBigUint64' {
@@ -132,64 +86,46 @@ fn (mut runtime Runtime) call_data_view_prototype_native_values(name string, rec
 fn (mut runtime Runtime) call_data_view_member(target Expr, base Value, args []Expr) !Value {
 	return match target.value {
 		'getUint8' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			runtime.data_view_byte(base, offset)!
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'getInt8' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			number_value(f64(to_i8_number(int(runtime.data_view_byte(base, offset)!.number))))
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'setInt8', 'setUint8' {
 			runtime.data_view_set_member_value(target, base, args)!
 		}
 		'getUint16' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(f64(runtime.data_view_read_u16(base, offset, little)!))
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'getInt16' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(f64(to_i16_number(runtime.data_view_read_u16(base, offset, little)!)))
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'setInt16', 'setUint16' {
 			runtime.data_view_set_member_value(target, base, args)!
 		}
 		'getInt32' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(f64(runtime.data_view_read_i32(base, offset, little)!))
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'getUint32' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(f64(runtime.data_view_read_u32(base, offset, little)!))
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'getFloat32' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(runtime.data_view_read_f32(base, offset, little)!)
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'getFloat16' {
-			runtime.data_view_get_float16_member(base, args)!
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'getBigInt64' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			little := data_view_little_endian(mut runtime, args, 1)!
-			bigint_from_signed_u64(runtime.data_view_read_u64(base, offset, little)!)
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'getBigUint64' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			little := data_view_little_endian(mut runtime, args, 1)!
-			bigint_value(runtime.data_view_read_u64(base, offset, little)!.str())
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'setInt32', 'setUint32', 'setFloat16', 'setFloat32', 'setBigInt64', 'setBigUint64' {
 			runtime.data_view_set_member_value(target, base, args)!
 		}
 		'getFloat64' {
-			offset := data_view_offset(mut runtime, args, 0)!
-			little := data_view_little_endian(mut runtime, args, 1)!
-			number_value(runtime.data_view_read_f64(base, offset, little)!)
+			runtime.data_view_get_member_value(base, args, target.value)!
 		}
 		'setFloat64' {
 			runtime.data_view_set_member_value(target, base, args)!
@@ -231,20 +167,6 @@ fn data_view_updated_value(base Value, bytes []Value) Value {
 	return data_view_value_with_buffer(bytes, data_view_byte_offset(base), data_view_buffer(base))
 }
 
-fn data_view_offset(mut runtime Runtime, args []Expr, index int) !int {
-	if args.len <= index {
-		return 0
-	}
-	number := to_number(runtime.eval_expr(args[index])!)
-	if is_nan_number(number) || number == 0 {
-		return 0
-	}
-	if number < 0 || !is_finite_number(number) {
-		return error('DataView offset out of range')
-	}
-	return int(number)
-}
-
 fn data_view_little_endian(mut runtime Runtime, args []Expr, index int) !bool {
 	if args.len <= index {
 		return false
@@ -252,32 +174,11 @@ fn data_view_little_endian(mut runtime Runtime, args []Expr, index int) !bool {
 	return runtime.eval_expr(args[index])!.truthy()
 }
 
-fn data_view_offset_value(values []Value, index int) !int {
-	if values.len <= index {
-		return 0
-	}
-	number := to_number(values[index])
-	if is_nan_number(number) || number == 0 {
-		return 0
-	}
-	if number < 0 || !is_finite_number(number) {
-		return error('DataView offset out of range')
-	}
-	return int(number)
-}
-
 fn data_view_little_endian_value(values []Value, index int) bool {
 	if values.len <= index {
 		return false
 	}
 	return values[index].truthy()
-}
-
-fn data_view_value_arg(mut runtime Runtime, args []Expr, index int) !Value {
-	if args.len <= index {
-		return undefined_value()
-	}
-	return runtime.eval_expr(args[index])!
 }
 
 fn data_view_require_range(length int, offset int, byte_count int) ! {
