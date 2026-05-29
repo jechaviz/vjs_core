@@ -49,9 +49,12 @@ fn builtin_atomics_object() Value {
 		'exchange':        static_native_function('Atomics', 'exchange')
 		'isLockFree':      static_native_function('Atomics', 'isLockFree')
 		'load':            static_native_function('Atomics', 'load')
+		'notify':          static_native_function('Atomics', 'notify')
 		'or':              static_native_function('Atomics', 'or')
 		'store':           static_native_function('Atomics', 'store')
 		'sub':             static_native_function('Atomics', 'sub')
+		'wait':            static_native_function('Atomics', 'wait')
+		'waitAsync':       static_native_function('Atomics', 'waitAsync')
 		'xor':             static_native_function('Atomics', 'xor')
 	}
 	hidden[tag_key] = string_value('Atomics')

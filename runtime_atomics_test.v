@@ -69,3 +69,31 @@ fn test_runtime_atomics_immutable_write_rejects_before_coercion() {
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError:0'
 }
+
+fn test_runtime_atomics_notify_single_agent_surface() {
+	source := 'var shared = new Int32Array(new SharedArrayBuffer(16)); var local = new Int32Array(new ArrayBuffer(16)); Atomics.notify(shared, 0, 1) + ":" + Atomics.notify(local, 0, Infinity) + ":" + typeof Atomics.notify + ":" + Atomics.notify.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0:0:function:3'
+}
+
+fn test_runtime_atomics_wait_main_agent_and_wait_async_results() {
+	source := 'var a = new Int32Array(new SharedArrayBuffer(16)); var sync = Atomics.wait(a, 0, 1, 0); var main = ""; try { Atomics.wait(a, 0, 0, 0); } catch (e) { main = e.name; } var mismatch = Atomics.waitAsync(a, 0, 1); var timed = Atomics.waitAsync(a, 0, 0, 0); sync + ":" + main + ":" + mismatch.async + ":" + mismatch.value + ":" + timed.async + ":" + timed.value;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'not-equal:TypeError:false:not-equal:false:timed-out'
+}
+
+fn test_runtime_atomics_wait_bigint_and_shared_validation() {
+	source := 'var b = new BigInt64Array(new SharedArrayBuffer(16)); var local = new Int32Array(new ArrayBuffer(16)); var names = []; try { Atomics.wait(local, 0, 0, 0); } catch (e) { names.push(e.name); } var mismatch = Atomics.waitAsync(b, 0, 1n); names.join(",") + ":" + mismatch.async + ":" + mismatch.value + ":" + Atomics.wait.length + ":" + Atomics.waitAsync.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:false:not-equal:4:4'
+}
+
+fn test_runtime_atomics_retrieves_length_before_index_coercion() {
+	source := 'var b = new SharedArrayBuffer(0, {maxByteLength: 4}); var a = new Int32Array(b); var index = { valueOf(){ b.grow(4); return 0; } }; var caught = ""; try { Atomics.notify(a, index, { valueOf(){ throw new Test262Error("count"); } }); } catch (e) { caught = e.name; } caught + ":" + b.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:4'
+}

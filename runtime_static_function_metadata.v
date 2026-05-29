@@ -40,7 +40,8 @@ fn array_buffer_static_function_length(method string) int {
 
 fn atomics_static_function_length(method string) int {
 	return match method {
-		'compareExchange' { 4 }
+		'compareExchange', 'wait', 'waitAsync' { 4 }
+		'notify' { 3 }
 		'add', 'and', 'exchange', 'or', 'store', 'sub', 'xor' { 3 }
 		'load' { 2 }
 		'isLockFree' { 1 }

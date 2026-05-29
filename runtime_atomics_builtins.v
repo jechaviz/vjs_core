@@ -1,8 +1,16 @@
 module veloscript_core
 
+import math
+
 struct AtomicsAccess {
 	array Value
 	index int
+}
+
+struct AtomicsWaitableAccess {
+	array  Value
+	buffer Value
+	index  int
 }
 
 fn (mut runtime Runtime) call_atomics_static(name string, args []Expr) !Value {
@@ -31,6 +39,9 @@ fn (mut runtime Runtime) atomics_static_values(name string, values []Value) !(Va
 		'xor' { runtime.atomics_binary_update(values, '^')! }
 		'exchange' { runtime.atomics_exchange(values)! }
 		'compareExchange' { runtime.atomics_compare_exchange(values)! }
+		'notify' { runtime.atomics_notify(values)!, undefined_value(), false }
+		'wait' { runtime.atomics_wait(values)!, undefined_value(), false }
+		'waitAsync' { runtime.atomics_wait_async(values)!, undefined_value(), false }
 		else { error('unsupported Atomics.${name}') }
 	}
 }
@@ -155,12 +166,13 @@ fn (mut runtime Runtime) atomics_array_access(values []Value, write bool) !Atomi
 		runtime.throw_type_error('Atomics cannot write to an immutable ArrayBuffer')
 		return AtomicsAccess{}
 	}
+	length := runtime.typed_array_current_length(array)
 	index_value := if values.len > 1 { values[1] } else { undefined_value() }
 	index := runtime.to_index_value(index_value, 'Atomics index')!
 	if runtime.throwing {
 		return AtomicsAccess{}
 	}
-	if index >= runtime.typed_array_current_length(array) {
+	if index >= length {
 		runtime.throw_js_error('RangeError', 'Atomics index out of range')
 		return AtomicsAccess{}
 	}
@@ -180,6 +192,165 @@ fn atomics_value_arg(values []Value, index int) Value {
 		return undefined_value()
 	}
 	return values[index]
+}
+
+fn (mut runtime Runtime) atomics_notify(values []Value) !Value {
+	access := runtime.atomics_waitable_access(values, false)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	count := runtime.atomics_notify_count(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !is_shared_array_buffer_value(access.buffer) {
+		return number_value(0)
+	}
+	_ = count
+	return number_value(0)
+}
+
+fn (mut runtime Runtime) atomics_wait(values []Value) !Value {
+	access := runtime.atomics_waitable_access(values, true)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	expected := runtime.atomics_wait_expected_value(access.array, atomics_value_arg(values, 2))!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	_ := runtime.atomics_wait_timeout(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	current := runtime.typed_array_current_index_value(access.array, access.index)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !strict_equal(current, expected) {
+		return string_value('not-equal')
+	}
+	return runtime.throw_type_error('Atomics.wait cannot suspend on this agent')
+}
+
+fn (mut runtime Runtime) atomics_wait_async(values []Value) !Value {
+	access := runtime.atomics_waitable_access(values, true)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	expected := runtime.atomics_wait_expected_value(access.array, atomics_value_arg(values, 2))!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	timeout := runtime.atomics_wait_timeout(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	current := runtime.typed_array_current_index_value(access.array, access.index)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !strict_equal(current, expected) {
+		return atomics_wait_async_result(false, string_value('not-equal'))
+	}
+	if timeout == 0 {
+		return atomics_wait_async_result(false, string_value('timed-out'))
+	}
+	promise := runtime.promise_resolve_value(string_value('timed-out'))!
+	return atomics_wait_async_result(true, promise)
+}
+
+fn (mut runtime Runtime) atomics_waitable_access(values []Value, require_shared bool) !AtomicsWaitableAccess {
+	if values.len == 0 || !is_typed_array_value(values[0])
+		|| !atomics_supports_waitable_array(values[0]) {
+		runtime.throw_type_error('Atomics requires an Int32Array or BigInt64Array')
+		return AtomicsWaitableAccess{}
+	}
+	array := values[0]
+	buffer := runtime.typed_array_backing_buffer(array) or { typed_array_buffer_value(array) }
+	if runtime.array_buffer_is_detached(buffer) {
+		runtime.throw_type_error('ArrayBuffer is detached')
+		return AtomicsWaitableAccess{}
+	}
+	if require_shared && !is_shared_array_buffer_value(buffer) {
+		runtime.throw_type_error('Atomics requires a shared typed array')
+		return AtomicsWaitableAccess{}
+	}
+	length := runtime.typed_array_current_length(array)
+	index_value := if values.len > 1 { values[1] } else { undefined_value() }
+	index := runtime.to_index_value(index_value, 'Atomics index')!
+	if runtime.throwing {
+		return AtomicsWaitableAccess{}
+	}
+	if index >= length {
+		runtime.throw_js_error('RangeError', 'Atomics index out of range')
+		return AtomicsWaitableAccess{}
+	}
+	return AtomicsWaitableAccess{
+		array:  array
+		buffer: buffer
+		index:  index
+	}
+}
+
+fn atomics_supports_waitable_array(value Value) bool {
+	return value.text == 'Int32Array' || value.text == 'BigInt64Array'
+}
+
+fn (mut runtime Runtime) atomics_notify_count(values []Value) !int {
+	if values.len <= 2 || values[2].kind == .undefined {
+		return 2147483647
+	}
+	number := runtime.to_number_value(values[2])!
+	if runtime.throwing {
+		return 0
+	}
+	if is_nan_number(number) || number <= 0 {
+		return 0
+	}
+	if !is_finite_number(number) || number > 2147483647.0 {
+		return 2147483647
+	}
+	return int(number)
+}
+
+fn (mut runtime Runtime) atomics_wait_expected_value(array Value, value Value) !Value {
+	if array.text == 'BigInt64Array' {
+		bigint := runtime.to_bigint_value(value)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return typed_array_element(array.text, bigint)!
+	}
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return typed_array_element(array.text, number_value(number))!
+}
+
+fn (mut runtime Runtime) atomics_wait_timeout(values []Value) !f64 {
+	if values.len <= 3 || values[3].kind == .undefined {
+		return math.inf(1)
+	}
+	number := runtime.to_number_value(values[3])!
+	if runtime.throwing {
+		return 0
+	}
+	if is_nan_number(number) {
+		return math.inf(1)
+	}
+	if number <= 0 {
+		return 0
+	}
+	return number
+}
+
+fn atomics_wait_async_result(async bool, value Value) Value {
+	return object_value({
+		'async': bool_value(async)
+		'value': value
+	})
 }
 
 fn (mut runtime Runtime) atomics_coerce_stored_value(array Value, value Value) !Value {
