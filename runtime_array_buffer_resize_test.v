@@ -31,6 +31,20 @@ fn test_runtime_resizable_array_buffer_resize_rejects_detached_before_resizable(
 	assert result.value.display() == 'TypeError:ArrayBuffer is detached'
 }
 
+fn test_runtime_resizable_array_buffer_resize_coerces_length_before_detached_check() {
+	source := 'function $DETACHBUFFER(buffer) { $262.detachArrayBuffer(buffer); } var b = new ArrayBuffer(4, {maxByteLength: 8}); var called = false; var caught = ""; try { b.resize({valueOf: function() { $DETACHBUFFER(b); called = true; return 0; }}); } catch (e) { caught = e.name; } called + ":" + caught + ":" + b.detached + ":" + b.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:TypeError:true:0'
+}
+
+fn test_runtime_resizable_array_buffer_resize_rejects_immutable_before_length_coercion() {
+	source := 'var calls = []; var b = (new ArrayBuffer(4)).transferToImmutable(); var caught = ""; try { b.resize({valueOf: function() { calls.push("valueOf"); return 0; }}); } catch (e) { caught = e.name; } caught + ":" + calls.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:0'
+}
+
 fn test_runtime_array_buffer_constructor_rejects_allocation_limits() {
 	source := 'var a = ""; var b = ""; try { new ArrayBuffer(9007199254740991); } catch (e) { a = e.name; } try { new ArrayBuffer(-1); } catch (e) { b = e.name; } var c = new ArrayBuffer(-0.9).byteLength; a + ":" + b + ":" + c;'
 	result := run(source, empty_dom(), strict_policy())

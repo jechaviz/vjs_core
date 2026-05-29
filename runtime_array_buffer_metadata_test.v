@@ -98,9 +98,9 @@ fn test_runtime_array_buffer_species_getter_returns_this() {
 	assert result.value.display() == 'true'
 }
 
-fn test_runtime_array_buffer_reflect_construct_validates_length_before_new_target_prototype() {
+fn test_runtime_array_buffer_reflect_construct_reads_new_target_prototype_before_allocation() {
 	source := 'function DummyError() {} var newTarget = function() {}.bind(null); Object.defineProperty(newTarget, "prototype", { get: function() { throw new DummyError(); } }); var caught = ""; try { Reflect.construct(ArrayBuffer, [7 * 1125899906842624], newTarget); } catch (e) { caught = e.name + ":" + (e instanceof DummyError); } caught;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'RangeError:false'
+	assert result.value.display() == 'undefined:true'
 }

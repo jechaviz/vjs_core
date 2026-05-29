@@ -323,6 +323,8 @@ fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, ne
 fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Value, new_target Value) !Value {
 	name := target.text.all_after('Global.')
 	mut result := undefined_value()
+	mut prechecked_prototype := undefined_value()
+	mut has_prechecked_prototype := false
 	if name == 'Array' {
 		result = runtime.array_constructor_values(args)!
 	} else if name == 'SuppressedError' {
@@ -334,6 +336,14 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	} else if is_typed_array_native(target.text) {
 		result = runtime.typed_array_constructor_values(name, args)!
 	} else if is_array_buffer_native(target.text) {
+		if array_buffer_native_constructor_name(target.text) == 'ArrayBuffer'
+			&& !reflect_same_constructor(target, new_target) {
+			prechecked_prototype = runtime.reflect_new_target_prototype(new_target, 'ArrayBuffer')!
+			if runtime.throwing {
+				return prechecked_prototype
+			}
+			has_prechecked_prototype = true
+		}
 		match array_buffer_native_constructor_name(target.text) {
 			'ArrayBuffer' {
 				result = runtime.array_buffer_constructor_values(args)!
@@ -357,6 +367,10 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	}
 	if runtime.throwing {
 		return result
+	}
+	if has_prechecked_prototype {
+		return runtime.reflect_apply_new_target_with_prototype(result, target, new_target,
+			prechecked_prototype)
 	}
 	return runtime.reflect_apply_new_target(result, target, new_target)
 }
@@ -490,99 +504,4 @@ fn (mut runtime Runtime) reflect_construct_user_function(func Value, arg_values 
 	runtime.throw_value = saved_throw_value
 	runtime.loop_depth = saved_loop_depth
 	return result
-}
-
-fn reflect_is_constructor(value Value) bool {
-	return match value.kind {
-		.func { true }
-		.native_func { is_constructible_global_native(value.text) }
-		else { false }
-	}
-}
-
-fn (runtime Runtime) reflect_is_constructor_value(value Value) bool {
-	if value.kind == .proxy {
-		return runtime.reflect_is_constructor_value(proxy_target(value))
-	}
-	if is_bound_function(value) {
-		slot := int(value.number)
-		if slot < 0 || slot >= runtime.bound_functions.len {
-			return false
-		}
-		return runtime.reflect_is_constructor_value(runtime.bound_functions[slot].target)
-	}
-	return reflect_is_constructor(value)
-}
-
-fn (mut runtime Runtime) reflect_apply_new_target(value Value, target Value, new_target Value) !Value {
-	if reflect_same_constructor(target, new_target) {
-		return value
-	}
-	if value.kind != .object {
-		return value
-	}
-	return runtime.reflect_object_with_constructor(value, new_target)
-}
-
-fn reflect_same_constructor(left Value, right Value) bool {
-	return left.kind == right.kind && left.text == right.text
-}
-
-fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target Value) !Value {
-	mut fields := value.fields.clone()
-	for method_name, method in reflect_constructor_methods(new_target) {
-		fields[method_name] = method
-	}
-	prototype := runtime.reflect_new_target_prototype(new_target, value.text)!
-	if runtime.throwing {
-		return prototype
-	}
-	has_proto := is_object_like_prototype(prototype)
-	mut hidden := value.hidden.clone()
-	if has_proto {
-		hidden[object_prototype_storage_key] = prototype
-	}
-	result := Value{
-		kind:         .object
-		text:         reflect_result_name(value, new_target)
-		fields:       fields
-		hidden:       hidden
-		has_proto:    has_proto
-		proto_fields: if has_proto {
-			inherited_fields(prototype)
-		} else {
-			value.proto_fields.clone()
-		}
-		proto_hidden: if has_proto {
-			inherited_hidden(prototype)
-		} else {
-			value.proto_hidden.clone()
-		}
-		extensible:   value.extensible
-		sealed:       value.sealed
-		frozen:       value.frozen
-		items:        value.items.clone()
-	}
-	return runtime.object_value_with_identity(result)
-}
-
-fn reflect_result_name(value Value, new_target Value) string {
-	if is_array_buffer_value(value) || is_data_view_value(value) {
-		return value.text
-	}
-	return reflect_constructor_name(new_target)
-}
-
-fn reflect_constructor_methods(value Value) map[string]Value {
-	if value.kind == .func {
-		return value.methods.clone()
-	}
-	return {}
-}
-
-fn reflect_constructor_name(value Value) string {
-	if value.kind == .native_func && value.text.starts_with('Global.') {
-		return value.text.all_after('Global.')
-	}
-	return value.text
 }

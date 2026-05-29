@@ -36,6 +36,8 @@ fn is_internal_storage_key(key string) bool {
 		|| key == object_prototype_storage_key || key == class_native_super_key
 		|| key == property_order_storage_key || key == null_prototype_object_key
 		|| key == weak_ref_target_key || key == finalization_registry_callback_key
+		|| key == array_buffer_max_byte_length_key || key == array_buffer_resizable_key
+		|| key == array_buffer_detached_key || key == array_buffer_immutable_key
 		|| is_property_ref_key(key)
 }
 

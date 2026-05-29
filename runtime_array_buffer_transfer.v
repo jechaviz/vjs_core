@@ -12,7 +12,7 @@ fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []E
 	if runtime.array_buffer_is_detached(base) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
-	if object_property_lookup(base, 'immutable').truthy() {
+	if array_buffer_immutable(base) {
 		return runtime.throw_type_error('ArrayBuffer is immutable')
 	}
 	current := runtime.current_array_buffer_value(base)
@@ -30,9 +30,7 @@ fn (mut runtime Runtime) array_buffer_transfer(target Expr, base Value, args []E
 	runtime.assign_array_buffer_receiver(target, array_buffer_detached_value())
 	mut result := array_buffer_value_with_capacity(bytes, max_length, resizable)
 	if target.value == 'transferToImmutable' {
-		result = value_with_fields(result, {
-			'immutable': bool_value(true)
-		})
+		result = array_buffer_value_with_immutable(result)
 	}
 	return runtime.array_buffer_value_with_identity(result)
 }
@@ -81,14 +79,8 @@ fn (mut runtime Runtime) to_index_value(value Value, label string) !int {
 }
 
 fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Expr) !Value {
-	if object_property_lookup(base, 'immutable').truthy() {
+	if array_buffer_immutable(base) {
 		return runtime.throw_type_error('ArrayBuffer is immutable')
-	}
-	if runtime.array_buffer_is_detached(base) {
-		return runtime.throw_type_error('ArrayBuffer is detached')
-	}
-	if !array_buffer_resizable(base) {
-		return runtime.throw_type_error('ArrayBuffer is not resizable')
 	}
 	new_length := if args.len > 0 {
 		runtime.to_index_value(runtime.eval_expr(args[0])!, 'ArrayBuffer resize length')!
@@ -97,6 +89,12 @@ fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Exp
 	}
 	if runtime.throwing {
 		return undefined_value()
+	}
+	if runtime.array_buffer_is_detached(base) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	if !array_buffer_resizable(base) {
+		return runtime.throw_type_error('ArrayBuffer is not resizable')
 	}
 	max_length := array_buffer_max_length(base)
 	if new_length < 0 || new_length > max_length {
@@ -108,21 +106,31 @@ fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Exp
 	for _ in limit .. new_length {
 		bytes << number_value(0)
 	}
-	runtime.assign_array_buffer_receiver(target, runtime.array_buffer_value_preserve_identity(base,
-		array_buffer_value_preserve_metadata(base, bytes)))
+	runtime.assign_array_buffer_receiver(target, runtime.array_buffer_value_preserve_identity(base, array_buffer_value_preserve_metadata(base,
+		bytes)))
 	return undefined_value()
 }
 
 fn array_buffer_resizable(base Value) bool {
-	return object_property_lookup(base, 'resizable').truthy()
+	return array_buffer_metadata_bool(base, array_buffer_resizable_key, 'resizable')
 }
 
 fn array_buffer_max_length(base Value) int {
-	value := object_property_lookup(base, 'maxByteLength')
+	value := array_buffer_metadata_number(base, array_buffer_max_byte_length_key, 'maxByteLength')
 	if value.kind == .number {
 		return int(value.number)
 	}
 	return base.items.len
+}
+
+fn array_buffer_immutable(base Value) bool {
+	return array_buffer_metadata_bool(base, array_buffer_immutable_key, 'immutable')
+}
+
+fn array_buffer_value_with_immutable(value Value) Value {
+	mut hidden := value.hidden.clone()
+	hidden[array_buffer_immutable_key] = bool_value(true)
+	return value_with_own_properties(value, value.fields, hidden)
 }
 
 fn (mut runtime Runtime) assign_array_buffer_receiver(target Expr, value Value) {

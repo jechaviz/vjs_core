@@ -1,5 +1,10 @@
 module veloscript_core
 
+const array_buffer_max_byte_length_key = '__veloscript_array_buffer_max_byte_length__'
+const array_buffer_resizable_key = '__veloscript_array_buffer_resizable__'
+const array_buffer_detached_key = '__veloscript_array_buffer_detached__'
+const array_buffer_immutable_key = '__veloscript_array_buffer_immutable__'
+
 fn (mut runtime Runtime) new_array_buffer_like(name string, args []Expr) !Value {
 	return match name {
 		'ArrayBuffer' { runtime.array_buffer_constructor_values(runtime.eval_argument_values(args)!) }
@@ -136,11 +141,10 @@ fn array_buffer_value_with_state(bytes []Value, max_byte_length int, resizable b
 	return Value{
 		kind:         .object
 		text:         'ArrayBuffer'
-		fields:       {
-			'byteLength':    number_value(bytes.len)
-			'maxByteLength': number_value(max_byte_length)
-			'resizable':     bool_value(resizable)
-			'detached':      bool_value(detached)
+		hidden:       {
+			array_buffer_max_byte_length_key: number_value(max_byte_length)
+			array_buffer_resizable_key:       bool_value(resizable)
+			array_buffer_detached_key:        bool_value(detached)
 		}
 		has_proto:    true
 		proto_fields: inherited_fields(prototype)
@@ -150,12 +154,10 @@ fn array_buffer_value_with_state(bytes []Value, max_byte_length int, resizable b
 }
 
 fn array_buffer_value_preserve_metadata(base Value, bytes []Value) Value {
-	mut fields := base.fields.clone()
-	fields['byteLength'] = number_value(bytes.len)
 	return Value{
 		kind:         base.kind
 		text:         base.text
-		fields:       fields
+		fields:       base.fields.clone()
 		hidden:       base.hidden.clone()
 		has_proto:    base.has_proto
 		proto_fields: base.proto_fields.clone()
@@ -172,7 +174,21 @@ fn array_buffer_detached_value() Value {
 }
 
 fn array_buffer_detached(base Value) bool {
-	return object_property_lookup(base, 'detached').truthy()
+	return array_buffer_metadata_bool(base, array_buffer_detached_key, 'detached')
+}
+
+fn array_buffer_metadata_bool(base Value, internal_key string, legacy_key string) bool {
+	if marker := base.hidden[internal_key] {
+		return marker.truthy()
+	}
+	return object_property_lookup(base, legacy_key).truthy()
+}
+
+fn array_buffer_metadata_number(base Value, internal_key string, legacy_key string) Value {
+	if marker := base.hidden[internal_key] {
+		return marker
+	}
+	return object_property_lookup(base, legacy_key)
 }
 
 fn is_array_buffer_value(value Value) bool {
@@ -220,13 +236,14 @@ fn (mut runtime Runtime) call_array_buffer_prototype_native_values(name string, 
 			bool_value(runtime.array_buffer_is_detached(receiver))
 		}
 		'get.immutable' {
-			bool_value(object_property_lookup(receiver, 'immutable').truthy())
+			bool_value(array_buffer_immutable(receiver))
 		}
 		'get.maxByteLength' {
 			if runtime.array_buffer_is_detached(receiver) {
 				number_value(0)
 			} else {
-				object_property_lookup(receiver, 'maxByteLength')
+				array_buffer_metadata_number(receiver, array_buffer_max_byte_length_key,
+					'maxByteLength')
 			}
 		}
 		'get.resizable' {
@@ -315,7 +332,7 @@ fn (mut runtime Runtime) array_buffer_slice_values(receiver Value, values []Valu
 	if same_array_buffer_identity(result, receiver) {
 		return runtime.throw_type_error('ArrayBuffer species constructor returned receiver')
 	}
-	if object_property_lookup(result, 'immutable').truthy() {
+	if array_buffer_immutable(result) {
 		return runtime.throw_type_error('ArrayBuffer species constructor returned immutable ArrayBuffer')
 	}
 	if result.items.len < items.len {
