@@ -72,7 +72,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 		.set, .map {
 			if name == 'size' && base.text != 'WeakSet' && base.text != 'WeakMap' {
 				number_value(base.items.len)
-			} else if base.text == '' {
+			} else if base.text == '' || base.text == 'WeakSet' || base.text == 'WeakMap' {
 				collection_instance_member_value(base, name)
 			} else {
 				undefined_value()

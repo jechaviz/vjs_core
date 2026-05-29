@@ -17,6 +17,18 @@ fn builtin_set_constructor() Value {
 	})
 }
 
+fn builtin_weak_map_constructor() Value {
+	return function_value_with_name(function_value([], []), 'WeakMap').with_hidden_static_methods({
+		'prototype': builtin_weak_map_prototype_object()
+	})
+}
+
+fn builtin_weak_set_constructor() Value {
+	return function_value_with_name(function_value([], []), 'WeakSet').with_hidden_static_methods({
+		'prototype': builtin_weak_set_prototype_object()
+	})
+}
+
 fn builtin_map_prototype_object() Value {
 	return collection_prototype_object('Map', ['clear', 'delete', 'entries', 'forEach', 'get',
 		'getOrInsert', 'getOrInsertComputed', 'has', 'keys', 'set', 'values'])
@@ -100,18 +112,32 @@ fn collection_prototype_member_value(owner string, method string) Value {
 		&& method in ['clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'keys', 'set', 'values'] {
 		return collection_prototype_native_function(owner, method, collection_method_length(method))
 	}
+	if owner == 'WeakSet' && method in ['add', 'delete', 'has'] {
+		return collection_prototype_native_function(owner, method, collection_method_length(method))
+	}
+	if owner == 'WeakMap'
+		&& method in ['delete', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'set'] {
+		return collection_prototype_native_function(owner, method, collection_method_length(method))
+	}
 	return undefined_value()
 }
 
 fn collection_instance_member_value(base Value, method string) Value {
 	if base.kind == .set {
+		if base.text == 'WeakSet' {
+			return collection_prototype_member_value('WeakSet', method)
+		}
 		return collection_prototype_member_value('Set', method)
+	}
+	if base.text == 'WeakMap' {
+		return collection_prototype_member_value('WeakMap', method)
 	}
 	return collection_prototype_member_value('Map', method)
 }
 
 fn is_collection_prototype_native(name string) bool {
 	return name.starts_with('Map.prototype.') || name.starts_with('Set.prototype.')
+		|| name.starts_with('WeakMap.prototype.') || name.starts_with('WeakSet.prototype.')
 }
 
 fn (mut runtime Runtime) call_collection_prototype_native_values(native_name string, receiver Value, values []Value) !Value {
@@ -125,6 +151,12 @@ fn (mut runtime Runtime) call_collection_prototype_native_values(native_name str
 			return runtime.call_set_composition_value_method(method, receiver, values)
 		}
 		return runtime.call_set_prototype_value_method(method, receiver, values)
+	}
+	if owner == 'WeakMap' && receiver.kind == .map && receiver.text == 'WeakMap' {
+		return runtime.call_weak_map_prototype_value_method(method, receiver, values)
+	}
+	if owner == 'WeakSet' && receiver.kind == .set && receiver.text == 'WeakSet' {
+		return runtime.call_weak_set_prototype_value_method(method, receiver, values)
 	}
 	return runtime.throw_type_error('${owner}.prototype.${method} receiver has incompatible type')
 }
@@ -343,6 +375,9 @@ fn (mut runtime Runtime) map_group_by_values(values []Value) !Value {
 }
 
 fn (mut runtime Runtime) call_set_member(target Expr, base Value, args []Expr) !Value {
+	if base.text == 'WeakSet' {
+		return runtime.call_weak_set_member(target, base, args)
+	}
 	match target.value {
 		'add' {
 			value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
@@ -390,6 +425,9 @@ fn (mut runtime Runtime) call_set_member(target Expr, base Value, args []Expr) !
 }
 
 fn (mut runtime Runtime) call_map_member(target Expr, base Value, args []Expr) !Value {
+	if base.text == 'WeakMap' {
+		return runtime.call_weak_map_member(target, base, args)
+	}
 	match target.value {
 		'set' {
 			key := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }

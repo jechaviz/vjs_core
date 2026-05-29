@@ -45,6 +45,9 @@ fn validate_weak_key(collection_name string, key Value) ! {
 }
 
 fn is_weak_key(key Value) bool {
+	if key.kind == .symbol {
+		return !key.text.starts_with('registry:')
+	}
 	return key.kind in [.object, .array, .func, .native_func, .proxy]
 }
 

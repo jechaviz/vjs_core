@@ -32,3 +32,10 @@ fn test_runtime_weak_collections_are_not_iterable() {
 	assert result.ok
 	assert result.value.display() == 'undefined'
 }
+
+fn test_runtime_weakmap_instance_inherits_constructor() {
+	result := run('[WeakMap.prototype.constructor === WeakMap, (new WeakMap()).constructor === WeakMap].join(":");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true'
+}
