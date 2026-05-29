@@ -74,6 +74,11 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 			return array_prototype_value
 		}
 	}
+	if value.kind == .undefined && base.kind == .promise {
+		prototype := runtime.current_constructor_prototype('Promise',
+			builtin_promise_prototype_object())
+		return runtime.prototype_own_property_value(prototype, key, base)!
+	}
 	if value.kind == .undefined && base.kind in [.object, .array] {
 		return runtime.current_object_prototype_property_value(key, base)!
 	}
@@ -135,6 +140,11 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		if array_prototype_value.kind != .undefined {
 			return array_prototype_value
 		}
+	}
+	if value.kind == .undefined && base.kind == .promise {
+		prototype := runtime.current_constructor_prototype('Promise',
+			builtin_promise_prototype_object())
+		return runtime.prototype_own_property_value(prototype, key, receiver)!
 	}
 	if value.kind == .undefined && base.kind in [.object, .array] {
 		return runtime.current_object_prototype_property_value(key, receiver)!

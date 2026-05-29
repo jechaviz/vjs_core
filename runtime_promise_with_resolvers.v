@@ -1,10 +1,13 @@
 module veloscript_core
 
-fn (mut runtime Runtime) promise_with_resolvers() Value {
-	slot := runtime.add_pending_promise_slot()
+fn (mut runtime Runtime) promise_with_resolvers(constructor Value) !Value {
+	capability := runtime.new_promise_capability(constructor)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	return object_value({
-		'promise': promise_value(slot)
-		'resolve': native_function_value(promise_resolve_native, slot)
-		'reject':  native_function_value(promise_reject_native, slot)
+		'promise': capability.promise
+		'resolve': capability.resolve
+		'reject':  capability.reject
 	})
 }

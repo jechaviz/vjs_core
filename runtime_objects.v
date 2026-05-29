@@ -78,6 +78,14 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				undefined_value()
 			}
 		}
+		.promise {
+			value := runtime.object_get_property_value(base, name)!
+			if value.kind != .undefined || stored_own_property_exists(base, name) {
+				value
+			} else {
+				promise_prototype_member_value(name)
+			}
+		}
 		.str {
 			if name == 'length' {
 				number_value(base.text.len)
@@ -237,6 +245,13 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 			}
 		}
 		.date {
+			key_text := runtime.property_key_value(key)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			runtime.object_get_property_value(base, key_text)!
+		}
+		.promise {
 			key_text := runtime.property_key_value(key)!
 			if runtime.throwing {
 				return undefined_value()

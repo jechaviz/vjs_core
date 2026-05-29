@@ -9,6 +9,9 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	func := runtime.registered_function_value(raw_func)
 	if is_constructor && func.body.len == 0 {
 		native_super := func.closure[class_native_super_key] or { Value{} }
+		if constructor_extends_promise(func) {
+			return runtime.new_promise_values(arg_values, func)!
+		}
 		if is_disposable_stack_constructor(native_super.text.all_after('Global.')) {
 			return runtime.disposable_stack_construct_value(native_super.text.all_after('Global.'))
 		}
@@ -228,6 +231,9 @@ fn attach_methods(value Value, methods map[string]Value, name string) Value {
 }
 
 fn attach_constructed_instance(value Value, func Value) Value {
+	if value.kind == .promise {
+		return promise_with_constructor(value, func)
+	}
 	instance := attach_methods(value, func.methods, func.text)
 	mut hidden := instance.hidden.clone()
 	hidden['constructor'] = func

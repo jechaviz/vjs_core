@@ -46,6 +46,7 @@ mut:
 	promise_slots                  []PromiseSlot
 	promise_all_slots              []PromiseAllSlot
 	promise_any_slots              []PromiseAnySlot
+	promise_capabilities           []PromiseCapability
 	bound_functions                []BoundFunctionSlot
 	function_closure_envs          map[string]map[string]Value
 	function_registry              map[string]Value

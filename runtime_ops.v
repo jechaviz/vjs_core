@@ -459,6 +459,11 @@ fn instanceof_match(left Value, right Value) bool {
 		}
 	}
 	if left.kind == .object || left.kind == .array {
+		if ((right.kind == .func && right.text == 'Object')
+			|| (right.kind == .native_func && right.text == 'Global.Object'))
+			&& !object_property_lookup(left, null_prototype_object_key).truthy() {
+			return true
+		}
 		constructor := object_property_lookup(left, 'constructor')
 		if right.kind == .native_func && right.text == 'Global.Iterator'
 			&& constructor_extends_native_iterator(constructor) {
@@ -468,7 +473,19 @@ fn instanceof_match(left Value, right Value) bool {
 			return true
 		}
 	}
-	return left.kind == .promise && right.kind == .func && right.text == 'Promise'
+	if left.kind == .promise {
+		constructor := object_property_lookup(left, 'constructor')
+		if constructor.kind != .undefined && strict_equal(constructor, right) {
+			return true
+		}
+		if right.kind == .func && right.text in ['Object', 'Promise'] {
+			return true
+		}
+		if right.kind == .native_func && right.text == 'Global.Object' {
+			return true
+		}
+	}
+	return false
 }
 
 fn (mut runtime Runtime) instanceof_value(left Value, right Value) !Value {

@@ -47,79 +47,19 @@ fn is_promise_constructor(name string) bool {
 }
 
 fn (mut runtime Runtime) new_promise(args []Expr) !Value {
-	if args.len == 0 {
-		return error('Promise resolver is not a function')
-	}
-	executor := runtime.eval_expr(args[0])!
-	if executor.kind != .func {
-		return error('Promise resolver is not a function')
-	}
-	slot := runtime.add_pending_promise_slot()
-	runtime.call_user_function_values(executor, [
-		native_function_value(promise_resolve_native, slot),
-		native_function_value(promise_reject_native, slot),
-	], undefined_value(), false)!
-	if runtime.throwing {
-		thrown := runtime.throw_value
-		runtime.throwing = false
-		runtime.throw_value = undefined_value()
-		runtime.settle_promise(slot, thrown, true)!
-	}
-	return promise_value(slot)
+	return runtime.new_promise_values(runtime.eval_argument_values(args)!, runtime.lookup('Promise') or {
+		builtin_promise_constructor()
+	})!
 }
 
 fn (mut runtime Runtime) call_promise_static(name string, args []Expr) !Value {
-	return runtime.call_promise_static_values(name, runtime.eval_argument_values(args)!)
+	return runtime.call_promise_static_values_with_this(name, runtime.eval_argument_values(args)!, runtime.lookup('Promise') or {
+		builtin_promise_constructor()
+	})
 }
 
 fn (mut runtime Runtime) call_promise_static_values(name string, values []Value) !Value {
-	match name {
-		'resolve' {
-			value := if values.len > 0 { values[0] } else { undefined_value() }
-			return runtime.promise_resolve_value(value)!
-		}
-		'reject' {
-			value := if values.len > 0 { values[0] } else { undefined_value() }
-			return runtime.settled_promise(value, true)
-		}
-		'all' {
-			source := if values.len > 0 { values[0] } else { array_value([]) }
-			return runtime.promise_all(source)!
-		}
-		'allSettled' {
-			source := if values.len > 0 { values[0] } else { array_value([]) }
-			return runtime.promise_all_settled(source)!
-		}
-		'any' {
-			source := if values.len > 0 { values[0] } else { array_value([]) }
-			return runtime.promise_any(source)!
-		}
-		'race' {
-			source := if values.len > 0 { values[0] } else { array_value([]) }
-			return runtime.promise_race(source)!
-		}
-		'try' {
-			return runtime.promise_try(values)!
-		}
-		'withResolvers' {
-			return runtime.promise_with_resolvers()
-		}
-		else {
-			return error('unsupported Promise.${name}')
-		}
-	}
-}
-
-fn (mut runtime Runtime) promise_try(values []Value) !Value {
-	slot := runtime.add_pending_promise_slot()
-	if values.len == 0 || !is_callable(values[0]) {
-		message := string_value('Promise.try callback must be a function')
-		runtime.settle_promise(slot, error_object_value('TypeError', message), true)!
-		return promise_value(slot)
-	}
-	result := runtime.call_callable_value(values[0], values[1..], undefined_value())!
-	runtime.settle_child_from_callback_result(slot, result)!
-	return promise_value(slot)
+	return runtime.call_promise_static_values_with_this(name, values, undefined_value())
 }
 
 fn (mut runtime Runtime) call_promise_member(name string, base Value, args []Expr) !Value {
@@ -299,6 +239,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	}
 	if func.text == 'Test262.IsHTMLDDA' {
 		return null_value()
+	}
+	if func.text == promise_capability_executor_native {
+		return runtime.call_promise_capability_executor(func, args)
 	}
 	if is_abstract_module_source_native(func.text) {
 		return runtime.call_abstract_module_source_native(func.text, undefined_value())

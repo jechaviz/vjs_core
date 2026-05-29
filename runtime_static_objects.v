@@ -141,6 +141,10 @@ fn builtin_promise_constructor() Value {
 
 fn builtin_promise_prototype_object() Value {
 	return builtin_object_with_identity({}, {
+		'catch':                                    promise_prototype_native_function('catch', 1)
+		'constructor':                              global_native_function('Promise')
+		'finally':                                  promise_prototype_native_function('finally', 1)
+		'then':                                     promise_prototype_native_function('then', 2)
 		property_key(symbol_to_string_tag_value()): string_value('Promise')
 	}, 'Promise.prototype', 'Promise.prototype')
 }

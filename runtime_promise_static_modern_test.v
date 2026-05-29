@@ -43,10 +43,10 @@ fn test_runtime_modern_promise_statics_are_readable_and_detachable() {
 }
 
 fn test_runtime_promise_with_resolvers_resolves_later() {
-	result := run('var box = Promise.withResolvers(); var out = 0; box.promise.then(v => { out = v; }); box.resolve(7); out;',
+	result := run('var box = Promise.withResolvers(); var out = 0; box.promise.then(v => { out = v; }); box.resolve(7); out + ":" + (box instanceof Object);',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '7'
+	assert result.value.display() == '7:true'
 }
 
 fn test_runtime_promise_with_resolvers_rejects_later() {
@@ -71,8 +71,15 @@ fn test_runtime_promise_statics_assimilate_thenables_seed() {
 }
 
 fn test_runtime_promise_with_resolvers_is_readable_and_detachable() {
-	result := run('var wr = Promise.withResolvers; var tr = Promise.try; var box = wr(); typeof wr + ":" + typeof tr + ":" + typeof box.promise + ":" + typeof box.resolve + ":" + typeof box.reject + ":" + Object.keys(Promise).length + ":" + Object.getOwnPropertyNames(Promise).includes("try");',
+	result := run('var wr = Promise.withResolvers; var tr = Promise.try; var thrown = false; try { wr(); } catch (e) { thrown = e instanceof TypeError; } typeof wr + ":" + typeof tr + ":" + thrown + ":" + Promise.withResolvers.length + ":" + Promise.try.length + ":" + Object.keys(Promise).length + ":" + Object.getOwnPropertyNames(Promise).includes("try");',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'function:function:object:function:function:0:true'
+	assert result.value.display() == 'function:function:true:0:1:0:true'
+}
+
+fn test_runtime_promise_try_and_with_resolvers_use_receiver_constructor() {
+	result := run('var calls = 0; var saved; class SubPromise extends Promise { constructor(executor) { super(executor); saved = executor; calls += 1; } } var a = Promise.try.call(SubPromise, function () { return 5; }); var b = Promise.withResolvers.call(SubPromise).promise; a.constructor === SubPromise && a instanceof SubPromise && b.constructor === SubPromise && b instanceof SubPromise && typeof saved === "function" && calls === 2;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
 }

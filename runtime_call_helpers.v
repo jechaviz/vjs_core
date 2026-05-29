@@ -40,6 +40,13 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		runtime.assign_name('this', this_value)
 		return this_value
 	}
+	if is_plain_promise_constructor_value(parent) {
+		result := runtime.new_promise_values(runtime.eval_argument_values(args)!, parent)!
+		if !runtime.throwing {
+			runtime.assign_name('this', result)
+		}
+		return result
+	}
 	if parent.kind != .func {
 		return error('super constructor missing')
 	}
