@@ -44,9 +44,12 @@ fn regexp_constructor_values(values []Value) !Value {
 	return regexp_value(pattern, regexp_canonical_flags(flags))
 }
 
-fn call_regexp_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_regexp_static_values(name string, values []Value) !Value {
 	if name == 'escape' {
-		text := if values.len > 0 { to_js_string(values[0]) } else { 'undefined' }
+		if values.len == 0 || values[0].kind != .str {
+			return runtime.throw_type_error('RegExp.escape requires a string')
+		}
+		text := values[0].text
 		return string_value(regexp_escape_pattern(text))
 	}
 	return error('unsupported RegExp.${name}')

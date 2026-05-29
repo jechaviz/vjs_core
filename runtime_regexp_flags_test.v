@@ -21,6 +21,27 @@ fn test_runtime_regexp_escape_static_helper() {
 	assert result.value.display() == '\\x66oo\\.\\*\\x2dbar:\\x31abc:\\x61\\+b:function:true'
 }
 
+fn test_runtime_regexp_escape_unicode_whitespace_and_surrogates() {
+	source := 'var ws = String.fromCharCode(0x2028, 0x2029, 0xfeff, 0x00a0, 0x202f); var surrogates = RegExp.escape(String.fromCharCode(0xd800)) + RegExp.escape(String.fromCharCode(0xdbff)) + RegExp.escape(String.fromCharCode(0xdc00)) + RegExp.escape(String.fromCharCode(0xdfff)); RegExp.escape(ws) + ":" + surrogates;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '\\u2028\\u2029\\ufeff\\xa0\\u202f:\\ud800\\udbff\\udc00\\udfff'
+}
+
+fn test_runtime_regexp_escape_rejects_non_strings() {
+	source := 'var caught = 0; try { RegExp.escape(1); } catch (e) { caught += e.name === "TypeError" ? 1 : 10; } try { RegExp.escape(); } catch (e) { caught += e.name === "TypeError" ? 1 : 10; } caught + ":" + RegExp.escape("ok");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:\\x6fk'
+}
+
+fn test_runtime_regexp_escape_cross_realm_static() {
+	source := 'var other = $262.createRealm().global; typeof other.RegExp.escape + ":" + other.RegExp.escape("a-b");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:\\x61\\x2db'
+}
+
 fn test_runtime_regexp_unicode_and_sticky_flags() {
 	result := run('var u = /./u; var ordered = new RegExp("x", "yu"); var r = /a/y; var miss = r.exec("ba") === null; var primed = /a/y; primed.exec("a"); var hit = primed.exec("ba"); u.test("x") + ":" + u.unicode + ":" + u.flags + ":" + ordered.flags + ":" + miss + ":" + hit[0] + "@" + primed.lastIndex;',
 		empty_dom(), strict_policy())

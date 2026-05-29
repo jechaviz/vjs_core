@@ -34,9 +34,9 @@ fn regexp_native_realm_matches(func Value, receiver Value) bool {
 }
 
 fn other_realm_regexp_constructor() Value {
-	mut ctor := function_with_metadata(native_function_value('OtherRealm.RegExp', 0), 'RegExp',
-		1)
+	mut ctor := function_with_metadata(native_function_value('OtherRealm.RegExp', 0), 'RegExp', 1)
 	mut hidden := ctor.hidden.clone()
+	hidden['escape'] = regexp_escape_static_function()
 	hidden['prototype'] = object_value_with_hidden({}, {
 		'compile': regexp_prototype_native_function_for_realm(regexp_other_realm, 'compile', 2)
 	}, 'RegExp')

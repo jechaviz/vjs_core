@@ -5,7 +5,7 @@ const regexp_legacy_set_prefix = 'RegExp.legacy.set.'
 
 fn builtin_regexp_constructor() Value {
 	mut hidden := {
-		'escape':    static_native_function('RegExp', 'escape')
+		'escape':    regexp_escape_static_function()
 		'prototype': builtin_regexp_prototype_object()
 	}
 	for key in regexp_legacy_accessor_names() {
@@ -17,6 +17,10 @@ fn builtin_regexp_constructor() Value {
 		}
 	}
 	return global_native_function('RegExp').with_hidden_static_methods(hidden)
+}
+
+fn regexp_escape_static_function() Value {
+	return static_native_function('RegExp', 'escape')
 }
 
 fn builtin_regexp_prototype_object() Value {
@@ -103,48 +107,109 @@ fn (mut runtime Runtime) call_regexp_legacy_accessor(func Value, receiver Value,
 
 fn regexp_escape_pattern(text string) string {
 	mut out := ''
-	for index, ch in text {
-		if index == 0 && is_regexp_escape_alnum(ch) {
-			out += regexp_hex_escape(ch)
-		} else if is_regexp_escape_syntax(ch) {
-			out += '\\' + ch.ascii_str()
-		} else if is_regexp_escape_punctuator(ch) || ch == ` ` || ch < 0x20 || ch == 0x7f {
-			out += regexp_control_escape(ch)
+	units := utf16_code_units(text)
+	mut index := 0
+	mut point_index := 0
+	for index < units.len {
+		code_point, width := regexp_escape_code_point_at(units, index)
+		code_units := units[index..index + width]
+		if point_index == 0 && is_regexp_escape_alnum(code_point) {
+			out += regexp_hex_escape(code_point)
 		} else {
-			out += ch.ascii_str()
+			out += regexp_escape_code_point(code_point, code_units)
 		}
+		index += width
+		point_index++
 	}
 	return out
 }
 
-fn is_regexp_escape_alnum(ch u8) bool {
+fn regexp_escape_code_point_at(units []f64, index int) (int, int) {
+	first := int(units[index])
+	if is_high_surrogate(first) && index + 1 < units.len {
+		second := int(units[index + 1])
+		if is_low_surrogate(second) {
+			return ((first - 0xd800) * 0x400) + (second - 0xdc00) + 0x10000, 2
+		}
+	}
+	return first, 1
+}
+
+fn regexp_escape_code_point(code int, units []f64) string {
+	if is_regexp_escape_syntax(code) {
+		return '\\' + u8(code).ascii_str()
+	}
+	if escaped := regexp_named_control_escape(code) {
+		return escaped
+	}
+	if is_regexp_escape_punctuator(code) || is_regexp_escape_whitespace_or_lineterminator(code)
+		|| is_high_surrogate(code) || is_low_surrogate(code) {
+		if code <= 0xff {
+			return regexp_hex_escape(code)
+		}
+		return regexp_unicode_escape_units(units)
+	}
+	return string_from_utf16_units(units)
+}
+
+fn is_regexp_escape_alnum(ch int) bool {
 	return (ch >= `0` && ch <= `9`) || (ch >= `A` && ch <= `Z`) || (ch >= `a` && ch <= `z`)
 }
 
-fn is_regexp_escape_syntax(ch u8) bool {
+fn is_regexp_escape_syntax(ch int) bool {
 	return ch == `^` || ch == `$` || ch == `\\` || ch == `.` || ch == `*` || ch == `+` || ch == `?`
 		|| ch == `(` || ch == `)` || ch == `[` || ch == `]` || ch == `{` || ch == `}` || ch == `|`
 		|| ch == `/`
 }
 
-fn is_regexp_escape_punctuator(ch u8) bool {
+fn is_regexp_escape_punctuator(ch int) bool {
 	return ch == `,` || ch == `-` || ch == `=` || ch == `<` || ch == `>` || ch == `#` || ch == `&`
 		|| ch == `!` || ch == `%` || ch == `:` || ch == `;` || ch == `@` || ch == `~` || ch == `'`
 		|| ch == `"` || ch == 0x60
 }
 
-fn regexp_control_escape(ch u8) string {
-	return match int(ch) {
-		0x0c { '\\f' }
-		0x0a { '\\n' }
-		0x0d { '\\r' }
-		0x09 { '\\t' }
-		0x0b { '\\v' }
-		else { regexp_hex_escape(ch) }
+fn is_regexp_escape_whitespace_or_lineterminator(ch int) bool {
+	return match ch {
+		0x0009, 0x000a, 0x000b, 0x000c, 0x000d, 0x0020, 0x00a0, 0x1680, 0x2028, 0x2029, 0x202f,
+		0x205f, 0x3000, 0xfeff {
+			true
+		}
+		else {
+			ch >= 0x2000 && ch <= 0x200a
+		}
 	}
 }
 
-fn regexp_hex_escape(ch u8) string {
+fn regexp_named_control_escape(ch int) ?string {
+	return match int(ch) {
+		0x09 { '\\t' }
+		0x0a { '\\n' }
+		0x0b { '\\v' }
+		0x0c { '\\f' }
+		0x0d { '\\r' }
+		else { none }
+	}
+}
+
+fn regexp_control_escape(ch int) string {
+	return regexp_named_control_escape(ch) or { regexp_hex_escape(ch) }
+}
+
+fn regexp_hex_escape(ch int) string {
 	hex := '0123456789abcdef'
 	return '\\x' + hex[(ch >> 4) & 0xf].ascii_str() + hex[ch & 0xf].ascii_str()
+}
+
+fn regexp_unicode_escape_units(units []f64) string {
+	mut out := ''
+	for unit in units {
+		out += regexp_unicode_escape(int(unit))
+	}
+	return out
+}
+
+fn regexp_unicode_escape(ch int) string {
+	hex := '0123456789abcdef'
+	return '\\u' + hex[(ch >> 12) & 0xf].ascii_str() + hex[(ch >> 8) & 0xf].ascii_str() +
+		hex[(ch >> 4) & 0xf].ascii_str() + hex[ch & 0xf].ascii_str()
 }
