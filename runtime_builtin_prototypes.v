@@ -225,11 +225,12 @@ fn date_prototype_method_length(name string) int {
 
 fn builtin_number_prototype_object() Value {
 	return builtin_object_with_identity({}, {
-		'toExponential': number_prototype_native_function('toExponential', 1)
-		'toFixed':       number_prototype_native_function('toFixed', 1)
-		'toPrecision':   number_prototype_native_function('toPrecision', 1)
-		'toString':      number_prototype_native_function('toString', 1)
-		'valueOf':       number_prototype_native_function('valueOf', 0)
+		'toExponential':  number_prototype_native_function('toExponential', 1)
+		'toFixed':        number_prototype_native_function('toFixed', 1)
+		'toLocaleString': number_prototype_native_function('toLocaleString', 0)
+		'toPrecision':    number_prototype_native_function('toPrecision', 1)
+		'toString':       number_prototype_native_function('toString', 1)
+		'valueOf':        number_prototype_native_function('valueOf', 0)
 	}, 'Number', 'Number.prototype')
 }
 
@@ -237,6 +238,7 @@ fn number_prototype_member_value(name string) Value {
 	return match name {
 		'toExponential' { number_prototype_native_function('toExponential', 1) }
 		'toFixed' { number_prototype_native_function('toFixed', 1) }
+		'toLocaleString' { number_prototype_native_function('toLocaleString', 0) }
 		'toPrecision' { number_prototype_native_function('toPrecision', 1) }
 		'toString' { number_prototype_native_function('toString', 1) }
 		'valueOf' { number_prototype_native_function('valueOf', 0) }

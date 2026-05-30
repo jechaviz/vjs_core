@@ -207,6 +207,7 @@ fn call_bigint_static_values(name string, values []Value) !Value {
 fn (mut runtime Runtime) call_bigint_member(name string, base Value, args []Expr) !Value {
 	return match name {
 		'toString' { string_value(bigint_to_radix_text(base, runtime.bigint_radix_arg(args)!)) }
+		'toLocaleString' { string_value(bigint_to_radix_text(base, 10)) }
 		'valueOf' { base }
 		else { error('unsupported BigInt.prototype.${name}') }
 	}
@@ -214,13 +215,15 @@ fn (mut runtime Runtime) call_bigint_member(name string, base Value, args []Expr
 
 fn builtin_bigint_prototype_object() Value {
 	return builtin_object_with_identity({}, {
-		'toString': bigint_prototype_native_function('toString', 1)
-		'valueOf':  bigint_prototype_native_function('valueOf', 0)
+		'toLocaleString': bigint_prototype_native_function('toLocaleString', 0)
+		'toString':       bigint_prototype_native_function('toString', 1)
+		'valueOf':        bigint_prototype_native_function('valueOf', 0)
 	}, 'BigInt', 'BigInt.prototype')
 }
 
 fn bigint_prototype_member_value(name string) Value {
 	return match name {
+		'toLocaleString' { bigint_prototype_native_function('toLocaleString', 0) }
 		'toString' { bigint_prototype_native_function('toString', 1) }
 		'valueOf' { bigint_prototype_native_function('valueOf', 0) }
 		else { undefined_value() }
@@ -241,6 +244,7 @@ fn (mut runtime Runtime) call_bigint_prototype_native_values(name string, receiv
 		return runtime.throw_type_error('BigInt.prototype.${name} receiver is not BigInt')
 	}
 	return match name {
+		'toLocaleString' { string_value(bigint_to_radix_text(receiver, 10)) }
 		'toString' { string_value(bigint_to_radix_text(receiver, bigint_radix_values(values)!)) }
 		'valueOf' { receiver }
 		else { error('unsupported BigInt.prototype.${name}') }

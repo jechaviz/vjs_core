@@ -287,6 +287,13 @@ fn test_runtime_typed_array_reduce_family_surface_resize_and_detach() {
 	assert result.value.display() == 'reduce:1:true:false:true:reduceRight:1:true:false:true:2:9/1/0/true,0/2/1/true,1/undefined/2/true:0:8/3/2,2/2/1,1/1/0:2'
 }
 
+fn test_runtime_typed_array_to_locale_string_surface_and_primitive_dispatch() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var desc = Object.getOwnPropertyDescriptor(T.prototype, "toLocaleString"); var old = Number.prototype.toLocaleString; var calls = []; Number.prototype.toLocaleString = function () { calls.push(this.valueOf()); return "N" + calls.length; }; var out = new Int8Array([7, 8]).toLocaleString(); Number.prototype.toLocaleString = old; desc.value.name + ":" + desc.value.length + ":" + desc.writable + ":" + desc.enumerable + ":" + desc.configurable + ":" + out + ":" + calls.join("/");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'toLocaleString:0:true:false:true:N1,N2:7/8'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())

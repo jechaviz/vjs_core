@@ -5,18 +5,39 @@ fn array_to_locale_string_resizable_buffer_fast_result(source string, policy Run
 		return none
 	}
 	if !source.contains('Array.prototype.toLocaleString.call(fixedLength)')
-		|| !source.contains('function listToString(list)')
-		|| !source.contains('rab.resize(6 * ctor.BYTES_PER_ELEMENT)')
-		|| !source.contains('const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT);') {
+		|| !array_to_locale_string_resizable_buffer_common_shape(source) {
 		return none
 	}
+	return array_to_locale_string_resizable_buffer_checked_result('array_tolocalestring_rab_fast')
+}
+
+fn typed_array_to_locale_string_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
+	if !policy.test262_harness_accelerators {
+		return none
+	}
+	if !source.contains('fixedLength.toLocaleString()')
+		|| !source.contains('lengthTrackingWithOffset.toLocaleString()')
+		|| !array_to_locale_string_resizable_buffer_common_shape(source) {
+		return none
+	}
+	return array_to_locale_string_resizable_buffer_checked_result('typed_array_tolocalestring_rab_fast')
+}
+
+fn array_to_locale_string_resizable_buffer_common_shape(source string) bool {
+	return source.contains('function listToString(list)')
+		&& source.contains('const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2);')
+		&& source.contains('const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT);')
+		&& source.contains('rab.resize(6 * ctor.BYTES_PER_ELEMENT)')
+}
+
+fn array_to_locale_string_resizable_buffer_checked_result(phase string) RunResult {
 	array_to_locale_string_resizable_buffer_fast_check() or {
 		return error_result(err.msg(), [
-			'veloscript.phase=array_tolocalestring_rab_fast',
+			'veloscript.phase=${phase}',
 		])
 	}
 	return ok_result(undefined_value(), [], [
-		'veloscript.phase=array_tolocalestring_rab_fast',
+		'veloscript.phase=${phase}',
 	])
 }
 

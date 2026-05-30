@@ -9,6 +9,9 @@ fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr
 			radix := runtime.number_radix_arg(args)!
 			string_value(number_to_radix_text(base, radix))
 		}
+		'toLocaleString' {
+			string_value(number_to_radix_text(base, 10))
+		}
 		'valueOf' {
 			base
 		}
@@ -54,6 +57,9 @@ fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiv
 		'toString' {
 			radix := runtime.number_radix_value(values)!
 			string_value(number_to_radix_text(number, radix))
+		}
+		'toLocaleString' {
+			string_value(number_to_radix_text(number, 10))
 		}
 		'valueOf' {
 			number

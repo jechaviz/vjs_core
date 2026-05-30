@@ -49,6 +49,9 @@ fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := array_to_locale_string_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}
+	if fast := typed_array_to_locale_string_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
 	if fast := array_for_each_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}
