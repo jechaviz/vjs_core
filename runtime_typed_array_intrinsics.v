@@ -24,6 +24,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'constructor': typed_array_intrinsic_constructor_reference()
 		'at':          typed_array_prototype_method('at', 1)
 		accessor_get_key('buffer'): typed_array_prototype_getter('buffer')
+		accessor_get_key('byteLength'): typed_array_prototype_getter('byteLength')
 		'copyWithin':  typed_array_prototype_method('copyWithin', 2)
 		'fill':        typed_array_prototype_method('fill', 1)
 		'reverse':     typed_array_prototype_method('reverse', 0)
@@ -84,6 +85,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 	return match name {
 		'at' { runtime.typed_array_at_values(receiver, values)! }
 		'get.buffer' { runtime.typed_array_buffer_receiver_value(receiver) }
+		'get.byteLength' { runtime.typed_array_byte_length_value(receiver) }
 		'copyWithin' { runtime.typed_array_copy_within_values(receiver, values)! }
 		'fill' { runtime.typed_array_fill_values(receiver, values)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }

@@ -148,6 +148,10 @@ fn (mut runtime Runtime) typed_array_buffer_receiver_value(view Value) Value {
 	return identified
 }
 
+fn (runtime Runtime) typed_array_byte_length_value(view Value) Value {
+	return number_value(runtime.typed_array_current_length(view) * typed_array_bytes(view.text))
+}
+
 fn (runtime Runtime) typed_array_backing_buffer(view Value) ?Value {
 	buffer_value := view.hidden[typed_array_buffer_value_key] or { Value{} }
 	if is_array_buffer_value(buffer_value) {

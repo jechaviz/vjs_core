@@ -189,6 +189,13 @@ fn test_runtime_typed_array_buffer_getter_surface_and_receiver_rules() {
 	assert result.value.display() == 'function:get buffer:0:undefined:false:true:true:true:TypeError'
 }
 
+fn test_runtime_typed_array_byte_length_getter_surface_and_resizable_state() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, "byteLength"); var f = d.get; var rab = new ArrayBuffer(4, {maxByteLength: 8}); var fixed = new Uint8Array(rab, 0, 4); var tracking = new Uint8Array(rab, 0); rab.resize(8); var grown = tracking.byteLength; rab.resize(3); var fixedOob = fixed.byteLength; var caught = ""; try { f.call({}); } catch (e) { caught = e.name; } var detached = new Uint8Array(1); $262.detachArrayBuffer(detached.buffer); typeof f + ":" + f.name + ":" + f.length + ":" + d.set + ":" + d.enumerable + ":" + d.configurable + ":" + grown + ":" + fixedOob + ":" + detached.byteLength + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:get byteLength:0:undefined:false:true:8:0:0:TypeError'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())

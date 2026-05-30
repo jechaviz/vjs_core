@@ -55,7 +55,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			} else if is_typed_array_value(base) && name == 'buffer' {
 				runtime.typed_array_buffer_receiver_value(base)
 			} else if is_typed_array_value(base) && name == 'byteLength' {
-				number_value(base.items.len * typed_array_bytes(base.text))
+				runtime.typed_array_byte_length_value(base)
 			} else if is_typed_array_value(base) && name == 'byteOffset' {
 				number_value(0)
 			} else if base.text != '' && name == 'BYTES_PER_ELEMENT' {

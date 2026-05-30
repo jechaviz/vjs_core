@@ -42,6 +42,16 @@ fn test_runtime_test262_compare_array_handles_typed_array_values_without_display
 	assert result.value.display() == 'ok'
 }
 
+fn test_runtime_test262_compare_array_matches_helper_for_objects_without_length() {
+	source := 'function assert(value) { if (!value) throw new Test262Error("slow"); } assert.compareArray = function() { throw new Test262Error("slow compare"); }; assert.compareArray(new ArrayBuffer(2), new ArrayBuffer(3)); "ok";'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1000
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
 fn test_runtime_test262_harness_accelerates_all_typed_array_constructors_with_excludes() {
 	source := 'function testWithAllTypedArrayConstructors(f, constructors, include, exclude) { throw new Test262Error("slow factories"); } var seen = 0; testWithAllTypedArrayConstructors(function(TA, makeArg) { var view = new TA(makeArg(2)); seen += view.length; }, null, null, ["immutable"]); seen;'
 	result := run(source, empty_dom(), RuntimePolicy{
