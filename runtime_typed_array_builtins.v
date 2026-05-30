@@ -114,9 +114,12 @@ fn is_typed_array_value(value Value) bool {
 fn (mut runtime Runtime) new_typed_array(name string, args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
 	mut result := runtime.typed_array_constructor_values(name, values)!
+	if runtime.throwing {
+		return result
+	}
 	if args.len > 0 && args[0].kind == .identifier && values.len > 0
 		&& is_array_buffer_value(values[0]) {
-		byte_offset := if values.len > 1 { int(to_number(values[1])) } else { 0 }
+		byte_offset := typed_array_byte_offset_value(result)
 		result = typed_array_with_buffer_ref(result, args[0].value, byte_offset)
 	}
 	return result
@@ -157,9 +160,9 @@ fn (mut runtime Runtime) typed_array_constructor_values(name string, values []Va
 }
 
 fn (mut runtime Runtime) typed_array_from_buffer_values(name string, values []Value) !Value {
-	buffer := runtime.current_array_buffer_value(values[0])
-	if runtime.array_buffer_is_detached(buffer) {
-		return runtime.throw_type_error('ArrayBuffer is detached')
+	mut buffer := runtime.typed_array_checked_current_buffer(values[0])!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	bytes_per_element := typed_array_bytes(name)
 	byte_offset := if values.len > 1 {
@@ -170,6 +173,10 @@ fn (mut runtime Runtime) typed_array_from_buffer_values(name string, values []Va
 	if runtime.throwing {
 		return undefined_value()
 	}
+	buffer = runtime.typed_array_checked_current_buffer(values[0])!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if bytes_per_element > 0 && byte_offset % bytes_per_element != 0 {
 		return runtime.throw_js_error('RangeError', '${name} byteOffset is not aligned')
 	}
@@ -177,7 +184,15 @@ fn (mut runtime Runtime) typed_array_from_buffer_values(name string, values []Va
 		return runtime.throw_js_error('RangeError', '${name} byteOffset out of range')
 	}
 	length := if values.len > 2 && values[2].kind != .undefined {
-		runtime.to_index_value(values[2], '${name} length')!
+		computed_length := runtime.to_index_value(values[2], '${name} length')!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		buffer = runtime.typed_array_checked_current_buffer(values[0])!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		computed_length
 	} else if bytes_per_element <= 0 {
 		0
 	} else {
@@ -203,6 +218,14 @@ fn (mut runtime Runtime) typed_array_from_buffer_values(name string, values []Va
 		result = typed_array_value_with_hidden(name, result.items, hidden)
 	}
 	return result
+}
+
+fn (mut runtime Runtime) typed_array_checked_current_buffer(value Value) !Value {
+	buffer := runtime.current_array_buffer_value(value)
+	if runtime.array_buffer_is_detached(buffer) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	return buffer
 }
 
 fn typed_array_from_buffer(name string, values []Value) !Value {

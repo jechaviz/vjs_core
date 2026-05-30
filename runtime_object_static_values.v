@@ -340,22 +340,29 @@ fn object_set_prototype_of_values(values []Value) !Value {
 }
 
 fn object_with_updated_prototype(target Value, prototype Value) Value {
+	mut hidden := target.hidden.clone()
+	hidden.delete(object_prototype_storage_key)
+	hidden.delete(array_indexed_prototype_storage_key)
 	if prototype.kind == .null {
 		return Value{
 			kind:       .object
 			text:       target.text
 			fields:     target.fields.clone()
-			hidden:     target.hidden.clone()
+			hidden:     hidden
 			extensible: target.extensible
 			sealed:     target.sealed
 			frozen:     target.frozen
 		}
 	}
+	hidden[object_prototype_storage_key] = prototype
+	if prototype.kind == .array {
+		hidden[array_indexed_prototype_storage_key] = prototype
+	}
 	return Value{
 		kind:         .object
 		text:         target.text
 		fields:       target.fields.clone()
-		hidden:       target.hidden.clone()
+		hidden:       hidden
 		has_proto:    true
 		proto_fields: inherited_fields(prototype)
 		proto_hidden: inherited_hidden(prototype)

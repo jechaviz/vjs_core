@@ -66,5 +66,11 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'Iterator' {
 		return builtin_iterator_prototype_object()
 	}
+	if is_typed_array_constructor(constructor_name) && realm == other_realm_name {
+		return other_realm_typed_array_prototype_object(constructor_name)
+	}
+	if is_typed_array_constructor(constructor_name) {
+		return builtin_typed_array_prototype_object(constructor_name)
+	}
 	return object_value({})
 }

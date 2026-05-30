@@ -53,6 +53,13 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		if value.kind != .undefined || has_own_property(prototype, key) {
 			return value
 		}
+		inherited := object_property_lookup(prototype, key)
+		if inherited.kind != .undefined || has_property(prototype, key) {
+			return inherited
+		}
+		if is_typed_array_value(base) {
+			return undefined_value()
+		}
 	}
 	if is_typed_array_value(base) {
 		prototype := runtime.current_constructor_prototype(base.text,
@@ -128,6 +135,13 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		value := runtime.prototype_own_property_value(prototype, key, receiver)!
 		if value.kind != .undefined || has_own_property(prototype, key) {
 			return value
+		}
+		inherited := object_property_lookup(prototype, key)
+		if inherited.kind != .undefined || has_property(prototype, key) {
+			return inherited
+		}
+		if is_typed_array_value(base) {
+			return undefined_value()
 		}
 	}
 	if is_typed_array_value(base) {

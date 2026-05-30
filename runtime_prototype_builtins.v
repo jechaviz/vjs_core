@@ -71,23 +71,39 @@ fn object_property_lookup(base Value, key string) Value {
 	if key in base.hidden {
 		return base.hidden[key]
 	}
-	if is_typed_array_value(base) {
-		typed_array_property := typed_array_instance_prototype_property_value(base.text, key)
-		if typed_array_property.kind != .undefined {
-			return typed_array_property
-		}
-	}
 	if value := string_object_virtual_property(base, key) {
 		return value
 	}
 	if base.kind == .regexp && key == 'lastIndex' {
 		return regexp_last_index_value(base)
 	}
+	if is_typed_array_value(base) {
+		if proto := base.hidden[object_prototype_storage_key] {
+			value := object_property_lookup(proto, key)
+			if value.kind != .undefined || has_property(proto, key) {
+				return value
+			}
+			return undefined_value()
+		}
+		if proto := base.proto_hidden[object_prototype_storage_key] {
+			value := object_property_lookup(proto, key)
+			if value.kind != .undefined || has_property(proto, key) {
+				return value
+			}
+			return undefined_value()
+		}
+	}
 	if key in base.proto_fields {
 		return base.proto_fields[key]
 	}
 	if key in base.proto_hidden {
 		return base.proto_hidden[key]
+	}
+	if is_typed_array_value(base) {
+		typed_array_property := typed_array_instance_prototype_property_value(base.text, key)
+		if typed_array_property.kind != .undefined {
+			return typed_array_property
+		}
 	}
 	return undefined_value()
 }
@@ -105,8 +121,16 @@ fn has_property(base Value, key string) bool {
 	if has_own_property(base, key) {
 		return true
 	}
-	if is_typed_array_value(base) && typed_array_instance_has_prototype_property(base.text, key) {
-		return true
+	if is_typed_array_value(base) {
+		if proto := base.hidden[object_prototype_storage_key] {
+			return has_property(proto, key)
+		}
+		if proto := base.proto_hidden[object_prototype_storage_key] {
+			return has_property(proto, key)
+		}
+		if typed_array_instance_has_prototype_property(base.text, key) {
+			return true
+		}
 	}
 	if base.kind in [.object, .array, .func, .native_func, .date] {
 		if key in base.proto_fields {
@@ -129,9 +153,6 @@ fn object_prototype_value(base Value) Value {
 	if !base.has_proto {
 		return null_value()
 	}
-	if is_typed_array_value(base) {
-		return builtin_typed_array_prototype_object(base.text)
-	}
 	if proto := base.hidden[object_prototype_storage_key] {
 		if typed_array_intrinsic_prototype_is_reference(proto) {
 			return builtin_typed_array_intrinsic_prototype_object()
@@ -149,6 +170,9 @@ fn object_prototype_value(base Value) Value {
 			return builtin_typed_array_intrinsic_prototype_object()
 		}
 		return proto
+	}
+	if is_typed_array_value(base) {
+		return builtin_typed_array_prototype_object(base.text)
 	}
 	return object_value_with_hidden(base.proto_fields, base.proto_hidden, '')
 }

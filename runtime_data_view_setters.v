@@ -12,7 +12,7 @@ fn (mut runtime Runtime) data_view_set_value(name string, receiver Value, values
 	}
 	raw_value := data_view_value_arg_value(values, 1)
 	little := data_view_little_endian_value(values, 2)
-	mut bytes := receiver.items.clone()
+	mut bytes := runtime.data_view_current_bytes(receiver)
 	match name {
 		'setInt8', 'setUint8' {
 			number := runtime.to_number_value(raw_value)!

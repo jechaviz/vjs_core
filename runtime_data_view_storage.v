@@ -20,6 +20,18 @@ fn (runtime Runtime) data_view_storage(base Value, offset int) DataViewStorage {
 	}
 }
 
+fn (runtime Runtime) data_view_current_bytes(base Value) []Value {
+	storage := runtime.data_view_storage(base, 0)
+	mut bytes := base.items.clone()
+	for index in 0 .. bytes.len {
+		source := storage.offset + index
+		if source >= 0 && source < storage.items.len {
+			bytes[index] = storage.items[source]
+		}
+	}
+	return bytes
+}
+
 fn (runtime Runtime) data_view_byte(base Value, offset int) !Value {
 	data_view_require_range(base.items.len, offset, 1)!
 	storage := runtime.data_view_storage(base, offset)

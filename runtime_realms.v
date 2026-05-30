@@ -38,27 +38,52 @@ fn other_realm_string_constructor() Value {
 	return value_with_realm(builtin_string_object(), other_realm_name)
 }
 
+fn other_realm_typed_array_constructor(name string) Value {
+	mut constructor := builtin_typed_array_constructor(name)
+	constructor = value_with_realm(constructor, other_realm_name)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = other_realm_typed_array_prototype_object(name)
+	return constructor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_typed_array_prototype_object(name string) Value {
+	mut hidden := builtin_typed_array_prototype_object(name).hidden.clone()
+	hidden['constructor'] = function_with_metadata(native_function_value('OtherRealm.${name}', 0),
+		name, 3)
+	return builtin_object_with_prototype_identity({}, hidden,
+		builtin_typed_array_intrinsic_prototype_reference(), '${name}.prototype',
+		'other.${name}.prototype')
+}
+
 fn test262_create_realm_object() Value {
 	return object_value({
-		'global': object_value({
-			'AggregateError':       other_realm_aggregate_error_constructor()
-			'Array':                other_realm_array_constructor()
-			'ArrayBuffer':          other_realm_array_buffer_constructor()
-			'AsyncDisposableStack': other_realm_disposable_stack_constructor('AsyncDisposableStack')
-			'DataView':             other_realm_data_view_constructor()
-			'DisposableStack':      other_realm_disposable_stack_constructor('DisposableStack')
-			'Function':             other_realm_function_constructor()
-			'FinalizationRegistry': other_realm_weak_ref_constructor('FinalizationRegistry')
-			'Iterator':             other_realm_iterator_constructor()
-			'Object':               other_realm_object_constructor()
-			'RegExp':               other_realm_regexp_constructor()
-			'String':               other_realm_string_constructor()
-			'SuppressedError':      other_realm_suppressed_error_constructor()
-			'SharedArrayBuffer':    other_realm_shared_array_buffer_constructor()
-			'TypeError':            global_native_function('TypeError')
-			'WeakRef':              other_realm_weak_ref_constructor('WeakRef')
-		})
+		'global': object_value(test262_create_realm_globals())
 	})
+}
+
+fn test262_create_realm_globals() map[string]Value {
+	mut globals := {
+		'AggregateError':       other_realm_aggregate_error_constructor()
+		'Array':                other_realm_array_constructor()
+		'ArrayBuffer':          other_realm_array_buffer_constructor()
+		'AsyncDisposableStack': other_realm_disposable_stack_constructor('AsyncDisposableStack')
+		'DataView':             other_realm_data_view_constructor()
+		'DisposableStack':      other_realm_disposable_stack_constructor('DisposableStack')
+		'Function':             other_realm_function_constructor()
+		'FinalizationRegistry': other_realm_weak_ref_constructor('FinalizationRegistry')
+		'Iterator':             other_realm_iterator_constructor()
+		'Object':               other_realm_object_constructor()
+		'RegExp':               other_realm_regexp_constructor()
+		'String':               other_realm_string_constructor()
+		'SuppressedError':      other_realm_suppressed_error_constructor()
+		'SharedArrayBuffer':    other_realm_shared_array_buffer_constructor()
+		'TypeError':            global_native_function('TypeError')
+		'WeakRef':              other_realm_weak_ref_constructor('WeakRef')
+	}
+	for name in typed_array_constructor_names {
+		globals[name] = other_realm_typed_array_constructor(name)
+	}
+	return globals
 }
 
 fn is_array_constructor_intrinsic(value Value) bool {

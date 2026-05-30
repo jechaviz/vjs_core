@@ -26,7 +26,7 @@ fn (mut runtime Runtime) reflect_apply_new_target(value Value, target Value, new
 	if reflect_same_constructor(target, new_target) {
 		return value
 	}
-	if value.kind != .object {
+	if !reflect_constructed_value_accepts_new_target(value) {
 		return value
 	}
 	return runtime.reflect_object_with_constructor(value, new_target)
@@ -36,10 +36,14 @@ fn (mut runtime Runtime) reflect_apply_new_target_with_prototype(value Value, ta
 	if reflect_same_constructor(target, new_target) {
 		return value
 	}
-	if value.kind != .object {
+	if !reflect_constructed_value_accepts_new_target(value) {
 		return value
 	}
 	return runtime.reflect_object_with_constructor_prototype(value, new_target, prototype)
+}
+
+fn reflect_constructed_value_accepts_new_target(value Value) bool {
+	return value.kind == .object || is_typed_array_value(value)
 }
 
 fn reflect_same_constructor(left Value, right Value) bool {
@@ -92,13 +96,27 @@ fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, 
 	return runtime.object_value_with_identity(result)
 }
 
-fn (mut runtime Runtime) reflect_typed_array_with_constructor_prototype(value Value, new_target Value, prototype Value) Value {
+fn (mut runtime Runtime) reflect_typed_array_with_constructor_prototype(value Value, _new_target Value, prototype Value) Value {
+	has_proto := is_object_like_prototype(prototype)
 	mut hidden := value.hidden.clone()
-	if is_object_like_prototype(prototype) {
+	if has_proto {
 		hidden[object_prototype_storage_key] = prototype
 	}
-	hidden['constructor'] = new_target
-	return runtime.array_value_with_identity(value_with_own_properties(value, value.fields, hidden))
+	result := Value{
+		kind:         .array
+		text:         value.text
+		fields:       value.fields.clone()
+		hidden:       hidden
+		has_proto:    has_proto
+		proto_fields: if has_proto { inherited_fields(prototype) } else { value.proto_fields.clone() }
+		proto_hidden: if has_proto { inherited_hidden(prototype) } else { value.proto_hidden.clone() }
+		extensible:   value.extensible
+		sealed:       value.sealed
+		frozen:       value.frozen
+		items:        value.items.clone()
+		flags:        value.flags
+	}
+	return runtime.array_value_with_identity(result)
 }
 
 fn reflect_result_name(value Value, new_target Value) string {

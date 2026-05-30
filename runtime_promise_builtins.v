@@ -296,7 +296,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return regexp_subclass_value(args)!
 	}
 	if is_typed_array_native(func.text) {
-		return runtime.typed_array_constructor_values(func.text.all_after('Global.'), args)
+		return runtime.throw_type_error('${func.text.all_after('Global.')} constructor requires new')
 	}
 	if is_array_buffer_native(func.text) {
 		return runtime.throw_type_error('${array_buffer_native_constructor_name(func.text)} constructor requires new')

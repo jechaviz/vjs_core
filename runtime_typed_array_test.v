@@ -48,3 +48,45 @@ fn test_runtime_typed_array_instances_expose_constructor_prototype() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true:1:8'
 }
+
+fn test_runtime_typed_array_constructor_rechecks_buffer_after_offset_conversion() {
+	source := 'var buffer = new ArrayBuffer(4); var offset = { valueOf: function() { $262.detachArrayBuffer(buffer); return 0; } }; var caught = ""; try { new Uint8Array(buffer, offset); } catch (e) { caught = e.name; } caught + ":" + buffer.detached;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:true'
+}
+
+fn test_runtime_typed_array_constructor_rechecks_buffer_after_length_conversion() {
+	source := 'var buffer = new ArrayBuffer(4); var length = { valueOf: function() { $262.detachArrayBuffer(buffer); return 1; } }; var caught = ""; try { new Uint8Array(buffer, 0, length); } catch (e) { caught = e.name; } caught + ":" + buffer.detached;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:true'
+}
+
+fn test_runtime_typed_array_reflect_construct_reads_new_target_prototype() {
+	source := 'var buffer = new ArrayBuffer(8); var newTarget = function() {}.bind(null); var calls = 0; Object.defineProperty(newTarget, "prototype", { get: function() { calls += 1; throw new RangeError("boom"); } }); var caught = ""; try { Reflect.construct(Uint8Array, [buffer], newTarget); } catch (e) { caught = e.name; } caught + ":" + calls;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:1'
+}
+
+fn test_runtime_typed_array_constructor_requires_new_for_direct_calls() {
+	source := 'var names = []; try { Uint8Array(new ArrayBuffer(4)); } catch (e) { names.push(e.name); } try { Uint8Array(new SharedArrayBuffer(4)); } catch (e) { names.push(e.name); } names.join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:TypeError'
+}
+
+fn test_runtime_typed_array_constructor_preserves_buffer_byte_offset() {
+	source := 'var buffer = new ArrayBuffer(16); var offset = { valueOf: function() { return 8; } }; var ta = new Uint8Array(buffer, offset); ta.byteOffset + ":" + (Object.getPrototypeOf(ta) === Uint8Array.prototype) + ":" + (ta.constructor === Uint8Array);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '8:true:true'
+}
+
+fn test_runtime_typed_array_reflect_construct_uses_effective_prototype_constructor() {
+	source := 'var custom = {}; function C() {} C.prototype = custom; var ta = Reflect.construct(Uint8Array, [new ArrayBuffer(8)], C); var other = $262.createRealm().global; var OtherC = new other.Function(); OtherC.prototype = null; var otherTa = Reflect.construct(Uint8Array, [new ArrayBuffer(8)], OtherC); (Object.getPrototypeOf(ta) === custom) + ":" + (ta.constructor === Object) + ":" + (Object.getPrototypeOf(otherTa) === other.Uint8Array.prototype);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true'
+}
