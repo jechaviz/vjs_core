@@ -224,6 +224,20 @@ fn test_runtime_typed_array_keys_surface_and_detached_validation() {
 	assert result.value.display() == 'keys:0:true:false:true:true:0:1:TypeError'
 }
 
+fn test_runtime_typed_array_every_surface_and_detached_validation() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, "every"); var a = new Uint8Array([7, 8]); var seen = []; var ok = T.prototype.every.call(a, function(v, i, r) { seen.push(i + "-" + v + "-" + (r === a)); return true; }); var detached = new Uint8Array(1); $262.detachArrayBuffer(detached.buffer); var caught = ""; try { detached.every(function() { return true; }); } catch (e) { caught = e.name; } d.value.name + ":" + d.value.length + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + ok + ":" + seen.join(",") + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'every:1:true:false:true:true:0-7-true,1-8-true:TypeError'
+}
+
+fn test_runtime_typed_array_every_visits_snapshot_after_resize_and_reflect_set() {
+	source := 'var buffer = new ArrayBuffer(3, {maxByteLength: 4}); var sample = new Uint8Array(buffer); var seen = []; var setOk = false; var result = sample.every(function(v, i) { if (i === 0) { setOk = Reflect.set(sample, 0, 9); buffer.resize(2); } seen.push(String(v)); return true; }); result + ":" + setOk + ":" + sample[0] + ":" + seen.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:9:0,0,undefined'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())

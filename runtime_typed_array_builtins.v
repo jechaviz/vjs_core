@@ -419,6 +419,7 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'setFromHex' { runtime.typed_array_set_from_hex(target, base, args) }
 		'toBase64' { typed_array_to_base64(base) }
 		'toHex' { typed_array_to_hex(base) }
+		'every' { runtime.typed_array_every(base, args) }
 		'toReversed' { runtime.typed_array_to_reversed_values(base) }
 		'toSorted' { runtime.typed_array_to_sorted(base, args) }
 		'with' { runtime.typed_array_with_value(target, base, args) }

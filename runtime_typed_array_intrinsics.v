@@ -29,6 +29,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		accessor_get_key('byteOffset'):        typed_array_prototype_getter('byteOffset')
 		'copyWithin':                          typed_array_prototype_method('copyWithin', 2)
 		'entries':                             typed_array_prototype_method('entries', 0)
+		'every':                               typed_array_prototype_method('every', 1)
 		'fill':                                typed_array_prototype_method('fill', 1)
 		'keys':                                typed_array_prototype_method('keys', 0)
 		'reverse':                             typed_array_prototype_method('reverse', 0)
@@ -64,6 +65,7 @@ fn typed_array_prototype_member_value(name string) Value {
 		'at' { typed_array_prototype_method('at', 1) }
 		'copyWithin' { typed_array_prototype_method('copyWithin', 2) }
 		'entries' { typed_array_prototype_method('entries', 0) }
+		'every' { typed_array_prototype_method('every', 1) }
 		'fill' { typed_array_prototype_method('fill', 1) }
 		'keys' { typed_array_prototype_method('keys', 0) }
 		'reverse' { typed_array_prototype_method('reverse', 0) }
@@ -98,6 +100,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'get.byteOffset' { runtime.typed_array_byte_offset_getter_value(receiver) }
 		'copyWithin' { runtime.typed_array_copy_within_values(receiver, values)! }
 		'entries' { runtime.typed_array_entries(receiver)! }
+		'every' { runtime.typed_array_every_values(receiver, values)! }
 		'fill' { runtime.typed_array_fill_values(receiver, values)! }
 		'keys' { runtime.typed_array_keys(receiver)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }

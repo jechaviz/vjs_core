@@ -1,0 +1,59 @@
+module veloscript_core
+
+fn (mut runtime Runtime) typed_array_every(base Value, args []Expr) !Value {
+	return runtime.typed_array_every_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) typed_array_every_values(base Value, values []Value) !Value {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.every')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	receiver_ref := runtime.array_callback_receiver_ref(base)
+	length := runtime.typed_array_current_length(base)
+	callback, this_arg := runtime.array_callback_context_values(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	for index in 0 .. length {
+		current_receiver := runtime.array_callback_live_receiver(base, receiver_ref)
+		item := runtime.typed_array_callback_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		callback_result := runtime.call_array_callback(callback, this_arg, item, index,
+			current_receiver)!
+		if !callback_result.truthy() {
+			return bool_value(false)
+		}
+	}
+	return bool_value(true)
+}
+
+fn (mut runtime Runtime) typed_array_callback_index_value(view Value, index int) !Value {
+	if index < 0 {
+		return undefined_value()
+	}
+	buffer := runtime.typed_array_backing_buffer(view) or {
+		return typed_array_index_value(view, index)
+	}
+	if runtime.array_buffer_is_detached(buffer) {
+		return undefined_value()
+	}
+	if object_property_lookup(view, 'fixedLength').truthy() {
+		byte_end := typed_array_byte_offset_value(view) +
+			array_logical_length(view) * typed_array_bytes(view.text)
+		if byte_end > buffer.items.len {
+			return undefined_value()
+		}
+	}
+	byte_index := typed_array_byte_offset_value(view) + index * typed_array_bytes(view.text)
+	byte_count := typed_array_bytes(view.text)
+	if byte_index < 0 || byte_index + byte_count > buffer.items.len {
+		return undefined_value()
+	}
+	if stored := buffer.hidden[typed_array_buffer_materialized_key(view.text, byte_index)] {
+		return stored
+	}
+	return typed_array_element(view.text, buffer.items[byte_index])!
+}
