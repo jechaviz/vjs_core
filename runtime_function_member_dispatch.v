@@ -72,7 +72,7 @@ fn (mut runtime Runtime) call_function_call_member(target Value, args []Expr) !V
 	call_args := if values.len > 1 { values[1..] } else { []Value{} }
 	result, updated_this, updated := runtime.call_callable_value_with_this_update(target,
 		call_args, this_arg)!
-	if this_name != '' && updated {
+	if this_name != '' && updated && function_call_updates_named_this(target) {
 		runtime.assign_name(this_name, updated_this)
 	}
 	if runtime.throwing || this_name == '' {

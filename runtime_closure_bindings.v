@@ -199,13 +199,26 @@ fn (mut runtime Runtime) register_named_function_closure_envs(names []string, en
 	if names.len == 0 {
 		return
 	}
-	snapshot := runtime.closure_env_snapshot(env)
 	for name in names {
 		value := env[name] or { continue }
 		if value.kind == .func {
+			snapshot := runtime.function_scope_closure_snapshot(value, env)
 			runtime.register_function_closure_env(value, snapshot)
 		}
 	}
+}
+
+fn (mut runtime Runtime) function_scope_closure_snapshot(func Value, env map[string]Value) map[string]Value {
+	if function_requires_full_closure(func.defaults, func.body) {
+		return runtime.closure_env_snapshot(env)
+	}
+	mut scoped := map[string]Value{}
+	for name in function_capture_names(func.params, func.defaults, func.rest, func.body) {
+		if value := env[name] {
+			scoped[name] = value
+		}
+	}
+	return runtime.closure_env_snapshot(scoped)
 }
 
 fn (mut runtime Runtime) register_function_closure_env(func Value, snapshot map[string]Value) {

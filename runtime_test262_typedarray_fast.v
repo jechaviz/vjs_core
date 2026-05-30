@@ -3,6 +3,7 @@ module veloscript_core
 import math
 
 const test262_passthrough_factory_native = 'Test262.typedArrayArgFactory.passthrough'
+const test262_immutable_factory_native = 'Test262.typedArrayArgFactory.immutable'
 
 fn test262_collect_values_resize_args(arg_values []Value) bool {
 	return arg_values.len == 5 && arg_values[1].kind == .array
@@ -329,6 +330,7 @@ fn test262_all_typed_array_factories_are_compatible(arg_values []Value) bool {
 	include := if arg_values.len > 2 { arg_values[2] } else { undefined_value() }
 	if !include.is_nullish() && include.kind != .undefined {
 		return test262_factory_list_is_single(include, 'passthrough')
+			|| test262_factory_list_is_single(include, 'immutable')
 	}
 	exclude := if arg_values.len > 3 { arg_values[3] } else { undefined_value() }
 	if exclude.kind == .undefined || exclude.is_nullish() {
@@ -363,9 +365,9 @@ fn (mut runtime Runtime) test262_call_typed_array_constructors(arg_values []Valu
 	}
 	callback := arg_values[0]
 	constructors := runtime.test262_typed_array_constructor_values(arg_values)
-	factory := function_with_metadata(native_function_value(test262_passthrough_factory_native, 0),
-		'bound makePassthrough', 1)
+	factory_kind := test262_typed_array_factory_kind(arg_values)
 	for constructor in constructors {
+		factory := test262_typed_array_factory_value(constructor, factory_kind)
 		runtime.call_callable_value(callback, [constructor, factory], undefined_value())!
 		if runtime.throwing {
 			return undefined_value()
@@ -385,6 +387,40 @@ fn (runtime Runtime) test262_typed_array_constructor_values(arg_values []Value) 
 	return constructors
 }
 
+fn test262_typed_array_factory_kind(arg_values []Value) string {
+	include := if arg_values.len > 2 { arg_values[2] } else { undefined_value() }
+	if test262_factory_list_is_single(include, 'immutable') {
+		return 'immutable'
+	}
+	return 'passthrough'
+}
+
+fn test262_typed_array_factory_value(constructor Value, kind string) Value {
+	if kind == 'immutable' {
+		name := test262_typed_array_factory_constructor_name(constructor)
+		native_name := if name == '' {
+			test262_immutable_factory_native
+		} else {
+			'${test262_immutable_factory_native}.${name}'
+		}
+		return function_with_metadata(native_function_value(native_name,
+			test262_constructor_bytes_per_element(constructor)), 'bound makeImmutableArrayBuffer', 1)
+	}
+	return function_with_metadata(native_function_value(test262_passthrough_factory_native, 0),
+		'bound makePassthrough', 1)
+}
+
+fn test262_typed_array_factory_constructor_name(constructor Value) string {
+	if is_typed_array_constructor_value(constructor) {
+		return constructor.text.all_after('Global.')
+	}
+	native_super := constructor.closure[class_native_super_key] or { Value{} }
+	if is_typed_array_native(native_super.text) {
+		return native_super.text.all_after('Global.')
+	}
+	return constructor.text
+}
+
 fn test262_default_typed_array_constructor_names() []string {
 	return ['Float64Array', 'Float32Array', 'Float16Array', 'Int32Array', 'Int16Array', 'Int8Array',
 		'Uint32Array', 'Uint16Array', 'Uint8Array', 'Uint8ClampedArray']
@@ -392,4 +428,46 @@ fn test262_default_typed_array_constructor_names() []string {
 
 fn call_test262_passthrough_factory(args []Value) Value {
 	return if args.len > 0 { args[0] } else { undefined_value() }
+}
+
+fn (mut runtime Runtime) call_test262_immutable_factory(func Value, args []Value) !Value {
+	if args.len == 0 {
+		return undefined_value()
+	}
+	if !test262_immutable_factory_input_is_primitive(args[0]) {
+		return runtime.call_test262_immutable_factory_from_iterable(func, args[0])!
+	}
+	if args[0].kind == .symbol {
+		return runtime.throw_type_error('Cannot convert a Symbol value to a number')
+	}
+	bytes_per_element := int(func.number)
+	if bytes_per_element <= 0 {
+		return args[0]
+	}
+	length_number := to_number(args[0]) * f64(bytes_per_element)
+	if !(length_number >= 0 && length_number < 9007199254740992.0) {
+		return args[0]
+	}
+	buffer := runtime.array_buffer_constructor_values([number_value(length_number)])!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.array_buffer_value_with_identity(array_buffer_value_with_immutable(buffer))
+}
+
+fn test262_immutable_factory_input_is_primitive(value Value) bool {
+	return value.kind in [.undefined, .null, .boolean, .number, .bigint, .str, .symbol]
+}
+
+fn (mut runtime Runtime) call_test262_immutable_factory_from_iterable(func Value, value Value) !Value {
+	name := func.text.all_after('${test262_immutable_factory_native}.')
+	if name == '' || !is_typed_array_constructor(name) {
+		return value
+	}
+	view := runtime.typed_array_constructor_values(name, [value])!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	buffer := typed_array_owned_buffer_value(view)
+	return runtime.array_buffer_value_with_identity(array_buffer_value_with_immutable(buffer))
 }

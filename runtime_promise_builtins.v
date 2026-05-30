@@ -275,6 +275,10 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == test262_passthrough_factory_native {
 		return call_test262_passthrough_factory(args)
 	}
+	if func.text == test262_immutable_factory_native
+		|| func.text.starts_with('${test262_immutable_factory_native}.') {
+		return runtime.call_test262_immutable_factory(func, args)!
+	}
 	if func.text == 'Test262.createRealm' {
 		return test262_create_realm_object()
 	}

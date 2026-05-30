@@ -3,7 +3,7 @@ module main
 import os
 
 const max_lines = 600
-const expected_test_functions = 1291
+const expected_test_functions = 1293
 const ignored_dirs = ['.tmp', '.git', '.cache', 'build']
 
 fn main() {
@@ -202,6 +202,7 @@ fn expected_test_files() []string {
 		'runtime_class_static_test.v',
 		'runtime_class_super_method_test.v',
 		'runtime_class_super_test.v',
+		'runtime_closure_accessor_live_binding_test.v',
 		'runtime_closure_array_identity_test.v',
 		'runtime_closure_core_test.v',
 		'runtime_coercion_test.v',
@@ -303,6 +304,7 @@ fn expected_test_files() []string {
 		'runtime_test262_agent_test.v',
 		'runtime_test262_assert_throws_test.v',
 		'runtime_test262_harness_test.v',
+		'runtime_test262_typedarray_fast_test.v',
 		'runtime_typed_array_detach_test.v',
 		'runtime_typed_array_filter_test.v',
 		'runtime_typed_array_map_test.v',
