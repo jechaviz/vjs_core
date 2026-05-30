@@ -28,7 +28,12 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			runtime.proxy_get(base, name)!
 		}
 		.object {
-			runtime.object_get_property_value(base, name)!
+			value := runtime.object_get_property_value(base, name)!
+			if name == '__proto__' && value.kind == .undefined && !has_own_property(base, name) {
+				object_prototype_value(base)
+			} else {
+				value
+			}
 		}
 		.func, .native_func {
 			if base.text == 'Global.import' && name == 'meta' {

@@ -4,14 +4,18 @@ import math
 
 fn is_typed_array_static_native(name string) bool {
 	if name.starts_with('TypedArray.') {
-		return true
+		return is_typed_array_static_method(name.all_after('TypedArray.'))
 	}
 	for owner in typed_array_constructor_names {
 		if name.starts_with('${owner}.') {
-			return true
+			return is_typed_array_static_method(name.all_after('${owner}.'))
 		}
 	}
 	return false
+}
+
+fn is_typed_array_static_method(method string) bool {
+	return method in ['from', 'of', 'fromHex', 'fromBase64']
 }
 
 fn (mut runtime Runtime) call_typed_array_static_values(name string, values []Value) !Value {

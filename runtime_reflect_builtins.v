@@ -383,6 +383,13 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		binary_name := array_buffer_native_constructor_name(target.text)
 		if binary_name in ['ArrayBuffer', 'SharedArrayBuffer']
 			&& !reflect_same_constructor(target, new_target) {
+			if runtime.array_buffer_options_max_below_length(args)! {
+				return runtime.throw_js_error('RangeError',
+					'ArrayBuffer maxByteLength below byteLength')
+			}
+			if runtime.throwing {
+				return undefined_value()
+			}
 			prechecked_prototype = runtime.reflect_new_target_prototype(new_target, binary_name)!
 			if runtime.throwing {
 				return prechecked_prototype

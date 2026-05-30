@@ -35,6 +35,20 @@ fn test_runtime_array_buffer_is_view_accepts_empty_typed_array_subclass() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_array_buffer_subclasses_delegate_to_native_super() {
+	source := 'class BufferA extends ArrayBuffer { constructor() { super(...arguments); } } class BufferB extends SharedArrayBuffer {} var a = new BufferA(4); var b = new BufferB(8); a.byteLength + ":" + b.byteLength + ":" + (Object.getPrototypeOf(a) === BufferA.prototype) + ":" + (Object.getPrototypeOf(b) === BufferB.prototype);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4:8:true:true'
+}
+
+fn test_runtime_typed_array_from_typed_array_uses_default_array_buffer() {
+	source := 'class GrossBuffer extends ArrayBuffer { constructor() { super(...arguments); } static get [Symbol.species]() { throw new Test262Error("unreachable"); } } var gross = new GrossBuffer(16); var grossTA = new Uint8Array(gross); var mysteryTA = new Int8Array(grossTA); (mysteryTA.buffer.__proto__ === ArrayBuffer.prototype) + ":" + (mysteryTA.buffer.constructor === ArrayBuffer);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
 fn test_runtime_array_buffer_is_view_metadata() {
 	source := 'var name = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "name"); var length = Object.getOwnPropertyDescriptor(ArrayBuffer.isView, "length"); name.value + ":" + name.writable + ":" + name.enumerable + ":" + name.configurable + ":" + length.value + ":" + length.writable + ":" + length.enumerable + ":" + length.configurable;'
 	result := run(source, empty_dom(), strict_policy())

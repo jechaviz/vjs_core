@@ -21,6 +21,9 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 		if native_super.text == 'Global.DataView' {
 			return runtime.data_view_constructor_values(arg_values)
 		}
+		if is_array_buffer_native(native_super.text) {
+			return runtime.new_array_buffer_like_values(native_super.text, arg_values)
+		}
 		if is_typed_array_native(native_super.text) {
 			return runtime.typed_array_constructor_values(native_super.text.all_after('Global.'),
 				arg_values)!
@@ -254,9 +257,23 @@ fn attach_constructed_instance(value Value, func Value) Value {
 	if value.kind == .set && value.text == '' {
 		return set_value_with_constructor(value.items, func)
 	}
+	if is_typed_array_value(value) || is_array_buffer_value(value) || is_data_view_value(value) {
+		return attach_constructed_exotic_instance(value, func)
+	}
 	instance := attach_methods(value, func.methods, func.text)
 	mut hidden := instance.hidden.clone()
 	hidden['constructor'] = func
+	return value_with_own_properties(instance, instance.fields, hidden)
+}
+
+fn attach_constructed_exotic_instance(value Value, func Value) Value {
+	instance := attach_methods(value, func.methods, value.text)
+	mut hidden := instance.hidden.clone()
+	hidden['constructor'] = func
+	prototype := object_property_lookup(func, 'prototype')
+	if is_object_like_prototype(prototype) {
+		hidden[object_prototype_storage_key] = prototype
+	}
 	return value_with_own_properties(instance, instance.fields, hidden)
 }
 

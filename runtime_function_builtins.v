@@ -69,7 +69,13 @@ fn should_write_back_call_receiver(target Value) bool {
 
 fn native_call_updates_this(target Value) bool {
 	return target.kind == .native_func
-		&& target.text in ['Array.prototype.pop', 'Array.prototype.push', 'Array.prototype.reverse', 'Array.prototype.shift', 'Array.prototype.sort', 'Array.prototype.splice', 'Array.prototype.unshift']
+		&& (target.text in ['Array.prototype.pop', 'Array.prototype.push', 'Array.prototype.reverse', 'Array.prototype.shift', 'Array.prototype.sort', 'Array.prototype.splice', 'Array.prototype.unshift']
+		|| typed_array_native_call_updates_this(target.text))
+}
+
+fn typed_array_native_call_updates_this(name string) bool {
+	return is_typed_array_prototype_native(name)
+		&& typed_array_prototype_native_name(name) in ['copyWithin', 'fill', 'reverse', 'set', 'sort']
 }
 
 fn function_to_string_value(target Value) Value {

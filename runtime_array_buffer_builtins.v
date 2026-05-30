@@ -128,6 +128,26 @@ fn (mut runtime Runtime) array_buffer_max_byte_length_option(values []Value, len
 	}
 }
 
+fn (mut runtime Runtime) array_buffer_options_max_below_length(values []Value) !bool {
+	if values.len < 2 || values[1].kind != .object || !has_property(values[1], 'maxByteLength') {
+		return false
+	}
+	length_value := if values.len > 0 { values[0] } else { undefined_value() }
+	length := runtime.to_index_value(length_value, 'ArrayBuffer length')!
+	if runtime.throwing {
+		return false
+	}
+	max_value := object_property_lookup(values[1], 'maxByteLength')
+	if max_value.kind == .undefined {
+		return false
+	}
+	max_length := runtime.to_index_value(max_value, 'ArrayBuffer maxByteLength')!
+	if runtime.throwing {
+		return false
+	}
+	return max_length < length
+}
+
 fn array_buffer_value(bytes []Value) Value {
 	return array_buffer_value_with_capacity(bytes, bytes.len, false)
 }

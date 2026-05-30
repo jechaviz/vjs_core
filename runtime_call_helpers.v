@@ -57,8 +57,9 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		}
 		return result
 	}
-	if parent.text == 'Global.DataView' {
-		result := runtime.data_view_constructor_values(runtime.eval_argument_values(args)!)!
+	if is_array_buffer_native(parent.text) {
+		result := runtime.new_array_buffer_like_values(parent.text,
+			runtime.eval_argument_values(args)!)!
 		if !runtime.throwing {
 			runtime.assign_name('this', result)
 		}
