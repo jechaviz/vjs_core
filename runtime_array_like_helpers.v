@@ -5,6 +5,17 @@ fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 		index := int(key.i64())
 		return index >= 0 && index < runtime.typed_array_current_length(receiver)
 	}
+	if is_typed_array_value(receiver) {
+		if has_own_property(receiver, key) {
+			return true
+		}
+		if typed_array_instance_has_prototype_property(receiver.text, key) {
+			return true
+		}
+		object_prototype := runtime.current_constructor_prototype('Object',
+			builtin_object_prototype_object())
+		return stored_own_property_exists(object_prototype, key)
+	}
 	if receiver.kind == .array {
 		if has_own_property(receiver, key) {
 			return true

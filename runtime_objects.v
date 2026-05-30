@@ -67,7 +67,9 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				runtime.object_get_property_value(base, name)!
 			} else {
 				value := object_property_lookup(base, name)
-				if value.kind == .undefined && base.text != 'Arguments' {
+				if value.kind == .undefined && is_typed_array_value(base) {
+					runtime.current_object_prototype_property_value(name, base)!
+				} else if value.kind == .undefined && base.text != 'Arguments' {
 					array_prototype_member_value(name)
 				} else {
 					value

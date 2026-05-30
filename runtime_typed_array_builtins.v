@@ -70,28 +70,26 @@ fn typed_array_value_owned(name string, items []Value) Value {
 }
 
 fn typed_array_value_with_hidden(name string, items []Value, hidden map[string]Value) Value {
-	prototype := builtin_typed_array_prototype_object(name)
 	return Value{
 		kind:         .array
 		text:         name
 		items:        items.clone()
 		hidden:       hidden.clone()
 		has_proto:    true
-		proto_fields: inherited_fields(prototype)
-		proto_hidden: inherited_hidden(prototype)
+		proto_fields: map[string]Value{}
+		proto_hidden: map[string]Value{}
 	}
 }
 
 fn typed_array_value_with_hidden_owned(name string, items []Value, hidden map[string]Value) Value {
-	prototype := builtin_typed_array_prototype_object(name)
 	return Value{
 		kind:         .array
 		text:         name
 		items:        items
 		hidden:       hidden.clone()
 		has_proto:    true
-		proto_fields: inherited_fields(prototype)
-		proto_hidden: inherited_hidden(prototype)
+		proto_fields: map[string]Value{}
+		proto_hidden: map[string]Value{}
 	}
 }
 
@@ -439,7 +437,7 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'reduceRight' { runtime.typed_array_reduce_right(base, args) }
 		'join' { runtime.typed_array_join(target, base, args) }
 		'toLocaleString' { runtime.typed_array_to_locale_string(base) }
-		'includes' { runtime.array_includes(base, args) }
+		'includes' { runtime.typed_array_includes(target, base, args) }
 		'indexOf' { runtime.array_index_of(base, args) }
 		'lastIndexOf' { runtime.array_last_index_of(base, args) }
 		'keys' { runtime.typed_array_keys(base) }

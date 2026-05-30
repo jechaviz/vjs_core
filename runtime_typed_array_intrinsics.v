@@ -36,6 +36,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'findLast':                            typed_array_prototype_method('findLast', 1)
 		'findLastIndex':                       typed_array_prototype_method('findLastIndex', 1)
 		'forEach':                             typed_array_prototype_method('forEach', 1)
+		'includes':                            typed_array_prototype_method('includes', 1)
 		'join':                                typed_array_prototype_method('join', 1)
 		'keys':                                typed_array_prototype_method('keys', 0)
 		'reduce':                              typed_array_prototype_method('reduce', 1)
@@ -71,30 +72,38 @@ fn typed_array_to_string_tag_getter() Value {
 }
 
 fn typed_array_prototype_member_value(name string) Value {
+	if length := typed_array_prototype_method_length(name) {
+		return typed_array_prototype_method(name, length)
+	}
+	return undefined_value()
+}
+
+fn typed_array_prototype_method_length(name string) ?int {
 	return match name {
-		'at' { typed_array_prototype_method('at', 1) }
-		'copyWithin' { typed_array_prototype_method('copyWithin', 2) }
-		'entries' { typed_array_prototype_method('entries', 0) }
-		'every' { typed_array_prototype_method('every', 1) }
-		'fill' { typed_array_prototype_method('fill', 1) }
-		'find' { typed_array_prototype_method('find', 1) }
-		'findIndex' { typed_array_prototype_method('findIndex', 1) }
-		'findLast' { typed_array_prototype_method('findLast', 1) }
-		'findLastIndex' { typed_array_prototype_method('findLastIndex', 1) }
-		'forEach' { typed_array_prototype_method('forEach', 1) }
-		'join' { typed_array_prototype_method('join', 1) }
-		'keys' { typed_array_prototype_method('keys', 0) }
-		'reduce' { typed_array_prototype_method('reduce', 1) }
-		'reduceRight' { typed_array_prototype_method('reduceRight', 1) }
-		'reverse' { typed_array_prototype_method('reverse', 0) }
-		'some' { typed_array_prototype_method('some', 1) }
-		'sort' { typed_array_prototype_method('sort', 1) }
-		'toLocaleString' { typed_array_prototype_method('toLocaleString', 0) }
-		'toReversed' { typed_array_prototype_method('toReversed', 0) }
-		'toSorted' { typed_array_prototype_method('toSorted', 1) }
-		'values' { typed_array_prototype_method('values', 0) }
-		'with' { typed_array_prototype_method('with', 2) }
-		else { undefined_value() }
+		'at' { 1 }
+		'copyWithin' { 2 }
+		'entries' { 0 }
+		'every' { 1 }
+		'fill' { 1 }
+		'find' { 1 }
+		'findIndex' { 1 }
+		'findLast' { 1 }
+		'findLastIndex' { 1 }
+		'forEach' { 1 }
+		'includes' { 1 }
+		'join' { 1 }
+		'keys' { 0 }
+		'reduce' { 1 }
+		'reduceRight' { 1 }
+		'reverse' { 0 }
+		'some' { 1 }
+		'sort' { 1 }
+		'toLocaleString' { 0 }
+		'toReversed' { 0 }
+		'toSorted' { 1 }
+		'values' { 0 }
+		'with' { 2 }
+		else { none }
 	}
 }
 
@@ -127,6 +136,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'findLast' { runtime.typed_array_find_last_values(receiver, values)! }
 		'findLastIndex' { runtime.typed_array_find_last_index_values(receiver, values)! }
 		'forEach' { runtime.typed_array_for_each_values(receiver, values)! }
+		'includes' { runtime.typed_array_includes_values(receiver, values)! }
 		'join' { runtime.typed_array_join_values(receiver, values)! }
 		'keys' { runtime.typed_array_keys(receiver)! }
 		'reduce' { runtime.typed_array_reduce_values(receiver, values)! }
