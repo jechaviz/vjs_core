@@ -33,6 +33,8 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'fill':                                typed_array_prototype_method('fill', 1)
 		'find':                                typed_array_prototype_method('find', 1)
 		'findIndex':                           typed_array_prototype_method('findIndex', 1)
+		'findLast':                            typed_array_prototype_method('findLast', 1)
+		'findLastIndex':                       typed_array_prototype_method('findLastIndex', 1)
 		'forEach':                             typed_array_prototype_method('forEach', 1)
 		'keys':                                typed_array_prototype_method('keys', 0)
 		'reverse':                             typed_array_prototype_method('reverse', 0)
@@ -73,6 +75,8 @@ fn typed_array_prototype_member_value(name string) Value {
 		'fill' { typed_array_prototype_method('fill', 1) }
 		'find' { typed_array_prototype_method('find', 1) }
 		'findIndex' { typed_array_prototype_method('findIndex', 1) }
+		'findLast' { typed_array_prototype_method('findLast', 1) }
+		'findLastIndex' { typed_array_prototype_method('findLastIndex', 1) }
 		'forEach' { typed_array_prototype_method('forEach', 1) }
 		'keys' { typed_array_prototype_method('keys', 0) }
 		'reverse' { typed_array_prototype_method('reverse', 0) }
@@ -112,6 +116,8 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'fill' { runtime.typed_array_fill_values(receiver, values)! }
 		'find' { runtime.typed_array_find_values(receiver, values)! }
 		'findIndex' { runtime.typed_array_find_index_values(receiver, values)! }
+		'findLast' { runtime.typed_array_find_last_values(receiver, values)! }
+		'findLastIndex' { runtime.typed_array_find_last_index_values(receiver, values)! }
 		'forEach' { runtime.typed_array_for_each_values(receiver, values)! }
 		'keys' { runtime.typed_array_keys(receiver)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }

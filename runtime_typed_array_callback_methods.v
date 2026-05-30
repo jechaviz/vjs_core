@@ -56,7 +56,7 @@ fn (mut runtime Runtime) typed_array_find(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) typed_array_find_values(base Value, values []Value) !Value {
-	outcome := runtime.typed_array_find_outcome(base, values, 'find')!
+	outcome := runtime.typed_array_find_outcome(base, values, 'find', false)!
 	if outcome.matched {
 		return outcome.value
 	}
@@ -68,14 +68,38 @@ fn (mut runtime Runtime) typed_array_find_index(base Value, args []Expr) !Value 
 }
 
 fn (mut runtime Runtime) typed_array_find_index_values(base Value, values []Value) !Value {
-	outcome := runtime.typed_array_find_outcome(base, values, 'findIndex')!
+	outcome := runtime.typed_array_find_outcome(base, values, 'findIndex', false)!
 	if outcome.matched {
 		return number_value(outcome.index)
 	}
 	return number_value(-1)
 }
 
-fn (mut runtime Runtime) typed_array_find_outcome(base Value, values []Value, method string) !TypedArrayFindOutcome {
+fn (mut runtime Runtime) typed_array_find_last(base Value, args []Expr) !Value {
+	return runtime.typed_array_find_last_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) typed_array_find_last_values(base Value, values []Value) !Value {
+	outcome := runtime.typed_array_find_outcome(base, values, 'findLast', true)!
+	if outcome.matched {
+		return outcome.value
+	}
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) typed_array_find_last_index(base Value, args []Expr) !Value {
+	return runtime.typed_array_find_last_index_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) typed_array_find_last_index_values(base Value, values []Value) !Value {
+	outcome := runtime.typed_array_find_outcome(base, values, 'findLastIndex', true)!
+	if outcome.matched {
+		return number_value(outcome.index)
+	}
+	return number_value(-1)
+}
+
+fn (mut runtime Runtime) typed_array_find_outcome(base Value, values []Value, method string, reverse bool) !TypedArrayFindOutcome {
 	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.${method}')!
 	if runtime.throwing {
 		return TypedArrayFindOutcome{}
@@ -86,18 +110,42 @@ fn (mut runtime Runtime) typed_array_find_outcome(base Value, values []Value, me
 	if runtime.throwing {
 		return TypedArrayFindOutcome{}
 	}
-	for index in 0 .. length {
-		current_receiver := runtime.array_callback_live_receiver(base, receiver_ref)
-		item := runtime.typed_array_callback_index_value(current_receiver, index)!
-		if runtime.throwing {
-			return TypedArrayFindOutcome{}
-		}
-		if runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
-			return TypedArrayFindOutcome{
-				value:   item
-				index:   index
-				matched: true
+	if reverse {
+		mut index := length - 1
+		for index >= 0 {
+			outcome := runtime.typed_array_find_outcome_at(base, receiver_ref, callback, this_arg,
+				index)!
+			if runtime.throwing || outcome.matched {
+				return outcome
 			}
+			if index == 0 {
+				break
+			}
+			index--
+		}
+		return TypedArrayFindOutcome{}
+	}
+	for index in 0 .. length {
+		outcome := runtime.typed_array_find_outcome_at(base, receiver_ref, callback, this_arg,
+			index)!
+		if runtime.throwing || outcome.matched {
+			return outcome
+		}
+	}
+	return TypedArrayFindOutcome{}
+}
+
+fn (mut runtime Runtime) typed_array_find_outcome_at(base Value, receiver_ref string, callback Value, this_arg Value, index int) !TypedArrayFindOutcome {
+	current_receiver := runtime.array_callback_live_receiver(base, receiver_ref)
+	item := runtime.typed_array_callback_index_value(current_receiver, index)!
+	if runtime.throwing {
+		return TypedArrayFindOutcome{}
+	}
+	if runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
+		return TypedArrayFindOutcome{
+			value:   item
+			index:   index
+			matched: true
 		}
 	}
 	return TypedArrayFindOutcome{}

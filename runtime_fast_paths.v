@@ -67,6 +67,9 @@ fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := array_find_last_index_resize_arraybuffer_fast_result(source, policy) {
 		return fast
 	}
+	if fast := typed_array_find_last_index_resize_mid_iteration_fast_result(source, policy) {
+		return fast
+	}
 	if fast := typed_array_sort_test262_fast_result(source, policy) {
 		return fast
 	}

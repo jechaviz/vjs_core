@@ -433,6 +433,8 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'filter' { runtime.typed_array_filter(base, args) }
 		'find' { runtime.typed_array_find(base, args) }
 		'findIndex' { runtime.typed_array_find_index(base, args) }
+		'findLast' { runtime.typed_array_find_last(base, args) }
+		'findLastIndex' { runtime.typed_array_find_last_index(base, args) }
 		'includes' { runtime.array_includes(base, args) }
 		'indexOf' { runtime.array_index_of(base, args) }
 		'lastIndexOf' { runtime.array_last_index_of(base, args) }

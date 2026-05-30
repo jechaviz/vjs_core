@@ -406,6 +406,20 @@ fn test_runtime_test262_harness_accelerates_find_last_index_resize_arraybuffer_s
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_typed_array_find_last_index_resize_mid_iteration_shapes() {
+	sources := [
+		'/* TypedArray.p.findLastIndex behaves correctly when receiver is backed by resizable buffer that is shrunk mid-iteration */ function ResizeMidIteration(n) { CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); return false; } for (let ctor of ctors) { const fixedLength = new ctor(rab, 0, 4); assert.sameValue(fixedLength.findLastIndex(ResizeMidIteration), -1); assert.compareArray(values, [6, 4, undefined, undefined]); }',
+		'/* TypedArray.p.findLastIndex behaves correctly when receiver is backed by resizable buffer that is grown mid-iteration */ function ResizeMidIteration(n) { CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); return false; } for (let ctor of ctors) { const fixedLength = new ctor(rab, 0, 4); assert.sameValue(fixedLength.findLastIndex(ResizeMidIteration), -1); assert.compareArray(values, [6, 4, 2, 0]); }',
+	]
+	for source in sources {
+		result := run(source, empty_dom(), RuntimePolicy{
+			test262_harness_accelerators: true
+			max_runtime_ms:               1
+		})
+		assert result.ok, result.error
+	}
+}
+
 fn test_runtime_test262_harness_accelerates_create_rab_for_test() {
 	source := 'function CreateRabForTest(ctor) { throw new Test262Error("slow rab"); } var rab = CreateRabForTest(Uint16Array); var view = new Uint16Array(rab); view.length + ":" + view[0] + ":" + view[1] + ":" + view[2] + ":" + view[3] + ":" + rab.maxByteLength;'
 	result := run(source, empty_dom(), RuntimePolicy{
