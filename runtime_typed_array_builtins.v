@@ -432,10 +432,18 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'indexOf' { runtime.array_index_of(base, args) }
 		'lastIndexOf' { runtime.array_last_index_of(base, args) }
 		'keys' { runtime.typed_array_keys(base) }
-		'values' { runtime.iterator_object_from_source_with_kind(base, '', true) }
+		'values' { runtime.typed_array_values(base) }
 		'entries' { runtime.typed_array_entries(base) }
 		else { error('unsupported ${base.text}.prototype.${target.value}') }
 	}
+}
+
+fn (mut runtime Runtime) typed_array_values(base Value) !Value {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.values')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.iterator_object_from_source_with_kind(base, '', true)
 }
 
 fn (mut runtime Runtime) typed_array_keys(base Value) Value {

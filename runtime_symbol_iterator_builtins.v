@@ -307,8 +307,7 @@ fn (mut runtime Runtime) iterator_object(slot int) Value {
 	prototype := if runtime.iterator_slots[slot].is_direct {
 		wrap_for_valid_iterator_prototype_object()
 	} else {
-		object_value_with_prototype({}, hidden, builtin_iterator_prototype_object(),
-			'Array Iterator')
+		array_iterator_prototype_object(hidden)
 	}
 	return object_value_with_prototype({}, hidden, prototype, 'Iterator')
 }

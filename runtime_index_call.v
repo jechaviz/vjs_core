@@ -7,6 +7,9 @@ fn (mut runtime Runtime) call_index_member(target Expr, args []Expr) !Value {
 	base := runtime.eval_expr(target.args[0])!
 	key := runtime.eval_expr(target.args[1])!
 	if base.kind == .array && is_symbol_iterator_key(key) {
+		if is_typed_array_value(base) {
+			return runtime.typed_array_values(base)!
+		}
 		source_ref := if target.args[0].kind == .identifier { target.args[0].value } else { '' }
 		items := if is_typed_array_value(base) {
 			runtime.typed_array_current_items(base)!

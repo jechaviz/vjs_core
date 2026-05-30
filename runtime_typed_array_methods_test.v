@@ -204,10 +204,10 @@ fn test_runtime_typed_array_byte_offset_getter_surface_and_resizable_state() {
 }
 
 fn test_runtime_typed_array_symbol_iterator_matches_values_surface() {
-	source := 'var T = Object.getPrototypeOf(Int8Array); var same = T.prototype[Symbol.iterator] === T.prototype.values; var d = Object.getOwnPropertyDescriptor(T.prototype, Symbol.iterator); var a = new Uint8Array([7, 8]); var it = T.prototype[Symbol.iterator].call(a); same + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + it.next().value + ":" + it.next().value;'
+	source := 'var T = Object.getPrototypeOf(Int8Array); var same = T.prototype[Symbol.iterator] === T.prototype.values; var d = Object.getOwnPropertyDescriptor(T.prototype, Symbol.iterator); var a = new Uint8Array([7, 8]); var it = T.prototype[Symbol.iterator].call(a); var arrayIteratorProto = Object.getPrototypeOf([][Symbol.iterator]()); var sameProto = Object.getPrototypeOf(it) === arrayIteratorProto; var detached = new Uint8Array(1); $262.detachArrayBuffer(detached.buffer); var caught = ""; try { detached.values(); } catch (e) { caught = e.name; } same + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + sameProto + ":" + it.next().value + ":" + it.next().value + ":" + caught;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'true:true:false:true:7:8'
+	assert result.value.display() == 'true:true:false:true:true:7:8:TypeError'
 }
 
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {

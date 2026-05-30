@@ -98,7 +98,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'sort' { runtime.typed_array_sort_values(receiver, values)! }
 		'toReversed' { runtime.typed_array_to_reversed_values(receiver)! }
 		'toSorted' { runtime.typed_array_to_sorted_values(receiver, values)! }
-		'values' { runtime.iterator_object_from_source_with_kind(receiver, '', true) }
+		'values' { runtime.typed_array_values(receiver)! }
 		'with' { runtime.typed_array_with_values(receiver, values)! }
 		else { error('unsupported TypedArray.prototype.${name}') }
 	}
