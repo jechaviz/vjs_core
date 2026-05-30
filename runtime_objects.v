@@ -60,10 +60,13 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				runtime.typed_array_byte_offset_getter_value(base)
 			} else if base.text != '' && name == 'BYTES_PER_ELEMENT' {
 				number_value(typed_array_bytes(base.text))
+			} else if is_typed_array_value(base) && name == 'constructor' {
+				runtime.object_get_property_value(base, name)!
 			} else if is_typed_array_value(base)
 				&& typed_array_prototype_member_value(name).kind != .undefined {
 				typed_array_prototype_member_value(name)
-			} else if is_typed_array_value(base) && name == property_key(symbol_to_string_tag_value()) {
+			} else if is_typed_array_value(base)
+				&& name == property_key(symbol_to_string_tag_value()) {
 				runtime.object_get_property_value(base, name)!
 			} else {
 				value := object_property_lookup(base, name)

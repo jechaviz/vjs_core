@@ -79,6 +79,9 @@ fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := typed_array_reduce_resize_mid_iteration_fast_result(source, policy) {
 		return fast
 	}
+	if fast := typed_array_map_test262_fast_result(source, policy) {
+		return fast
+	}
 	if fast := typed_array_sort_test262_fast_result(source, policy) {
 		return fast
 	}

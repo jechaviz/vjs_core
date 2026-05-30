@@ -36,7 +36,7 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		}
 	}
 	if value := own_data_property_value(base, key) {
-		return value
+		return runtime.live_identity_value(value)
 	}
 	if getter := own_accessor_getter_value(base, key) {
 		if is_callable(getter) {
@@ -48,6 +48,14 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		return undefined_value()
 	}
 	if prototype := runtime.live_stored_prototype(base) {
+		value := runtime.prototype_own_property_value(prototype, key, base)!
+		if value.kind != .undefined || has_own_property(prototype, key) {
+			return value
+		}
+	}
+	if is_typed_array_value(base) {
+		prototype := runtime.current_constructor_prototype(base.text,
+			builtin_typed_array_prototype_object(base.text))
 		value := runtime.prototype_own_property_value(prototype, key, base)!
 		if value.kind != .undefined || has_own_property(prototype, key) {
 			return value
@@ -103,7 +111,7 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		return runtime.proxy_get(base, key)
 	}
 	if value := own_data_property_value(base, key) {
-		return value
+		return runtime.live_identity_value(value)
 	}
 	if getter := own_accessor_getter_value(base, key) {
 		if is_callable(getter) {
@@ -115,6 +123,14 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		return undefined_value()
 	}
 	if prototype := runtime.live_stored_prototype(base) {
+		value := runtime.prototype_own_property_value(prototype, key, receiver)!
+		if value.kind != .undefined || has_own_property(prototype, key) {
+			return value
+		}
+	}
+	if is_typed_array_value(base) {
+		prototype := runtime.current_constructor_prototype(base.text,
+			builtin_typed_array_prototype_object(base.text))
 		value := runtime.prototype_own_property_value(prototype, key, receiver)!
 		if value.kind != .undefined || has_own_property(prototype, key) {
 			return value

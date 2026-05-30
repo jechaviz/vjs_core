@@ -54,7 +54,8 @@ fn builtin_typed_array_prototype_object(name string) Value {
 	return builtin_object_with_prototype_identity({}, {
 		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
 		'constructor':       builtin_typed_array_constructor_reference(name)
-	}, builtin_typed_array_intrinsic_prototype_reference(), '${name}.prototype', '${name}.prototype')
+	}, builtin_typed_array_intrinsic_prototype_reference(), '${name}.prototype',
+		'${name}.prototype')
 }
 
 fn builtin_typed_array_intrinsic_constructor() Value {
@@ -520,13 +521,7 @@ fn (mut runtime Runtime) typed_array_slice(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) typed_array_map(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
-	mut mapped := []Value{cap: base.items.len}
-	for index, item in base.items {
-		value := runtime.call_array_callback(callback, this_arg, item, index, base)!
-		mapped << typed_array_element(base.text, value)!
-	}
-	return typed_array_value(base.text, mapped)
+	return runtime.typed_array_map_values(base, runtime.eval_argument_values(args)!)
 }
 
 fn (mut runtime Runtime) typed_array_filter(base Value, args []Expr) !Value {

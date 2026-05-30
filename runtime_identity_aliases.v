@@ -49,6 +49,11 @@ fn (mut runtime Runtime) sync_identity_aliases(original Value, updated Value) {
 }
 
 fn (runtime Runtime) live_identity_value(value Value) Value {
+	if value.kind == .object {
+		if current := runtime.current_object_value(value) {
+			return current
+		}
+	}
 	identity := value_identity(value) or { return value }
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		for _, candidate in runtime.scopes[offset].values {

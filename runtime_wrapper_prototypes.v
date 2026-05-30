@@ -2,7 +2,7 @@ module veloscript_core
 
 fn (runtime Runtime) current_constructor_prototype(name string, fallback Value) Value {
 	constructor := runtime.lookup(name) or { return fallback }
-	prototype := object_property_lookup(constructor, 'prototype')
+	prototype := runtime.live_identity_value(object_property_lookup(constructor, 'prototype'))
 	if is_object_like_prototype(prototype) {
 		return prototype
 	}
@@ -21,13 +21,24 @@ fn (runtime Runtime) current_array_prototype_property(name string) Value {
 
 fn (runtime Runtime) current_primitive_prototype(value Value) ?Value {
 	return match value.kind {
-		.boolean { runtime.current_constructor_prototype('Boolean',
-				builtin_boolean_prototype_object()) }
-		.number { runtime.current_constructor_prototype('Number', builtin_number_prototype_object()) }
-		.bigint { runtime.current_constructor_prototype('BigInt', builtin_bigint_prototype_object()) }
-		.str { runtime.current_constructor_prototype('String', builtin_string_prototype_object()) }
-		.symbol { runtime.current_constructor_prototype('Symbol', builtin_symbol_prototype_object()) }
-		else { none }
+		.boolean {
+			runtime.current_constructor_prototype('Boolean', builtin_boolean_prototype_object())
+		}
+		.number {
+			runtime.current_constructor_prototype('Number', builtin_number_prototype_object())
+		}
+		.bigint {
+			runtime.current_constructor_prototype('BigInt', builtin_bigint_prototype_object())
+		}
+		.str {
+			runtime.current_constructor_prototype('String', builtin_string_prototype_object())
+		}
+		.symbol {
+			runtime.current_constructor_prototype('Symbol', builtin_symbol_prototype_object())
+		}
+		else {
+			none
+		}
 	}
 }
 

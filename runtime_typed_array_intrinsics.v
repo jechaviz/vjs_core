@@ -49,6 +49,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'join':                                typed_array_prototype_method('join', 1)
 		'keys':                                typed_array_prototype_method('keys', 0)
 		'lastIndexOf':                         typed_array_prototype_method('lastIndexOf', 1)
+		'map':                                 typed_array_prototype_method('map', 1)
 		'reduce':                              typed_array_prototype_method('reduce', 1)
 		'reduceRight':                         typed_array_prototype_method('reduceRight', 1)
 		'reverse':                             typed_array_prototype_method('reverse', 0)
@@ -105,6 +106,7 @@ fn typed_array_prototype_method_length(name string) ?int {
 		'join' { 1 }
 		'keys' { 0 }
 		'lastIndexOf' { 1 }
+		'map' { 1 }
 		'reduce' { 1 }
 		'reduceRight' { 1 }
 		'reverse' { 0 }
@@ -153,6 +155,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'join' { runtime.typed_array_join_values(receiver, values)! }
 		'keys' { runtime.typed_array_keys(receiver)! }
 		'lastIndexOf' { runtime.typed_array_last_index_of_values(receiver, values)! }
+		'map' { runtime.typed_array_map_values(receiver, values)! }
 		'reduce' { runtime.typed_array_reduce_values(receiver, values)! }
 		'reduceRight' { runtime.typed_array_reduce_right_values(receiver, values)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }

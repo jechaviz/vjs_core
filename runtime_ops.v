@@ -531,6 +531,14 @@ fn strict_equal(left Value, right Value) bool {
 	if left.kind in [.set, .map] {
 		return same_collection_identity(left, right)
 	}
+	if is_array_buffer_value(left) || is_array_buffer_value(right) {
+		if same_array_buffer_identity(left, right) {
+			return true
+		}
+		if array_buffer_identity(left) != none || array_buffer_identity(right) != none {
+			return false
+		}
+	}
 	if left.kind in [.object, .array] {
 		if same_value_identity(left, right) {
 			return true

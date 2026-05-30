@@ -1,40 +1,119 @@
 module veloscript_core
 
 const object_identity_key = '__veloscript_object_id'
+const object_identity_tree_max_depth = 24
+const object_identity_tree_item_limit = 1024
 
 fn (mut runtime Runtime) object_value_with_identity(value Value) Value {
 	if value.kind != .object {
 		return value
 	}
-	if _ := value.hidden[object_identity_key] {
+	if marker := value.hidden[object_identity_key] {
+		if marker.kind == .str {
+			runtime.object_current_by_id[marker.text] = value
+		}
 		return value
 	}
 	id := 'object:${runtime.object_next_id}'
 	runtime.object_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[object_identity_key] = string_value(id)
-	return value_with_own_properties(value, value.fields, hidden)
+	result := value_with_own_properties(value, value.fields, hidden)
+	runtime.object_current_by_id[id] = result
+	return result
+}
+
+fn (mut runtime Runtime) object_value_preserve_identity(base Value, value Value) Value {
+	id := object_identity(base) or { return runtime.object_value_with_identity(value) }
+	mut hidden := value.hidden.clone()
+	hidden[object_identity_key] = string_value(id)
+	result := value_with_own_properties(value, value.fields, hidden)
+	runtime.object_current_by_id[id] = result
+	runtime.sync_identity_aliases(base, result)
+	runtime.track_object_identity_tree(result)
+	return result
+}
+
+fn (runtime Runtime) current_object_value(value Value) ?Value {
+	id := object_identity(value) or { return none }
+	current := runtime.object_current_by_id[id] or { return none }
+	if current.kind == .object {
+		return current
+	}
+	return none
+}
+
+fn (mut runtime Runtime) track_object_identity_tree(value Value) {
+	mut seen := map[string]bool{}
+	runtime.track_object_identity_tree_value(value, mut seen, 0)
+}
+
+fn (mut runtime Runtime) track_object_identity_tree_value(value Value, mut seen map[string]bool, depth int) {
+	if depth > object_identity_tree_max_depth {
+		return
+	}
+	if identity := value_identity(value) {
+		if seen[identity] {
+			return
+		}
+		seen[identity] = true
+	}
+	if id := object_identity(value) {
+		runtime.object_current_by_id[id] = value
+	}
+	match value.kind {
+		.object, .func, .native_func, .proxy {
+			runtime.track_object_identity_map(value.fields, mut seen, depth + 1)
+			runtime.track_object_identity_map(value.hidden, mut seen, depth + 1)
+			runtime.track_object_identity_map(value.methods, mut seen, depth + 1)
+		}
+		.array, .set, .map {
+			if value.items.len <= object_identity_tree_item_limit {
+				for item in value.items {
+					runtime.track_object_identity_tree_value(item, mut seen, depth + 1)
+				}
+			}
+			runtime.track_object_identity_map(value.fields, mut seen, depth + 1)
+			runtime.track_object_identity_map(value.hidden, mut seen, depth + 1)
+		}
+		else {}
+	}
+}
+
+fn (mut runtime Runtime) track_object_identity_map(values map[string]Value, mut seen map[string]bool, depth int) {
+	for _, item in values {
+		runtime.track_object_identity_tree_value(item, mut seen, depth)
+	}
 }
 
 fn (mut runtime Runtime) object_constructor_value(value Value) Value {
 	result := match value.kind {
-		.boolean { runtime.boolean_object_constructor_values([value]) }
-		.number { runtime.number_object_constructor_values([value]) }
-		.str { runtime.string_object_constructor_values([value]) }
+		.boolean {
+			runtime.boolean_object_constructor_values([value])
+		}
+		.number {
+			runtime.number_object_constructor_values([value])
+		}
+		.str {
+			runtime.string_object_constructor_values([value])
+		}
 		.bigint {
 			object_value_with_prototype({
 				'value': value
-			}, {}, runtime.current_constructor_prototype('BigInt', builtin_bigint_prototype_object()),
-				'BigInt')
+			}, {}, runtime.current_constructor_prototype('BigInt',
+				builtin_bigint_prototype_object()), 'BigInt')
 		}
 		.symbol {
 			object_value_with_prototype({
 				'value': value
-			}, {}, runtime.current_constructor_prototype('Symbol', builtin_symbol_prototype_object()),
-				'Symbol')
+			}, {}, runtime.current_constructor_prototype('Symbol',
+				builtin_symbol_prototype_object()), 'Symbol')
 		}
-		else { object_constructor_value(value) }
+		else {
+			object_constructor_value(value)
+		}
 	}
+
 	if result.kind == .object {
 		return runtime.object_value_with_identity(result)
 	}

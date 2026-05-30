@@ -16,6 +16,7 @@ fn (mut runtime Runtime) assign_nested_member(target Expr, value Value) !Value {
 	}
 	base := runtime.lookup(root)!
 	updated := set_nested_member_property(base, props, value)!
+	runtime.track_object_identity_tree(updated)
 	runtime.assign_name(root, updated)
 	return value
 }

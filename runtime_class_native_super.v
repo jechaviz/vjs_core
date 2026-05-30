@@ -15,8 +15,8 @@ fn class_derived_prototype(parent Value) Value {
 }
 
 fn class_native_super_prototype(parent Value) ?Value {
-	if parent.kind == .native_func
-		&& (parent.text == 'Global.Iterator'
+	if parent.kind == .native_func && (is_typed_array_native(parent.text)
+		|| parent.text == 'Global.Iterator'
 		|| parent.text == 'Global.DisposableStack'
 		|| parent.text == 'Global.AsyncDisposableStack') {
 		prototype := object_property_lookup(parent, 'prototype')

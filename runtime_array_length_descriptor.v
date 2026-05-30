@@ -19,7 +19,7 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 		&& key == 'length' {
 		return runtime.array_define_length_property(args, target, descriptor, throw_on_failure)!
 	}
-	value := object_define_property_values(values) or {
+	mut value := object_define_property_values(values) or {
 		if throw_on_failure {
 			return error(err.msg())
 		}
@@ -27,6 +27,9 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 			ok:    false
 			value: target
 		}
+	}
+	if target.kind == .object && value.kind == .object {
+		value = runtime.object_value_preserve_identity(target, value)
 	}
 	return DefinePropertyRuntimeResult{
 		ok:    true

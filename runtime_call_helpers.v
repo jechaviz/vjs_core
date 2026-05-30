@@ -49,6 +49,21 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		}
 		return result
 	}
+	if is_typed_array_native(parent.text) {
+		result := runtime.typed_array_constructor_values(parent.text.all_after('Global.'),
+			runtime.eval_argument_values(args)!)!
+		if !runtime.throwing {
+			runtime.assign_name('this', result)
+		}
+		return result
+	}
+	if parent.text == 'Global.DataView' {
+		result := runtime.data_view_constructor_values(runtime.eval_argument_values(args)!)!
+		if !runtime.throwing {
+			runtime.assign_name('this', result)
+		}
+		return result
+	}
 	if parent.kind != .func {
 		return error('super constructor missing')
 	}

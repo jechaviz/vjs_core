@@ -12,12 +12,26 @@ fn (mut runtime Runtime) function_value_with_identity(value Value) Value {
 				return value
 			}
 		}
-		return value
+		return function_value_with_self_constructor(value)
 	}
 	id := 'function:${runtime.function_next_id}'
 	runtime.function_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[function_identity_key] = string_value(id)
+	return function_value_with_self_constructor(value_with_own_properties(value, value.fields,
+		hidden))
+}
+
+fn function_value_with_self_constructor(value Value) Value {
+	prototype := object_property_lookup(value, 'prototype')
+	if prototype.kind != .object || stored_own_property_exists(prototype, 'constructor') {
+		return value
+	}
+	mut prototype_hidden := prototype.hidden.clone()
+	prototype_hidden['constructor'] = value
+	updated_prototype := value_with_own_properties(prototype, prototype.fields, prototype_hidden)
+	mut hidden := value.hidden.clone()
+	hidden['prototype'] = updated_prototype
 	return value_with_own_properties(value, value.fields, hidden)
 }
 
