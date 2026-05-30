@@ -1,19 +1,9 @@
 module veloscript_core
 
 fn (mut runtime Runtime) typed_array_from_iterable_value(name string, source Value) !Value {
-	if source.kind == .array {
+	if is_typed_array_value(source) {
 		return runtime.typed_array_from_array_like_source(name, source,
-			array_logical_length(source))
-	}
-	if source.kind == .object {
-		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
-		if !is_callable(iterator_method) {
-			length := object_property_lookup(source, 'length')
-			if length.kind != .undefined {
-				return runtime.typed_array_from_array_like_source(name, source,
-					int(to_number(length)))
-			}
-		}
+			runtime.typed_array_current_length(source))
 	}
 	items := runtime.typed_array_source_items_value(source)!
 	if runtime.throwing {
@@ -30,40 +20,122 @@ fn (mut runtime Runtime) typed_array_from_array_like_source(name string, source 
 	runtime.guard_array_items(count, 'typed array source materialization')!
 	mut values := []Value{cap: count}
 	for index in 0 .. count {
-		item := if source.kind == .array {
-			object_property_value(source, index.str())
+		item := if is_typed_array_value(source) {
+			runtime.typed_array_current_index_value(source, index)!
 		} else {
-			object_property_lookup(source, index.str())
+			runtime.object_get_property_value(source, index.str())!
+		}
+		if runtime.throwing {
+			return undefined_value()
 		}
 		values << runtime.typed_array_coerce_element(name, item)!
+		if runtime.throwing {
+			return undefined_value()
+		}
 	}
 	return typed_array_value_owned(name, values)
 }
 
 fn (mut runtime Runtime) typed_array_source_items_value(source Value) ![]Value {
-	if source.kind == .array {
-		count := array_logical_length(source)
-		runtime.guard_array_items(count, 'typed array source materialization')!
-		mut items := []Value{cap: count}
-		for index in 0 .. count {
-			items << object_property_value(source, index.str())
-		}
-		return items
+	iterator_method := runtime.typed_array_source_iterator_method(source)!
+	if runtime.throwing {
+		return []
 	}
-	if source.kind == .object {
-		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
-		if is_callable(iterator_method) {
-			return runtime.iterable_items_value(source)
+	if typed_array_array_source_uses_fast_path(runtime, source, iterator_method) {
+		return runtime.typed_array_array_like_items(source, array_logical_length(source))
+	}
+	if iterator_method.kind != .undefined {
+		return runtime.typed_array_iterator_items(source, iterator_method)
+	}
+	count := runtime.typed_array_array_like_length(source)!
+	return runtime.typed_array_array_like_items(source, count)
+}
+
+fn (mut runtime Runtime) typed_array_source_iterator_method(source Value) !Value {
+	method := runtime.object_get_property_value(source, property_key(symbol_iterator_value()))!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if method.is_nullish() {
+		return undefined_value()
+	}
+	if !is_callable(method) {
+		runtime.throw_type_error('TypedArray source @@iterator method is not callable')
+		return undefined_value()
+	}
+	return method
+}
+
+fn typed_array_array_source_uses_fast_path(runtime Runtime, source Value, iterator_method Value) bool {
+	if source.kind != .array || is_typed_array_value(source)
+		|| !is_native_builtin_value(iterator_method, 'Array.prototype.values') {
+		return false
+	}
+	prototype :=
+		runtime.live_identity_value(array_iterator_prototype_object(iterator_prototype_hidden(iterator_prototype_unbound_slot)))
+	next := object_property_lookup(prototype, 'next')
+	return is_native_builtin_value(next, iterator_next_native)
+}
+
+fn (mut runtime Runtime) typed_array_iterator_items(source Value, iterator_method Value) ![]Value {
+	iterator := runtime.call_callable_value_preserving_this_update(iterator_method, [], source)!
+	runtime.sync_last_call_function_closure_to_live_bindings()
+	if runtime.throwing {
+		return []
+	}
+	if !iterator_concat_is_object(iterator) {
+		runtime.throw_type_error('iterator is not an object')
+		return []
+	}
+	if typed_array_source_uses_live_array_iterator_next(iterator) {
+		prototype := runtime.live_identity_value(object_prototype_value(iterator))
+		next := runtime.object_get_property_value(prototype, 'next')!
+		if runtime.throwing {
+			return []
 		}
-		length := object_property_lookup(source, 'length')
-		if length.kind != .undefined {
-			count := int(to_number(length))
-			mut items := []Value{cap: count}
-			for index in 0 .. count {
-				items << object_property_lookup(source, index.str())
-			}
+		if !is_callable(next) {
+			runtime.throw_type_error('iterator next method is not callable')
+			return []
+		}
+		return runtime.iterator_object_items_with_next(iterator, next)
+	}
+	return runtime.iterator_object_items(iterator)
+}
+
+fn typed_array_source_uses_live_array_iterator_next(iterator Value) bool {
+	prototype := object_prototype_value(iterator)
+	identity := object_identity(prototype) or { return false }
+	return identity == 'object:ArrayIteratorPrototype'
+}
+
+fn (mut runtime Runtime) typed_array_array_like_length(source Value) !int {
+	length_value := runtime.object_get_property_value(source, 'length')!
+	if runtime.throwing {
+		return 0
+	}
+	length_number := runtime.array_like_length_from_value(length_value)!
+	if runtime.throwing {
+		return 0
+	}
+	if length_number > max_host_index_integer {
+		runtime.throw_js_error('RangeError', 'TypedArray source length out of range')
+		return 0
+	}
+	return int(length_number)
+}
+
+fn (mut runtime Runtime) typed_array_array_like_items(source Value, count int) ![]Value {
+	runtime.guard_array_items(count, 'typed array source materialization')!
+	if runtime.throwing {
+		return []
+	}
+	mut items := []Value{cap: count}
+	for index in 0 .. count {
+		item := runtime.object_get_property_value(source, index.str())!
+		if runtime.throwing {
 			return items
 		}
+		items << item
 	}
-	return runtime.iterable_items_value(source)
+	return items
 }

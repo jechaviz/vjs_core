@@ -49,6 +49,13 @@ fn test_runtime_typed_array_constructor_accepts_iterable_and_array_like_objects(
 	assert result.value.display() == '1-2:3-4'
 }
 
+fn test_runtime_typed_array_object_argument_uses_iterator_and_array_like_get() {
+	source := 'var proto = Object.getPrototypeOf([].values()); var original = proto.next; var values = [1, 2, 3, 4]; proto.next = function() { var done = values.length === 0; return { value: values.pop(), done: done }; }; var iterated = new Uint8Array([0]).join("-"); proto.next = original; var errors = []; try { new Uint8Array({ length: Symbol("1") }); } catch (e) { errors.push(e.name); } try { new Uint8Array({ length: Math.pow(2, 53) }); } catch (e) { errors.push(e.name); } var abruptLength = {}; Object.defineProperty(abruptLength, "length", { get: function() { throw new RangeError("length"); } }); try { new Uint8Array(abruptLength); } catch (e) { errors.push(e.name); } var abruptIndex = { length: 3 }; Object.defineProperty(abruptIndex, "1", { get: function() { throw new RangeError("index"); } }); try { new Uint8Array(abruptIndex); } catch (e) { errors.push(e.name); } var newTarget = function() {}.bind(null); Object.defineProperty(newTarget, "prototype", { get: function() { throw new RangeError("proto"); } }); try { Reflect.construct(Uint8Array, [{}], newTarget); } catch (e) { errors.push(e.name); } iterated + ":" + errors.join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4-3-2-1:TypeError-RangeError-RangeError-RangeError-RangeError'
+}
+
 fn test_runtime_typed_array_instances_expose_constructor_prototype() {
 	source := 'var view = new BigInt64Array(new SharedArrayBuffer(8)); var proto = Object.getPrototypeOf(view); var Ctor = proto.constructor; (proto === BigInt64Array.prototype) + ":" + (new Ctor(new SharedArrayBuffer(Ctor.BYTES_PER_ELEMENT))).length + ":" + proto.BYTES_PER_ELEMENT;'
 	result := run(source, empty_dom(), strict_policy())
