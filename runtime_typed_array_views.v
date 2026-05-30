@@ -143,6 +143,8 @@ fn (mut runtime Runtime) typed_array_buffer_receiver_value(view Value) Value {
 	identified := runtime.array_buffer_value_with_identity(buffer)
 	mut hidden := view.hidden.clone()
 	hidden[typed_array_buffer_value_key] = identified
+	hidden[typed_array_byte_offset_key] = number_value(0)
+	hidden['fixedLength'] = bool_value(true)
 	runtime.last_property_receiver_updated = true
 	runtime.last_property_receiver_value = value_with_own_properties(view, view.fields, hidden)
 	return identified

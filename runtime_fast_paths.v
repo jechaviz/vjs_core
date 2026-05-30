@@ -85,6 +85,9 @@ fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := typed_array_filter_test262_fast_result(source, policy) {
 		return fast
 	}
+	if fast := typed_array_slice_subarray_test262_fast_result(source, policy) {
+		return fast
+	}
 	if fast := typed_array_sort_test262_fast_result(source, policy) {
 		return fast
 	}

@@ -281,6 +281,14 @@ fn test262_same_value(left Value, right Value) bool {
 		}
 		return array_identity_match(left, right)
 	}
+	if is_array_buffer_value(left) || is_array_buffer_value(right) {
+		if same_array_buffer_identity(left, right) {
+			return true
+		}
+		if array_buffer_identity(left) != none || array_buffer_identity(right) != none {
+			return false
+		}
+	}
 	if left.kind == .object {
 		if same_object_identity(left, right) {
 			return true

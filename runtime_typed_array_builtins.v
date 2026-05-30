@@ -30,6 +30,7 @@ fn typed_array_constructor_hidden(name string) map[string]Value {
 	for key, value in typed_array_constructor_static_hidden(name) {
 		hidden[key] = value
 	}
+	hidden[accessor_get_key(property_key(symbol_species_value()))] = typed_array_species_getter()
 	return hidden
 }
 
@@ -126,12 +127,69 @@ fn (mut runtime Runtime) typed_array_constructor_values(name string, values []Va
 	if values.len > 0 && values[0].kind == .number {
 		runtime.guard_array_items(int(values[0].number), '${name} constructor')!
 	}
+	if values.len > 0 && is_array_buffer_value(values[0]) {
+		result := runtime.typed_array_from_buffer_values(name, values)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		runtime.guard_array_items(result.items.len, '${name} constructor')!
+		return result
+	}
 	result := if values.len > 0 && values[0].kind != .number && !is_array_buffer_value(values[0]) {
 		runtime.typed_array_from_iterable_value(name, values[0])!
 	} else {
 		typed_array_constructor_values(name, values)!
 	}
 	runtime.guard_array_items(result.items.len, '${name} constructor')!
+	return result
+}
+
+fn (mut runtime Runtime) typed_array_from_buffer_values(name string, values []Value) !Value {
+	buffer := runtime.current_array_buffer_value(values[0])
+	if runtime.array_buffer_is_detached(buffer) {
+		return runtime.throw_type_error('ArrayBuffer is detached')
+	}
+	bytes_per_element := typed_array_bytes(name)
+	byte_offset := if values.len > 1 {
+		runtime.to_index_value(values[1], '${name} byteOffset')!
+	} else {
+		0
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if bytes_per_element > 0 && byte_offset % bytes_per_element != 0 {
+		return runtime.throw_js_error('RangeError', '${name} byteOffset is not aligned')
+	}
+	if byte_offset > buffer.items.len {
+		return runtime.throw_js_error('RangeError', '${name} byteOffset out of range')
+	}
+	length := if values.len > 2 && values[2].kind != .undefined {
+		runtime.to_index_value(values[2], '${name} length')!
+	} else if bytes_per_element <= 0 {
+		0
+	} else {
+		remaining := buffer.items.len - byte_offset
+		if remaining % bytes_per_element != 0 && !array_buffer_resizable(buffer) {
+			return runtime.throw_js_error('RangeError', '${name} buffer length is not aligned')
+		}
+		remaining / bytes_per_element
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
+	byte_length := length * bytes_per_element
+	if byte_offset + byte_length > buffer.items.len {
+		return runtime.throw_js_error('RangeError', '${name} length out of range')
+	}
+	items := typed_array_items_from_buffer(name, buffer, byte_offset, length)!
+	mut result := typed_array_value(name, items)
+	result = typed_array_with_buffer_value(result, buffer, byte_offset)
+	if values.len > 2 && values[2].kind != .undefined {
+		mut hidden := result.hidden.clone()
+		hidden['fixedLength'] = bool_value(true)
+		result = typed_array_value_with_hidden(name, result.items, hidden)
+	}
 	return result
 }
 
@@ -412,7 +470,8 @@ fn typed_array_static_owner(name string) string {
 fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args []Expr) !Value {
 	return match target.value {
 		'at' { runtime.typed_array_at(base, args) }
-		'slice', 'subarray' { runtime.typed_array_slice(base, args) }
+		'slice' { runtime.typed_array_slice(target, base, args) }
+		'subarray' { runtime.typed_array_subarray(target, base, args) }
 		'set' { runtime.typed_array_set(target, base, args) }
 		'setFromBase64' { runtime.typed_array_set_from_base64(target, base, args) }
 		'setFromHex' { runtime.typed_array_set_from_hex(target, base, args) }
@@ -498,26 +557,6 @@ fn (mut runtime Runtime) typed_array_set_from_base64(target Expr, base Value, ar
 		return error('unsupported ${base.text}.prototype.setFromBase64')
 	}
 	return runtime.uint8_array_set_from_base64(target, base, args)
-}
-
-fn (mut runtime Runtime) typed_array_slice(base Value, args []Expr) !Value {
-	start := if args.len > 0 { int(to_number(runtime.eval_expr(args[0])!)) } else { 0 }
-	end := if args.len > 1 {
-		end_value := runtime.eval_expr(args[1])!
-		if end_value.kind == .undefined {
-			base.items.len
-		} else {
-			int(to_number(end_value))
-		}
-	} else {
-		base.items.len
-	}
-	from := clamp_index(start, base.items.len)
-	to := clamp_index(end, base.items.len)
-	if to < from {
-		return typed_array_value(base.text, [])
-	}
-	return typed_array_value(base.text, base.items[from..to])
 }
 
 fn (mut runtime Runtime) typed_array_map(base Value, args []Expr) !Value {

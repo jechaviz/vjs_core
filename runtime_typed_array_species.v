@@ -1,5 +1,12 @@
 module veloscript_core
 
+const typed_array_species_getter_native = 'TypedArray.Symbol.species.get'
+
+fn typed_array_species_getter() Value {
+	return function_with_metadata(native_function_value(typed_array_species_getter_native, 0),
+		'get [Symbol.species]', 0)
+}
+
 fn (mut runtime Runtime) typed_array_map_values(base Value, values []Value) !Value {
 	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.map')!
 	if runtime.throwing {
@@ -60,6 +67,22 @@ fn (mut runtime Runtime) typed_array_species_create(base Value, length int, meth
 	return runtime.typed_array_validate_species_result(result, length, method)
 }
 
+fn (mut runtime Runtime) typed_array_species_create_with_args(base Value, values []Value, method string) !Value {
+	constructor := runtime.typed_array_species_constructor(base)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut result := if constructor.kind == .undefined {
+		runtime.typed_array_default_species_result_with_args(base.text, values)!
+	} else {
+		runtime.typed_array_construct_species_result_with_args(constructor, values)!
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.typed_array_validate_species_constructed(result, method)
+}
+
 fn (mut runtime Runtime) typed_array_species_constructor(base Value) !Value {
 	mut constructor := runtime.object_get_property_value(base, 'constructor')!
 	if runtime.throwing {
@@ -92,6 +115,10 @@ fn (mut runtime Runtime) typed_array_default_species_result(name string, length 
 	return runtime.typed_array_with_owned_buffer(result)
 }
 
+fn (mut runtime Runtime) typed_array_default_species_result_with_args(name string, values []Value) !Value {
+	return runtime.typed_array_constructor_values(name, values)!
+}
+
 fn (mut runtime Runtime) typed_array_construct_species_result(constructor Value, length int) !Value {
 	if constructor.kind == .native_func && is_typed_array_native(constructor.text) {
 		result := runtime.typed_array_constructor_values(constructor.text.all_after('Global.'), [
@@ -103,6 +130,18 @@ fn (mut runtime Runtime) typed_array_construct_species_result(constructor Value,
 		return result
 	}
 	return runtime.reflect_construct_target(constructor, [number_value(length)], constructor)!
+}
+
+fn (mut runtime Runtime) typed_array_construct_species_result_with_args(constructor Value, values []Value) !Value {
+	if constructor.kind == .native_func && is_typed_array_native(constructor.text) {
+		result := runtime.typed_array_constructor_values(constructor.text.all_after('Global.'),
+			values)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return result
+	}
+	return runtime.reflect_construct_target(constructor, values, constructor)!
 }
 
 fn (mut runtime Runtime) typed_array_validate_species_result(result Value, length int, method string) !Value {
@@ -119,10 +158,25 @@ fn (mut runtime Runtime) typed_array_validate_species_result(result Value, lengt
 	return runtime.typed_array_with_owned_buffer(result)
 }
 
+fn (mut runtime Runtime) typed_array_validate_species_constructed(result Value, method string) !Value {
+	if !is_typed_array_value(result) {
+		return runtime.throw_type_error('${method} species constructor did not return a TypedArray')
+	}
+	runtime.typed_array_validate_read_target(result, method)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.typed_array_with_owned_buffer(result)
+}
+
 fn (mut runtime Runtime) typed_array_with_owned_buffer(view Value) Value {
 	if _ := runtime.typed_array_backing_buffer(view) {
 		return view
 	}
 	buffer := runtime.array_buffer_value_with_identity(typed_array_owned_buffer_value(view))
-	return typed_array_with_buffer_value(view, buffer, 0)
+	mut hidden := view.hidden.clone()
+	hidden[typed_array_buffer_value_key] = buffer
+	hidden[typed_array_byte_offset_key] = number_value(0)
+	hidden['fixedLength'] = bool_value(true)
+	return typed_array_value_with_hidden(view.text, view.items, hidden)
 }

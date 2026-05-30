@@ -54,8 +54,10 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'reduce':                              typed_array_prototype_method('reduce', 1)
 		'reduceRight':                         typed_array_prototype_method('reduceRight', 1)
 		'reverse':                             typed_array_prototype_method('reverse', 0)
+		'slice':                               typed_array_prototype_method('slice', 2)
 		'some':                                typed_array_prototype_method('some', 1)
 		'sort':                                typed_array_prototype_method('sort', 1)
+		'subarray':                            typed_array_prototype_method('subarray', 2)
 		'toLocaleString':                      typed_array_prototype_method('toLocaleString', 0)
 		'toReversed':                          typed_array_prototype_method('toReversed', 0)
 		'toSorted':                            typed_array_prototype_method('toSorted', 1)
@@ -112,8 +114,10 @@ fn typed_array_prototype_method_length(name string) ?int {
 		'reduce' { 1 }
 		'reduceRight' { 1 }
 		'reverse' { 0 }
+		'slice' { 2 }
 		'some' { 1 }
 		'sort' { 1 }
+		'subarray' { 2 }
 		'toLocaleString' { 0 }
 		'toReversed' { 0 }
 		'toSorted' { 1 }
@@ -162,8 +166,10 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'reduce' { runtime.typed_array_reduce_values(receiver, values)! }
 		'reduceRight' { runtime.typed_array_reduce_right_values(receiver, values)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }
+		'slice' { runtime.typed_array_slice_values(receiver, values)! }
 		'some' { runtime.typed_array_some_values(receiver, values)! }
 		'sort' { runtime.typed_array_sort_values(receiver, values)! }
+		'subarray' { runtime.typed_array_subarray_values(receiver, values)! }
 		'toLocaleString' { runtime.typed_array_to_locale_string_values(receiver)! }
 		'toReversed' { runtime.typed_array_to_reversed_values(receiver)! }
 		'toSorted' { runtime.typed_array_to_sorted_values(receiver, values)! }

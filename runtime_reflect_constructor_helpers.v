@@ -60,6 +60,9 @@ fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target
 }
 
 fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, new_target Value, prototype Value) !Value {
+	if is_typed_array_value(value) {
+		return runtime.reflect_typed_array_with_constructor_prototype(value, new_target, prototype)
+	}
 	has_proto := is_object_like_prototype(prototype)
 	mut hidden := value.hidden.clone()
 	if has_proto {
@@ -89,8 +92,20 @@ fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, 
 	return runtime.object_value_with_identity(result)
 }
 
+fn (mut runtime Runtime) reflect_typed_array_with_constructor_prototype(value Value, new_target Value, prototype Value) Value {
+	mut hidden := value.hidden.clone()
+	if is_object_like_prototype(prototype) {
+		hidden[object_prototype_storage_key] = prototype
+	}
+	hidden['constructor'] = new_target
+	return runtime.array_value_with_identity(value_with_own_properties(value, value.fields, hidden))
+}
+
 fn reflect_result_name(value Value, new_target Value) string {
 	if is_array_buffer_value(value) || is_data_view_value(value) {
+		return value.text
+	}
+	if is_typed_array_value(value) {
 		return value.text
 	}
 	return reflect_constructor_name(new_target)
