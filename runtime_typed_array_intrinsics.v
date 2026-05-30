@@ -54,6 +54,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'reduce':                              typed_array_prototype_method('reduce', 1)
 		'reduceRight':                         typed_array_prototype_method('reduceRight', 1)
 		'reverse':                             typed_array_prototype_method('reverse', 0)
+		'set':                                 typed_array_prototype_method('set', 1)
 		'slice':                               typed_array_prototype_method('slice', 2)
 		'some':                                typed_array_prototype_method('some', 1)
 		'sort':                                typed_array_prototype_method('sort', 1)
@@ -114,6 +115,7 @@ fn typed_array_prototype_method_length(name string) ?int {
 		'reduce' { 1 }
 		'reduceRight' { 1 }
 		'reverse' { 0 }
+		'set' { 1 }
 		'slice' { 2 }
 		'some' { 1 }
 		'sort' { 1 }
@@ -166,6 +168,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'reduce' { runtime.typed_array_reduce_values(receiver, values)! }
 		'reduceRight' { runtime.typed_array_reduce_right_values(receiver, values)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }
+		'set' { runtime.typed_array_set_values(receiver, values)! }
 		'slice' { runtime.typed_array_slice_values(receiver, values)! }
 		'some' { runtime.typed_array_some_values(receiver, values)! }
 		'sort' { runtime.typed_array_sort_values(receiver, values)! }

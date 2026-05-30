@@ -41,7 +41,7 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 		}
 		'-' {
 			if value.kind == .bigint {
-				bigint_value((-to_bigint_i64(value)!).str())
+				bigint_negate_value(value)
 			} else {
 				number := runtime.to_number_value(value)!
 				if runtime.throwing {
@@ -66,6 +66,16 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 			error('unsupported unary operator ${expr.value}')
 		}
 	}
+}
+
+fn bigint_negate_value(value Value) Value {
+	if value.text == '0' {
+		return value
+	}
+	if value.text.starts_with('-') {
+		return bigint_value(value.text[1..])
+	}
+	return bigint_value('-${value.text}')
 }
 
 fn typeof_value(value Value) string {

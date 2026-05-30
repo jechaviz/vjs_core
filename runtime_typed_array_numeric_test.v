@@ -25,7 +25,7 @@ fn test_runtime_typed_array_slice_subarray_and_set() {
 	result := run('var a = new Uint8Array([1, 2, 3, 4]); var s = a.slice(1, 3); var u = a.subarray(-3, -1); a.set([255, 256], 1); a.join("-") + ":" + s.join("-") + ":" + (s instanceof Uint8Array) + ":" + u.join("-") + ":" + a.BYTES_PER_ELEMENT;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '1-255-0-4:2-3:true:2-3:1'
+	assert result.value.display() == '1-255-0-4:2-3:true:255-0:1'
 }
 
 fn test_runtime_typed_array_fill_preserves_brand_and_coerces_seed() {

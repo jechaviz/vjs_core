@@ -171,13 +171,15 @@ fn (mut runtime Runtime) test262_assert_compare_array(args []Value) Value {
 }
 
 fn (mut runtime Runtime) test262_array_diff_message(actual Value, expected Value) !string {
-	actual_len := test262_array_like_length(actual) or {
-		if test262_array_like_length(expected) == none {
+	actual_len := runtime.test262_array_like_length(actual) or {
+		if runtime.test262_array_like_length(expected) == none {
 			return ''
 		}
 		return ' length actual=undefined'
 	}
-	expected_len := test262_array_like_length(expected) or { return ' length expected=undefined' }
+	expected_len := runtime.test262_array_like_length(expected) or {
+		return ' length expected=undefined'
+	}
 	if actual_len != expected_len {
 		return ' length actual=${actual_len} expected=${expected_len}'
 	}
@@ -192,10 +194,10 @@ fn (mut runtime Runtime) test262_array_diff_message(actual Value, expected Value
 }
 
 fn (mut runtime Runtime) test262_compare_array_values(actual Value, expected Value) !bool {
-	actual_len := test262_array_like_length(actual) or {
-		return test262_array_like_length(expected) == none
+	actual_len := runtime.test262_array_like_length(actual) or {
+		return runtime.test262_array_like_length(expected) == none
 	}
-	expected_len := test262_array_like_length(expected) or { return false }
+	expected_len := runtime.test262_array_like_length(expected) or { return false }
 	if actual_len != expected_len {
 		return false
 	}
@@ -212,10 +214,14 @@ fn (mut runtime Runtime) test262_compare_array_values(actual Value, expected Val
 	return true
 }
 
-fn test262_array_like_length(value Value) ?int {
+fn (runtime Runtime) test262_array_like_length(value Value) ?int {
 	return match value.kind {
 		.array {
-			array_logical_length(value)
+			if is_typed_array_value(value) {
+				runtime.typed_array_current_length(value)
+			} else {
+				array_logical_length(value)
+			}
 		}
 		.str {
 			value.text.len

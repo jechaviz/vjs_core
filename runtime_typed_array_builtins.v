@@ -566,21 +566,3 @@ fn (mut runtime Runtime) typed_array_map(base Value, args []Expr) !Value {
 fn (mut runtime Runtime) typed_array_filter(base Value, args []Expr) !Value {
 	return runtime.typed_array_filter_values(base, runtime.eval_argument_values(args)!)
 }
-
-fn (mut runtime Runtime) typed_array_set(target Expr, base Value, args []Expr) !Value {
-	receiver := array_receiver_name(target, 'set')!
-	if args.len == 0 {
-		return undefined_value()
-	}
-	source := iterable_items(runtime.eval_expr(args[0])!)!
-	offset := if args.len > 1 { int(to_number(runtime.eval_expr(args[1])!)) } else { 0 }
-	if offset < 0 || offset + source.len > base.items.len {
-		return error('typed array set source out of bounds')
-	}
-	mut items := base.items.clone()
-	for index, value in source {
-		items[offset + index] = typed_array_element(base.text, value)!
-	}
-	runtime.assign_name(receiver, typed_array_value(base.text, items))
-	return undefined_value()
-}

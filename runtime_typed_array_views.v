@@ -85,7 +85,7 @@ fn (mut runtime Runtime) typed_array_current_items(view Value) ![]Value {
 }
 
 fn (mut runtime Runtime) typed_array_set_current_index(view Value, index int, value Value) !Value {
-	stored := typed_array_element(view.text, value)!
+	stored := runtime.typed_array_coerce_element(view.text, value)!
 	length := runtime.typed_array_current_length(view)
 	if index < 0 || index >= length {
 		return view

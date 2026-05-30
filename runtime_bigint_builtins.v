@@ -21,7 +21,7 @@ fn bigint_constructor_value(value Value) !Value {
 	if value.kind == .str {
 		clean := value.text.trim_space()
 		if clean == '' {
-			return error('invalid BigInt literal')
+			return bigint_value('0')
 		}
 		return bigint_value(bigint_literal_text(clean)!)
 	}
@@ -52,7 +52,7 @@ fn (mut runtime Runtime) bigint_from_primitive_for_constructor(value Value) Valu
 	if value.kind == .str {
 		clean := value.text.trim_space()
 		if clean == '' {
-			return runtime.throw_syntax_error('invalid BigInt literal')
+			return bigint_value('0')
 		}
 		text := bigint_literal_text(clean) or { return runtime.throw_syntax_error(err.msg()) }
 		return bigint_value(text)
@@ -77,8 +77,7 @@ fn (mut runtime Runtime) to_bigint_value(value Value) !Value {
 	if primitive.kind == .str {
 		clean := primitive.text.trim_space()
 		if clean == '' {
-			runtime.throw_syntax_error('invalid BigInt literal')
-			return undefined_value()
+			return bigint_value('0')
 		}
 		text := bigint_literal_text(clean) or {
 			runtime.throw_syntax_error(err.msg())
