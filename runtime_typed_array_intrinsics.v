@@ -39,6 +39,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'entries':                             typed_array_prototype_method('entries', 0)
 		'every':                               typed_array_prototype_method('every', 1)
 		'fill':                                typed_array_prototype_method('fill', 1)
+		'filter':                              typed_array_prototype_method('filter', 1)
 		'find':                                typed_array_prototype_method('find', 1)
 		'findIndex':                           typed_array_prototype_method('findIndex', 1)
 		'findLast':                            typed_array_prototype_method('findLast', 1)
@@ -96,6 +97,7 @@ fn typed_array_prototype_method_length(name string) ?int {
 		'entries' { 0 }
 		'every' { 1 }
 		'fill' { 1 }
+		'filter' { 1 }
 		'find' { 1 }
 		'findIndex' { 1 }
 		'findLast' { 1 }
@@ -145,6 +147,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'entries' { runtime.typed_array_entries(receiver)! }
 		'every' { runtime.typed_array_every_values(receiver, values)! }
 		'fill' { runtime.typed_array_fill_values(receiver, values)! }
+		'filter' { runtime.typed_array_filter_values(receiver, values)! }
 		'find' { runtime.typed_array_find_values(receiver, values)! }
 		'findIndex' { runtime.typed_array_find_index_values(receiver, values)! }
 		'findLast' { runtime.typed_array_find_last_values(receiver, values)! }

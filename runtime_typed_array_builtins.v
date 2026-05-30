@@ -525,14 +525,7 @@ fn (mut runtime Runtime) typed_array_map(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) typed_array_filter(base Value, args []Expr) !Value {
-	callback, this_arg := runtime.array_callback_context(args)!
-	mut filtered := []Value{}
-	for index, item in base.items {
-		if runtime.call_array_callback(callback, this_arg, item, index, base)!.truthy() {
-			filtered << item
-		}
-	}
-	return typed_array_value(base.text, filtered)
+	return runtime.typed_array_filter_values(base, runtime.eval_argument_values(args)!)
 }
 
 fn (mut runtime Runtime) typed_array_set(target Expr, base Value, args []Expr) !Value {
