@@ -33,6 +33,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'fill':                                typed_array_prototype_method('fill', 1)
 		'keys':                                typed_array_prototype_method('keys', 0)
 		'reverse':                             typed_array_prototype_method('reverse', 0)
+		'some':                                typed_array_prototype_method('some', 1)
 		'sort':                                typed_array_prototype_method('sort', 1)
 		'toReversed':                          typed_array_prototype_method('toReversed', 0)
 		'toSorted':                            typed_array_prototype_method('toSorted', 1)
@@ -69,6 +70,7 @@ fn typed_array_prototype_member_value(name string) Value {
 		'fill' { typed_array_prototype_method('fill', 1) }
 		'keys' { typed_array_prototype_method('keys', 0) }
 		'reverse' { typed_array_prototype_method('reverse', 0) }
+		'some' { typed_array_prototype_method('some', 1) }
 		'sort' { typed_array_prototype_method('sort', 1) }
 		'toReversed' { typed_array_prototype_method('toReversed', 0) }
 		'toSorted' { typed_array_prototype_method('toSorted', 1) }
@@ -104,6 +106,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'fill' { runtime.typed_array_fill_values(receiver, values)! }
 		'keys' { runtime.typed_array_keys(receiver)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }
+		'some' { runtime.typed_array_some_values(receiver, values)! }
 		'sort' { runtime.typed_array_sort_values(receiver, values)! }
 		'toReversed' { runtime.typed_array_to_reversed_values(receiver)! }
 		'toSorted' { runtime.typed_array_to_sorted_values(receiver, values)! }

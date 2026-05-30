@@ -5,7 +5,19 @@ fn (mut runtime Runtime) typed_array_every(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) typed_array_every_values(base Value, values []Value) !Value {
-	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.every')!
+	return runtime.typed_array_callback_terminal_values(base, values, 'every')
+}
+
+fn (mut runtime Runtime) typed_array_some(base Value, args []Expr) !Value {
+	return runtime.typed_array_some_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) typed_array_some_values(base Value, values []Value) !Value {
+	return runtime.typed_array_callback_terminal_values(base, values, 'some')
+}
+
+fn (mut runtime Runtime) typed_array_callback_terminal_values(base Value, values []Value, mode string) !Value {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.${mode}')!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -23,11 +35,14 @@ fn (mut runtime Runtime) typed_array_every_values(base Value, values []Value) !V
 		}
 		callback_result := runtime.call_array_callback(callback, this_arg, item, index,
 			current_receiver)!
-		if !callback_result.truthy() {
+		if mode == 'some' && callback_result.truthy() {
+			return bool_value(true)
+		}
+		if mode == 'every' && !callback_result.truthy() {
 			return bool_value(false)
 		}
 	}
-	return bool_value(true)
+	return bool_value(mode == 'every')
 }
 
 fn (mut runtime Runtime) typed_array_callback_index_value(view Value, index int) !Value {

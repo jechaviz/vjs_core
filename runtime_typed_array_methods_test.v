@@ -238,6 +238,13 @@ fn test_runtime_typed_array_every_visits_snapshot_after_resize_and_reflect_set()
 	assert result.value.display() == 'true:true:9:0,0,undefined'
 }
 
+fn test_runtime_typed_array_some_surface_and_snapshot_after_resize() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, "some"); var buffer = new ArrayBuffer(3, {maxByteLength: 4}); var sample = new Uint8Array(buffer); var seen = []; var result = T.prototype.some.call(sample, function(v, i, r) { if (i === 0) buffer.resize(2); seen.push(String(v) + "-" + (r === sample)); return false; }); var detached = new Uint8Array(1); $262.detachArrayBuffer(detached.buffer); var caught = ""; try { detached.some(function() { return false; }); } catch (e) { caught = e.name; } d.value.name + ":" + d.value.length + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + result + ":" + seen.join(",") + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'some:1:true:false:true:false:0-true,0-true,undefined-true:TypeError'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())

@@ -62,7 +62,7 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	effective_this := if is_arrow_function(func) {
 		arrow_function_this(func)
 	} else if !function_strict && this_value.is_nullish() {
-		runtime.global_this_value()
+		global_object_reference_value(runtime.global_this_value())
 	} else {
 		this_value
 	}
