@@ -66,5 +66,8 @@ fn (runtime Runtime) live_stored_prototype(base Value) ?Value {
 	if prototype.kind == .array && array_prototype_reference_is_live_default(prototype) {
 		return none
 	}
+	if typed_array_intrinsic_prototype_is_reference(prototype) {
+		return builtin_typed_array_intrinsic_prototype_object()
+	}
 	return runtime.live_identity_value(prototype)
 }

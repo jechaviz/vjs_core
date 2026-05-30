@@ -133,12 +133,21 @@ fn object_prototype_value(base Value) Value {
 		return builtin_typed_array_prototype_object(base.text)
 	}
 	if proto := base.hidden[object_prototype_storage_key] {
+		if typed_array_intrinsic_prototype_is_reference(proto) {
+			return builtin_typed_array_intrinsic_prototype_object()
+		}
 		return proto
 	}
 	if proto := base.proto_hidden[array_indexed_prototype_storage_key] {
+		if typed_array_intrinsic_prototype_is_reference(proto) {
+			return builtin_typed_array_intrinsic_prototype_object()
+		}
 		return proto
 	}
 	if proto := base.proto_hidden[object_prototype_storage_key] {
+		if typed_array_intrinsic_prototype_is_reference(proto) {
+			return builtin_typed_array_intrinsic_prototype_object()
+		}
 		return proto
 	}
 	return object_value_with_hidden(base.proto_fields, base.proto_hidden, '')

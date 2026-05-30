@@ -18,6 +18,14 @@ fn builtin_typed_array_intrinsic_prototype_reference() Value {
 	return builtin_object_with_identity({}, {}, 'TypedArray.prototype', 'TypedArray.prototype')
 }
 
+fn typed_array_intrinsic_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'TypedArray.prototype' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:TypedArray.prototype'
+}
+
 fn builtin_typed_array_intrinsic_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	iterator := typed_array_prototype_method('values', 0)
@@ -37,8 +45,10 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'findLastIndex':                       typed_array_prototype_method('findLastIndex', 1)
 		'forEach':                             typed_array_prototype_method('forEach', 1)
 		'includes':                            typed_array_prototype_method('includes', 1)
+		'indexOf':                             typed_array_prototype_method('indexOf', 1)
 		'join':                                typed_array_prototype_method('join', 1)
 		'keys':                                typed_array_prototype_method('keys', 0)
+		'lastIndexOf':                         typed_array_prototype_method('lastIndexOf', 1)
 		'reduce':                              typed_array_prototype_method('reduce', 1)
 		'reduceRight':                         typed_array_prototype_method('reduceRight', 1)
 		'reverse':                             typed_array_prototype_method('reverse', 0)
@@ -91,8 +101,10 @@ fn typed_array_prototype_method_length(name string) ?int {
 		'findLastIndex' { 1 }
 		'forEach' { 1 }
 		'includes' { 1 }
+		'indexOf' { 1 }
 		'join' { 1 }
 		'keys' { 0 }
+		'lastIndexOf' { 1 }
 		'reduce' { 1 }
 		'reduceRight' { 1 }
 		'reverse' { 0 }
@@ -137,8 +149,10 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'findLastIndex' { runtime.typed_array_find_last_index_values(receiver, values)! }
 		'forEach' { runtime.typed_array_for_each_values(receiver, values)! }
 		'includes' { runtime.typed_array_includes_values(receiver, values)! }
+		'indexOf' { runtime.typed_array_index_of_values(receiver, values)! }
 		'join' { runtime.typed_array_join_values(receiver, values)! }
 		'keys' { runtime.typed_array_keys(receiver)! }
+		'lastIndexOf' { runtime.typed_array_last_index_of_values(receiver, values)! }
 		'reduce' { runtime.typed_array_reduce_values(receiver, values)! }
 		'reduceRight' { runtime.typed_array_reduce_right_values(receiver, values)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }

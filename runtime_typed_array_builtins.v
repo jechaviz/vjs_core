@@ -54,7 +54,7 @@ fn builtin_typed_array_prototype_object(name string) Value {
 	return builtin_object_with_prototype_identity({}, {
 		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
 		'constructor':       builtin_typed_array_constructor_reference(name)
-	}, builtin_typed_array_intrinsic_prototype_object(), '${name}.prototype', '${name}.prototype')
+	}, builtin_typed_array_intrinsic_prototype_reference(), '${name}.prototype', '${name}.prototype')
 }
 
 fn builtin_typed_array_intrinsic_constructor() Value {
@@ -438,8 +438,8 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'join' { runtime.typed_array_join(target, base, args) }
 		'toLocaleString' { runtime.typed_array_to_locale_string(base) }
 		'includes' { runtime.typed_array_includes(target, base, args) }
-		'indexOf' { runtime.array_index_of(base, args) }
-		'lastIndexOf' { runtime.array_last_index_of(base, args) }
+		'indexOf' { runtime.typed_array_index_of(target, base, args) }
+		'lastIndexOf' { runtime.typed_array_last_index_of(target, base, args) }
 		'keys' { runtime.typed_array_keys(base) }
 		'values' { runtime.typed_array_values(base) }
 		'entries' { runtime.typed_array_entries(base) }
