@@ -40,6 +40,9 @@ fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := typed_array_keys_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}
+	if fast := typed_array_for_each_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
 	if fast := array_includes_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}

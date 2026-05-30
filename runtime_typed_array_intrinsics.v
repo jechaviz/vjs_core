@@ -31,6 +31,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'entries':                             typed_array_prototype_method('entries', 0)
 		'every':                               typed_array_prototype_method('every', 1)
 		'fill':                                typed_array_prototype_method('fill', 1)
+		'forEach':                             typed_array_prototype_method('forEach', 1)
 		'keys':                                typed_array_prototype_method('keys', 0)
 		'reverse':                             typed_array_prototype_method('reverse', 0)
 		'some':                                typed_array_prototype_method('some', 1)
@@ -68,6 +69,7 @@ fn typed_array_prototype_member_value(name string) Value {
 		'entries' { typed_array_prototype_method('entries', 0) }
 		'every' { typed_array_prototype_method('every', 1) }
 		'fill' { typed_array_prototype_method('fill', 1) }
+		'forEach' { typed_array_prototype_method('forEach', 1) }
 		'keys' { typed_array_prototype_method('keys', 0) }
 		'reverse' { typed_array_prototype_method('reverse', 0) }
 		'some' { typed_array_prototype_method('some', 1) }
@@ -104,6 +106,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'entries' { runtime.typed_array_entries(receiver)! }
 		'every' { runtime.typed_array_every_values(receiver, values)! }
 		'fill' { runtime.typed_array_fill_values(receiver, values)! }
+		'forEach' { runtime.typed_array_for_each_values(receiver, values)! }
 		'keys' { runtime.typed_array_keys(receiver)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }
 		'some' { runtime.typed_array_some_values(receiver, values)! }

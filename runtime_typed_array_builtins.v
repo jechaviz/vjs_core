@@ -420,6 +420,7 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'toBase64' { typed_array_to_base64(base) }
 		'toHex' { typed_array_to_hex(base) }
 		'every' { runtime.typed_array_every(base, args) }
+		'forEach' { runtime.typed_array_for_each(base, args) }
 		'some' { runtime.typed_array_some(base, args) }
 		'toReversed' { runtime.typed_array_to_reversed_values(base) }
 		'toSorted' { runtime.typed_array_to_sorted(base, args) }
