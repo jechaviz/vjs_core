@@ -20,6 +20,7 @@ fn builtin_typed_array_intrinsic_prototype_reference() Value {
 
 fn builtin_typed_array_intrinsic_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
+	iterator := typed_array_prototype_method('values', 0)
 	mut hidden := {
 		'constructor': typed_array_intrinsic_constructor_reference()
 		'at':          typed_array_prototype_method('at', 1)
@@ -32,7 +33,9 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'sort':        typed_array_prototype_method('sort', 1)
 		'toReversed':  typed_array_prototype_method('toReversed', 0)
 		'toSorted':    typed_array_prototype_method('toSorted', 1)
+		'values':      iterator
 		'with':        typed_array_prototype_method('with', 2)
+		property_key(symbol_iterator_value()): iterator
 	}
 	hidden[accessor_get_key(tag_key)] = typed_array_to_string_tag_getter()
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
@@ -63,6 +66,7 @@ fn typed_array_prototype_member_value(name string) Value {
 		'sort' { typed_array_prototype_method('sort', 1) }
 		'toReversed' { typed_array_prototype_method('toReversed', 0) }
 		'toSorted' { typed_array_prototype_method('toSorted', 1) }
+		'values' { typed_array_prototype_method('values', 0) }
 		'with' { typed_array_prototype_method('with', 2) }
 		else { undefined_value() }
 	}
@@ -94,6 +98,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'sort' { runtime.typed_array_sort_values(receiver, values)! }
 		'toReversed' { runtime.typed_array_to_reversed_values(receiver)! }
 		'toSorted' { runtime.typed_array_to_sorted_values(receiver, values)! }
+		'values' { runtime.iterator_object_from_source_with_kind(receiver, '', true) }
 		'with' { runtime.typed_array_with_values(receiver, values)! }
 		else { error('unsupported TypedArray.prototype.${name}') }
 	}
