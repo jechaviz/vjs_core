@@ -1,5 +1,11 @@
 module veloscript_core
 
+struct TypedArrayFindOutcome {
+	value   Value
+	index   int
+	matched bool
+}
+
 fn (mut runtime Runtime) typed_array_every(base Value, args []Expr) !Value {
 	return runtime.typed_array_every_values(base, runtime.eval_argument_values(args)!)
 }
@@ -50,27 +56,51 @@ fn (mut runtime Runtime) typed_array_find(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) typed_array_find_values(base Value, values []Value) !Value {
-	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.find')!
+	outcome := runtime.typed_array_find_outcome(base, values, 'find')!
+	if outcome.matched {
+		return outcome.value
+	}
+	return undefined_value()
+}
+
+fn (mut runtime Runtime) typed_array_find_index(base Value, args []Expr) !Value {
+	return runtime.typed_array_find_index_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) typed_array_find_index_values(base Value, values []Value) !Value {
+	outcome := runtime.typed_array_find_outcome(base, values, 'findIndex')!
+	if outcome.matched {
+		return number_value(outcome.index)
+	}
+	return number_value(-1)
+}
+
+fn (mut runtime Runtime) typed_array_find_outcome(base Value, values []Value, method string) !TypedArrayFindOutcome {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.${method}')!
 	if runtime.throwing {
-		return undefined_value()
+		return TypedArrayFindOutcome{}
 	}
 	receiver_ref := runtime.array_callback_receiver_ref(base)
 	length := runtime.typed_array_current_length(base)
 	callback, this_arg := runtime.array_callback_context_values(values)!
 	if runtime.throwing {
-		return undefined_value()
+		return TypedArrayFindOutcome{}
 	}
 	for index in 0 .. length {
 		current_receiver := runtime.array_callback_live_receiver(base, receiver_ref)
 		item := runtime.typed_array_callback_index_value(current_receiver, index)!
 		if runtime.throwing {
-			return undefined_value()
+			return TypedArrayFindOutcome{}
 		}
 		if runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
-			return item
+			return TypedArrayFindOutcome{
+				value:   item
+				index:   index
+				matched: true
+			}
 		}
 	}
-	return undefined_value()
+	return TypedArrayFindOutcome{}
 }
 
 fn (mut runtime Runtime) typed_array_callback_terminal_values(base Value, values []Value, mode string) !Value {

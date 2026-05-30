@@ -266,6 +266,13 @@ fn test_runtime_typed_array_find_reads_values_written_after_rab_grow() {
 	assert result.value.display() == '2,2,2'
 }
 
+fn test_runtime_typed_array_find_index_surface_and_rab_growth() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, "findIndex"); var rab = new ArrayBuffer(4, {maxByteLength: 8}); var write = new Uint8Array(rab); var tracking = new Uint8Array(rab); rab.resize(6); write[4] = 2; var index = tracking.findIndex(function(n) { return n == 2; }); var detached = new Uint8Array(1); $262.detachArrayBuffer(detached.buffer); var caught = ""; try { detached.findIndex(function() {}); } catch (e) { caught = e.name; } d.value.name + ":" + d.value.length + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + index + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'findIndex:1:true:false:true:4:TypeError'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())
