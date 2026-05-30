@@ -63,6 +63,8 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			} else if is_typed_array_value(base)
 				&& typed_array_prototype_member_value(name).kind != .undefined {
 				typed_array_prototype_member_value(name)
+			} else if is_typed_array_value(base) && name == property_key(symbol_to_string_tag_value()) {
+				runtime.object_get_property_value(base, name)!
 			} else {
 				value := object_property_lookup(base, name)
 				if value.kind == .undefined && base.text != 'Arguments' {
@@ -195,6 +197,9 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 						}
 						return runtime.typed_array_current_index_value(base, int(key_text.i64()))
 					}
+					return runtime.object_get_property_value(base, key_text)
+				}
+				if is_typed_array_value(base) {
 					return runtime.object_get_property_value(base, key_text)
 				}
 				return object_property_lookup(base, key_text)

@@ -154,6 +154,13 @@ fn test_runtime_typed_array_with_uses_current_length_after_value_coercion() {
 	assert result.value.display() == '5:2:11:22'
 }
 
+fn test_runtime_typed_array_to_string_tag_getter_surface_and_receiver_rules() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, Symbol.toStringTag); var f = d.get; var a = new Float64Array(0); $262.detachArrayBuffer(a.buffer); typeof f + ":" + f.name + ":" + f.length + ":" + d.set + ":" + d.enumerable + ":" + d.configurable + ":" + f() + ":" + f.call(42) + ":" + f.call({}) + ":" + f.call(a) + ":" + a[Symbol.toStringTag];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:get [Symbol.toStringTag]:0:undefined:false:true:undefined:undefined:undefined:Float64Array:Float64Array'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())

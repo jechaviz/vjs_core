@@ -1,6 +1,7 @@
 module veloscript_core
 
 const typed_array_prototype_prefix = 'TypedArray.prototype.'
+const typed_array_to_string_tag_getter_native = 'TypedArray.prototype.get.Symbol.toStringTag'
 
 fn typed_array_intrinsic_constructor_hidden(prototype Value) map[string]Value {
 	mut hidden :=
@@ -18,7 +19,8 @@ fn builtin_typed_array_intrinsic_prototype_reference() Value {
 }
 
 fn builtin_typed_array_intrinsic_prototype_object() Value {
-	return builtin_object_with_prototype_identity({}, {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
 		'constructor': typed_array_intrinsic_constructor_reference()
 		'copyWithin':  typed_array_prototype_method('copyWithin', 2)
 		'fill':        typed_array_prototype_method('fill', 1)
@@ -27,12 +29,20 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'toReversed':  typed_array_prototype_method('toReversed', 0)
 		'toSorted':    typed_array_prototype_method('toSorted', 1)
 		'with':        typed_array_prototype_method('with', 2)
-	}, builtin_object_prototype_object(), 'TypedArray.prototype', 'TypedArray.prototype')
+	}
+	hidden[accessor_get_key(tag_key)] = typed_array_to_string_tag_getter()
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'TypedArray.prototype', 'TypedArray.prototype')
 }
 
 fn typed_array_prototype_method(name string, length int) Value {
 	return function_with_metadata(native_function_value('${typed_array_prototype_prefix}${name}', 0),
 		name, length)
+}
+
+fn typed_array_to_string_tag_getter() Value {
+	return function_with_metadata(native_function_value(typed_array_to_string_tag_getter_native,
+		0), 'get [Symbol.toStringTag]', 0)
 }
 
 fn typed_array_prototype_member_value(name string) Value {
@@ -57,6 +67,9 @@ fn typed_array_prototype_native_name(name string) string {
 }
 
 fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	if name == 'get.Symbol.toStringTag' {
+		return typed_array_to_string_tag_value(receiver)
+	}
 	if !is_typed_array_value(receiver) {
 		return runtime.throw_type_error('TypedArray.prototype.${name} receiver is not a TypedArray')
 	}
@@ -70,4 +83,11 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'with' { runtime.typed_array_with_values(receiver, values)! }
 		else { error('unsupported TypedArray.prototype.${name}') }
 	}
+}
+
+fn typed_array_to_string_tag_value(receiver Value) Value {
+	if !is_typed_array_value(receiver) {
+		return undefined_value()
+	}
+	return string_value(receiver.text)
 }
