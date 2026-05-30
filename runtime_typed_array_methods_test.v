@@ -280,6 +280,13 @@ fn test_runtime_typed_array_find_last_family_surface_rab_and_detach() {
 	assert result.value.display() == 'findLast:1:true:false:true:findLastIndex:1:true:false:true:2:4:TypeError:2'
 }
 
+fn test_runtime_typed_array_reduce_family_surface_resize_and_detach() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var rd = Object.getOwnPropertyDescriptor(T.prototype, "reduce"); var rr = Object.getOwnPropertyDescriptor(T.prototype, "reduceRight"); var rab = new ArrayBuffer(3, {maxByteLength: 3}); var sample = new Uint8Array(rab); sample[0] = 1; sample[1] = 2; sample[2] = 3; var seen = []; var value = sample.reduce(function(prev, next, index, array) { if (index == 0) rab.resize(2); seen.push(prev + "/" + String(next) + "/" + index + "/" + (array === sample)); return index; }, 9); rab.resize(3); sample[2] = 3; var rightSeen = []; var right = sample.reduceRight(function(prev, next, index) { rightSeen.push(prev + "/" + String(next) + "/" + index); return index; }, 8); var detached = new Uint8Array(2); var loops = 0; detached.reduce(function(prev, next) { if (loops == 0) $262.detachArrayBuffer(detached.buffer); loops++; return next; }, 0); rd.value.name + ":" + rd.value.length + ":" + rd.writable + ":" + rd.enumerable + ":" + rd.configurable + ":" + rr.value.name + ":" + rr.value.length + ":" + rr.writable + ":" + rr.enumerable + ":" + rr.configurable + ":" + value + ":" + seen.join(",") + ":" + right + ":" + rightSeen.join(",") + ":" + loops;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'reduce:1:true:false:true:reduceRight:1:true:false:true:2:9/1/0/true,0/2/1/true,1/undefined/2/true:0:8/3/2,2/2/1,1/1/0:2'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())

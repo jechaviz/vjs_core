@@ -37,6 +37,8 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'findLastIndex':                       typed_array_prototype_method('findLastIndex', 1)
 		'forEach':                             typed_array_prototype_method('forEach', 1)
 		'keys':                                typed_array_prototype_method('keys', 0)
+		'reduce':                              typed_array_prototype_method('reduce', 1)
+		'reduceRight':                         typed_array_prototype_method('reduceRight', 1)
 		'reverse':                             typed_array_prototype_method('reverse', 0)
 		'some':                                typed_array_prototype_method('some', 1)
 		'sort':                                typed_array_prototype_method('sort', 1)
@@ -79,6 +81,8 @@ fn typed_array_prototype_member_value(name string) Value {
 		'findLastIndex' { typed_array_prototype_method('findLastIndex', 1) }
 		'forEach' { typed_array_prototype_method('forEach', 1) }
 		'keys' { typed_array_prototype_method('keys', 0) }
+		'reduce' { typed_array_prototype_method('reduce', 1) }
+		'reduceRight' { typed_array_prototype_method('reduceRight', 1) }
 		'reverse' { typed_array_prototype_method('reverse', 0) }
 		'some' { typed_array_prototype_method('some', 1) }
 		'sort' { typed_array_prototype_method('sort', 1) }
@@ -120,6 +124,8 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'findLastIndex' { runtime.typed_array_find_last_index_values(receiver, values)! }
 		'forEach' { runtime.typed_array_for_each_values(receiver, values)! }
 		'keys' { runtime.typed_array_keys(receiver)! }
+		'reduce' { runtime.typed_array_reduce_values(receiver, values)! }
+		'reduceRight' { runtime.typed_array_reduce_right_values(receiver, values)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }
 		'some' { runtime.typed_array_some_values(receiver, values)! }
 		'sort' { runtime.typed_array_sort_values(receiver, values)! }

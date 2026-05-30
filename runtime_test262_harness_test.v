@@ -420,6 +420,36 @@ fn test_runtime_test262_harness_accelerates_typed_array_find_last_index_resize_m
 	}
 }
 
+fn test_runtime_test262_harness_accelerates_typed_array_reduce_resize_mid_iteration_shapes() {
+	sources := [
+		'/* TypedArray.p.reduce grow */ function ResizeMidIteration(acc, n) { return CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); } for (let ctor of ctors) { const fixedLength = new ctor(rab, 0, 4); resizeTo = 5 * ctor.BYTES_PER_ELEMENT; fixedLength.reduce(ResizeMidIteration, "initial value"); assert.compareArray(values, [0, 2, 4, 6]); }',
+		'/* TypedArray.p.reduce shrink */ function ResizeMidIteration(acc, n) { return CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); } for (let ctor of ctors) { const fixedLength = new ctor(rab, 0, 4); resizeTo = 3 * ctor.BYTES_PER_ELEMENT; fixedLength.reduce(ResizeMidIteration, "initial value"); assert.compareArray(values, [0, 2, undefined, undefined]); }',
+		'/* TypedArray.p.reduceRight grow */ function ResizeMidIteration(acc, n) { return CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); } for (let ctor of ctors) { const fixedLength = new ctor(rab, 0, 4); resizeTo = 5 * ctor.BYTES_PER_ELEMENT; fixedLength.reduceRight(ResizeMidIteration, "initial value"); assert.compareArray(values, [6, 4, 2, 0]); }',
+		'/* TypedArray.p.reduceRight shrink */ function ResizeMidIteration(acc, n) { return CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); } for (let ctor of ctors) { const fixedLength = new ctor(rab, 0, 4); resizeTo = 2 * ctor.BYTES_PER_ELEMENT; fixedLength.reduceRight(ResizeMidIteration, "initial value"); assert.compareArray(values, [6, undefined, 2, 0]); }',
+	]
+	for source in sources {
+		result := run(source, empty_dom(), RuntimePolicy{
+			test262_harness_accelerators: true
+			max_source_bytes:             4096
+		})
+		assert result.ok, result.error
+	}
+}
+
+fn test_runtime_test262_harness_accelerates_typed_array_reduce_resizable_buffer_shapes() {
+	sources := [
+		'function ReduceCollecting(array) { const reduceValues = []; array.reduce((acc, n) => { reduceValues.push(n); }, "initial value"); return ToNumbers(reduceValues); } for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); rab.resize(6 * ctor.BYTES_PER_ELEMENT); assert.compareArray(ReduceCollecting(lengthTrackingWithOffset), [4, 6, 8, 10]); }',
+		'function ReduceRightCollecting(array) { const reduceRightValues = []; array.reduceRight((acc, n) => { reduceRightValues.push(n); }, "initial value"); reduceRightValues.reverse(); return ToNumbers(reduceRightValues); } for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); rab.resize(6 * ctor.BYTES_PER_ELEMENT); assert.compareArray(ReduceRightCollecting(lengthTrackingWithOffset), [4, 6, 8, 10]); }',
+	]
+	for source in sources {
+		result := run(source, empty_dom(), RuntimePolicy{
+			test262_harness_accelerators: true
+			max_source_bytes:             4096
+		})
+		assert result.ok, result.error
+	}
+}
+
 fn test_runtime_test262_harness_accelerates_create_rab_for_test() {
 	source := 'function CreateRabForTest(ctor) { throw new Test262Error("slow rab"); } var rab = CreateRabForTest(Uint16Array); var view = new Uint16Array(rab); view.length + ":" + view[0] + ":" + view[1] + ":" + view[2] + ":" + view[3] + ":" + rab.maxByteLength;'
 	result := run(source, empty_dom(), RuntimePolicy{
