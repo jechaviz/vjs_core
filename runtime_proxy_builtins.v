@@ -61,8 +61,8 @@ fn proxy_value_with_target(base Value, target Value) Value {
 }
 
 fn is_proxy_object_like(value Value) bool {
-	return value.kind in [.object, .array, .func, .native_func, .date, .regexp, .set, .map,
-		.promise, .proxy]
+	return value.kind in [.object, .array, .func, .native_func, .date, .regexp, .set, .map, .promise,
+		.proxy]
 }
 
 fn proxy_target(base Value) Value {
@@ -71,11 +71,11 @@ fn proxy_target(base Value) Value {
 
 fn (runtime Runtime) proxy_target_live(base Value) Value {
 	target := proxy_target(base)
-	ref := base.hidden[proxy_target_ref_key] or { return runtime.live_identity_value(target) }
+	ref := base.hidden[proxy_target_ref_key] or { return target }
 	if ref.kind != .str {
-		return runtime.live_identity_value(target)
+		return target
 	}
-	return runtime.lookup(ref.text) or { runtime.live_identity_value(target) }
+	return runtime.lookup(ref.text) or { target }
 }
 
 fn proxy_handler(base Value) Value {
@@ -144,7 +144,8 @@ fn (mut runtime Runtime) proxy_get(base Value, key string) !Value {
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'get')!
 	if is_proxy_trap_callable(trap) {
-		return runtime.call_proxy_trap_value(trap, [target, proxy_property_key_value(key), base])
+		return runtime.call_proxy_trap_value(trap, [target, proxy_property_key_value(key),
+			base])
 	}
 	return runtime.read_member(target, key)!
 }
@@ -164,8 +165,7 @@ fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key strin
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'set')!
 	if is_proxy_trap_callable(trap) {
-		result := runtime.call_proxy_trap_value(trap, [target, string_value(key), value,
-			base])!
+		result := runtime.call_proxy_trap_value(trap, [target, string_value(key), value, base])!
 		if !result.truthy() {
 			return error('Proxy set trap returned false')
 		}

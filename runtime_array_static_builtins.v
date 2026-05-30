@@ -208,8 +208,7 @@ fn (mut runtime Runtime) array_set_constructed_length_number_or_throw(base Value
 		if !is_array_length(length) {
 			return runtime.throw_js_error('RangeError', 'Invalid array length')
 		}
-		updated := array_value_preserve_metadata_with_length_number(base, base.items,
-			length)
+		updated := array_value_preserve_metadata_with_length_number(base, base.items, length)
 		runtime.sync_array_identity_aliases(base, updated)
 		return updated
 	}
@@ -273,8 +272,21 @@ fn (mut runtime Runtime) array_set_proxy_constructed_length_number_or_throw(base
 	if runtime.throwing {
 		return undefined_value()
 	}
-	if !runtime.proxy_define_property(updated, 'length', array_data_property_descriptor(number_value(length)))! {
-		return runtime.throw_type_error('Array species result proxy rejected length')
+	descriptor := array_data_property_descriptor(number_value(length))
+	define_trap := runtime.proxy_trap_value(handler, 'defineProperty')!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	return updated
+	if is_proxy_trap_callable(define_trap) {
+		if !runtime.proxy_define_property(updated, 'length', descriptor)! {
+			return runtime.throw_type_error('Array species result proxy rejected length')
+		}
+		return updated
+	}
+	defined_target := object_define_property_values([proxy_target(updated),
+		string_value('length'), descriptor])!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return proxy_value_with_target(updated, defined_target)
 }
