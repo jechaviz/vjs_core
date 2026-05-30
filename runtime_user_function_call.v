@@ -157,6 +157,9 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 		if closure_changed && runtime.closure_alias_sync_required(active_closure, updated_closure) {
 			runtime.sync_function_closure_aliases(func, updated_closure)
 		}
+		if closure_changed {
+			runtime.sync_closure_to_live_bindings(updated_closure)
+		}
 	}
 	runtime.call_depth--
 	if !is_constructor {

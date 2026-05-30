@@ -154,7 +154,11 @@ fn (mut runtime Runtime) sync_last_call_function_closure_to_live_bindings() {
 	if !runtime.last_call_function_updated || runtime.last_call_function_value.kind != .func {
 		return
 	}
-	for name, value in runtime.last_call_function_value.closure {
+	runtime.sync_closure_to_live_bindings(runtime.last_call_function_value.closure)
+}
+
+fn (mut runtime Runtime) sync_closure_to_live_bindings(closure map[string]Value) {
+	for name, value in closure {
 		if name in ['this', 'arguments', new_target_binding_name] {
 			continue
 		}
