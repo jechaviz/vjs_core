@@ -446,7 +446,11 @@ fn (mut runtime Runtime) typed_array_values(base Value) !Value {
 	return runtime.iterator_object_from_source_with_kind(base, '', true)
 }
 
-fn (mut runtime Runtime) typed_array_keys(base Value) Value {
+fn (mut runtime Runtime) typed_array_keys(base Value) !Value {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.keys')!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	return runtime.iterator_object_from_source_with_kind(base, 'key', true)
 }
 
