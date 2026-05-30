@@ -294,6 +294,13 @@ fn test_runtime_typed_array_to_locale_string_surface_and_primitive_dispatch() {
 	assert result.value.display() == 'toLocaleString:0:true:false:true:N1,N2:7/8'
 }
 
+fn test_runtime_typed_array_join_surface_and_resize_after_separator() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, "join"); var rab = new ArrayBuffer(3, {maxByteLength: 5}); var ta = new Int8Array(rab); var calls = 0; var sep = { toString: function(){ calls++; rab.resize(0); return "-"; } }; var out = ta.join(sep); var sample = new Uint8Array([1,2,3]); var detachSep = { toString: function(){ $262.detachArrayBuffer(sample.buffer); return ","; } }; var detached = sample.join(detachSep); d.value.name + ":" + d.value.length + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + calls + ":" + out + ":" + detached;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'join:1:true:false:true:1:--:,,'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())
