@@ -190,6 +190,24 @@ fn test_runtime_test262_harness_accelerates_typed_array_buffer_detached_shape() 
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_typed_array_byte_offset_detached_shape() {
+	source := 'var buffer = makeCtorArg(128); var sample = new TA(buffer, 8, 1); $DETACHBUFFER(sample.buffer); assert.sameValue(sample.byteOffset, 0);'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
+fn test_runtime_test262_harness_accelerates_typed_array_byte_offset_return_shape() {
+	source := 'var offset = 4 * TA.BYTES_PER_ELEMENT; var buffer1 = makeCtorArg(8); var ta2 = new TA(buffer1, offset); assert.sameValue(ta2.byteOffset, offset, "TA(buffer, offset)"); var buffer2 = makeCtorArg(8); var sample = new TA(buffer2, offset); var ta3 = new TA(sample); assert.sameValue(ta3.byteOffset, 0, "TA(typedArray)");'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
 fn test_runtime_test262_harness_accelerates_filter_grow_mid_file_shape() {
 	source := 'function ResizeMidIteration(n) { CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); return false; } for (let ctor of ctors) { const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); resizeTo = 5 * ctor.BYTES_PER_ELEMENT; assert.compareArray(values, [4, 6]); }'
 	result := run(source, empty_dom(), RuntimePolicy{
