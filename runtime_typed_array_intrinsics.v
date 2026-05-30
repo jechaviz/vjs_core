@@ -22,19 +22,20 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	iterator := typed_array_prototype_method('values', 0)
 	mut hidden := {
-		'constructor': typed_array_intrinsic_constructor_reference()
-		'at':          typed_array_prototype_method('at', 1)
-		accessor_get_key('buffer'): typed_array_prototype_getter('buffer')
-		accessor_get_key('byteLength'): typed_array_prototype_getter('byteLength')
-		accessor_get_key('byteOffset'): typed_array_prototype_getter('byteOffset')
-		'copyWithin':  typed_array_prototype_method('copyWithin', 2)
-		'fill':        typed_array_prototype_method('fill', 1)
-		'reverse':     typed_array_prototype_method('reverse', 0)
-		'sort':        typed_array_prototype_method('sort', 1)
-		'toReversed':  typed_array_prototype_method('toReversed', 0)
-		'toSorted':    typed_array_prototype_method('toSorted', 1)
-		'values':      iterator
-		'with':        typed_array_prototype_method('with', 2)
+		'constructor':                         typed_array_intrinsic_constructor_reference()
+		'at':                                  typed_array_prototype_method('at', 1)
+		accessor_get_key('buffer'):            typed_array_prototype_getter('buffer')
+		accessor_get_key('byteLength'):        typed_array_prototype_getter('byteLength')
+		accessor_get_key('byteOffset'):        typed_array_prototype_getter('byteOffset')
+		'copyWithin':                          typed_array_prototype_method('copyWithin', 2)
+		'entries':                             typed_array_prototype_method('entries', 0)
+		'fill':                                typed_array_prototype_method('fill', 1)
+		'reverse':                             typed_array_prototype_method('reverse', 0)
+		'sort':                                typed_array_prototype_method('sort', 1)
+		'toReversed':                          typed_array_prototype_method('toReversed', 0)
+		'toSorted':                            typed_array_prototype_method('toSorted', 1)
+		'values':                              iterator
+		'with':                                typed_array_prototype_method('with', 2)
 		property_key(symbol_iterator_value()): iterator
 	}
 	hidden[accessor_get_key(tag_key)] = typed_array_to_string_tag_getter()
@@ -53,14 +54,15 @@ fn typed_array_prototype_getter(name string) Value {
 }
 
 fn typed_array_to_string_tag_getter() Value {
-	return function_with_metadata(native_function_value(typed_array_to_string_tag_getter_native,
-		0), 'get [Symbol.toStringTag]', 0)
+	return function_with_metadata(native_function_value(typed_array_to_string_tag_getter_native, 0),
+		'get [Symbol.toStringTag]', 0)
 }
 
 fn typed_array_prototype_member_value(name string) Value {
 	return match name {
 		'at' { typed_array_prototype_method('at', 1) }
 		'copyWithin' { typed_array_prototype_method('copyWithin', 2) }
+		'entries' { typed_array_prototype_method('entries', 0) }
 		'fill' { typed_array_prototype_method('fill', 1) }
 		'reverse' { typed_array_prototype_method('reverse', 0) }
 		'sort' { typed_array_prototype_method('sort', 1) }
@@ -93,6 +95,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'get.byteLength' { runtime.typed_array_byte_length_value(receiver) }
 		'get.byteOffset' { runtime.typed_array_byte_offset_getter_value(receiver) }
 		'copyWithin' { runtime.typed_array_copy_within_values(receiver, values)! }
+		'entries' { runtime.typed_array_entries(receiver)! }
 		'fill' { runtime.typed_array_fill_values(receiver, values)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }
 		'sort' { runtime.typed_array_sort_values(receiver, values)! }
