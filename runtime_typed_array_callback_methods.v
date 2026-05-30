@@ -45,6 +45,34 @@ fn (mut runtime Runtime) typed_array_for_each_values(base Value, values []Value)
 	return undefined_value()
 }
 
+fn (mut runtime Runtime) typed_array_find(base Value, args []Expr) !Value {
+	return runtime.typed_array_find_values(base, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) typed_array_find_values(base Value, values []Value) !Value {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.find')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	receiver_ref := runtime.array_callback_receiver_ref(base)
+	length := runtime.typed_array_current_length(base)
+	callback, this_arg := runtime.array_callback_context_values(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	for index in 0 .. length {
+		current_receiver := runtime.array_callback_live_receiver(base, receiver_ref)
+		item := runtime.typed_array_callback_index_value(current_receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if runtime.call_array_callback(callback, this_arg, item, index, current_receiver)!.truthy() {
+			return item
+		}
+	}
+	return undefined_value()
+}
+
 fn (mut runtime Runtime) typed_array_callback_terminal_values(base Value, values []Value, mode string) !Value {
 	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.${mode}')!
 	if runtime.throwing {

@@ -554,6 +554,12 @@ fn loose_equal(left Value, right Value) bool {
 		|| (left.kind == .null && right.kind == .undefined) {
 		return true
 	}
+	if left.kind == .bigint && right.kind == .number {
+		return loose_equal_bigint_number(left, right)
+	}
+	if left.kind == .number && right.kind == .bigint {
+		return loose_equal_bigint_number(right, left)
+	}
 	if left.kind == .number && right.kind == .str {
 		return left.number == right.text.f64()
 	}
@@ -561,4 +567,12 @@ fn loose_equal(left Value, right Value) bool {
 		return left.text.f64() == right.number
 	}
 	return false
+}
+
+fn loose_equal_bigint_number(bigint Value, number Value) bool {
+	if !is_integer_number(number.number) {
+		return false
+	}
+	bigint_int := to_bigint_i64(bigint) or { return false }
+	return f64(bigint_int) == number.number
 }

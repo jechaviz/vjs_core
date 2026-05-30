@@ -252,6 +252,20 @@ fn test_runtime_typed_array_for_each_surface_and_snapshot_after_resize() {
 	assert result.value.display() == 'forEach:1:true:false:true:undefined:0-true,0-true,undefined-true:TypeError'
 }
 
+fn test_runtime_typed_array_find_surface_and_detach_during_callback() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, "find"); var sample = new Uint8Array(2); var loops = 0; var found = sample.find(function(v, i, r) { if (i === 0) $262.detachArrayBuffer(sample.buffer); loops++; return v === undefined; }); var detached = new Uint8Array(1); $262.detachArrayBuffer(detached.buffer); var caught = ""; try { detached.find(function() {}); } catch (e) { caught = e.name; } d.value.name + ":" + d.value.length + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + found + ":" + loops + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'find:1:true:false:true:undefined:2:TypeError'
+}
+
+fn test_runtime_typed_array_find_reads_values_written_after_rab_grow() {
+	source := 'var out = []; [Uint8Array, Uint16Array, BigInt64Array].forEach(function(TA) { var bpe = TA.BYTES_PER_ELEMENT; var rab = new ArrayBuffer(4 * bpe, {maxByteLength: 8 * bpe}); var write = new TA(rab); var tracking = new TA(rab); rab.resize(6 * bpe); for (var i = 0; i < 4; i++) write[i] = typeof write[0] == "bigint" ? 0n : 0; write[4] = typeof write[0] == "bigint" ? 2n : 2; write[5] = typeof write[0] == "bigint" ? 4n : 4; out.push(String(tracking.find(function(n) { return n == 2 || n == 4; }))); }); out.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2,2,2'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())
