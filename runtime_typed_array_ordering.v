@@ -1,7 +1,11 @@
 module veloscript_core
 
-fn typed_array_to_reversed(base Value) Value {
-	mut items := base.items.clone()
+fn (mut runtime Runtime) typed_array_to_reversed_values(base Value) !Value {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.toReversed')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut items := runtime.typed_array_current_items(base)!
 	for left := 0; left < items.len / 2; left++ {
 		right := items.len - 1 - left
 		tmp := items[left]

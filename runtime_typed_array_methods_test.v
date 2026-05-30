@@ -119,6 +119,20 @@ fn test_runtime_typed_array_to_sorted_rejects_detached_buffer() {
 	assert result.value.display() == 'TypeError'
 }
 
+fn test_runtime_typed_array_to_reversed_intrinsic_surface_and_invalid_receiver() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var caught = ""; try { T.prototype.toReversed.call([3, 1, 2]); } catch (e) { caught = e.name; } typeof T.prototype.toReversed + ":" + T.prototype.toReversed.name + ":" + T.prototype.toReversed.length + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:toReversed:0:TypeError'
+}
+
+fn test_runtime_typed_array_to_reversed_rejects_detached_buffer() {
+	source := 'var a = new Uint8Array([3, 1, 2]); $262.detachArrayBuffer(a.buffer); var caught = ""; try { a.toReversed(); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())
