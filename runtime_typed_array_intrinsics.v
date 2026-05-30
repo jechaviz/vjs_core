@@ -22,6 +22,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
 		'constructor': typed_array_intrinsic_constructor_reference()
+		'at':          typed_array_prototype_method('at', 1)
 		'copyWithin':  typed_array_prototype_method('copyWithin', 2)
 		'fill':        typed_array_prototype_method('fill', 1)
 		'reverse':     typed_array_prototype_method('reverse', 0)
@@ -47,6 +48,7 @@ fn typed_array_to_string_tag_getter() Value {
 
 fn typed_array_prototype_member_value(name string) Value {
 	return match name {
+		'at' { typed_array_prototype_method('at', 1) }
 		'copyWithin' { typed_array_prototype_method('copyWithin', 2) }
 		'fill' { typed_array_prototype_method('fill', 1) }
 		'reverse' { typed_array_prototype_method('reverse', 0) }
@@ -74,6 +76,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		return runtime.throw_type_error('TypedArray.prototype.${name} receiver is not a TypedArray')
 	}
 	return match name {
+		'at' { runtime.typed_array_at_values(receiver, values)! }
 		'copyWithin' { runtime.typed_array_copy_within_values(receiver, values)! }
 		'fill' { runtime.typed_array_fill_values(receiver, values)! }
 		'reverse' { runtime.typed_array_reverse_values(receiver)! }

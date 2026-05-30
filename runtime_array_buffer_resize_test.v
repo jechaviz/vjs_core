@@ -45,6 +45,13 @@ fn test_runtime_resizable_array_buffer_resize_rejects_immutable_before_length_co
 	assert result.value.display() == 'TypeError:0'
 }
 
+fn test_runtime_resizable_array_buffer_resize_prunes_truncated_typed_array_slots() {
+	source := 'var rab = new ArrayBuffer(4, {maxByteLength: 8}); var writer = new Uint8Array(rab); writer[3] = 7; rab.resize(2); rab.resize(4); new Uint8Array(rab).at(-1);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0'
+}
+
 fn test_runtime_array_buffer_constructor_rejects_allocation_limits() {
 	source := 'var a = ""; var b = ""; try { new ArrayBuffer(9007199254740991); } catch (e) { a = e.name; } try { new ArrayBuffer(-1); } catch (e) { b = e.name; } var c = new ArrayBuffer(-0.9).byteLength; a + ":" + b + ":" + c;'
 	result := run(source, empty_dom(), strict_policy())

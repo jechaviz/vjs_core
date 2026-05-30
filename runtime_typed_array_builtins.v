@@ -412,6 +412,7 @@ fn typed_array_static_owner(name string) string {
 
 fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args []Expr) !Value {
 	return match target.value {
+		'at' { runtime.typed_array_at(base, args) }
 		'slice', 'subarray' { runtime.typed_array_slice(base, args) }
 		'set' { runtime.typed_array_set(target, base, args) }
 		'setFromBase64' { runtime.typed_array_set_from_base64(target, base, args) }

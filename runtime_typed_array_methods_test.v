@@ -161,6 +161,27 @@ fn test_runtime_typed_array_to_string_tag_getter_surface_and_receiver_rules() {
 	assert result.value.display() == 'function:get [Symbol.toStringTag]:0:undefined:false:true:undefined:undefined:undefined:Float64Array:Float64Array'
 }
 
+fn test_runtime_typed_array_at_intrinsic_surface_and_receiver_rules() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var caught = ""; try { T.prototype.at.call([1, 2], 0); } catch (e) { caught = e.name; } typeof T.prototype.at + ":" + T.prototype.at.name + ":" + T.prototype.at.length + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:at:1:TypeError'
+}
+
+fn test_runtime_typed_array_at_uses_relative_index_and_to_integer() {
+	source := 'var calls = 0; var a = new Int8Array([4, 5, 6]); var index = { valueOf: function(){ calls += 1; return -1; } }; a.at(index) + ":" + a.at(1.8) + ":" + a.at(9) + ":" + calls;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '6:5:undefined:1'
+}
+
+fn test_runtime_typed_array_at_rejects_out_of_bounds_resizable_view() {
+	source := 'var rab = new ArrayBuffer(4, {maxByteLength: 8}); var a = new Uint8Array(rab, 0, 4); rab.resize(3); var caught = ""; try { a.at(0); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())

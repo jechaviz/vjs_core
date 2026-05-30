@@ -107,9 +107,40 @@ fn (mut runtime Runtime) array_buffer_resize(target Expr, base Value, args []Exp
 	for _ in limit .. new_length {
 		bytes << number_value(0)
 	}
-	runtime.assign_array_buffer_receiver(target, runtime.array_buffer_value_preserve_identity(current, array_buffer_value_preserve_metadata(current,
-		bytes)))
+	resized := array_buffer_value_preserve_metadata_pruned(current, bytes)
+	runtime.assign_array_buffer_receiver(target, runtime.array_buffer_value_preserve_identity(current,
+		resized))
 	return undefined_value()
+}
+
+fn array_buffer_value_preserve_metadata_pruned(base Value, bytes []Value) Value {
+	mut hidden := base.hidden.clone()
+	for key, _ in base.hidden {
+		if typed_array_buffer_materialized_key_outside_length(key, bytes.len) {
+			hidden.delete(key)
+		}
+	}
+	return Value{
+		kind:         base.kind
+		text:         base.text
+		fields:       base.fields.clone()
+		hidden:       hidden
+		has_proto:    base.has_proto
+		proto_fields: base.proto_fields.clone()
+		proto_hidden: base.proto_hidden.clone()
+		extensible:   base.extensible
+		sealed:       base.sealed
+		frozen:       base.frozen
+		items:        bytes.clone()
+	}
+}
+
+fn typed_array_buffer_materialized_key_outside_length(key string, length int) bool {
+	if !key.starts_with(typed_array_buffer_materialized_prefix) {
+		return false
+	}
+	byte_index := key.all_after_last(':').int()
+	return byte_index >= length
 }
 
 fn array_buffer_resizable(base Value) bool {
