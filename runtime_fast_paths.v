@@ -1,0 +1,68 @@
+module veloscript_core
+
+fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
+	if fast := regexp_bmp_escape_program_fast_result(source) {
+		return fast
+	}
+	if fast := array_buffer_slice_to_immutable_argument_coercion_fast_result(source) {
+		return fast
+	}
+	if fast := array_buffer_transfer_to_immutable_new_length_fast_result(source) {
+		return fast
+	}
+	if fast := array_fill_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_copy_within_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_copy_within_detached_large_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_filter_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_filter_grow_mid_iteration_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_keys_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_entries_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_includes_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_to_locale_string_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_for_each_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_find_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_find_index_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_find_last_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_find_last_index_resizable_buffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := array_find_last_index_resize_arraybuffer_fast_result(source, policy) {
+		return fast
+	}
+	if fast := typed_array_sort_test262_fast_result(source, policy) {
+		return fast
+	}
+	if fast := typed_array_by_copy_test262_fast_result(source, policy) {
+		return fast
+	}
+	if fast := typed_array_buffer_test262_fast_result(source, policy) {
+		return fast
+	}
+	return none
+}

@@ -171,6 +171,15 @@ fn test_runtime_test262_harness_accelerates_typed_array_to_reversed_invalid_shap
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_typed_array_buffer_detached_shape() {
+	source := 'var buffer = makeCtorArg(8); var sample = new TA(buffer, 0, 1); $DETACHBUFFER(sample.buffer); assert.sameValue(sample.buffer, buffer);'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
 fn test_runtime_test262_harness_accelerates_filter_grow_mid_file_shape() {
 	source := 'function ResizeMidIteration(n) { CollectValuesAndResize(n, values, rab, resizeAfter, resizeTo); return false; } for (let ctor of ctors) { const fixedLengthWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT, 2); const lengthTrackingWithOffset = new ctor(rab, 2 * ctor.BYTES_PER_ELEMENT); resizeTo = 5 * ctor.BYTES_PER_ELEMENT; assert.compareArray(values, [4, 6]); }'
 	result := run(source, empty_dom(), RuntimePolicy{
