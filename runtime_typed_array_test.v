@@ -56,6 +56,13 @@ fn test_runtime_typed_array_object_argument_uses_iterator_and_array_like_get() {
 	assert result.value.display() == '4-3-2-1:TypeError-RangeError-RangeError-RangeError-RangeError'
 }
 
+fn test_runtime_typed_array_constructor_rejects_oob_resizable_source_views() {
+	source := 'var TA = Uint8Array; var rab = new ArrayBuffer(4, {maxByteLength: 8}); var writer = new TA(rab); for (var i = 0; i < 4; i++) writer[i] = i + 1; var fixed = new TA(rab, 0, 4); var fixedOffset = new TA(rab, 2, 2); var tracking = new TA(rab, 0); var trackingOffset = new TA(rab, 2); function copy(view) { try { return Array.from(new TA(view)).join("-"); } catch (e) { return e.name; } } var before = [copy(fixed), copy(fixedOffset), copy(tracking), copy(trackingOffset)].join("|"); rab.resize(3); var shrink3 = [copy(fixed), copy(fixedOffset), copy(tracking), copy(trackingOffset)].join("|"); rab.resize(1); var shrink1 = [copy(fixed), copy(fixedOffset), copy(tracking), copy(trackingOffset)].join("|"); rab.resize(0); var shrink0 = [copy(fixed), copy(fixedOffset), copy(tracking), copy(trackingOffset)].join("|"); rab.resize(6); writer = new TA(rab); for (var j = 0; j < 6; j++) writer[j] = j + 1; var grown = [copy(fixed), copy(fixedOffset), copy(tracking), copy(trackingOffset)].join("|"); before + "/" + shrink3 + "/" + shrink1 + "/" + shrink0 + "/" + grown;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1-2-3-4|3-4|1-2-3-4|3-4/TypeError|TypeError|1-2-3|3/TypeError|TypeError|1|TypeError/TypeError|TypeError||TypeError/1-2-3-4|3-4|1-2-3-4-5-6|3-4-5-6'
+}
+
 fn test_runtime_typed_array_instances_expose_constructor_prototype() {
 	source := 'var view = new BigInt64Array(new SharedArrayBuffer(8)); var proto = Object.getPrototypeOf(view); var Ctor = proto.constructor; (proto === BigInt64Array.prototype) + ":" + (new Ctor(new SharedArrayBuffer(Ctor.BYTES_PER_ELEMENT))).length + ":" + proto.BYTES_PER_ELEMENT;'
 	result := run(source, empty_dom(), strict_policy())

@@ -2,6 +2,10 @@ module veloscript_core
 
 fn (mut runtime Runtime) typed_array_from_iterable_value(name string, source Value) !Value {
 	if is_typed_array_value(source) {
+		runtime.typed_array_validate_read_target(source, 'TypedArray constructor source')!
+		if runtime.throwing {
+			return undefined_value()
+		}
 		return runtime.typed_array_from_array_like_source(name, source,
 			runtime.typed_array_current_length(source))
 	}
