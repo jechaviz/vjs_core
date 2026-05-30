@@ -26,6 +26,7 @@ fn builtin_typed_array_intrinsic_prototype_object() Value {
 		'sort':        typed_array_prototype_method('sort', 1)
 		'toReversed':  typed_array_prototype_method('toReversed', 0)
 		'toSorted':    typed_array_prototype_method('toSorted', 1)
+		'with':        typed_array_prototype_method('with', 2)
 	}, builtin_object_prototype_object(), 'TypedArray.prototype', 'TypedArray.prototype')
 }
 
@@ -42,6 +43,7 @@ fn typed_array_prototype_member_value(name string) Value {
 		'sort' { typed_array_prototype_method('sort', 1) }
 		'toReversed' { typed_array_prototype_method('toReversed', 0) }
 		'toSorted' { typed_array_prototype_method('toSorted', 1) }
+		'with' { typed_array_prototype_method('with', 2) }
 		else { undefined_value() }
 	}
 }
@@ -65,6 +67,7 @@ fn (mut runtime Runtime) call_typed_array_prototype_native_values(name string, r
 		'sort' { runtime.typed_array_sort_values(receiver, values)! }
 		'toReversed' { runtime.typed_array_to_reversed_values(receiver)! }
 		'toSorted' { runtime.typed_array_to_sorted_values(receiver, values)! }
+		'with' { runtime.typed_array_with_values(receiver, values)! }
 		else { error('unsupported TypedArray.prototype.${name}') }
 	}
 }

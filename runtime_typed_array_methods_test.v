@@ -133,6 +133,27 @@ fn test_runtime_typed_array_to_reversed_rejects_detached_buffer() {
 	assert result.value.display() == 'TypeError'
 }
 
+fn test_runtime_typed_array_with_intrinsic_surface_and_invalid_receiver() {
+	source := 'var T = Object.getPrototypeOf(Int8Array); var caught = ""; try { T.prototype.with.call([3, 1, 2], 0, 9); } catch (e) { caught = e.name; } typeof T.prototype.with + ":" + T.prototype.with.name + ":" + T.prototype.with.length + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:with:2:TypeError'
+}
+
+fn test_runtime_typed_array_with_coerces_value_before_range_check() {
+	source := 'function MyError(){} var a = new Uint8Array([1]); var value = { valueOf: function(){ throw new MyError(); } }; var caught = ""; try { a.with(100, value); } catch (e) { caught = e instanceof MyError; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_typed_array_with_uses_current_length_after_value_coercion() {
+	source := 'var rab = new ArrayBuffer(2, {maxByteLength: 5}); var ta = new Int8Array(rab); ta[0] = 11; ta[1] = 22; var value = { valueOf: function(){ rab.resize(5); return 123; } }; var result = ta.with(4, value); ta.length + ":" + result.length + ":" + result[0] + ":" + result[1];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5:2:11:22'
+}
+
 fn test_runtime_typed_array_float_nan_and_default_sort_semantics() {
 	result := run('var f64 = new Float64Array([NaN, undefined, 1]); var f32 = new Float32Array([NaN]); var i32 = new Int32Array([NaN]); var sorted = new Float64Array([NaN, 2, 1]).toSorted(); Number.isNaN(f64[0]) + ":" + Number.isNaN(f64[1]) + ":" + Number.isNaN(f32[0]) + ":" + i32[0] + ":" + sorted[0] + ":" + sorted[1] + ":" + Number.isNaN(sorted[2]);',
 		empty_dom(), strict_policy())

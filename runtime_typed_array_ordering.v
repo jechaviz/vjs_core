@@ -105,16 +105,69 @@ fn (mut runtime Runtime) typed_array_sort_values(base Value, values []Value) !Va
 	return result
 }
 
-fn (mut runtime Runtime) typed_array_with_value(base Value, args []Expr) !Value {
-	if args.len < 2 {
-		return error('typed array with requires index and value')
+fn (mut runtime Runtime) typed_array_with_value(target Expr, base Value, args []Expr) !Value {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.with')!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	index := relative_index(int(to_number(runtime.eval_expr(args[0])!)), base.items.len)
-	if index < 0 || index >= base.items.len {
-		return error('typed array with index out of range')
+	length := runtime.typed_array_current_length(base)
+	index_value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+	if runtime.throwing {
+		return undefined_value()
 	}
-	mut items := base.items.clone()
-	items[index] = runtime.typed_array_coerce_element(base.text, runtime.eval_expr(args[1])!)!
+	relative_index := runtime.array_splice_to_integer(index_value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	value_arg := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
+	if runtime.throwing {
+		return undefined_value()
+	}
+	replacement := runtime.typed_array_coerce_element(base.text, value_arg)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	live_base := runtime.typed_array_live_receiver(target, base)
+	return runtime.typed_array_with_result(live_base, length, relative_index, replacement)
+}
+
+fn (mut runtime Runtime) typed_array_with_values(base Value, values []Value) !Value {
+	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.with')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	length := runtime.typed_array_current_length(base)
+	index_value := if values.len > 0 { values[0] } else { undefined_value() }
+	relative_index := runtime.array_splice_to_integer(index_value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	value_arg := if values.len > 1 { values[1] } else { undefined_value() }
+	replacement := runtime.typed_array_coerce_element(base.text, value_arg)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.typed_array_with_result(base, length, relative_index, replacement)
+}
+
+fn (mut runtime Runtime) typed_array_with_result(base Value, length int, relative_index f64, replacement Value) !Value {
+	actual_index := array_with_actual_index(relative_index, f64(length))
+	current_length := runtime.typed_array_current_length(base)
+	if actual_index < 0.0 || actual_index >= f64(current_length) {
+		return runtime.throw_js_error('RangeError', 'TypedArray.prototype.with index out of range')
+	}
+	actual := int(actual_index)
+	current_items := runtime.typed_array_current_items(base)!
+	mut items := []Value{cap: length}
+	for index in 0 .. length {
+		if index == actual {
+			items << replacement
+		} else if index < current_items.len {
+			items << current_items[index]
+		} else {
+			items << typed_array_element(base.text, undefined_value())!
+		}
+	}
 	return typed_array_value(base.text, items)
 }
 
