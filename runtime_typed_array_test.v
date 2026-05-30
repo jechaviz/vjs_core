@@ -14,6 +14,13 @@ fn test_runtime_typed_array_length_and_bytes() {
 	assert result.value.display() == '3:0:4:8:1.5'
 }
 
+fn test_runtime_typed_array_length_argument_uses_to_index_for_primitives() {
+	source := 'var values = [new Uint8Array("0").length, new Uint8Array("1").length, new Uint8Array(true).length, new Uint8Array(undefined).length, new Uint8Array(1.9).length, new Uint8Array(-0.1).length]; var errors = []; try { new Uint8Array(-1); } catch (e) { errors.push(e.name); } try { new Uint8Array(Infinity); } catch (e) { errors.push(e.name); } try { new Uint8Array(Symbol("1")); } catch (e) { errors.push(e.name); } values.join("-") + ":" + errors.join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0-1-1-0-1-0:RangeError-RangeError-TypeError'
+}
+
 fn test_runtime_typed_array_dynamic_constructor_views_share_resizable_buffer_identity() {
 	source := 'var ctor = Uint16Array; var rab = new ArrayBuffer(8, {maxByteLength: 16}); var fixed = new ctor(rab, 0, 4); var tracking = new ctor(rab, 0); var writer = new ctor(rab); writer[3] = 3; var before = Array.prototype.at.call(fixed, -1) + ":" + Array.prototype.at.call(tracking, -1); rab.resize(6); before + ":" + Array.prototype.at.call(fixed, -1) + ":" + Array.prototype.at.call(tracking, -1);'
 	result := run(source, empty_dom(), strict_policy())

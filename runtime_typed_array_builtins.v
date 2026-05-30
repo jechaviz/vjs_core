@@ -132,16 +132,13 @@ fn typed_array_constructor_values(name string, values []Value) !Value {
 	if is_array_buffer_value(values[0]) {
 		return typed_array_from_buffer(name, values)
 	}
-	if values[0].kind == .number {
-		return typed_array_with_length(name, int(values[0].number))!
+	if typed_array_constructor_uses_length_argument(values[0]) {
+		return typed_array_with_length(name, typed_array_length_index(values[0])!)!
 	}
 	return typed_array_from_iterable(name, values[0])
 }
 
 fn (mut runtime Runtime) typed_array_constructor_values(name string, values []Value) !Value {
-	if values.len > 0 && values[0].kind == .number {
-		runtime.guard_array_items(int(values[0].number), '${name} constructor')!
-	}
 	if values.len > 0 && is_array_buffer_value(values[0]) {
 		result := runtime.typed_array_from_buffer_values(name, values)!
 		if runtime.throwing {
@@ -150,13 +147,49 @@ fn (mut runtime Runtime) typed_array_constructor_values(name string, values []Va
 		runtime.guard_array_items(result.items.len, '${name} constructor')!
 		return result
 	}
-	result := if values.len > 0 && values[0].kind != .number && !is_array_buffer_value(values[0]) {
+	result := if values.len > 0 && typed_array_constructor_uses_length_argument(values[0]) {
+		length := runtime.to_index_value(values[0], '${name} length')!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		runtime.guard_array_items(length, '${name} constructor')!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		typed_array_with_length(name, length)!
+	} else if values.len > 0 && !is_array_buffer_value(values[0]) {
 		runtime.typed_array_from_iterable_value(name, values[0])!
 	} else {
 		typed_array_constructor_values(name, values)!
 	}
 	runtime.guard_array_items(result.items.len, '${name} constructor')!
 	return result
+}
+
+fn typed_array_constructor_uses_length_argument(value Value) bool {
+	return value.kind !in [.object, .array, .set, .map, .promise, .proxy, .func, .native_func,
+		.date, .regexp, .dom_node, .class_list]
+}
+
+fn typed_array_length_index(value Value) !int {
+	if value.kind == .symbol {
+		return error('Cannot convert a Symbol value to a number')
+	}
+	if value.kind == .bigint {
+		return error('Cannot convert a BigInt value to a number')
+	}
+	number := to_number(value)
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if !is_finite_number(number) {
+		return error('TypedArray length out of range')
+	}
+	integer := int(number)
+	if integer < 0 || number > js_max_safe_integer || number > max_host_index_integer {
+		return error('TypedArray length out of range')
+	}
+	return integer
 }
 
 fn (mut runtime Runtime) typed_array_from_buffer_values(name string, values []Value) !Value {
