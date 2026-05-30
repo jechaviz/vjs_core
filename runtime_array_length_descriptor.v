@@ -15,11 +15,14 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 	if descriptor.kind != .object {
 		return error('Object.defineProperty descriptor must be an object')
 	}
+	live_descriptor := runtime.object_define_property_live_descriptor(descriptor)
 	if target.kind == .array && target.text != 'Arguments' && !is_typed_array_value(target)
 		&& key == 'length' {
-		return runtime.array_define_length_property(args, target, descriptor, throw_on_failure)!
+		return runtime.array_define_length_property(args, target, live_descriptor, throw_on_failure)!
 	}
-	mut value := object_define_property_values(values) or {
+	mut live_values := values.clone()
+	live_values[2] = live_descriptor
+	mut value := object_define_property_values(live_values) or {
 		if throw_on_failure {
 			return error(err.msg())
 		}
@@ -35,6 +38,20 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 		ok:    true
 		value: value
 	}
+}
+
+fn (mut runtime Runtime) object_define_property_live_descriptor(descriptor Value) Value {
+	mut fields := descriptor.fields.clone()
+	mut hidden := descriptor.hidden.clone()
+	for key in ['get', 'set', 'value'] {
+		if value := fields[key] {
+			fields[key] = runtime.function_with_current_live_closure(value)
+		}
+		if value := hidden[key] {
+			hidden[key] = runtime.function_with_current_live_closure(value)
+		}
+	}
+	return value_with_own_properties(descriptor, fields, hidden)
 }
 
 fn (mut runtime Runtime) array_define_length_property(args []Expr, base Value, descriptor Value, throw_on_failure bool) !DefinePropertyRuntimeResult {

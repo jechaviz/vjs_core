@@ -22,7 +22,7 @@ fn is_bigint_typed_array_constructor(name string) bool {
 fn builtin_typed_array_constructor(name string) Value {
 	mut hidden := typed_array_constructor_hidden(name)
 	hidden['prototype'] = builtin_typed_array_prototype_object(name)
-	return global_native_function(name).with_hidden_static_methods(hidden)
+	return typed_array_constructor_with_intrinsic_parent(name, hidden)
 }
 
 fn typed_array_constructor_hidden(name string) map[string]Value {
@@ -37,8 +37,6 @@ fn typed_array_constructor_hidden(name string) map[string]Value {
 fn typed_array_constructor_static_hidden(name string) map[string]Value {
 	mut hidden := {
 		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
-		'from':              static_native_function(name, 'from')
-		'of':                static_native_function(name, 'of')
 	}
 	if name == 'Uint8Array' {
 		hidden['fromBase64'] = static_native_function(name, 'fromBase64')
@@ -48,7 +46,21 @@ fn typed_array_constructor_static_hidden(name string) map[string]Value {
 }
 
 fn builtin_typed_array_constructor_reference(name string) Value {
-	return global_native_function(name).with_hidden_static_methods(typed_array_constructor_hidden(name))
+	return typed_array_constructor_with_intrinsic_parent(name, typed_array_constructor_hidden(name))
+}
+
+fn typed_array_constructor_with_intrinsic_parent(name string, hidden map[string]Value) Value {
+	parent := typed_array_intrinsic_constructor_reference()
+	mut own_hidden := hidden.clone()
+	own_hidden[object_prototype_storage_key] = parent
+	return Value{
+		kind:         .native_func
+		text:         'Global.${name}'
+		hidden:       own_hidden
+		has_proto:    true
+		proto_fields: inherited_fields(parent)
+		proto_hidden: inherited_hidden(parent)
+	}
 }
 
 fn builtin_typed_array_prototype_object(name string) Value {
@@ -407,64 +419,6 @@ fn typed_array_bytes(name string) int {
 		'BigInt64Array', 'BigUint64Array', 'Float64Array' { 8 }
 		else { 0 }
 	}
-}
-
-fn is_typed_array_static_native(name string) bool {
-	for owner in typed_array_constructor_names {
-		if name.starts_with('${owner}.') {
-			return true
-		}
-	}
-	return false
-}
-
-fn (mut runtime Runtime) call_typed_array_static_values(name string, values []Value) !Value {
-	owner := typed_array_static_owner(name)
-	method := name.all_after('${owner}.')
-	return match method {
-		'from' {
-			if values.len == 0 {
-				typed_array_value(owner, [])
-			} else {
-				runtime.typed_array_from_iterable_value(owner, values[0])!
-			}
-		}
-		'of' {
-			typed_array_from_values(owner, values)!
-		}
-		'fromHex' {
-			if owner != 'Uint8Array' {
-				return error('unsupported ${owner}.${method}')
-			}
-			mut text := ''
-			if values.len > 0 {
-				text = to_js_string(values[0])
-			}
-			uint8_array_from_hex_value(text)!
-		}
-		'fromBase64' {
-			if owner != 'Uint8Array' {
-				return error('unsupported ${owner}.${method}')
-			}
-			mut text := ''
-			if values.len > 0 {
-				text = to_js_string(values[0])
-			}
-			uint8_array_from_base64_value(text)!
-		}
-		else {
-			error('unsupported ${owner}.${method}')
-		}
-	}
-}
-
-fn typed_array_static_owner(name string) string {
-	for owner in typed_array_constructor_names {
-		if name.starts_with('${owner}.') {
-			return owner
-		}
-	}
-	return ''
 }
 
 fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args []Expr) !Value {

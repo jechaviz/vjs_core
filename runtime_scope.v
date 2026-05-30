@@ -124,6 +124,7 @@ fn (mut runtime Runtime) assign_name(name string, value Value) Value {
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if previous := runtime.scopes[offset].values[name] {
 			runtime.scopes[offset].values[name] = bound
+			runtime.sync_scope_closure_binding(offset, name, bound)
 			if runtime.scopes[offset].is_closure {
 				runtime.propagate_closure_assignment(name, bound, offset - 1)
 			}
@@ -140,6 +141,22 @@ fn (mut runtime Runtime) assign_name(name string, value Value) Value {
 	return bound
 }
 
+fn (mut runtime Runtime) sync_scope_closure_binding(offset int, name string, bound Value) {
+	if offset <= 0 || runtime.scopes[offset].is_closure {
+		return
+	}
+	mut updates := map[string]Value{}
+	for key, value in runtime.scopes[offset].values {
+		if key == name || key in ['this', 'arguments', new_target_binding_name] {
+			continue
+		}
+		updates[key] = runtime.value_with_closure_binding(value, name, bound)
+	}
+	for key, value in updates {
+		runtime.scopes[offset].values[key] = value
+	}
+}
+
 fn (mut runtime Runtime) propagate_closure_assignment(name string, value Value, start int) {
 	for offset := start; offset >= 0; offset-- {
 		if runtime.scopes[offset].is_closure {
@@ -147,6 +164,7 @@ fn (mut runtime Runtime) propagate_closure_assignment(name string, value Value, 
 		}
 		if _ := runtime.scopes[offset].values[name] {
 			runtime.scopes[offset].values[name] = value
+			runtime.sync_scope_closure_binding(offset, name, value)
 			if offset == 0 {
 				runtime.sync_global_binding_property(name, value)
 			}

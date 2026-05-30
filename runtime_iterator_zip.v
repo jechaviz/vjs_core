@@ -266,6 +266,7 @@ fn (mut runtime Runtime) iterator_step_value(record IteratorDirectRecord) !Itera
 	} else {
 		record.next
 	}
+	runtime.sync_last_call_function_closure_to_live_bindings()
 	if runtime.throwing {
 		return IteratorZipStep{
 			done: true

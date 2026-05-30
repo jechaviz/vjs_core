@@ -41,6 +41,7 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if getter := own_accessor_getter_value(base, key) {
 		if is_callable(getter) {
 			value, updated := runtime.call_callable_value_with_this_result(getter, [], base)!
+			runtime.sync_last_call_function_closure_to_live_bindings()
 			runtime.last_property_receiver_updated = true
 			runtime.last_property_receiver_value = updated
 			return value
@@ -64,6 +65,7 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	inherited_getter := object_property_lookup(base, accessor_get_key(key))
 	if is_callable(inherited_getter) {
 		value, updated := runtime.call_callable_value_with_this_result(inherited_getter, [], base)!
+		runtime.sync_last_call_function_closure_to_live_bindings()
 		runtime.last_property_receiver_updated = true
 		runtime.last_property_receiver_value = updated
 		return value

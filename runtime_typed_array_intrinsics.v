@@ -6,6 +6,8 @@ const typed_array_to_string_tag_getter_native = 'TypedArray.prototype.get.Symbol
 fn typed_array_intrinsic_constructor_hidden(prototype Value) map[string]Value {
 	mut hidden :=
 		function_with_metadata(global_native_function('TypedArray'), 'TypedArray', 0).hidden.clone()
+	hidden['from'] = static_native_function('TypedArray', 'from')
+	hidden['of'] = static_native_function('TypedArray', 'of')
 	hidden['prototype'] = prototype
 	return hidden
 }

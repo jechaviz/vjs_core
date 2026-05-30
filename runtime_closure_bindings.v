@@ -150,6 +150,47 @@ fn (mut runtime Runtime) update_registered_function_closure(func Value, closure 
 	}
 }
 
+fn (mut runtime Runtime) sync_last_call_function_closure_to_live_bindings() {
+	if !runtime.last_call_function_updated || runtime.last_call_function_value.kind != .func {
+		return
+	}
+	for name, value in runtime.last_call_function_value.closure {
+		if name in ['this', 'arguments', new_target_binding_name] {
+			continue
+		}
+		runtime.update_live_binding_if_present(name, value)
+	}
+}
+
+fn (mut runtime Runtime) update_live_binding_if_present(name string, value Value) {
+	bound := runtime.bound_value_for_name(name, value)
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if runtime.scopes[offset].is_closure {
+			continue
+		}
+		if _ := runtime.scopes[offset].values[name] {
+			runtime.scopes[offset].values[name] = bound
+			if offset == 0 {
+				runtime.sync_global_binding_property(name, bound)
+			}
+			return
+		}
+	}
+}
+
+fn (mut runtime Runtime) function_with_current_live_closure(value Value) Value {
+	if value.kind != .func || value.closure.len == 0 {
+		return value
+	}
+	mut result := value
+	for name, _ in value.closure {
+		if live := runtime.current_live_binding(name) {
+			result = runtime.function_with_closure_binding(result, name, live)
+		}
+	}
+	return result
+}
+
 fn (mut runtime Runtime) register_named_function_closure_envs(names []string, env map[string]Value) {
 	if names.len == 0 {
 		return
@@ -288,7 +329,7 @@ fn closure_value_changed(left Value, right Value) bool {
 		return true
 	}
 	if same_value_identity(left, right) {
-		return false
+		return left.kind == .array && left.display() != right.display()
 	}
 	if left.kind == .func && same_function_identity(left, right) {
 		return false
