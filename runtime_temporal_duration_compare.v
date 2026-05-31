@@ -6,6 +6,7 @@ const temporal_nanoseconds_per_minute = i64(60000000000)
 const temporal_nanoseconds_per_second = i64(1000000000)
 const temporal_nanoseconds_per_millisecond = i64(1000000)
 const temporal_nanoseconds_per_microsecond = i64(1000)
+const temporal_duration_i64_nanosecond_safe_seconds = 9223372036.0
 
 struct TemporalDurationMagnitude {
 	days        f64
@@ -221,7 +222,14 @@ fn temporal_duration_parts_equal(left TemporalDurationParts, right TemporalDurat
 }
 
 fn (mut runtime Runtime) temporal_duration_compare_magnitude_checked(parts TemporalDurationParts, relative_to TemporalPlainDateParts) !TemporalDurationMagnitude {
-	magnitude := temporal_duration_compare_magnitude(parts, relative_to)
+	calendar_days := temporal_duration_calendar_days(parts, relative_to)
+	time_seconds := temporal_duration_time_total_seconds(parts)
+	if temporal_abs(calendar_days * 86400 + time_seconds) > temporal_duration_max_seconds {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.compare normalized duration out of range')
+		return TemporalDurationMagnitude{}
+	}
+	magnitude := temporal_duration_compare_magnitude_from_parts(parts, calendar_days, time_seconds)
 	if temporal_abs(temporal_duration_magnitude_total_seconds(magnitude)) > temporal_duration_max_seconds {
 		runtime.throw_js_error('RangeError',
 			'Temporal.Duration.compare normalized duration out of range')
@@ -234,12 +242,17 @@ fn temporal_duration_magnitude_total_seconds(magnitude TemporalDurationMagnitude
 	return magnitude.days * 86400 + f64(magnitude.nanoseconds) / 1000000000
 }
 
-fn temporal_duration_compare_magnitude(parts TemporalDurationParts, relative_to TemporalPlainDateParts) TemporalDurationMagnitude {
-	mut days := temporal_duration_calendar_days(parts, relative_to)
+fn temporal_duration_compare_magnitude_from_parts(parts TemporalDurationParts, calendar_days f64, time_seconds f64) TemporalDurationMagnitude {
+	if temporal_abs(time_seconds) > temporal_duration_i64_nanosecond_safe_seconds {
+		return TemporalDurationMagnitude{
+			days:        calendar_days + time_seconds / 86400
+			nanoseconds: 0
+		}
+	}
 	time_nanoseconds := temporal_duration_time_nanoseconds(parts)
 	extra_days := temporal_floor_div_i64(time_nanoseconds, temporal_nanoseconds_per_day)
 	return TemporalDurationMagnitude{
-		days:        days + f64(extra_days)
+		days:        calendar_days + f64(extra_days)
 		nanoseconds: time_nanoseconds - extra_days * temporal_nanoseconds_per_day
 	}
 }
@@ -250,6 +263,11 @@ fn temporal_duration_calendar_days(parts TemporalDurationParts, relative_to Temp
 	start_day := temporal_plain_date_epoch_day(relative_to)
 	after_day := temporal_plain_date_epoch_day(after_year_month)
 	return f64(after_day - start_day) + parts.weeks * 7 + parts.days
+}
+
+fn temporal_duration_time_total_seconds(parts TemporalDurationParts) f64 {
+	return parts.hours * 3600 + parts.minutes * 60 + parts.seconds + parts.milliseconds / 1000 +
+		parts.microseconds / 1000000 + parts.nanoseconds / 1000000000
 }
 
 fn temporal_duration_time_nanoseconds(parts TemporalDurationParts) i64 {

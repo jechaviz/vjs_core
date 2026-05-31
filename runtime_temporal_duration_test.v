@@ -154,6 +154,13 @@ fn test_runtime_temporal_duration_compare_rejects_invalid_string_relative_to_bef
 	assert result.value.display() == 'RangeError,RangeError'
 }
 
+fn test_runtime_temporal_duration_compare_rejects_relative_to_added_time_overflow() {
+	source := 'var relativeTo = new Temporal.PlainDate(2000, 1, 1); var duration1 = Temporal.Duration.from({ years: 1, seconds: 9007199254740991 }); var duration2 = Temporal.Duration.from({ years: 2 }); var caught = []; try { Temporal.Duration.compare(duration1, duration2, { relativeTo }); } catch (e) { caught.push(e.name); } try { Temporal.Duration.compare(duration2, duration1, { relativeTo }); } catch (e) { caught.push(e.name); } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_reads_proxy_property_bag_in_spec_order() {
 	source := 'var actual = []; function observed(value, name) { return { get valueOf() { actual.push("get " + name + ".valueOf"); return function () { actual.push("call " + name + ".valueOf"); return value; }; } }; } var bag = new Proxy({ days: observed(7, "days"), hours: observed(1, "hours") }, { get(target, key, receiver) { actual.push("get " + String(key)); return Reflect.get(target, key, receiver); } }); var d = Temporal.Duration.from(bag); d.days + ":" + d.hours + ":" + actual.join("|");'
 	result := run(source, empty_dom(), strict_policy())
