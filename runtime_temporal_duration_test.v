@@ -91,6 +91,13 @@ fn test_runtime_temporal_duration_compare_rejects_normalized_out_of_range() {
 	assert result.value.display() == 'RangeError,RangeError'
 }
 
+fn test_runtime_temporal_duration_compare_identical_calendar_units_need_no_relative_to() {
+	source := 'var a = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var b = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var sameLengthDifferentSlots = new Temporal.Duration(5, 5, 5, 5, 4, 65, 5, 5, 5, 5); var caught = ""; try { Temporal.Duration.compare(a, sameLengthDifferentSlots); } catch (e) { caught = e.name; } Temporal.Duration.compare(a, b) + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0:RangeError'
+}
+
 fn test_runtime_temporal_duration_range_and_total_seconds() {
 	source := 'var caught = []; for (var f of [() => new Temporal.Duration(4294967296), () => new Temporal.Duration(1, -1), () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740992), () => Temporal.Duration.from({seconds: 9007199254740991, milliseconds: 1000})]) { try { f(); } catch (e) { caught.push(e.name); } } var max = new Temporal.Duration(0, 0, 0, 104249991374, 7, 36, 31, 999, 999, 999); caught.join(",") + ":" + max.total("seconds");'
 	result := run(source, empty_dom(), strict_policy())

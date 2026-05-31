@@ -23,6 +23,9 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if temporal_duration_parts_equal(left, right) {
+		return number_value(0)
+	}
 	mut relative_to := TemporalPlainDateParts{
 		year:  1970
 		month: 1
@@ -83,6 +86,17 @@ fn (mut runtime Runtime) temporal_duration_relative_to_plain_date(options Value)
 
 fn temporal_duration_has_calendar_units(parts TemporalDurationParts) bool {
 	return parts.years != 0 || parts.months != 0 || parts.weeks != 0
+}
+
+fn temporal_duration_parts_equal(left TemporalDurationParts, right TemporalDurationParts) bool {
+	left_numbers := temporal_duration_numbers(left)
+	right_numbers := temporal_duration_numbers(right)
+	for index, left_number in left_numbers {
+		if left_number != right_numbers[index] {
+			return false
+		}
+	}
+	return true
 }
 
 fn (mut runtime Runtime) temporal_duration_compare_magnitude_checked(parts TemporalDurationParts, relative_to TemporalPlainDateParts) !TemporalDurationMagnitude {
