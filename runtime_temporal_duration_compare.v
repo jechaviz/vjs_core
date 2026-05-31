@@ -161,7 +161,11 @@ fn (mut runtime Runtime) temporal_duration_relative_to_plain_date_parts(value Va
 	if runtime.throwing {
 		return TemporalPlainDateParts{}
 	}
-	_ := runtime.object_get_property_value(value, 'timeZone')!
+	time_zone := runtime.object_get_property_value(value, 'timeZone')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	runtime.temporal_duration_relative_to_time_zone(time_zone)!
 	if runtime.throwing {
 		return TemporalPlainDateParts{}
 	}
@@ -174,6 +178,21 @@ fn (mut runtime Runtime) temporal_duration_relative_to_plain_date_parts(value Va
 		return TemporalPlainDateParts{}
 	}
 	return runtime.temporal_plain_date_checked_parts(year, month, day)
+}
+
+fn (mut runtime Runtime) temporal_duration_relative_to_time_zone(value Value) ! {
+	if value.kind == .undefined {
+		return
+	}
+	if value.kind != .str {
+		runtime.throw_type_error('Temporal.Duration.compare relativeTo timeZone must be a string')
+		return
+	}
+	if !temporal_time_zone_string_valid(value.text) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.compare relativeTo timeZone is invalid')
+		return
+	}
 }
 
 fn (mut runtime Runtime) temporal_duration_relative_to_offset(value Value) ! {
