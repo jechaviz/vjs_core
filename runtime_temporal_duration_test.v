@@ -266,6 +266,20 @@ fn test_runtime_temporal_duration_with_requires_brand_and_updates_sign() {
 	assert result.value.display() == 'TypeError,RangeError:1:-1:-1:0:-1'
 }
 
+fn test_runtime_temporal_duration_abs_and_negated_create_base_duration() {
+	source := 'class CustomDuration extends Temporal.Duration {} var d = new CustomDuration(0, 0, 0, -4, -5, -6, -7, -987, -654, -321); var a = d.abs(); var n = a.negated(); [a.days, a.hours, a.minutes, a.seconds, a.milliseconds, a.microseconds, a.nanoseconds, a instanceof CustomDuration, n.days, n.hours, n.minutes, n.seconds, n.milliseconds, n.microseconds, n.nanoseconds, n instanceof CustomDuration].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4:5:6:7:987:654:321:false:-4:-5:-6:-7:-987:-654:-321:false'
+}
+
+fn test_runtime_temporal_duration_abs_and_negated_require_brand() {
+	source := 'var caught = []; for (var method of [Temporal.Duration.prototype.abs, Temporal.Duration.prototype.negated]) { try { method.call({}); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError,TypeError'
+}
+
 fn test_runtime_temporal_duration_to_string_balances_subseconds() {
 	source := 'var a = Temporal.Duration.from({ milliseconds: 3500 }).toString(); var b = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 999, 999999, 999999999).toString(); var c = new Temporal.Duration(-1, -1, -1, -1, -1, -1, -1, -1, -1, -1).toString(); [a, b, c].join("|");'
 	result := run(source, empty_dom(), strict_policy())

@@ -75,7 +75,9 @@ fn builtin_temporal_duration_constructor() Value {
 fn builtin_temporal_duration_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
+		'abs':         temporal_duration_prototype_function('abs', 0)
 		'constructor': global_native_function('Temporal.Duration')
+		'negated':     temporal_duration_prototype_function('negated', 0)
 		'total':       temporal_duration_prototype_function('total', 1)
 		'toString':    temporal_duration_prototype_function('toString', 0)
 		'with':        temporal_duration_prototype_function('with', 1)
@@ -401,7 +403,9 @@ fn (mut runtime Runtime) call_temporal_duration_prototype_native_values(func Val
 		return undefined_value()
 	}
 	return match method {
+		'abs' { runtime.temporal_duration_unary_value(parts, 'abs')! }
 		'get.sign' { number_value(temporal_duration_sign(parts)) }
+		'negated' { runtime.temporal_duration_unary_value(parts, 'negated')! }
 		'toString' { runtime.temporal_duration_to_string_value(parts, args)! }
 		'total' { runtime.temporal_duration_total_value(parts, args)! }
 		'with' { runtime.temporal_duration_with_value(parts, args)! }
