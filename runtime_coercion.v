@@ -2,6 +2,11 @@ module veloscript_core
 
 const null_prototype_object_key = '[[VeloscriptNullPrototype]]'
 
+struct OrdinaryPrimitiveAttempt {
+	found bool
+	value Value
+}
+
 fn (mut runtime Runtime) to_number_value(value Value) !f64 {
 	primitive := runtime.to_primitive_value(value, 'number')!
 	if runtime.throwing {
@@ -67,21 +72,21 @@ fn (mut runtime Runtime) to_primitive_value(value Value, hint string) !Value {
 }
 
 fn (mut runtime Runtime) ordinary_to_primitive_value(value Value, hint string) !Value {
-	names := if hint == 'string' { ['toString', 'valueOf'] } else { ['valueOf', 'toString'] }
-	for name in names {
-		method := runtime.ordinary_to_primitive_method(value, name)!
-		if runtime.throwing {
-			return undefined_value()
-		}
-		if is_callable(method) {
-			primitive := runtime.call_callable_value_preserving_this_update(method, [], value)!
-			if runtime.throwing {
-				return undefined_value()
-			}
-			if is_primitive_value(primitive) {
-				return primitive
-			}
-		}
+	first_name := if hint == 'string' { 'toString' } else { 'valueOf' }
+	second_name := if hint == 'string' { 'valueOf' } else { 'toString' }
+	first := runtime.ordinary_to_primitive_attempt(value, first_name)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if first.found {
+		return first.value
+	}
+	second := runtime.ordinary_to_primitive_attempt(value, second_name)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if second.found {
+		return second.value
 	}
 	if ordinary_object_uses_default_object_to_string(value) {
 		return string_value('[object Object]')
@@ -91,6 +96,21 @@ fn (mut runtime Runtime) ordinary_to_primitive_value(value Value, hint string) !
 	}
 	runtime.throw_type_error('Cannot convert object to primitive value')
 	return undefined_value()
+}
+
+fn (mut runtime Runtime) ordinary_to_primitive_attempt(value Value, name string) !OrdinaryPrimitiveAttempt {
+	method := runtime.ordinary_to_primitive_method(value, name)!
+	if runtime.throwing || !is_callable(method) {
+		return OrdinaryPrimitiveAttempt{}
+	}
+	primitive := runtime.call_callable_value_preserving_this_update(method, [], value)!
+	if runtime.throwing || !is_primitive_value(primitive) {
+		return OrdinaryPrimitiveAttempt{}
+	}
+	return OrdinaryPrimitiveAttempt{
+		found: true
+		value: primitive
+	}
 }
 
 fn (mut runtime Runtime) ordinary_to_primitive_method(value Value, name string) !Value {
