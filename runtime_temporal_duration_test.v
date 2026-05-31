@@ -251,3 +251,38 @@ fn test_runtime_temporal_duration_with_requires_brand_and_updates_sign() {
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError,RangeError:1:-1:-1:0:-1'
 }
+
+fn test_runtime_temporal_duration_to_string_balances_subseconds() {
+	source := 'var a = Temporal.Duration.from({ milliseconds: 3500 }).toString(); var b = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 999, 999999, 999999999).toString(); var c = new Temporal.Duration(-1, -1, -1, -1, -1, -1, -1, -1, -1, -1).toString(); [a, b, c].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'PT3.5S|PT2.998998999S|-P1Y1M1W1DT1H1M1.001001001S'
+}
+
+fn test_runtime_temporal_duration_to_string_preserves_large_integer_precision() {
+	source := 'var d = Temporal.Duration.from({ milliseconds: 4503599627370497_000, microseconds: 4503599627370495_000000 }); d.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'PT9007199254740991.975424S'
+}
+
+fn test_runtime_temporal_duration_to_string_precision_options() {
+	source := 'var zero = new Temporal.Duration(); var years = new Temporal.Duration(3); var sub = new Temporal.Duration(1, 2, 3, 4, 5, 6, 7, 987, 650); [zero.toString({ fractionalSecondDigits: 2 }), zero.toString({ smallestUnit: "microseconds" }), years.toString({ fractionalSecondDigits: 0 }), sub.toString({ fractionalSecondDigits: 6 }), sub.toString({ smallestUnit: "millisecond", fractionalSecondDigits: 9 })].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'PT0.00S|PT0.000000S|P3YT0S|P1Y2M3W4DT5H6M7.987650S|P1Y2M3W4DT5H6M7.987S'
+}
+
+fn test_runtime_temporal_duration_to_string_rounds_and_balances_time() {
+	source := 'var d = new Temporal.Duration(1, 11, 0, 30, 23, 59, 59, 999, 999, 999); var h = new Temporal.Duration(0, 0, 0, 0, 1, 59, 59, 900); var s = new Temporal.Duration(0, 0, 0, 0, 0, 0, 59, 900); [d.toString({ fractionalSecondDigits: 8, roundingMode: "expand" }), h.toString({ fractionalSecondDigits: 0, roundingMode: "expand" }), s.toString({ fractionalSecondDigits: 0, roundingMode: "expand" })].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'P1Y11M31DT0.00000000S|PT2H0S|PT60S'
+}
+
+fn test_runtime_temporal_duration_to_string_rejects_bad_options() {
+	source := 'var d = new Temporal.Duration(0, 0, 0, 0, 1); var caught = []; for (var f of [() => d.toString(null), () => d.toString({ fractionalSecondDigits: 10 }), () => d.toString({ fractionalSecondDigits: Symbol() }), () => d.toString({ roundingMode: "halfexpand" }), () => d.toString({ smallestUnit: "hour" })]) { try { f(); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError,RangeError,TypeError,RangeError,RangeError'
+}
