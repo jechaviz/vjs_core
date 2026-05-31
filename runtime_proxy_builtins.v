@@ -171,6 +171,17 @@ fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key strin
 		}
 		return value
 	}
+	typed_array_outcome := runtime.typed_array_set_via_prototype_with_refs(target, key, value,
+		base, receiver)!
+	if typed_array_outcome.handled {
+		if typed_array_outcome.receiver_updated && receiver != '' {
+			runtime.assign_name(receiver, typed_array_outcome.receiver)
+		}
+		if !typed_array_outcome.ok && runtime.strict_mode {
+			return runtime.throw_type_error('Cannot set TypedArray proxy property')
+		}
+		return value
+	}
 	updated := proxy_set_target_property(target, key, value)!
 	if receiver != '' {
 		runtime.assign_name(receiver, proxy_value(updated, handler))

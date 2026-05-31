@@ -193,6 +193,12 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			if runtime.throwing {
 				return undefined_value()
 			}
+			if is_typed_array_value(base) {
+				return runtime.assign_typed_array_property(name, base, key_text, value)
+			}
+			if runtime.assign_typed_array_prototype_property(name, base, key_text, value)! {
+				return value
+			}
 			if is_array_index_property_key(key_text) {
 				if key_text.i64() > i64(max_host_index_integer) {
 					return runtime.assign_array_sparse_index(name, base, key_text, value)
@@ -223,6 +229,13 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			runtime.assign_named_regexp_member(name, base, key_text, value)!
 			return value
 		}
+		.proxy {
+			key_text := runtime.property_key_value(key)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			return runtime.proxy_set_member(name, base, key_text, value)
+		}
 		else {
 			return error('unsupported index assignment')
 		}
@@ -230,6 +243,9 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 }
 
 fn (mut runtime Runtime) assign_named_array_property(name string, base Value, key string, value Value) !Value {
+	if is_typed_array_value(base) {
+		return runtime.assign_typed_array_property(name, base, key, value)
+	}
 	if runtime.object_set_property_value(base, key, value)! {
 		return value
 	}
@@ -249,6 +265,39 @@ fn (mut runtime Runtime) assign_named_array_property(name string, base Value, ke
 	}
 	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
 	return value
+}
+
+fn (mut runtime Runtime) assign_typed_array_property(name string, base Value, key string, value Value) !Value {
+	outcome := runtime.typed_array_set_property_with_refs(base, key, value, base, name, name)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if outcome.target_updated {
+		runtime.assign_name(name, outcome.target)
+	} else if outcome.receiver_updated {
+		runtime.assign_name(name, outcome.receiver)
+	}
+	if !outcome.ok && runtime.strict_mode {
+		return runtime.throw_type_error('Cannot set TypedArray property')
+	}
+	return value
+}
+
+fn (mut runtime Runtime) assign_typed_array_prototype_property(name string, base Value, key string, value Value) !bool {
+	outcome := runtime.typed_array_set_via_prototype_with_refs(base, key, value, base, name)!
+	if !outcome.handled {
+		return false
+	}
+	if runtime.throwing {
+		return true
+	}
+	if outcome.receiver_updated {
+		runtime.assign_name(name, outcome.receiver)
+	}
+	if !outcome.ok && runtime.strict_mode {
+		runtime.throw_type_error('Cannot set TypedArray prototype property')
+	}
+	return true
 }
 
 fn number_is_array_index_property(number f64) bool {

@@ -239,15 +239,28 @@ fn is_bigint_prototype_native(name string) bool {
 }
 
 fn (mut runtime Runtime) call_bigint_prototype_native_values(name string, receiver Value, values []Value) !Value {
-	if receiver.kind != .bigint {
+	bigint := bigint_this_value(receiver) or {
 		return runtime.throw_type_error('BigInt.prototype.${name} receiver is not BigInt')
 	}
 	return match name {
-		'toLocaleString' { string_value(bigint_to_radix_text(receiver, 10)) }
-		'toString' { string_value(bigint_to_radix_text(receiver, bigint_radix_values(values)!)) }
-		'valueOf' { receiver }
+		'toLocaleString' { string_value(bigint_to_radix_text(bigint, 10)) }
+		'toString' { string_value(bigint_to_radix_text(bigint, bigint_radix_values(values)!)) }
+		'valueOf' { bigint }
 		else { error('unsupported BigInt.prototype.${name}') }
 	}
+}
+
+fn bigint_this_value(receiver Value) ?Value {
+	if receiver.kind == .bigint {
+		return receiver
+	}
+	if receiver.kind == .object && receiver.text == 'BigInt' {
+		value := object_property_lookup(receiver, 'value')
+		if value.kind == .bigint {
+			return value
+		}
+	}
+	return none
 }
 
 fn bigint_radix_values(values []Value) !int {

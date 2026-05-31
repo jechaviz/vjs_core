@@ -41,3 +41,31 @@ fn test_runtime_typed_array_set_array_like_target_detach_mid_iteration() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true:0:0:0'
 }
+
+fn test_runtime_typed_array_internal_set_canonical_indices_noop_after_coercion() {
+	source := 'var a = new Uint8Array([1]); var calls = 0; var value = { valueOf: function() { calls += 1; return 9; } }; var ok0 = Reflect.set(a, "1.1", value); var ok1 = Reflect.set(a, "-1", value); var ok2 = Reflect.set(a, "-0", value); a["1.1"] = value; ok0 + ":" + ok1 + ":" + ok2 + ":" + calls + ":" + a.hasOwnProperty("1.1") + ":" + a[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:4:false:1'
+}
+
+fn test_runtime_typed_array_internal_set_reflect_receiver_semantics() {
+	source := 'var target = new Uint8Array([0, 0]); var receiver = {}; var short = new Uint8Array([1]); var calls = 0; var value = { valueOf: function() { calls += 1; return 7; } }; var ok = Reflect.set(target, 0, value, receiver); var targetAfterReceiver = target[0]; var fail = Reflect.set(target, 1, value, short); var same = Reflect.set(target, 0, value, target); ok + ":" + targetAfterReceiver + ":" + (receiver[0] === value) + ":" + fail + ":" + calls + ":" + short.hasOwnProperty(1) + ":" + same + ":" + target[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:0:true:false:1:false:true:7'
+}
+
+fn test_runtime_typed_array_internal_set_bigint_wrapper_receiver() {
+	source := 'var target = new BigInt64Array([0n]); var receiver = new BigInt64Array([1n]); var ok = Reflect.set(target, 0, Object(2n), receiver); ok + ":" + target[0] + ":" + receiver[0] + ":" + Object(3n).valueOf();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:0:2:3'
+}
+
+fn test_runtime_typed_array_internal_set_prototype_receiver_semantics() {
+	source := 'var target = new Uint8Array([0]); var calls = 0; var value = { valueOf: function() { calls += 1; return 5; } }; var child = Object.create(target); child[0] = value; var invalid = Object.create(target); invalid[1] = value; var arr = []; Object.setPrototypeOf(arr, target); arr[0] = value; var bad = []; Object.setPrototypeOf(bad, target); bad[1] = value; var traps = 0; var proxy = new Proxy(Object.create(target), { defineProperty: function(t, k, d) { traps += 1; Object.defineProperty(t, k, d); return true; } }); proxy[0] = value; var proxyInvalid = new Proxy(Object.create(target), { defineProperty: function() { traps += 10; return true; } }); proxyInvalid[1] = value; (child[0] === value) + ":" + invalid.hasOwnProperty(1) + ":" + arr.length + ":" + (arr[0] === value) + ":" + bad.length + ":" + traps + ":" + (proxy[0] === value) + ":" + calls;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:1:true:0:1:true:0'
+}

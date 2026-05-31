@@ -96,11 +96,31 @@ fn (mut runtime Runtime) reflect_set(args []Expr, values []Value) !Value {
 		}
 		return bool_value(ok)
 	}
-	index_outcome := runtime.reflect_set_typed_array_index(args, values[0], key, values[2])!
-	if index_outcome.handled {
-		return bool_value(index_outcome.ok)
-	}
 	receiver := if values.len > 3 { values[3] } else { values[0] }
+	target_ref := if args.len > 0 && args[0].kind == .identifier { args[0].value } else { '' }
+	receiver_ref := if args.len > 3 && args[3].kind == .identifier {
+		args[3].value
+	} else {
+		target_ref
+	}
+	typed_array_outcome := runtime.typed_array_set_property_with_refs(values[0], key, values[2],
+		receiver, target_ref, receiver_ref)!
+	if typed_array_outcome.handled {
+		runtime.assign_reflect_set_outcome(args, typed_array_outcome)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return bool_value(typed_array_outcome.ok)
+	}
+	prototype_outcome := runtime.typed_array_set_via_prototype_with_refs(values[0], key, values[2],
+		receiver, receiver_ref)!
+	if prototype_outcome.handled {
+		runtime.assign_reflect_set_outcome(args, prototype_outcome)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return bool_value(prototype_outcome.ok)
+	}
 	if runtime.object_set_property_value_with_receiver(values[0], key, values[2], receiver)! {
 		return bool_value(true)
 	}
@@ -124,6 +144,19 @@ fn (mut runtime Runtime) reflect_set(args []Expr, values []Value) !Value {
 fn (mut runtime Runtime) assign_reflect_target(args []Expr, value Value) {
 	if args.len > 0 && args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, value)
+	}
+}
+
+fn (mut runtime Runtime) assign_reflect_set_outcome(args []Expr, outcome TypedArraySetOutcome) ! {
+	if outcome.target_updated {
+		runtime.assign_reflect_target(args, outcome.target)
+	}
+	if outcome.receiver_updated {
+		if args.len > 3 && args[3].kind == .identifier {
+			runtime.assign_name(args[3].value, outcome.receiver)
+		} else if args.len > 0 {
+			runtime.assign_reflect_target(args, outcome.receiver)
+		}
 	}
 }
 
@@ -257,11 +290,15 @@ fn (mut runtime Runtime) reflect_set_values(values []Value) !Value {
 	if values[0].kind == .array && key == 'length' {
 		return bool_value(runtime.reflect_set_array_length([]Expr{}, values[0], values[2])!)
 	}
-	index_outcome := runtime.reflect_set_typed_array_index([]Expr{}, values[0], key, values[2])!
-	if index_outcome.handled {
-		return bool_value(index_outcome.ok)
-	}
 	receiver := if values.len > 3 { values[3] } else { values[0] }
+	typed_array_outcome := runtime.typed_array_set_property(values[0], key, values[2], receiver)!
+	if typed_array_outcome.handled {
+		return bool_value(typed_array_outcome.ok)
+	}
+	prototype_outcome := runtime.typed_array_set_via_prototype(values[0], key, values[2], receiver)!
+	if prototype_outcome.handled {
+		return bool_value(prototype_outcome.ok)
+	}
 	if runtime.object_set_property_value_with_receiver(values[0], key, values[2], receiver)! {
 		return bool_value(true)
 	}
@@ -276,36 +313,6 @@ fn (mut runtime Runtime) reflect_set_values(values []Value) !Value {
 
 fn reflect_can_set_target(value Value) bool {
 	return value.kind in [.object, .func, .native_func, .array, .str]
-}
-
-struct ReflectSetIndexOutcome {
-	handled bool
-	ok      bool
-}
-
-fn (mut runtime Runtime) reflect_set_typed_array_index(args []Expr, target Value, key string, value Value) !ReflectSetIndexOutcome {
-	if !is_typed_array_value(target) || !is_array_index_property_key(key) {
-		return ReflectSetIndexOutcome{}
-	}
-	index := int(key.i64())
-	if index < 0 || index >= runtime.typed_array_current_length(target) {
-		return ReflectSetIndexOutcome{
-			handled: true
-			ok:      false
-		}
-	}
-	updated := runtime.typed_array_set_current_index(target, index, value)!
-	if runtime.throwing {
-		return ReflectSetIndexOutcome{
-			handled: true
-			ok:      false
-		}
-	}
-	runtime.assign_reflect_target(args, updated)
-	return ReflectSetIndexOutcome{
-		handled: true
-		ok:      true
-	}
 }
 
 fn (mut runtime Runtime) reflect_own_keys_values(values []Value) !Value {

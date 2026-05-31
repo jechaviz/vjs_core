@@ -62,6 +62,9 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 	if runtime.object_set_property_value(base, property, value)! {
 		return
 	}
+	if runtime.assign_typed_array_prototype_property(name, base, property, value)! {
+		return
+	}
 	if !object_allows_property_write(base, property) {
 		return
 	}
@@ -94,6 +97,9 @@ fn (mut runtime Runtime) assign_named_object_value(name string, base Value, valu
 
 fn (mut runtime Runtime) assign_named_own_member(name string, base Value, property string, value Value) ! {
 	if runtime.object_set_property_value(base, property, value)! {
+		return
+	}
+	if runtime.assign_typed_array_prototype_property(name, base, property, value)! {
 		return
 	}
 	if !object_allows_property_write(base, property) {
