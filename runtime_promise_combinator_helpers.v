@@ -89,6 +89,19 @@ fn (mut runtime Runtime) promise_combinator_item_ok(capability PromiseCapability
 	return true
 }
 
+fn (mut runtime Runtime) promise_all_finish_iteration(all_index int) ! {
+	mut all := runtime.promise_all_slots[all_index]
+	if all.pending > 0 {
+		all.pending--
+	}
+	done := all.pending == 0 && !all.settled
+	values := all.values.clone()
+	runtime.promise_all_slots[all_index] = all
+	if done {
+		runtime.promise_all_fulfill(all_index, array_value(values))!
+	}
+}
+
 fn (mut runtime Runtime) promise_capability_child_slot(capability PromiseCapability) !int {
 	if capability.promise.kind == .promise {
 		return runtime.promise_slot_index(capability.promise)!
@@ -130,4 +143,11 @@ fn (mut runtime Runtime) reject_promise_capability_from_throw(capability Promise
 	runtime.throw_value = undefined_value()
 	runtime.reject_promise_capability(capability.reject,
 		runtime.promise_capability_child_slot(capability)!, thrown)!
+}
+
+fn (mut runtime Runtime) reject_promise_capability_from_current(reject Value, child int) ! {
+	thrown := runtime.throw_value
+	runtime.throwing = false
+	runtime.throw_value = undefined_value()
+	runtime.reject_promise_capability(reject, child, thrown)!
 }

@@ -440,6 +440,7 @@ fn (mut runtime Runtime) promise_all(source Value, constructor Value) !Value {
 	}
 	all_index := runtime.promise_all_slots.len
 	runtime.promise_all_slots << PromiseAllSlot{
+		pending: 1
 		values:  values
 		child:   child
 		resolve: setup.capability.resolve
@@ -462,10 +463,7 @@ fn (mut runtime Runtime) promise_all(source Value, constructor Value) !Value {
 		source_index := runtime.promise_slot_index(promise_item)!
 		runtime.promise_all_wait(all_index, index, source_index)!
 	}
-	all := runtime.promise_all_slots[all_index]
-	if all.pending == 0 && !all.settled {
-		runtime.promise_all_fulfill(all_index, array_value(all.values))!
-	}
+	runtime.promise_all_finish_iteration(all_index)!
 	return setup.capability.promise
 }
 
@@ -500,6 +498,9 @@ fn (mut runtime Runtime) promise_all_fulfill(all_index int, value Value) ! {
 	all.settled = true
 	runtime.promise_all_slots[all_index] = all
 	runtime.resolve_promise_capability(all.resolve, all.child, value)!
+	if runtime.throwing {
+		runtime.reject_promise_capability_from_current(all.reject, all.child)!
+	}
 }
 
 fn (mut runtime Runtime) promise_all_set_value(all_index int, item_index int, value Value) ! {

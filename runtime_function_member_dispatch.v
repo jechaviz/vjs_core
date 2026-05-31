@@ -18,6 +18,23 @@ fn (mut runtime Runtime) call_function_like_member(target Expr, base Value, args
 		}
 		return runtime.throw_type_error('${target.value} is not callable')
 	}
+	if base.kind in [.func, .native_func] && has_property(base, target.value) {
+		method := runtime.object_get_property_value(base, target.value)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if method.kind == .func {
+			return runtime.call_user_function(method, args, base, false)!
+		}
+		if method.kind == .native_func {
+			return runtime.call_native_function_values_with_this(method,
+				runtime.eval_argument_values(args)!, base)
+		}
+		if optional_method && method.is_nullish() {
+			return undefined_value()
+		}
+		return runtime.throw_type_error('${target.value} is not callable')
+	}
 	if base.kind == .native_func && is_typed_array_native(base.text)
 		&& has_property(base, target.value) {
 		method := runtime.object_get_property_value(base, target.value)!

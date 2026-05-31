@@ -66,6 +66,7 @@ fn (mut runtime Runtime) promise_all_settled(source Value, constructor Value) !V
 	}
 	all_index := runtime.promise_all_slots.len
 	runtime.promise_all_slots << PromiseAllSlot{
+		pending: 1
 		values:  values
 		child:   child
 		resolve: setup.capability.resolve
@@ -85,10 +86,7 @@ fn (mut runtime Runtime) promise_all_settled(source Value, constructor Value) !V
 		source_index := runtime.promise_slot_index(promise_item)!
 		runtime.promise_all_wait_kind(all_index, index, source_index, .all_settled_item)!
 	}
-	all := runtime.promise_all_slots[all_index]
-	if all.pending == 0 && !all.settled {
-		runtime.promise_all_fulfill(all_index, array_value(all.values))!
-	}
+	runtime.promise_all_finish_iteration(all_index)!
 	return setup.capability.promise
 }
 
@@ -123,6 +121,7 @@ fn (mut runtime Runtime) promise_any(source Value, constructor Value) !Value {
 	}
 	any_index := runtime.promise_any_slots.len
 	runtime.promise_any_slots << PromiseAnySlot{
+		pending: 1
 		errors:  errors
 		child:   child
 		resolve: setup.capability.resolve
@@ -150,10 +149,7 @@ fn (mut runtime Runtime) promise_any(source Value, constructor Value) !Value {
 		source_index := runtime.promise_slot_index(promise_item)!
 		runtime.promise_any_wait(any_index, index, source_index)!
 	}
-	any := runtime.promise_any_slots[any_index]
-	if any.pending == 0 && !any.settled {
-		runtime.promise_any_reject(any_index)!
-	}
+	runtime.promise_any_finish_iteration(any_index)!
 	return setup.capability.promise
 }
 
@@ -207,8 +203,12 @@ fn (mut runtime Runtime) promise_any_fulfill(any_index int, value Value) ! {
 	any.fulfilled = true
 	child := any.child
 	resolve := any.resolve
+	reject := any.reject
 	runtime.promise_any_slots[any_index] = any
 	runtime.resolve_promise_capability(resolve, child, value)!
+	if runtime.throwing {
+		runtime.reject_promise_capability_from_current(reject, child)!
+	}
 }
 
 fn (mut runtime Runtime) promise_any_reject(any_index int) ! {
@@ -219,6 +219,18 @@ fn (mut runtime Runtime) promise_any_reject(any_index int) ! {
 	any.settled = true
 	runtime.promise_any_slots[any_index] = any
 	runtime.reject_promise_capability(any.reject, any.child, aggregate_error_value(any.errors))!
+}
+
+fn (mut runtime Runtime) promise_any_finish_iteration(any_index int) ! {
+	mut any := runtime.promise_any_slots[any_index]
+	if any.pending > 0 {
+		any.pending--
+	}
+	done := any.pending == 0 && !any.settled
+	runtime.promise_any_slots[any_index] = any
+	if done {
+		runtime.promise_any_reject(any_index)!
+	}
 }
 
 fn (mut runtime Runtime) promise_all_wait_kind(all_index int, item_index int, source int, kind PromiseReactionKind) ! {
