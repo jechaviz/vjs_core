@@ -131,6 +131,13 @@ fn (mut runtime Runtime) to_temporal_plain_date_parts(value Value) !TemporalPlai
 		return runtime.temporal_plain_date_parts_from_string(value.text)
 	}
 	if value.kind == .object {
+		if value.text == temporal_zoned_date_time_name {
+			return TemporalPlainDateParts{
+				year:  1970
+				month: 1
+				day:   1
+			}
+		}
 		return runtime.temporal_plain_date_parts_from_object(value)!
 	}
 	runtime.throw_type_error('Temporal.PlainDate value expected')

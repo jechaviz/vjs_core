@@ -70,6 +70,13 @@ fn test_runtime_temporal_zoned_date_time_constructor_for_relative_to() {
 	assert result.value.display() == '[object Temporal.ZonedDateTime]:true:0'
 }
 
+fn test_runtime_temporal_duration_compare_calendar_relative_to() {
+	source := 'var oneYear = new Temporal.Duration(1); var days365 = new Temporal.Duration(0, 0, 0, 365); var oneYearAndNs = new Temporal.Duration(1, 0, 0, 0, 0, 0, 0, 0, 0, 1); var oneMonth = new Temporal.Duration(0, 1); var days30 = new Temporal.Duration(0, 0, 0, 30); Temporal.Duration.compare(oneYear, oneYearAndNs, { relativeTo: new Temporal.PlainDate(2021, 12, 15) }) + ":" + Temporal.Duration.compare(oneYear, days365, { relativeTo: Temporal.PlainDate.from("2017-01-01") }) + ":" + Temporal.Duration.compare(oneYear, days365, { relativeTo: Temporal.PlainDate.from("2016-01-01") }) + ":" + Temporal.Duration.compare(oneMonth, days30, { relativeTo: Temporal.PlainDate.from("2018-02-01") }) + ":" + Temporal.Duration.compare(new Temporal.Duration(0, 0, 0, 1), new Temporal.Duration(0, 0, 0, 0, 24));'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '-1:0:1:-1:0'
+}
+
 fn test_runtime_temporal_duration_range_and_total_seconds() {
 	source := 'var caught = []; for (var f of [() => new Temporal.Duration(4294967296), () => new Temporal.Duration(1, -1), () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740992), () => Temporal.Duration.from({seconds: 9007199254740991, milliseconds: 1000})]) { try { f(); } catch (e) { caught.push(e.name); } } var max = new Temporal.Duration(0, 0, 0, 104249991374, 7, 36, 31, 999, 999, 999); caught.join(",") + ":" + max.total("seconds");'
 	result := run(source, empty_dom(), strict_policy())

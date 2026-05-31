@@ -271,35 +271,6 @@ fn (mut runtime Runtime) temporal_duration_from_values(args []Value) !Value {
 	return runtime.temporal_duration_object(parts, runtime.current_temporal_duration_prototype())
 }
 
-fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
-	first := if args.len > 0 { args[0] } else { undefined_value() }
-	second := if args.len > 1 { args[1] } else { undefined_value() }
-	left := runtime.to_temporal_duration_parts(first)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	right := runtime.to_temporal_duration_parts(second)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	if temporal_duration_has_calendar_units(left) || temporal_duration_has_calendar_units(right) {
-		options := if args.len > 2 { args[2] } else { undefined_value() }
-		if options.kind == .undefined {
-			return runtime.throw_js_error('RangeError',
-				'Temporal.Duration.compare relativeTo is required for date units')
-		}
-	}
-	left_seconds := temporal_duration_compare_seconds(left)
-	right_seconds := temporal_duration_compare_seconds(right)
-	if left_seconds < right_seconds {
-		return number_value(-1)
-	}
-	if left_seconds > right_seconds {
-		return number_value(1)
-	}
-	return number_value(0)
-}
-
 fn (mut runtime Runtime) to_temporal_duration_parts(value Value) !TemporalDurationParts {
 	if value.kind == .str {
 		return runtime.temporal_duration_parts_from_string(value.text)
@@ -506,15 +477,6 @@ fn temporal_duration_apply_subseconds(mut numbers []f64, total_nanoseconds i64, 
 
 fn is_digit_byte(ch u8) bool {
 	return ch >= `0` && ch <= `9`
-}
-
-fn temporal_duration_has_calendar_units(parts TemporalDurationParts) bool {
-	return parts.years != 0 || parts.months != 0 || parts.weeks != 0
-}
-
-fn temporal_duration_compare_seconds(parts TemporalDurationParts) f64 {
-	return parts.years * 365 * 86400 + parts.months * 30 * 86400 + parts.weeks * 7 * 86400 +
-		temporal_duration_total_seconds(parts)
 }
 
 fn temporal_duration_total_seconds(parts TemporalDurationParts) f64 {
