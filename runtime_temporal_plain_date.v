@@ -281,10 +281,14 @@ fn temporal_plain_date_z_suffix_valid(text string) bool {
 }
 
 fn temporal_plain_date_offset_suffix_valid(text string) bool {
-	bracket_index := text.index('[') or { return temporal_utc_offset_minute_string_valid(text) }
+	bracket_index := text.index('[') or {
+		_ := temporal_utc_offset_whole_minute_total(text) or { return false }
+		return true
+	}
 	offset := text[..bracket_index]
 	annotation := text[bracket_index..]
-	return temporal_utc_offset_minute_string_valid(offset)
+	_ := temporal_utc_offset_whole_minute_total(offset) or { return false }
+	return temporal_time_zone_annotation_valid(annotation)
 		&& temporal_utc_offset_matches_annotation(offset, annotation)
 }
 

@@ -154,6 +154,13 @@ fn test_runtime_temporal_duration_compare_validates_relative_to_offset_string() 
 	assert result.value.display() == 'RangeError,RangeError,RangeError,TypeError,TypeError,TypeError,TypeError,RangeError'
 }
 
+fn test_runtime_temporal_duration_compare_accepts_zero_subminute_relative_to_offsets() {
+	source := 'var d1 = new Temporal.Duration(0, 0, 0, 31); var d2 = new Temporal.Duration(0, 1); var a = Temporal.Duration.compare(d1, d2, { relativeTo: "1970-01-01T00:00-00:45:00[-00:45]" }); var b = Temporal.Duration.compare(d1, d2, { relativeTo: { year: 1970, month: 1, day: 1, offset: "+00:45:00.000000000", timeZone: "+00:45" } }); var caught = []; for (var relativeTo of ["1970-01-01T00:00+00:44:30.123456789[+00:45]", "1970-01-01T00:00-00:44:59[-00:44:59]"]) { try { Temporal.Duration.compare(d1, d2, { relativeTo }); } catch (e) { caught.push(e.name); } } a + ":" + b + ":" + caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0:0:RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_compare_validates_relative_to_time_zone_strings() {
 	source := 'var caught = []; function check(timeZone) { Temporal.Duration.compare(new Temporal.Duration(1), new Temporal.Duration(), { relativeTo: { year: 2000, month: 5, day: 2, timeZone: timeZone } }); } for (var timeZone of ["2021-08-19T17:30", "2021-08-19T17:30-07:00:01", "2021-08-19T17:30-07:00:00.0", "-000000-10-31T17:45Z", "2021-08-19T17:30:45.123456789+23:59[+23:59:60]"]) { try { check(timeZone); } catch (e) { caught.push(e.name); } } for (var valid of ["UTC", "+01:00", "2021-08-19T17:30Z", "2021-08-19T1730-0700", "2021-08-19T17:30[UTC]", "2016-12-31T23:59:60+00:00[UTC]"]) { check(valid); } caught.join(",");'
 	result := run(source, empty_dom(), strict_policy())

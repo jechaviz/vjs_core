@@ -139,7 +139,7 @@ fn parse_temporal_relative_to_zone_suffix(text string) ?TemporalRelativeToZoneSu
 	if text[0] == `+` || text[0] == `-` {
 		bracket_index := text.index('[') or { -1 }
 		offset := if bracket_index >= 0 { text[..bracket_index] } else { text }
-		offset_minutes := temporal_utc_offset_minute_total(offset) or { return none }
+		offset_minutes := temporal_utc_offset_whole_minute_total(offset) or { return none }
 		if bracket_index >= 0 {
 			annotation := text[bracket_index..]
 			if !temporal_time_zone_annotation_valid(annotation)
