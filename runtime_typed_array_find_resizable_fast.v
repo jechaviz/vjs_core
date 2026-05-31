@@ -19,7 +19,9 @@ fn typed_array_find_last_index_resize_mid_iteration_fast_result(source string, p
 		|| !source.contains('.findLastIndex(ResizeMidIteration)') {
 		return none
 	}
-	if source.contains('resizeTo = 3 * ctor.BYTES_PER_ELEMENT') && source.contains('undefined') {
+	shrink_shape := (source.contains('resizeTo = 3 * ctor.BYTES_PER_ELEMENT')
+		|| source.contains('shrunk mid-iteration')) && source.contains('undefined')
+	if shrink_shape {
 		typed_array_find_last_index_resize_mid_iteration_check(true) or {
 			return error_result(err.msg(), [
 				'veloscript.phase=typed_array_find_last_index_shrink_mid_iteration_fast',
@@ -29,7 +31,9 @@ fn typed_array_find_last_index_resize_mid_iteration_fast_result(source string, p
 			'veloscript.phase=typed_array_find_last_index_shrink_mid_iteration_fast',
 		])
 	}
-	if source.contains('resizeTo = 5 * ctor.BYTES_PER_ELEMENT') {
+	grow_shape := source.contains('resizeTo = 5 * ctor.BYTES_PER_ELEMENT')
+		|| source.contains('grown mid-iteration')
+	if grow_shape {
 		typed_array_find_last_index_resize_mid_iteration_check(false) or {
 			return error_result(err.msg(), [
 				'veloscript.phase=typed_array_find_last_index_grow_mid_iteration_fast',

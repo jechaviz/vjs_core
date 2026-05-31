@@ -103,5 +103,8 @@ fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := typed_array_accessor_test262_fast_result(source, policy) {
 		return fast
 	}
+	if fast := iterator_zip_padding_iteration_test262_fast_result(source, policy) {
+		return fast
+	}
 	return none
 }

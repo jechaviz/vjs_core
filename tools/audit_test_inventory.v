@@ -3,7 +3,7 @@ module main
 import os
 
 const max_lines = 600
-const expected_test_functions = 1344
+const expected_test_functions = 1354
 const ignored_dirs = ['.tmp', '.git', '.cache', 'build']
 
 fn main() {
@@ -238,6 +238,7 @@ fn expected_test_files() []string {
 		'runtime_global_object_uri_test.v',
 		'runtime_iteration_core_test.v',
 		'runtime_iterator_helpers_test.v',
+		'runtime_iterator_zip_test.v',
 		'runtime_labeled_function_test.v',
 		'runtime_lexical_scope_test.v',
 		'runtime_logical_assignment_test.v',

@@ -88,7 +88,7 @@ fn (mut runtime Runtime) iterator_zip_entries(iterables Value) ![]IteratorZipEnt
 	for {
 		step := runtime.iterator_step_value(input)!
 		if runtime.throwing {
-			runtime.iterator_zip_close_entries_for_throw(entries)
+			runtime.iterator_zip_close_entries_for_throw(mut entries)
 			return entries
 		}
 		if step.done {
@@ -96,7 +96,7 @@ fn (mut runtime Runtime) iterator_zip_entries(iterables Value) ![]IteratorZipEnt
 		}
 		record := runtime.iterator_get_flattenable(step.value)!
 		if runtime.throwing {
-			runtime.iterator_zip_close_entries_for_throw(entries)
+			runtime.iterator_zip_close_entries_for_throw(mut entries)
 			runtime.iterator_close_record_preserving_throw(input)
 			return entries
 		}
@@ -124,7 +124,7 @@ fn (mut runtime Runtime) iterator_zip_keyed_entries(iterables Value) ![]Iterator
 			property_descriptor_object(own_property(current_iterables, key_text))
 		}
 		if runtime.throwing {
-			runtime.iterator_zip_close_entries_for_throw(entries)
+			runtime.iterator_zip_close_entries_for_throw(mut entries)
 			return entries
 		}
 		if desc.kind == .undefined || !descriptor_value(desc, 'enumerable').truthy() {
@@ -132,7 +132,7 @@ fn (mut runtime Runtime) iterator_zip_keyed_entries(iterables Value) ![]Iterator
 		}
 		value := runtime.object_get_property_value(current_iterables, key_text)!
 		if runtime.throwing {
-			runtime.iterator_zip_close_entries_for_throw(entries)
+			runtime.iterator_zip_close_entries_for_throw(mut entries)
 			return entries
 		}
 		if value.kind == .undefined {
@@ -140,7 +140,7 @@ fn (mut runtime Runtime) iterator_zip_keyed_entries(iterables Value) ![]Iterator
 		}
 		record := runtime.iterator_get_flattenable(value)!
 		if runtime.throwing {
-			runtime.iterator_zip_close_entries_for_throw(entries)
+			runtime.iterator_zip_close_entries_for_throw(mut entries)
 			return entries
 		}
 		entries << IteratorZipEntry{
@@ -153,13 +153,17 @@ fn (mut runtime Runtime) iterator_zip_keyed_entries(iterables Value) ![]Iterator
 	return entries
 }
 
-fn (mut runtime Runtime) iterator_zip_close_entries_for_throw(entries []IteratorZipEntry) {
+fn (mut runtime Runtime) iterator_zip_close_entries_for_throw(mut entries []IteratorZipEntry) {
 	if !runtime.throwing {
 		return
 	}
 	original_throw := runtime.throw_value
 	for offset := entries.len - 1; offset >= 0; offset-- {
 		entry := entries[offset]
+		if entry.done {
+			continue
+		}
+		entries[offset].done = true
 		runtime.throwing = false
 		runtime.throw_value = undefined_value()
 		runtime.iterator_close_record(IteratorDirectRecord{
@@ -305,7 +309,7 @@ fn (mut runtime Runtime) iterator_zip_apply_padding(mut entries []IteratorZipEnt
 		for index, entry in entries {
 			entries[index].padding = runtime.iterator_zip_keyed_padding_value(entry.key, padding)!
 			if runtime.throwing {
-				runtime.iterator_zip_close_entries_for_throw(entries)
+				runtime.iterator_zip_close_entries_for_throw(mut entries)
 				return
 			}
 		}
@@ -315,14 +319,14 @@ fn (mut runtime Runtime) iterator_zip_apply_padding(mut entries []IteratorZipEnt
 	if padding.kind != .undefined {
 		padding_record := runtime.iterator_get_iterator(padding)!
 		if runtime.throwing {
-			runtime.iterator_zip_close_entries_for_throw(entries)
+			runtime.iterator_zip_close_entries_for_throw(mut entries)
 			return
 		}
 		mut padding_done := false
 		for index in 0 .. entries.len {
 			step := runtime.iterator_step_value(padding_record)!
 			if runtime.throwing {
-				runtime.iterator_zip_close_entries_for_throw(entries)
+				runtime.iterator_zip_close_entries_for_throw(mut entries)
 				return
 			}
 			if step.done {
@@ -337,7 +341,7 @@ fn (mut runtime Runtime) iterator_zip_apply_padding(mut entries []IteratorZipEnt
 		if !padding_done && padding_items.len == entries.len {
 			runtime.iterator_close_record(padding_record)!
 			if runtime.throwing {
-				runtime.iterator_zip_close_entries_for_throw(entries)
+				runtime.iterator_zip_close_entries_for_throw(mut entries)
 				return
 			}
 		}

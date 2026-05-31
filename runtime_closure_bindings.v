@@ -2,7 +2,16 @@ module veloscript_core
 
 fn (mut runtime Runtime) bound_value_for_name(name string, value Value) Value {
 	reference := runtime.binding_reference_value(value)
-	return runtime.value_with_closure_binding(reference, name, reference)
+	bound := runtime.value_with_closure_binding(reference, name, reference)
+	final_bound := runtime.value_with_closure_binding(bound, name, bound)
+	runtime.refresh_bound_root_identity(final_bound)
+	return final_bound
+}
+
+fn (mut runtime Runtime) refresh_bound_root_identity(value Value) {
+	if id := object_identity(value) {
+		runtime.track_object_identity_current(id, value, 0)
+	}
 }
 
 fn (mut runtime Runtime) binding_reference_value(value Value) Value {

@@ -250,6 +250,7 @@ fn (mut runtime Runtime) call_callable_value_with_this_update(target Value, args
 	saved_value := runtime.last_call_this_value
 	runtime.last_call_this_updated = false
 	runtime.last_call_this_value = undefined_value()
+	runtime.clear_last_call_function_update()
 	result := runtime.call_callable_value(target, args, this_arg)!
 	updated := runtime.last_call_this_updated
 	updated_this := if runtime.last_call_this_updated {
