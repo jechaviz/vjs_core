@@ -181,8 +181,31 @@ fn parse_temporal_plain_date_string(text string) ?TemporalPlainDateParts {
 	if time_separator >= 0 && !temporal_plain_date_time_part_valid(text[time_separator + 1..]) {
 		return none
 	}
-	date_text := if time_separator >= 0 { text[..time_separator] } else { text }
-	parts := date_text.split('-')
+	date_text := if time_separator >= 0 {
+		text[..time_separator]
+	} else {
+		temporal_plain_date_strip_date_annotation(text) or { return none }
+	}
+	return parse_temporal_plain_date_only(date_text)
+}
+
+fn temporal_plain_date_strip_date_annotation(text string) ?string {
+	bracket_index := text.index('[') or { return text }
+	if !temporal_time_zone_annotation_valid(text[bracket_index..]) {
+		return none
+	}
+	return text[..bracket_index]
+}
+
+fn parse_temporal_plain_date_only(text string) ?TemporalPlainDateParts {
+	if text.len == 8 && temporal_plain_date_digits(text) {
+		return TemporalPlainDateParts{
+			year:  text[..4].int()
+			month: text[4..6].int()
+			day:   text[6..8].int()
+		}
+	}
+	parts := text.split('-')
 	if parts.len != 3 || parts[0].len != 4 || parts[1].len != 2 || parts[2].len != 2 {
 		return none
 	}
@@ -199,6 +222,9 @@ fn parse_temporal_plain_date_string(text string) ?TemporalPlainDateParts {
 
 fn temporal_plain_date_time_separator_index(text string) int {
 	for index, ch in text.bytes() {
+		if ch == `[` {
+			return -1
+		}
 		if ch == `T` || ch == `t` {
 			return index
 		}
@@ -211,20 +237,34 @@ fn temporal_plain_date_time_part_valid(text string) bool {
 		return false
 	}
 	mut colon_count := 0
-	for ch in text.bytes() {
+	for index, ch in text.bytes() {
 		if ch == `:` {
 			colon_count++
 		} else if ch == `.` {
-			return colon_count >= 2
-		} else if temporal_plain_date_time_designator_starts_suffix(ch) {
-			break
+			if colon_count < 2 {
+				return false
+			}
+		} else if ch == `Z` || ch == `z` {
+			return temporal_plain_date_z_suffix_valid(text[index + 1..])
+		} else if ch == `+` || ch == `-` {
+			return temporal_plain_date_offset_suffix_valid(text[index..])
+		} else if ch == `[` {
+			return temporal_time_zone_annotation_valid(text[index..])
 		}
 	}
 	return true
 }
 
-fn temporal_plain_date_time_designator_starts_suffix(ch u8) bool {
-	return ch == `Z` || ch == `z` || ch == `+` || ch == `-` || ch == `[`
+fn temporal_plain_date_z_suffix_valid(text string) bool {
+	return text != '' && temporal_time_zone_annotation_valid(text)
+}
+
+fn temporal_plain_date_offset_suffix_valid(text string) bool {
+	bracket_index := text.index('[') or { return temporal_utc_offset_minute_string_valid(text) }
+	offset := text[..bracket_index]
+	annotation := text[bracket_index..]
+	return temporal_utc_offset_minute_string_valid(offset)
+		&& temporal_utc_offset_matches_annotation(offset, annotation)
 }
 
 fn temporal_plain_date_digits(text string) bool {

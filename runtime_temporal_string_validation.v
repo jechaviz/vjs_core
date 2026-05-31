@@ -25,17 +25,32 @@ fn temporal_time_zone_string_valid(text string) bool {
 }
 
 fn temporal_utc_offset_minute_string_valid(text string) bool {
+	_ := temporal_utc_offset_minute_total(text) or { return false }
+	return true
+}
+
+fn temporal_utc_offset_minute_total(text string) ?int {
 	if text.len < 5 || (text[0] != `+` && text[0] != `-`) {
-		return false
+		return none
 	}
 	body := text[1..]
 	if !temporal_two_digit_range(body, 0, 23) {
-		return false
+		return none
 	}
+	hours := temporal_two_digit_value(body, 0)
+	mut minutes := 0
 	if body.len == 4 {
-		return temporal_two_digit_range(body, 2, 59)
+		if !temporal_two_digit_range(body, 2, 59) {
+			return none
+		}
+		minutes = temporal_two_digit_value(body, 2)
+	} else if body.len == 5 && body[2] == `:` && temporal_two_digit_range(body, 3, 59) {
+		minutes = temporal_two_digit_value(body, 3)
+	} else {
+		return none
 	}
-	return body.len == 5 && body[2] == `:` && temporal_two_digit_range(body, 3, 59)
+	total := hours * 60 + minutes
+	return if text[0] == `-` { -total } else { total }
 }
 
 fn temporal_iso_date_time_time_zone_string_valid(text string) bool {
@@ -98,11 +113,59 @@ fn temporal_after_zone_designator_valid(text string) bool {
 }
 
 fn temporal_time_zone_annotation_valid(text string) bool {
-	if text.len < 3 || text[0] != `[` || text[text.len - 1] != `]` {
+	name := temporal_time_zone_annotation_name(text) or { return false }
+	if name != 'UTC' && !temporal_utc_offset_minute_string_valid(name) {
 		return false
 	}
-	name := text[1..text.len - 1]
-	return name == 'UTC' || temporal_utc_offset_minute_string_valid(name)
+	remainder := temporal_time_zone_annotation_remainder(text) or { return false }
+	return temporal_annotation_tail_valid(remainder)
+}
+
+fn temporal_time_zone_annotation_name(text string) ?string {
+	if text.len < 3 || text[0] != `[` {
+		return none
+	}
+	end := text.index(']') or { return none }
+	if end <= 1 {
+		return none
+	}
+	return text[1..end]
+}
+
+fn temporal_time_zone_annotation_remainder(text string) ?string {
+	if text.len < 3 || text[0] != `[` {
+		return none
+	}
+	end := text.index(']') or { return none }
+	if end <= 1 {
+		return none
+	}
+	return text[end + 1..]
+}
+
+fn temporal_annotation_tail_valid(text string) bool {
+	mut index := 0
+	for index < text.len {
+		if text[index] != `[` {
+			return false
+		}
+		relative_end := text[index..].index(']') or { return false }
+		if relative_end <= 1 {
+			return false
+		}
+		index += relative_end + 1
+	}
+	return true
+}
+
+fn temporal_utc_offset_matches_annotation(offset string, annotation string) bool {
+	offset_minutes := temporal_utc_offset_minute_total(offset) or { return false }
+	name := temporal_time_zone_annotation_name(annotation) or { return false }
+	if name == 'UTC' {
+		return offset_minutes == 0
+	}
+	annotation_minutes := temporal_utc_offset_minute_total(name) or { return false }
+	return offset_minutes == annotation_minutes
 }
 
 fn temporal_utc_offset_colon_body_valid(body string) bool {
@@ -153,6 +216,9 @@ fn temporal_two_digit_range(text string, start int, max int) bool {
 	if start + 2 > text.len || !is_digit_byte(text[start]) || !is_digit_byte(text[start + 1]) {
 		return false
 	}
-	value := (int(text[start]) - int(`0`)) * 10 + int(text[start + 1]) - int(`0`)
-	return value <= max
+	return temporal_two_digit_value(text, start) <= max
+}
+
+fn temporal_two_digit_value(text string, start int) int {
+	return (int(text[start]) - int(`0`)) * 10 + int(text[start + 1]) - int(`0`)
 }

@@ -175,6 +175,13 @@ fn test_runtime_temporal_duration_compare_accepts_string_relative_to() {
 	assert result.value.display() == '0'
 }
 
+fn test_runtime_temporal_duration_compare_validates_relative_to_strings() {
+	source := 'var caught = []; var duration = new Temporal.Duration(0, 0, 0, 31); for (var relativeTo of ["bad string", "15:30:45.123456", "iso8601", "UTC", "P1YT1H", "2019-11-01T00:00Z", "2025-01-01T00:00:00+00:0000"]) { try { Temporal.Duration.compare(duration, duration, { relativeTo: relativeTo }); } catch (e) { caught.push(e.name); } } var result = Temporal.Duration.compare(duration, new Temporal.Duration(0, 1), { relativeTo: "20200101" }); caught.join(",") + ":" + result;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError,RangeError,RangeError,RangeError,RangeError,RangeError:0'
+}
+
 fn test_runtime_temporal_duration_compare_rejects_invalid_string_relative_to_before_equal_shortcut() {
 	source := 'var caught = []; for (var relativeTo of ["2025-04-03T05:07.123", "2025-04-03T12.5"]) { try { Temporal.Duration.compare(new Temporal.Duration(1, 0, 0, 0, 24), new Temporal.Duration(1, 0, 0, 0, 24), { relativeTo }); } catch (e) { caught.push(e.name); } } caught.join(",");'
 	result := run(source, empty_dom(), strict_policy())
