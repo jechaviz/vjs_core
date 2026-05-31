@@ -189,16 +189,16 @@ fn (mut runtime Runtime) temporal_duration_checked_parts(numbers []f64) !Tempora
 
 fn temporal_duration_parts_from_numbers(numbers []f64) TemporalDurationParts {
 	return TemporalDurationParts{
-		years:        numbers[0]
-		months:       numbers[1]
-		weeks:        numbers[2]
-		days:         numbers[3]
-		hours:        numbers[4]
-		minutes:      numbers[5]
-		seconds:      numbers[6]
-		milliseconds: numbers[7]
-		microseconds: numbers[8]
-		nanoseconds:  numbers[9]
+		years:        canonical_temporal_duration_number(numbers[0])
+		months:       canonical_temporal_duration_number(numbers[1])
+		weeks:        canonical_temporal_duration_number(numbers[2])
+		days:         canonical_temporal_duration_number(numbers[3])
+		hours:        canonical_temporal_duration_number(numbers[4])
+		minutes:      canonical_temporal_duration_number(numbers[5])
+		seconds:      canonical_temporal_duration_number(numbers[6])
+		milliseconds: canonical_temporal_duration_number(numbers[7])
+		microseconds: canonical_temporal_duration_number(numbers[8])
+		nanoseconds:  canonical_temporal_duration_number(numbers[9])
 	}
 }
 
@@ -380,153 +380,6 @@ fn (mut runtime Runtime) temporal_duration_parts_from_string(text string) !Tempo
 		return TemporalDurationParts{}
 	}
 	return runtime.temporal_duration_checked_parts(temporal_duration_numbers(parsed))
-}
-
-fn parse_temporal_duration_string(text string) ?TemporalDurationParts {
-	if text.len < 2 {
-		return none
-	}
-	mut sign := 1.0
-	mut index := 0
-	if text[index] == `-` || text[index] == `+` {
-		if text[index] == `-` {
-			sign = -1
-		}
-		index++
-	}
-	if index >= text.len || text[index] != `P` {
-		return none
-	}
-	index++
-	mut in_time := false
-	mut numbers := []f64{len: temporal_duration_fields.len, init: 0}
-	mut seen := false
-	for index < text.len {
-		if text[index] == `T` {
-			in_time = true
-			index++
-			continue
-		}
-		start := index
-		for index < text.len && (is_digit_byte(text[index]) || text[index] == `.`) {
-			index++
-		}
-		if start == index || index >= text.len {
-			return none
-		}
-		raw := text[start..index]
-		unit := text[index]
-		index++
-		seen = true
-		if raw.contains('.') {
-			fraction := temporal_duration_fractional_time_unit(raw, unit, in_time) or {
-				return none
-			}
-			temporal_duration_apply_fractional_time_unit(mut numbers, unit, fraction.whole,
-				fraction.lower_nanoseconds, sign)
-			continue
-		}
-		value := raw.f64() * sign
-		match unit {
-			`Y` {
-				numbers[0] = value
-			}
-			`M` {
-				if in_time {
-					numbers[5] = value
-				} else {
-					numbers[1] = value
-				}
-			}
-			`W` {
-				numbers[2] = value
-			}
-			`D` {
-				numbers[3] = value
-			}
-			`H` {
-				numbers[4] = value
-			}
-			`S` {
-				numbers[6] = value
-			}
-			else {
-				return none
-			}
-		}
-	}
-	if !seen {
-		return none
-	}
-	return temporal_duration_parts_from_numbers(numbers)
-}
-
-fn temporal_duration_fractional_time_unit(raw string, unit u8, in_time bool) ?TemporalDurationFraction {
-	parts := raw.split('.')
-	if parts.len != 2 || parts[0] == '' || parts[1] == '' || parts[1].len > 9 || !in_time {
-		return none
-	}
-	scale := match unit {
-		`H` { 3600000000000.0 }
-		`M` { 60000000000.0 }
-		`S` { 1000000000.0 }
-		else { return none }
-	}
-
-	whole := parts[0].f64()
-	fraction := ('0.' + parts[1]).f64()
-	return TemporalDurationFraction{
-		whole:             whole
-		lower_nanoseconds: temporal_duration_round_positive(fraction * scale)
-	}
-}
-
-fn temporal_duration_round_positive(value f64) i64 {
-	return i64(value + 0.5)
-}
-
-fn temporal_duration_apply_fractional_time_unit(mut numbers []f64, unit u8, whole f64, lower_nanoseconds i64, sign f64) {
-	match unit {
-		`H` {
-			numbers[4] = whole * sign
-			temporal_duration_apply_subseconds(mut numbers, lower_nanoseconds, 5, sign)
-		}
-		`M` {
-			numbers[5] = whole * sign
-			temporal_duration_apply_subseconds(mut numbers, lower_nanoseconds, 6, sign)
-		}
-		`S` {
-			numbers[6] = whole * sign
-			temporal_duration_apply_subseconds(mut numbers, lower_nanoseconds, 7, sign)
-		}
-		else {}
-	}
-}
-
-fn temporal_duration_apply_subseconds(mut numbers []f64, total_nanoseconds i64, start_field int, sign f64) {
-	mut remaining := total_nanoseconds
-	if start_field <= 5 {
-		minutes := remaining / 60000000000
-		numbers[5] = f64(minutes) * sign
-		remaining %= 60000000000
-	}
-	if start_field <= 6 {
-		seconds := remaining / 1000000000
-		numbers[6] = f64(seconds) * sign
-		remaining %= 1000000000
-	}
-	if start_field <= 7 {
-		milliseconds := remaining / 1000000
-		numbers[7] = f64(milliseconds) * sign
-		remaining %= 1000000
-	}
-	microseconds := remaining / 1000
-	numbers[8] = f64(microseconds) * sign
-	numbers[9] = f64(remaining % 1000) * sign
-}
-
-fn is_digit_byte(ch u8) bool {
-	return ch >= `0` && ch <= `9`
 }
 
 fn temporal_duration_total_seconds(parts TemporalDurationParts) f64 {

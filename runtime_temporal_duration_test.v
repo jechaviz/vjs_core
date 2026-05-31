@@ -56,6 +56,20 @@ fn test_runtime_temporal_duration_fractional_time_units() {
 	assert result.value.display() == '1:1:52:500:-24:-34:-4:-404:-442:-800:660:0'
 }
 
+fn test_runtime_temporal_duration_fractional_time_units_do_not_emit_negative_zero() {
+	source := 'var d = Temporal.Duration.from("-PT1.03125H"); d.hours + ":" + d.minutes + ":" + d.seconds + ":" + d.milliseconds + ":" + Object.is(d.microseconds, 0) + ":" + Object.is(d.nanoseconds, 0);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '-1:-1:-52:-500:true:true'
+}
+
+fn test_runtime_temporal_duration_fractional_time_units_validate_decimal_position() {
+	source := 'var ok = Temporal.Duration.from("-PT3,025M"); var caught = []; for (var text of ["P1Y1M1W1DT0.5H5S", "P1Y1M1W1DT1H0.5M0.5S", "PT2,H3M", "P2H", "P2S", "PT1Y"]) { try { Temporal.Duration.from(text); } catch (e) { caught.push(e.name); } } ok.minutes + ":" + ok.seconds + ":" + ok.milliseconds + ":" + caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '-3:-1:-500:RangeError,RangeError,RangeError,RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_plain_date_from_and_relative_to() {
 	source := 'var a = Temporal.PlainDate.from("2017-01-01"); var b = new Temporal.PlainDate(2016, 2, 29); var c = Temporal.PlainDate.from({ year: 2025, month: 8, day: 22 }); var caught = []; try { Temporal.PlainDate(); } catch (e) { caught.push(e.name); } try { new Temporal.PlainDate(2017, 2, 29); } catch (e) { caught.push(e.name); } var d1 = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var d2 = new Temporal.Duration(5, 5, 5, 5, 5, 4, 5, 5, 5, 5); a.year + ":" + a.month + ":" + a.day + ":" + b.day + ":" + c.month + ":" + typeof Temporal.PlainDate + ":" + Temporal.PlainDate.length + ":" + Object.prototype.toString.call(a) + ":" + (a instanceof Temporal.PlainDate) + ":" + Temporal.Duration.compare(d2, d1, { relativeTo: a }) + ":" + caught.join(",");'
 	result := run(source, empty_dom(), strict_policy())
