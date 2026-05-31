@@ -177,7 +177,11 @@ fn (mut runtime Runtime) temporal_plain_date_parts_from_string(text string) !Tem
 }
 
 fn parse_temporal_plain_date_string(text string) ?TemporalPlainDateParts {
-	date_text := if text.contains('T') { text.all_before('T') } else { text }
+	time_separator := temporal_plain_date_time_separator_index(text)
+	if time_separator >= 0 && !temporal_plain_date_time_part_valid(text[time_separator + 1..]) {
+		return none
+	}
+	date_text := if time_separator >= 0 { text[..time_separator] } else { text }
 	parts := date_text.split('-')
 	if parts.len != 3 || parts[0].len != 4 || parts[1].len != 2 || parts[2].len != 2 {
 		return none
@@ -191,6 +195,36 @@ fn parse_temporal_plain_date_string(text string) ?TemporalPlainDateParts {
 		month: parts[1].int()
 		day:   parts[2].int()
 	}
+}
+
+fn temporal_plain_date_time_separator_index(text string) int {
+	for index, ch in text.bytes() {
+		if ch == `T` || ch == `t` {
+			return index
+		}
+	}
+	return -1
+}
+
+fn temporal_plain_date_time_part_valid(text string) bool {
+	if text.len == 0 {
+		return false
+	}
+	mut colon_count := 0
+	for ch in text.bytes() {
+		if ch == `:` {
+			colon_count++
+		} else if ch == `.` {
+			return colon_count >= 2
+		} else if temporal_plain_date_time_designator_starts_suffix(ch) {
+			break
+		}
+	}
+	return true
+}
+
+fn temporal_plain_date_time_designator_starts_suffix(ch u8) bool {
+	return ch == `Z` || ch == `z` || ch == `+` || ch == `-` || ch == `[`
 }
 
 fn temporal_plain_date_digits(text string) bool {

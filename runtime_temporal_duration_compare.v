@@ -26,9 +26,6 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 	if args.len > 2 && !temporal_duration_options_type_valid(args[2]) {
 		return runtime.throw_type_error('Temporal.Duration.compare options must be an object')
 	}
-	if temporal_duration_parts_equal(left, right) {
-		return number_value(0)
-	}
 	mut relative_to := TemporalPlainDateParts{
 		year:  1970
 		month: 1
@@ -49,6 +46,9 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 			}
 			has_relative_to = true
 		}
+	}
+	if temporal_duration_parts_equal(left, right) {
+		return number_value(0)
 	}
 	if needs_relative_to && !has_relative_to {
 		return runtime.throw_js_error('RangeError',

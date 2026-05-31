@@ -147,6 +147,13 @@ fn test_runtime_temporal_duration_compare_accepts_string_relative_to() {
 	assert result.value.display() == '0'
 }
 
+fn test_runtime_temporal_duration_compare_rejects_invalid_string_relative_to_before_equal_shortcut() {
+	source := 'var caught = []; for (var relativeTo of ["2025-04-03T05:07.123", "2025-04-03T12.5"]) { try { Temporal.Duration.compare(new Temporal.Duration(1, 0, 0, 0, 24), new Temporal.Duration(1, 0, 0, 0, 24), { relativeTo }); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_reads_proxy_property_bag_in_spec_order() {
 	source := 'var actual = []; function observed(value, name) { return { get valueOf() { actual.push("get " + name + ".valueOf"); return function () { actual.push("call " + name + ".valueOf"); return value; }; } }; } var bag = new Proxy({ days: observed(7, "days"), hours: observed(1, "hours") }, { get(target, key, receiver) { actual.push("get " + String(key)); return Reflect.get(target, key, receiver); } }); var d = Temporal.Duration.from(bag); d.days + ":" + d.hours + ":" + actual.join("|");'
 	result := run(source, empty_dom(), strict_policy())
