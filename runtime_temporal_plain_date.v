@@ -1,0 +1,229 @@
+module veloscript_core
+
+const temporal_plain_date_native_name = 'Global.Temporal.PlainDate'
+const temporal_plain_date_name = 'Temporal.PlainDate'
+
+struct TemporalPlainDateParts {
+	year  int
+	month int
+	day   int
+}
+
+fn builtin_temporal_plain_date_constructor() Value {
+	prototype := builtin_temporal_plain_date_prototype_object()
+	mut hidden := function_with_metadata(native_function_value(temporal_plain_date_native_name,
+		0), 'PlainDate', 3).hidden.clone()
+	hidden['from'] = static_native_function(temporal_plain_date_name, 'from')
+	hidden['prototype'] = prototype
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	hidden[descriptor_writable_key('name')] = bool_value(false)
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return native_function_value(temporal_plain_date_native_name, 0).with_hidden_static_methods(hidden)
+}
+
+fn builtin_temporal_plain_date_prototype_object() Value {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor': global_native_function('Temporal.PlainDate')
+		tag_key:       string_value(temporal_plain_date_name)
+	}
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'Temporal.PlainDate.prototype', 'Temporal.PlainDate.prototype')
+}
+
+fn is_temporal_plain_date_static_native(name string) bool {
+	return name.starts_with('${temporal_plain_date_name}.')
+}
+
+fn temporal_plain_date_static_length(method string) int {
+	return match method {
+		'from' { 1 }
+		else { 0 }
+	}
+}
+
+fn (mut runtime Runtime) call_temporal_plain_date_static_values(name string, args []Value) !Value {
+	return match name {
+		'from' { runtime.temporal_plain_date_from_values(args)! }
+		else { error('unsupported ${temporal_plain_date_name}.${name}') }
+	}
+}
+
+fn (mut runtime Runtime) temporal_plain_date_construct_values(values []Value) !Value {
+	parts := runtime.temporal_plain_date_parts_from_constructor_values(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.temporal_plain_date_object(parts, runtime.current_temporal_plain_date_prototype())
+}
+
+fn (mut runtime Runtime) temporal_plain_date_construct_values_with_new_target(values []Value, target Value, new_target Value) !Value {
+	result := runtime.temporal_plain_date_construct_values(values)!
+	if runtime.throwing {
+		return result
+	}
+	return runtime.reflect_apply_new_target(result, target, new_target)!
+}
+
+fn (mut runtime Runtime) temporal_plain_date_from_values(args []Value) !Value {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	parts := runtime.to_temporal_plain_date_parts(value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.temporal_plain_date_object(parts, runtime.current_temporal_plain_date_prototype())
+}
+
+fn (mut runtime Runtime) temporal_plain_date_parts_from_constructor_values(values []Value) !TemporalPlainDateParts {
+	year := runtime.temporal_plain_date_integer_arg(values, 0, 'year')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	month := runtime.temporal_plain_date_integer_arg(values, 1, 'month')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	day := runtime.temporal_plain_date_integer_arg(values, 2, 'day')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	return runtime.temporal_plain_date_checked_parts(year, month, day)
+}
+
+fn (mut runtime Runtime) temporal_plain_date_integer_arg(values []Value, index int, name string) !int {
+	value := if index < values.len { values[index] } else { undefined_value() }
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return 0
+	}
+	if !is_finite_number(number) || !is_integer_number(number) {
+		runtime.throw_js_error('RangeError', 'Temporal.PlainDate ${name} must be an integer')
+		return 0
+	}
+	return int(number)
+}
+
+fn (mut runtime Runtime) temporal_plain_date_checked_parts(year int, month int, day int) !TemporalPlainDateParts {
+	if year < 1 || year > 9999 {
+		runtime.throw_js_error('RangeError', 'Temporal.PlainDate year out of range')
+		return TemporalPlainDateParts{}
+	}
+	if month < 1 || month > 12 {
+		runtime.throw_js_error('RangeError', 'Temporal.PlainDate month out of range')
+		return TemporalPlainDateParts{}
+	}
+	month_days := temporal_plain_date_days_in_month(year, month)
+	if day < 1 || day > month_days {
+		runtime.throw_js_error('RangeError', 'Temporal.PlainDate day out of range')
+		return TemporalPlainDateParts{}
+	}
+	return TemporalPlainDateParts{
+		year:  year
+		month: month
+		day:   day
+	}
+}
+
+fn (mut runtime Runtime) to_temporal_plain_date_parts(value Value) !TemporalPlainDateParts {
+	if value.kind == .str {
+		return runtime.temporal_plain_date_parts_from_string(value.text)
+	}
+	if value.kind == .object {
+		return runtime.temporal_plain_date_parts_from_object(value)!
+	}
+	runtime.throw_type_error('Temporal.PlainDate value expected')
+	return TemporalPlainDateParts{}
+}
+
+fn (mut runtime Runtime) temporal_plain_date_parts_from_string(text string) !TemporalPlainDateParts {
+	parts := parse_temporal_plain_date_string(text) or {
+		runtime.throw_js_error('RangeError', 'invalid Temporal.PlainDate string')
+		return TemporalPlainDateParts{}
+	}
+	return runtime.temporal_plain_date_checked_parts(parts.year, parts.month, parts.day)
+}
+
+fn parse_temporal_plain_date_string(text string) ?TemporalPlainDateParts {
+	date_text := if text.contains('T') { text.all_before('T') } else { text }
+	parts := date_text.split('-')
+	if parts.len != 3 || parts[0].len != 4 || parts[1].len != 2 || parts[2].len != 2 {
+		return none
+	}
+	if !temporal_plain_date_digits(parts[0]) || !temporal_plain_date_digits(parts[1])
+		|| !temporal_plain_date_digits(parts[2]) {
+		return none
+	}
+	return TemporalPlainDateParts{
+		year:  parts[0].int()
+		month: parts[1].int()
+		day:   parts[2].int()
+	}
+}
+
+fn temporal_plain_date_digits(text string) bool {
+	for ch in text.bytes() {
+		if !is_digit_byte(ch) {
+			return false
+		}
+	}
+	return true
+}
+
+fn (mut runtime Runtime) temporal_plain_date_parts_from_object(value Value) !TemporalPlainDateParts {
+	year_value := runtime.object_get_property_value(value, 'year')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	month_value := runtime.object_get_property_value(value, 'month')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	day_value := runtime.object_get_property_value(value, 'day')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	if year_value.kind == .undefined || month_value.kind == .undefined || day_value.kind == .undefined {
+		runtime.throw_type_error('Temporal.PlainDate requires year, month, and day')
+		return TemporalPlainDateParts{}
+	}
+	return runtime.temporal_plain_date_parts_from_constructor_values([year_value, month_value,
+		day_value])
+}
+
+fn (mut runtime Runtime) temporal_plain_date_object(parts TemporalPlainDateParts, prototype Value) Value {
+	hidden := {
+		'year':  number_value(parts.year)
+		'month': number_value(parts.month)
+		'day':   number_value(parts.day)
+	}
+	return runtime.object_value_with_identity(object_value_with_prototype({}, hidden, prototype,
+		temporal_plain_date_name))
+}
+
+fn (mut runtime Runtime) current_temporal_plain_date_prototype() Value {
+	temporal := runtime.lookup('Temporal') or { return builtin_temporal_plain_date_prototype_object() }
+	constructor := runtime.object_get_property_value(temporal, 'PlainDate') or {
+		return builtin_temporal_plain_date_prototype_object()
+	}
+	prototype := runtime.object_get_property_value(constructor, 'prototype') or {
+		return builtin_temporal_plain_date_prototype_object()
+	}
+	if is_object_like_prototype(prototype) {
+		return prototype
+	}
+	return builtin_temporal_plain_date_prototype_object()
+}
+
+fn temporal_plain_date_days_in_month(year int, month int) int {
+	return match month {
+		1, 3, 5, 7, 8, 10, 12 { 31 }
+		4, 6, 9, 11 { 30 }
+		else { if temporal_plain_date_is_leap_year(year) { 29 } else { 28 } }
+	}
+}
+
+fn temporal_plain_date_is_leap_year(year int) bool {
+	return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+}

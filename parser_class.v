@@ -13,7 +13,7 @@ struct ParsedClassBody {
 fn (mut p Parser) parse_class_stmt() !Stmt {
 	name := p.consume(.name, 'class name')!.lit
 	parent := if p.match_name('extends') {
-		identifier(p.consume(.name, 'parent class name')!.lit)
+		p.parse_class_extends_expr()!
 	} else {
 		Expr{}
 	}
@@ -30,6 +30,13 @@ fn (mut p Parser) parse_class_stmt() !Stmt {
 		fields:   parsed.fields
 		post:     parsed.post
 	}
+}
+
+fn (mut p Parser) parse_class_extends_expr() !Expr {
+	if p.check(.lbrace) {
+		return error('parent class name')
+	}
+	return p.parse_primary()
 }
 
 fn (mut p Parser) parse_class_body() !ParsedClassBody {

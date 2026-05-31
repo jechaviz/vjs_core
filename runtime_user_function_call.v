@@ -15,6 +15,13 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 		if constructor_extends_collection(func, 'Set') {
 			return runtime.new_set_values(arg_values, func)!
 		}
+		if is_temporal_native_constructor(native_super.text) {
+			result := runtime.temporal_construct_values(native_super.text, arg_values)!
+			if runtime.throwing {
+				return result
+			}
+			return runtime.reflect_object_with_constructor(result, func)!
+		}
 		if is_disposable_stack_constructor(native_super.text.all_after('Global.')) {
 			return runtime.disposable_stack_construct_value(native_super.text.all_after('Global.'))
 		}

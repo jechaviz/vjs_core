@@ -385,6 +385,8 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		}
 		result = runtime.object_value_with_identity(object_value_with_prototype({}, {},
 			builtin_iterator_prototype_object(), 'Iterator'))
+	} else if is_temporal_native_constructor(target.text) {
+		return runtime.temporal_construct_values_with_new_target(target.text, args, target, new_target)!
 	} else if name == 'Array' {
 		result = runtime.array_constructor_values(args)!
 	} else if name == 'SuppressedError' {

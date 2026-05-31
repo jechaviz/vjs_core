@@ -443,6 +443,9 @@ fn relational_number(value Value) f64 {
 }
 
 fn instanceof_match(left Value, right Value) bool {
+	if temporal_instanceof_prototype_chain(left, right) {
+		return true
+	}
 	if left.kind in [.func, .native_func] && right.kind == .native_func
 		&& right.text == 'Global.Function' {
 		return true

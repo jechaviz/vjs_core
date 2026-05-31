@@ -86,7 +86,7 @@ fn (mut p Parser) parse_class_expression_after_class() !Expr {
 		name = p.advance().lit
 	}
 	parent := if p.match_name('extends') {
-		identifier(p.consume(.name, 'parent class name')!.lit)
+		p.parse_class_extends_expr()!
 	} else {
 		Expr{}
 	}

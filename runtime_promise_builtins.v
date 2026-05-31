@@ -246,6 +246,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.Iterator' {
 		return runtime.throw_type_error('Iterator constructor requires a distinct newTarget')
 	}
+	if is_temporal_native_constructor(func.text) {
+		return runtime.throw_type_error('Temporal.${temporal_constructor_name(func.text)} constructor requires new')
+	}
 	if func.text == 'Global.DisposableStack' || func.text == 'Global.AsyncDisposableStack' {
 		return runtime.throw_type_error('${func.text.all_after('Global.')} constructor requires new')
 	}

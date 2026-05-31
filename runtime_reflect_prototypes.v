@@ -66,6 +66,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'Iterator' {
 		return builtin_iterator_prototype_object()
 	}
+	if constructor_name == temporal_duration_name {
+		return builtin_temporal_duration_prototype_object()
+	}
+	if constructor_name == temporal_plain_date_name {
+		return builtin_temporal_plain_date_prototype_object()
+	}
 	if is_typed_array_constructor(constructor_name) && realm == other_realm_name {
 		return other_realm_typed_array_prototype_object(constructor_name)
 	}

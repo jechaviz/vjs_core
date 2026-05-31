@@ -8,7 +8,8 @@ fn is_static_native_function(name string) bool {
 		|| name.starts_with('Object.') || name.starts_with('Map.') || name.starts_with('Promise.')
 		|| name.starts_with('Proxy.') || name.starts_with('Reflect.') || name.starts_with('RegExp.')
 		|| name.starts_with('String.') || name.starts_with('Symbol.')
-		|| is_typed_array_static_native(name)
+		|| is_typed_array_static_native(name) || is_temporal_duration_static_native(name)
+		|| is_temporal_plain_date_static_native(name)
 }
 
 fn (mut runtime Runtime) call_static_native_function_values(name string, args []Value) !Value {
@@ -97,6 +98,14 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 	}
 	if name.starts_with('Symbol.') {
 		return call_symbol_static_values(name.all_after('Symbol.'), args)
+	}
+	if is_temporal_duration_static_native(name) {
+		return runtime.call_temporal_duration_static_values(name.all_after('${temporal_duration_name}.'),
+			args)
+	}
+	if is_temporal_plain_date_static_native(name) {
+		return runtime.call_temporal_plain_date_static_values(name.all_after('${temporal_plain_date_name}.'),
+			args)
 	}
 	if is_typed_array_static_native(name) {
 		return runtime.call_typed_array_static_values(name, args)

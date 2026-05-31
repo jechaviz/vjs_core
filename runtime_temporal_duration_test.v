@@ -1,0 +1,65 @@
+module veloscript_core
+
+fn test_runtime_temporal_duration_constructor_basic_fields() {
+	result := run('var d = new Temporal.Duration(5, 4, 3, 2, 1, 1, 2, 3, 4, -0); d.years + ":" + d.months + ":" + d.weeks + ":" + d.days + ":" + d.hours + ":" + d.minutes + ":" + d.seconds + ":" + d.milliseconds + ":" + d.microseconds + ":" + Object.is(d.nanoseconds, 0) + ":" + (d instanceof Temporal.Duration);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5:4:3:2:1:1:2:3:4:true:true'
+}
+
+fn test_runtime_temporal_duration_constructor_defaults_and_errors() {
+	result := run('var a = new Temporal.Duration(1, undefined); var caught = []; try { new Temporal.Duration(1.1); } catch (e) { caught.push(e.name); } try { new Temporal.Duration(Symbol("x")); } catch (e) { caught.push(e.name); } a.years + ":" + a.months + ":" + a.nanoseconds + ":" + caught.join(",");',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:0:0:RangeError,TypeError'
+}
+
+fn test_runtime_temporal_duration_constructor_metadata() {
+	result := run('var ld = Object.getOwnPropertyDescriptor(Temporal.Duration, "length"); var nd = Object.getOwnPropertyDescriptor(Temporal.Duration, "name"); var pd = Object.getOwnPropertyDescriptor(Temporal.Duration, "prototype"); var td = Object.getOwnPropertyDescriptor(Temporal, "Duration"); typeof Temporal.Duration + ":" + Temporal.Duration.name + ":" + Temporal.Duration.length + ":" + ld.writable + ":" + nd.writable + ":" + pd.writable + ":" + pd.configurable + ":" + td.enumerable + ":" + Object.prototype.toString.call(Temporal.Duration) + ":" + (Object.getPrototypeOf(Temporal.Duration) === Function.prototype);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:Duration:0:false:false:false:false:false:[object Function]:true'
+}
+
+fn test_runtime_temporal_duration_direct_call_requires_new() {
+	result := run('var caught = ""; try { Temporal.Duration(); } catch (e) { caught = e.name; } caught;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
+fn test_runtime_temporal_duration_subclass_uses_new_target_prototype() {
+	result := run('class CustomDuration extends Temporal.Duration {} var d = new CustomDuration(1, 1, 0, 1); d.years + ":" + d.months + ":" + d.days + ":" + (Object.getPrototypeOf(d) === CustomDuration.prototype) + ":" + (d instanceof CustomDuration) + ":" + (d instanceof Temporal.Duration);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:1:1:true:true:true'
+}
+
+fn test_runtime_temporal_duration_compare_and_from_static() {
+	source := 'var zero = new Temporal.Duration(); var a = Temporal.Duration.from("PT12H"); var b = Temporal.Duration.from({hours: 12}); var bad = ""; try { Temporal.Duration.compare({hour: 12}, zero); } catch (e) { bad = e.name; } a.hours + ":" + b.hours + ":" + Temporal.Duration.compare(a, zero) + ":" + Temporal.Duration.compare(zero, b) + ":" + Temporal.Duration.compare({hours: 12, minute: 5}, {hours: 12, day: 5}) + ":" + bad;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '12:12:1:-1:0:TypeError'
+}
+
+fn test_runtime_temporal_duration_fractional_time_units() {
+	source := 'var a = Temporal.Duration.from("PT1.03125H"); var b = Temporal.Duration.from("-PT24.567890123H"); var c = Temporal.Duration.from("PT0.000000011M"); var expected = new Temporal.Duration(0, 0, 0, 0, -24, -34, -4, -404, -442, -800); a.hours + ":" + a.minutes + ":" + a.seconds + ":" + a.milliseconds + ":" + b.hours + ":" + b.minutes + ":" + b.seconds + ":" + b.milliseconds + ":" + b.microseconds + ":" + b.nanoseconds + ":" + c.nanoseconds + ":" + Temporal.Duration.compare(b, expected);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:1:52:500:-24:-34:-4:-404:-442:-800:660:0'
+}
+
+fn test_runtime_temporal_plain_date_from_and_relative_to() {
+	source := 'var a = Temporal.PlainDate.from("2017-01-01"); var b = new Temporal.PlainDate(2016, 2, 29); var c = Temporal.PlainDate.from({ year: 2025, month: 8, day: 22 }); var caught = []; try { Temporal.PlainDate(); } catch (e) { caught.push(e.name); } try { new Temporal.PlainDate(2017, 2, 29); } catch (e) { caught.push(e.name); } var d1 = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var d2 = new Temporal.Duration(5, 5, 5, 5, 5, 4, 5, 5, 5, 5); a.year + ":" + a.month + ":" + a.day + ":" + b.day + ":" + c.month + ":" + typeof Temporal.PlainDate + ":" + Temporal.PlainDate.length + ":" + Object.prototype.toString.call(a) + ":" + (a instanceof Temporal.PlainDate) + ":" + Temporal.Duration.compare(d2, d1, { relativeTo: a }) + ":" + caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2017:1:1:29:8:function:3:[object Temporal.PlainDate]:true:-1:TypeError,RangeError'
+}
+
+fn test_runtime_temporal_duration_range_and_total_seconds() {
+	source := 'var caught = []; for (var f of [() => new Temporal.Duration(4294967296), () => new Temporal.Duration(1, -1), () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740992), () => Temporal.Duration.from({seconds: 9007199254740991, milliseconds: 1000})]) { try { f(); } catch (e) { caught.push(e.name); } } var max = new Temporal.Duration(0, 0, 0, 104249991374, 7, 36, 31, 999, 999, 999); caught.join(",") + ":" + max.total("seconds");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display().starts_with('RangeError,RangeError,RangeError,RangeError:9.007199254740992e+15'),
+		result.value.display()
+}

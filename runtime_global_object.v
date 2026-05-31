@@ -133,6 +133,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'Promise':              builtin_promise_constructor()
 		'Proxy':                builtin_proxy_constructor()
 		'Iterator':             builtin_iterator_constructor()
+		'Temporal':             builtin_temporal_object()
 		'DisposableStack':      builtin_disposable_stack_constructor('DisposableStack')
 		'AsyncDisposableStack': builtin_disposable_stack_constructor('AsyncDisposableStack')
 		'Error':                builtin_error_constructor()
