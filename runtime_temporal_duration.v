@@ -77,8 +77,10 @@ fn builtin_temporal_duration_prototype_object() Value {
 	mut hidden := {
 		'constructor': global_native_function('Temporal.Duration')
 		'total':       temporal_duration_prototype_function('total', 1)
+		'with':        temporal_duration_prototype_function('with', 1)
 		tag_key:       string_value(temporal_duration_name)
 	}
+	hidden[accessor_get_key('sign')] = temporal_duration_prototype_getter('sign')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'Temporal.Duration.prototype', 'Temporal.Duration.prototype')
@@ -111,6 +113,11 @@ fn temporal_duration_static_length(method string) int {
 fn temporal_duration_prototype_function(name string, length int) Value {
 	return function_with_metadata(native_function_value('${temporal_duration_name}.prototype.${name}',
 		0), name, length)
+}
+
+fn temporal_duration_prototype_getter(name string) Value {
+	return function_with_metadata(native_function_value('${temporal_duration_name}.prototype.get.${name}',
+		0), 'get ${name}', 0)
 }
 
 fn (mut runtime Runtime) temporal_duration_construct_exprs(args []Expr) !Value {
@@ -535,14 +542,26 @@ fn temporal_abs(value f64) f64 {
 
 fn (mut runtime Runtime) call_temporal_duration_prototype_native_values(func Value, receiver Value, args []Value) !Value {
 	method := func.text.all_after('${temporal_duration_name}.prototype.')
-	parts := runtime.to_temporal_duration_parts(receiver)!
+	parts := runtime.temporal_duration_receiver_parts(receiver, method)!
 	if runtime.throwing {
 		return undefined_value()
 	}
 	return match method {
+		'get.sign' { number_value(temporal_duration_sign(parts)) }
 		'total' { runtime.temporal_duration_total_value(parts, args)! }
+		'with' { runtime.temporal_duration_with_value(parts, args)! }
 		else { error('unsupported ${temporal_duration_name}.prototype.${method}') }
 	}
+}
+
+fn (mut runtime Runtime) temporal_duration_receiver_parts(receiver Value, method string) !TemporalDurationParts {
+	if receiver.kind == .object && temporal_duration_object_has_fields(receiver)
+		&& (receiver.text == temporal_duration_name
+		|| object_prototype_chain_contains(runtime.current_temporal_duration_prototype(), receiver)) {
+		return runtime.temporal_duration_parts_from_object_fields(receiver)!
+	}
+	runtime.throw_type_error('Temporal.Duration.prototype.${method} receiver is not a Temporal.Duration')
+	return TemporalDurationParts{}
 }
 
 fn (mut runtime Runtime) temporal_duration_total_value(parts TemporalDurationParts, args []Value) !Value {

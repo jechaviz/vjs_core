@@ -35,6 +35,13 @@ fn test_runtime_temporal_duration_subclass_uses_new_target_prototype() {
 	assert result.value.display() == '1:1:1:true:true:true'
 }
 
+fn test_runtime_temporal_duration_subclass_super_constructor_delegates_to_temporal() {
+	source := 'class CustomDuration extends Temporal.Duration { constructor(...args) { super(...args); } } var d = new CustomDuration(0, 0, 0, 4, 5, 6, 7, 987, 654, 321); var r = d.with({ nanoseconds: 1 }); (d instanceof CustomDuration) + ":" + (Object.getPrototypeOf(d) === CustomDuration.prototype) + ":" + (r instanceof CustomDuration) + ":" + r.days + ":" + r.nanoseconds;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:false:4:1'
+}
+
 fn test_runtime_temporal_duration_compare_and_from_static() {
 	source := 'var zero = new Temporal.Duration(); var a = Temporal.Duration.from("PT12H"); var b = Temporal.Duration.from({hours: 12}); var bad = ""; try { Temporal.Duration.compare({hour: 12}, zero); } catch (e) { bad = e.name; } a.hours + ":" + b.hours + ":" + Temporal.Duration.compare(a, zero) + ":" + Temporal.Duration.compare(zero, b) + ":" + Temporal.Duration.compare({hours: 12, minute: 5}, {hours: 12, day: 5}) + ":" + bad;'
 	result := run(source, empty_dom(), strict_policy())
@@ -229,4 +236,18 @@ fn test_runtime_temporal_duration_range_and_total_seconds() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
 	assert result.value.display().starts_with('RangeError,RangeError,RangeError,RangeError:9.007199254740992e+15'), result.value.display()
+}
+
+fn test_runtime_temporal_duration_with_merges_defined_fields() {
+	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '9:8:7:6:6:11:3:2:1:0'
+}
+
+fn test_runtime_temporal_duration_with_requires_brand_and_updates_sign() {
+	source := 'var with_ = Temporal.Duration.prototype.with; var caught = []; try { with_.call({}, { years: 1 }); } catch (e) { caught.push(e.name); } try { new Temporal.Duration(1).with({ months: -1 }); } catch (e) { caught.push(e.name); } var d = Temporal.Duration.from({ years: 5, days: 1 }); var d2 = d.with({ years: -1, days: 0, minutes: -1 }); caught.join(",") + ":" + d.sign + ":" + d2.sign + ":" + d2.years + ":" + d2.days + ":" + d2.minutes;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError,RangeError:1:-1:-1:0:-1'
 }

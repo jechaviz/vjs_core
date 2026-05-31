@@ -50,6 +50,15 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		}
 		return result
 	}
+	if is_temporal_native_constructor(parent.text) {
+		constructor := runtime.lookup(new_target_binding_name) or { parent }
+		result := runtime.temporal_construct_values_with_new_target(parent.text,
+			runtime.eval_argument_values(args)!, parent, constructor)!
+		if !runtime.throwing {
+			runtime.assign_name('this', result)
+		}
+		return result
+	}
 	if is_typed_array_native(parent.text) {
 		result := runtime.typed_array_constructor_values(parent.text.all_after('Global.'),
 			runtime.eval_argument_values(args)!)!
