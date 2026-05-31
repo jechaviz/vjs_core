@@ -77,6 +77,13 @@ fn test_runtime_temporal_duration_compare_calendar_relative_to() {
 	assert result.value.display() == '-1:0:1:-1:0'
 }
 
+fn test_runtime_temporal_calendar_carriers_do_not_require_calendar_getter() {
+	source := 'var carriers = [new Temporal.PlainDateTime(2000, 5, 2, 12, 34, 56, 987, 654, 321, "iso8601"), new Temporal.PlainMonthDay(5, 2, "iso8601"), new Temporal.PlainYearMonth(2000, 5, "iso8601"), new Temporal.ZonedDateTime(1000000000000000000n, "UTC", "iso8601")]; var tags = []; for (var carrier of carriers) { Object.defineProperty(carrier, "calendar", { get() { throw new Error("calendar getter called"); } }); tags.push(Object.prototype.toString.call(carrier)); Temporal.Duration.compare(new Temporal.Duration(1), new Temporal.Duration(0, 12), { relativeTo: { year: 2000, month: 1, day: 1, calendar: carrier } }); } tags.join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object Temporal.PlainDateTime]|[object Temporal.PlainMonthDay]|[object Temporal.PlainYearMonth]|[object Temporal.ZonedDateTime]'
+}
+
 fn test_runtime_temporal_duration_range_and_total_seconds() {
 	source := 'var caught = []; for (var f of [() => new Temporal.Duration(4294967296), () => new Temporal.Duration(1, -1), () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740992), () => Temporal.Duration.from({seconds: 9007199254740991, milliseconds: 1000})]) { try { f(); } catch (e) { caught.push(e.name); } } var max = new Temporal.Duration(0, 0, 0, 104249991374, 7, 36, 31, 999, 999, 999); caught.join(",") + ":" + max.total("seconds");'
 	result := run(source, empty_dom(), strict_policy())

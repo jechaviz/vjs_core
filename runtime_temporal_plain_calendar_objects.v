@@ -1,0 +1,134 @@
+module veloscript_core
+
+const temporal_plain_date_time_native_name = 'Global.Temporal.PlainDateTime'
+const temporal_plain_date_time_name = 'Temporal.PlainDateTime'
+const temporal_plain_month_day_native_name = 'Global.Temporal.PlainMonthDay'
+const temporal_plain_month_day_name = 'Temporal.PlainMonthDay'
+const temporal_plain_year_month_native_name = 'Global.Temporal.PlainYearMonth'
+const temporal_plain_year_month_name = 'Temporal.PlainYearMonth'
+
+fn builtin_temporal_plain_date_time_constructor() Value {
+	return temporal_calendar_carrier_constructor(temporal_plain_date_time_native_name,
+		'PlainDateTime', 9, builtin_temporal_plain_date_time_prototype_object())
+}
+
+fn builtin_temporal_plain_month_day_constructor() Value {
+	return temporal_calendar_carrier_constructor(temporal_plain_month_day_native_name,
+		'PlainMonthDay', 2, builtin_temporal_plain_month_day_prototype_object())
+}
+
+fn builtin_temporal_plain_year_month_constructor() Value {
+	return temporal_calendar_carrier_constructor(temporal_plain_year_month_native_name,
+		'PlainYearMonth', 2, builtin_temporal_plain_year_month_prototype_object())
+}
+
+fn temporal_calendar_carrier_constructor(native_name string, display_name string, length int, prototype Value) Value {
+	mut hidden := function_with_metadata(native_function_value(native_name, 0), display_name,
+		length).hidden.clone()
+	hidden['prototype'] = prototype
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	hidden[descriptor_writable_key('name')] = bool_value(false)
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return native_function_value(native_name, 0).with_hidden_static_methods(hidden)
+}
+
+fn builtin_temporal_plain_date_time_prototype_object() Value {
+	return temporal_calendar_carrier_prototype('Temporal.PlainDateTime',
+		temporal_plain_date_time_name)
+}
+
+fn builtin_temporal_plain_month_day_prototype_object() Value {
+	return temporal_calendar_carrier_prototype('Temporal.PlainMonthDay', temporal_plain_month_day_name)
+}
+
+fn builtin_temporal_plain_year_month_prototype_object() Value {
+	return temporal_calendar_carrier_prototype('Temporal.PlainYearMonth',
+		temporal_plain_year_month_name)
+}
+
+fn temporal_calendar_carrier_prototype(constructor_name string, tag string) Value {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor': global_native_function(constructor_name)
+		tag_key:       string_value(tag)
+	}
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'${tag}.prototype', '${tag}.prototype')
+}
+
+fn (mut runtime Runtime) temporal_plain_date_time_construct_values(values []Value) !Value {
+	year := runtime.temporal_calendar_carrier_number(values, 0)!
+	month := runtime.temporal_calendar_carrier_number(values, 1)!
+	day := runtime.temporal_calendar_carrier_number(values, 2)!
+	calendar := if values.len > 9 { values[9] } else { string_value('iso8601') }
+	return runtime.temporal_calendar_carrier_object({
+		'year':     number_value(year)
+		'month':    number_value(month)
+		'day':      number_value(day)
+		'calendar': calendar
+	}, temporal_plain_date_time_name, runtime.current_temporal_calendar_carrier_prototype(temporal_plain_date_time_name))
+}
+
+fn (mut runtime Runtime) temporal_plain_month_day_construct_values(values []Value) !Value {
+	month := runtime.temporal_calendar_carrier_number(values, 0)!
+	day := runtime.temporal_calendar_carrier_number(values, 1)!
+	calendar := if values.len > 2 { values[2] } else { string_value('iso8601') }
+	return runtime.temporal_calendar_carrier_object({
+		'month':    number_value(month)
+		'day':      number_value(day)
+		'calendar': calendar
+	}, temporal_plain_month_day_name, runtime.current_temporal_calendar_carrier_prototype(temporal_plain_month_day_name))
+}
+
+fn (mut runtime Runtime) temporal_plain_year_month_construct_values(values []Value) !Value {
+	year := runtime.temporal_calendar_carrier_number(values, 0)!
+	month := runtime.temporal_calendar_carrier_number(values, 1)!
+	calendar := if values.len > 2 { values[2] } else { string_value('iso8601') }
+	return runtime.temporal_calendar_carrier_object({
+		'year':     number_value(year)
+		'month':    number_value(month)
+		'calendar': calendar
+	}, temporal_plain_year_month_name, runtime.current_temporal_calendar_carrier_prototype(temporal_plain_year_month_name))
+}
+
+fn (mut runtime Runtime) temporal_calendar_carrier_number(values []Value, index int) !f64 {
+	value := if index < values.len { values[index] } else { undefined_value() }
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return 0
+	}
+	if !is_finite_number(number) || !is_integer_number(number) {
+		runtime.throw_js_error('RangeError', 'Temporal value must be an integer')
+		return 0
+	}
+	return number
+}
+
+fn (mut runtime Runtime) temporal_calendar_carrier_object(hidden map[string]Value, text string, prototype Value) Value {
+	return runtime.object_value_with_identity(object_value_with_prototype({}, hidden, prototype,
+		text))
+}
+
+fn (mut runtime Runtime) current_temporal_calendar_carrier_prototype(name string) Value {
+	return match name {
+		temporal_plain_date_time_name { runtime.current_temporal_named_prototype('PlainDateTime',
+			builtin_temporal_plain_date_time_prototype_object()) }
+		temporal_plain_month_day_name { runtime.current_temporal_named_prototype('PlainMonthDay',
+			builtin_temporal_plain_month_day_prototype_object()) }
+		temporal_plain_year_month_name { runtime.current_temporal_named_prototype('PlainYearMonth',
+			builtin_temporal_plain_year_month_prototype_object()) }
+		else { builtin_object_prototype_object() }
+	}
+}
+
+fn (mut runtime Runtime) current_temporal_named_prototype(name string, fallback Value) Value {
+	temporal := runtime.lookup('Temporal') or { return fallback }
+	constructor := runtime.object_get_property_value(temporal, name) or { return fallback }
+	prototype := runtime.object_get_property_value(constructor, 'prototype') or { return fallback }
+	if is_object_like_prototype(prototype) {
+		return prototype
+	}
+	return fallback
+}

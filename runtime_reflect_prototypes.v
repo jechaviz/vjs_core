@@ -72,6 +72,15 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == temporal_plain_date_name {
 		return builtin_temporal_plain_date_prototype_object()
 	}
+	if constructor_name == temporal_plain_date_time_name {
+		return builtin_temporal_plain_date_time_prototype_object()
+	}
+	if constructor_name == temporal_plain_month_day_name {
+		return builtin_temporal_plain_month_day_prototype_object()
+	}
+	if constructor_name == temporal_plain_year_month_name {
+		return builtin_temporal_plain_year_month_prototype_object()
+	}
 	if constructor_name == temporal_zoned_date_time_name {
 		return builtin_temporal_zoned_date_time_prototype_object()
 	}

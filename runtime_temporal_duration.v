@@ -39,6 +39,9 @@ fn builtin_temporal_object() Value {
 	return object_value_with_prototype({}, {
 		'Duration':      builtin_temporal_duration_constructor()
 		'PlainDate':     builtin_temporal_plain_date_constructor()
+		'PlainDateTime': builtin_temporal_plain_date_time_constructor()
+		'PlainMonthDay': builtin_temporal_plain_month_day_constructor()
+		'PlainYearMonth': builtin_temporal_plain_year_month_constructor()
 		'ZonedDateTime': builtin_temporal_zoned_date_time_constructor()
 	}, builtin_object_prototype_object(), 'Temporal')
 }
@@ -71,7 +74,8 @@ fn builtin_temporal_duration_prototype_object() Value {
 
 fn is_temporal_native_constructor(name string) bool {
 	return name == temporal_duration_native_name || name == temporal_plain_date_native_name
-		|| name == temporal_zoned_date_time_native_name
+		|| name == temporal_plain_date_time_native_name || name == temporal_plain_month_day_native_name
+		|| name == temporal_plain_year_month_native_name || name == temporal_zoned_date_time_native_name
 }
 
 fn is_temporal_duration_static_native(name string) bool {
