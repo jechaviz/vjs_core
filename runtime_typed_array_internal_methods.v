@@ -113,6 +113,45 @@ fn (mut runtime Runtime) typed_array_property_index_value(view Value, index int)
 	return runtime.typed_array_current_index_value(view, index)
 }
 
+fn (mut runtime Runtime) typed_array_own_property(view Value, key string) !OwnProperty {
+	numeric_index := typed_array_canonical_numeric_index_string(key) or {
+		return own_property(view, key)
+	}
+	if !runtime.typed_array_is_valid_integer_index(view, numeric_index) {
+		return OwnProperty{}
+	}
+	value := runtime.typed_array_property_index_value(view, int(numeric_index.value))!
+	if value.kind == .undefined {
+		return OwnProperty{}
+	}
+	return OwnProperty{
+		exists:       true
+		value:        value
+		writable:     true
+		enumerable:   true
+		configurable: true
+	}
+}
+
+fn (runtime Runtime) typed_array_key_names(view Value) []string {
+	length := runtime.typed_array_current_length(view)
+	mut keys := []string{cap: length + view.fields.len}
+	for index in 0 .. length {
+		keys << index.str()
+	}
+	for key in sorted_property_keys(string_property_keys(view.fields)) {
+		if key !in keys {
+			keys << key
+		}
+	}
+	for key in sorted_property_keys(array_hidden_enumerable_property_keys(view)) {
+		if key !in keys {
+			keys << key
+		}
+	}
+	return keys
+}
+
 fn (mut runtime Runtime) typed_array_define_own_property_values(args []Expr, target Value, key string, descriptor Value, throw_on_failure bool) !TypedArrayDefinePropertyOutcome {
 	index := typed_array_canonical_numeric_index_string(key) or {
 		return TypedArrayDefinePropertyOutcome{}

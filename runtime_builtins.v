@@ -15,7 +15,7 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 			if base.kind == .proxy {
 				return runtime.proxy_object_keys(base)!
 			}
-			return object_keys(base)!
+			return runtime.object_keys(base)!
 		}
 		'values' {
 			if args.len == 0 {
@@ -115,13 +115,24 @@ fn (mut runtime Runtime) call_object_member(name string, base Value, args []Expr
 	return runtime.call_object_prototype_member(name, base, args)
 }
 
-fn object_keys(base Value) !Value {
+fn (runtime Runtime) object_keys(base Value) !Value {
 	mut items := []Value{}
-	for key in object_key_names(base)! {
+	for key in runtime.object_key_names(base)! {
 		items << string_value(key)
 	}
 
 	return array_value(items)
+}
+
+fn object_keys(base Value) !Value {
+	return Runtime{}.object_keys(base)
+}
+
+fn (runtime Runtime) object_key_names(base Value) ![]string {
+	if is_typed_array_value(base) {
+		return runtime.typed_array_key_names(base)
+	}
+	return object_key_names(base)
 }
 
 fn object_values(base Value) !Value {
@@ -380,7 +391,7 @@ fn object_property_value(base Value, key string) Value {
 
 fn (mut runtime Runtime) iteration_values(base Value, mode string) ![]Value {
 	if mode == 'in' {
-		items := object_keys(base)!.items
+		items := runtime.object_keys(base)!.items
 		runtime.guard_array_items(items.len, 'for-in key materialization')!
 		return items
 	}

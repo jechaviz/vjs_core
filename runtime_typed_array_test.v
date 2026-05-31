@@ -139,3 +139,17 @@ fn test_runtime_typed_array_define_property_ordinary_keys_and_extensibility() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true:42:true:false:true:true:5:false:false:true:false:undefined'
 }
+
+fn test_runtime_typed_array_get_own_property_descriptor_detached_index() {
+	source := 'var a = new Uint8Array([1]); var before = Object.getOwnPropertyDescriptor(a, "0").value; $262.detachArrayBuffer(a.buffer); var after = Object.getOwnPropertyDescriptor(a, "0"); var reflect = Reflect.getOwnPropertyDescriptor(a, "0"); before + ":" + after + ":" + reflect;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:undefined:undefined'
+}
+
+fn test_runtime_typed_array_for_in_skips_detached_indices() {
+	source := 'var a = new Uint8Array(3); a.foo = 1; $262.detachArrayBuffer(a.buffer); var keys = []; for (var key in a) { keys.push(key); } keys.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'foo'
+}

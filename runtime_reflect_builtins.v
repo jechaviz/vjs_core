@@ -202,6 +202,10 @@ fn (mut runtime Runtime) reflect_get_own_property_descriptor_values(values []Val
 	if values.len >= 2 && values[0].kind == .proxy {
 		return runtime.proxy_get_own_property_descriptor(values[0], property_key(values[1]))!
 	}
+	if values.len >= 2 && is_typed_array_value(values[0]) {
+		property := runtime.typed_array_own_property(values[0], property_key(values[1]))!
+		return own_property_descriptor_value(property)
+	}
 	return object_get_own_property_descriptor_values(values)
 }
 

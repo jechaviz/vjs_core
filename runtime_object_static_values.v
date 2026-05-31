@@ -79,6 +79,10 @@ fn object_get_own_property_descriptor_values(values []Value) Value {
 		return undefined_value()
 	}
 	property := own_property(values[0], property_key(values[1]))
+	return own_property_descriptor_value(property)
+}
+
+fn own_property_descriptor_value(property OwnProperty) Value {
 	if !property.exists {
 		return undefined_value()
 	}
