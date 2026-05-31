@@ -191,6 +191,20 @@ fn test_runtime_with_statement_uses_typed_array_has_property() {
 	assert result.value.display() == '7:true'
 }
 
+fn test_runtime_typed_array_internal_get_ordinary_keys() {
+	source := 'var T = Object.getPrototypeOf(Uint8Array.prototype); T.baz = "proto"; var s = Symbol("k"); T[s] = "sym-proto"; var a = new Uint8Array([4]); a.foo = "own"; Object.defineProperty(a, "bar", { get: function(){ return "getter"; } }); a[s] = "sym-own"; a.foo + ":" + a.bar + ":" + a.baz + ":" + a[s] + ":" + Reflect.get(a, "baz");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'own:getter:proto:sym-own:proto'
+}
+
+fn test_runtime_typed_array_internal_get_numeric_index_boundaries() {
+	source := 'var a = new Uint8Array([4]); var T = Object.getPrototypeOf(Uint8Array.prototype); T["-0"] = "bad"; T["1.0"] = "proto"; a["1.0"] = "own"; a["0"] + ":" + a["-0"] + ":" + a["1"] + ":" + a["1.0"];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4:undefined:undefined:own'
+}
+
 fn test_runtime_typed_array_own_property_keys_order_and_resizable_length() {
 	source := 'var s = Symbol("s"); var sample = new Uint8Array([1, 2, 3]); sample.test262 = 1; sample.ecma262 = 2; sample[s] = 3; var keys = Reflect.ownKeys(sample); var hidden = new Uint8Array(0); Object.defineProperty(hidden, "secret", {value: 1}); var rab = new ArrayBuffer(4, {maxByteLength: 5}); var fixed = new Uint8Array(rab, 1, 2); var fixedKeys = Reflect.ownKeys(fixed).join(","); var view = new Uint8Array(rab, 1); var before = Reflect.ownKeys(view).join(","); rab.resize(5); var grown = Reflect.ownKeys(view).join(","); rab.resize(1); var shrunk = Reflect.ownKeys(view).join(","); [keys[0], keys[1], keys[2], keys[3], keys[4], keys[5] === s].join(",") + ":" + Reflect.ownKeys(hidden).join(",") + ":" + Object.keys(hidden).join(",") + ":" + fixedKeys + ":" + before + ":" + grown + ":" + shrunk;'
 	result := run(source, empty_dom(), strict_policy())

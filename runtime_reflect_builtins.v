@@ -212,7 +212,9 @@ fn (mut runtime Runtime) reflect_get_with_receiver(base Value, key string, recei
 			runtime.object_get_property_value_with_receiver(base, key, receiver)!
 		}
 		.array {
-			if key == 'length' {
+			if is_typed_array_value(base) {
+				runtime.typed_array_get_property(base, key, receiver)!
+			} else if key == 'length' {
 				number_value(base.items.len)
 			} else {
 				runtime.object_get_property_value_with_receiver(base, key, receiver)!

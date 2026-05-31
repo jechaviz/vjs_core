@@ -62,11 +62,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		}
 	}
 	if is_typed_array_value(base) {
-		prototype := runtime.current_constructor_prototype(base.text,
-			builtin_typed_array_prototype_object(base.text))
-		value := runtime.prototype_own_property_value(prototype, key, base)!
-		if value.kind != .undefined || has_own_property(prototype, key) {
-			return value
+		outcome := runtime.typed_array_default_prototype_get(base.text, key, base)!
+		if outcome.found {
+			return outcome.value
 		}
 	}
 	inherited_getter := object_property_lookup(base, accessor_get_key(key))
@@ -145,11 +143,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		}
 	}
 	if is_typed_array_value(base) {
-		prototype := runtime.current_constructor_prototype(base.text,
-			builtin_typed_array_prototype_object(base.text))
-		value := runtime.prototype_own_property_value(prototype, key, receiver)!
-		if value.kind != .undefined || has_own_property(prototype, key) {
-			return value
+		outcome := runtime.typed_array_default_prototype_get(base.text, key, receiver)!
+		if outcome.found {
+			return outcome.value
 		}
 	}
 	inherited_getter := object_property_lookup(base, accessor_get_key(key))

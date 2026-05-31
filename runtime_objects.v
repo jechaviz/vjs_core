@@ -53,31 +53,15 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			}
 		}
 		.array {
-			if is_typed_array_value(base) && name == 'length' {
-				number_value(runtime.typed_array_current_length(base))
+			if is_typed_array_value(base) {
+				runtime.typed_array_get_property(base, name, base)!
 			} else if name == 'length' {
 				number_value(array_logical_length_number(base))
-			} else if is_typed_array_value(base) && name == 'buffer' {
-				runtime.typed_array_buffer_receiver_value(base)
-			} else if is_typed_array_value(base) && name == 'byteLength' {
-				runtime.typed_array_byte_length_value(base)
-			} else if is_typed_array_value(base) && name == 'byteOffset' {
-				runtime.typed_array_byte_offset_getter_value(base)
 			} else if base.text != '' && name == 'BYTES_PER_ELEMENT' {
 				number_value(typed_array_bytes(base.text))
-			} else if is_typed_array_value(base) && name == 'constructor' {
-				runtime.object_get_property_value(base, name)!
-			} else if is_typed_array_value(base)
-				&& typed_array_prototype_member_value(name).kind != .undefined {
-				typed_array_prototype_member_value(name)
-			} else if is_typed_array_value(base)
-				&& name == property_key(symbol_to_string_tag_value()) {
-				runtime.object_get_property_value(base, name)!
 			} else {
 				value := object_property_lookup(base, name)
-				if value.kind == .undefined && is_typed_array_value(base) {
-					runtime.current_object_prototype_property_value(name, base)!
-				} else if value.kind == .undefined && base.text != 'Arguments' {
+				if value.kind == .undefined && base.text != 'Arguments' {
 					array_prototype_member_value(name)
 				} else {
 					value
@@ -195,21 +179,19 @@ fn (mut runtime Runtime) optional_index(expr Expr) !Value {
 fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 	return match base.kind {
 		.array {
+			if is_typed_array_value(base) {
+				key_text := runtime.property_key_value(key)!
+				if runtime.throwing {
+					return undefined_value()
+				}
+				return runtime.typed_array_get_property(base, key_text, base)
+			}
 			if key.kind != .number {
 				key_text := runtime.property_key_value(key)!
 				if runtime.throwing {
 					return undefined_value()
 				}
 				if is_array_index_property_key(key_text) {
-					if is_typed_array_value(base) {
-						if key_text.i64() > i64(max_host_index_integer) {
-							return undefined_value()
-						}
-						return runtime.typed_array_property_index_value(base, int(key_text.i64()))
-					}
-					return runtime.object_get_property_value(base, key_text)
-				}
-				if is_typed_array_value(base) {
 					return runtime.object_get_property_value(base, key_text)
 				}
 				return object_property_lookup(base, key_text)
@@ -222,9 +204,6 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 			}
 			index := int(key.number)
 			if index >= 0 {
-				if is_typed_array_value(base) {
-					return runtime.typed_array_property_index_value(base, index)
-				}
 				runtime.object_get_property_value(base, index.str())!
 			} else {
 				object_property_lookup(base, property_key(key))
