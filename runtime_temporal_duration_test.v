@@ -105,6 +105,13 @@ fn test_runtime_temporal_duration_compare_reads_proxy_options_relative_to_before
 	assert result.value.display() == 'get relativeTo:RangeError'
 }
 
+fn test_runtime_temporal_duration_compare_rejects_primitive_options_before_early_return() {
+	source := 'var caught = []; for (var value of [null, true, "x", 1, 2n]) { try { Temporal.Duration.compare({ hours: 1 }, { hours: 1 }, value); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError,TypeError,TypeError,TypeError,TypeError'
+}
+
 fn test_runtime_temporal_duration_range_and_total_seconds() {
 	source := 'var caught = []; for (var f of [() => new Temporal.Duration(4294967296), () => new Temporal.Duration(1, -1), () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740992), () => Temporal.Duration.from({seconds: 9007199254740991, milliseconds: 1000})]) { try { f(); } catch (e) { caught.push(e.name); } } var max = new Temporal.Duration(0, 0, 0, 104249991374, 7, 36, 31, 999, 999, 999); caught.join(",") + ":" + max.total("seconds");'
 	result := run(source, empty_dom(), strict_policy())

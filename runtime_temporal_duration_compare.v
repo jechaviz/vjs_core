@@ -23,6 +23,9 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if args.len > 2 && !temporal_duration_options_type_valid(args[2]) {
+		return runtime.throw_type_error('Temporal.Duration.compare options must be an object')
+	}
 	if temporal_duration_parts_equal(left, right) {
 		return number_value(0)
 	}
@@ -86,6 +89,10 @@ fn (mut runtime Runtime) temporal_duration_relative_to_plain_date(options Value)
 
 fn temporal_duration_has_calendar_units(parts TemporalDurationParts) bool {
 	return parts.years != 0 || parts.months != 0 || parts.weeks != 0
+}
+
+fn temporal_duration_options_type_valid(options Value) bool {
+	return options.kind == .undefined || options.kind in [.object, .proxy]
 }
 
 fn temporal_duration_parts_equal(left TemporalDurationParts, right TemporalDurationParts) bool {
