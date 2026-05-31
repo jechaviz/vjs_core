@@ -84,6 +84,13 @@ fn test_runtime_temporal_calendar_carriers_do_not_require_calendar_getter() {
 	assert result.value.display() == '[object Temporal.PlainDateTime]|[object Temporal.PlainMonthDay]|[object Temporal.PlainYearMonth]|[object Temporal.ZonedDateTime]'
 }
 
+fn test_runtime_temporal_duration_compare_rejects_normalized_out_of_range() {
+	source := 'var relativeTo = new Temporal.PlainDate(2000, 1, 1); var maxDays = Math.trunc((2 ** 53) / 86400); var instance = new Temporal.Duration(0, 0, 1, maxDays); var caught = []; for (var args of [[instance, new Temporal.Duration()], [new Temporal.Duration(), instance]]) { try { Temporal.Duration.compare(args[0], args[1], { relativeTo }); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_range_and_total_seconds() {
 	source := 'var caught = []; for (var f of [() => new Temporal.Duration(4294967296), () => new Temporal.Duration(1, -1), () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740992), () => Temporal.Duration.from({seconds: 9007199254740991, milliseconds: 1000})]) { try { f(); } catch (e) { caught.push(e.name); } } var max = new Temporal.Duration(0, 0, 0, 104249991374, 7, 36, 31, 999, 999, 999); caught.join(",") + ":" + max.total("seconds");'
 	result := run(source, empty_dom(), strict_policy())

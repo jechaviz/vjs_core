@@ -41,8 +41,14 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 			return undefined_value()
 		}
 	}
-	left_magnitude := temporal_duration_compare_magnitude(left, relative_to)
-	right_magnitude := temporal_duration_compare_magnitude(right, relative_to)
+	left_magnitude := runtime.temporal_duration_compare_magnitude_checked(left, relative_to)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	right_magnitude := runtime.temporal_duration_compare_magnitude_checked(right, relative_to)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if left_magnitude.days < right_magnitude.days {
 		return number_value(-1)
 	}
@@ -77,6 +83,19 @@ fn (mut runtime Runtime) temporal_duration_relative_to_plain_date(options Value)
 
 fn temporal_duration_has_calendar_units(parts TemporalDurationParts) bool {
 	return parts.years != 0 || parts.months != 0 || parts.weeks != 0
+}
+
+fn (mut runtime Runtime) temporal_duration_compare_magnitude_checked(parts TemporalDurationParts, relative_to TemporalPlainDateParts) !TemporalDurationMagnitude {
+	magnitude := temporal_duration_compare_magnitude(parts, relative_to)
+	if temporal_abs(temporal_duration_magnitude_total_seconds(magnitude)) > temporal_duration_max_seconds {
+		runtime.throw_js_error('RangeError', 'Temporal.Duration.compare normalized duration out of range')
+		return TemporalDurationMagnitude{}
+	}
+	return magnitude
+}
+
+fn temporal_duration_magnitude_total_seconds(magnitude TemporalDurationMagnitude) f64 {
+	return magnitude.days * 86400 + f64(magnitude.nanoseconds) / 1000000000
 }
 
 fn temporal_duration_compare_magnitude(parts TemporalDurationParts, relative_to TemporalPlainDateParts) TemporalDurationMagnitude {
