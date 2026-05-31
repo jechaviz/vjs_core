@@ -56,6 +56,20 @@ fn test_runtime_temporal_plain_date_from_and_relative_to() {
 	assert result.value.display() == '2017:1:1:29:8:function:3:[object Temporal.PlainDate]:true:-1:TypeError,RangeError'
 }
 
+fn test_runtime_object_destructuring_reads_temporal_native_static() {
+	source := 'const { compare } = Temporal.Duration; compare(new Temporal.Duration(), new Temporal.Duration());'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0'
+}
+
+fn test_runtime_temporal_zoned_date_time_constructor_for_relative_to() {
+	source := 'var z = new Temporal.ZonedDateTime(1n, "UTC"); Object.prototype.toString.call(z) + ":" + (z instanceof Temporal.ZonedDateTime) + ":" + Temporal.Duration.compare(new Temporal.Duration(), new Temporal.Duration(), { relativeTo: z });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object Temporal.ZonedDateTime]:true:0'
+}
+
 fn test_runtime_temporal_duration_range_and_total_seconds() {
 	source := 'var caught = []; for (var f of [() => new Temporal.Duration(4294967296), () => new Temporal.Duration(1, -1), () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740992), () => Temporal.Duration.from({seconds: 9007199254740991, milliseconds: 1000})]) { try { f(); } catch (e) { caught.push(e.name); } } var max = new Temporal.Duration(0, 0, 0, 104249991374, 7, 36, 31, 999, 999, 999); caught.join(",") + ":" + max.total("seconds");'
 	result := run(source, empty_dom(), strict_policy())

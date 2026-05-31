@@ -52,7 +52,7 @@ fn (mut runtime Runtime) bind_name(name string, value Value, declare bool) {
 }
 
 fn (mut runtime Runtime) bind_object_pattern(pattern Expr, value Value, declare bool) ! {
-	if value.kind != .object {
+	if value.kind in [.null, .undefined] {
 		return error('object destructuring target is not object coercible')
 	}
 	mut excluded := []string{}
@@ -63,7 +63,8 @@ fn (mut runtime Runtime) bind_object_pattern(pattern Expr, value Value, declare 
 			continue
 		}
 		excluded << key
-		runtime.bind_pattern(target, value.fields[key] or { undefined_value() }, declare)!
+		item := runtime.object_get_property_value(value, key)!
+		runtime.bind_pattern(target, item, declare)!
 	}
 }
 
