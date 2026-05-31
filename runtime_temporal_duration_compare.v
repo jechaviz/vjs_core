@@ -68,7 +68,7 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 }
 
 fn (mut runtime Runtime) temporal_duration_relative_to_plain_date(options Value) !TemporalPlainDateParts {
-	if options.kind != .object {
+	if options.kind !in [.object, .proxy] {
 		runtime.throw_type_error('Temporal.Duration.compare options must be an object')
 		return TemporalPlainDateParts{}
 	}
