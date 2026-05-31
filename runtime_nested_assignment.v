@@ -11,6 +11,9 @@ fn (mut runtime Runtime) can_assign_nested_member(target Expr) bool {
 fn (mut runtime Runtime) assign_nested_member(target Expr, value Value) !Value {
 	root := member_chain_root(target)
 	props := runtime.member_assignment_properties(target)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if root == '' || props.len == 0 {
 		return error('unsupported assignment target')
 	}
@@ -45,7 +48,18 @@ fn (mut runtime Runtime) member_assignment_properties(expr Expr) ![]string {
 	}
 	if expr.kind == .index && expr.args.len == 2 {
 		mut props := runtime.member_assignment_properties(expr.args[0])!
-		props << property_key(runtime.eval_expr(expr.args[1])!)
+		if runtime.throwing {
+			return props
+		}
+		key_value := runtime.eval_expr(expr.args[1])!
+		if runtime.throwing {
+			return props
+		}
+		key := runtime.property_key_value(key_value)!
+		if runtime.throwing {
+			return props
+		}
+		props << key
 		return props
 	}
 	return error('unsupported assignment target')

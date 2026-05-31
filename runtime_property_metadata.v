@@ -118,6 +118,22 @@ fn append_property_order(mut hidden map[string]Value, key string, existed bool) 
 	}
 }
 
+fn remove_property_order(mut hidden map[string]Value, key string) {
+	if is_internal_storage_key(key) {
+		return
+	}
+	mut keys := property_order_keys(hidden)
+	if key !in keys {
+		return
+	}
+	keys = keys.filter(it != key)
+	if keys.len == 0 {
+		hidden.delete(property_order_storage_key)
+		return
+	}
+	hidden[property_order_storage_key] = property_order_value(keys)
+}
+
 fn property_order_keys(hidden map[string]Value) []string {
 	marker := hidden[property_order_storage_key] or { return []string{} }
 	if marker.kind != .array {
