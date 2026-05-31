@@ -296,7 +296,7 @@ fn to_number(value Value) f64 {
 			value.number
 		}
 		.bigint {
-			value.text.f64()
+			bigint_decimal_integer_to_f64(value.text)
 		}
 		.str {
 			number_from_text(value.text)

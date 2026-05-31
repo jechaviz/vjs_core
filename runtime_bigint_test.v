@@ -14,6 +14,13 @@ fn test_runtime_bigint_decimal_operators_preserve_large_values() {
 	assert result.value.display() == '8640000000000000000000:10000000000000000005:-9999999999999999995'
 }
 
+fn test_runtime_bigint_decimal_division_preserves_large_values() {
+	source := 'var n = 4503599627370495499999999n * 2n; var d = 24n * 60n * 60n * 1000000000n; (n / d) + ":" + (n % d) + ":" + Number(n / d);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '104249991374:27390999999998:104249991374'
+}
+
 fn test_runtime_bigint_literals() {
 	result := run('typeof 1n + ":" + (1n + 2n) + ":" + (-1n) + ":" + 0x10n;', empty_dom(),
 		strict_policy())

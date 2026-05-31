@@ -376,22 +376,12 @@ fn bigint_binary_values(left Value, right Value, op string) !Value {
 			}
 		}
 		'/' {
-			left_int := to_bigint_i64(left)!
-			right_int := to_bigint_i64(right)!
-			if right_int == 0 {
-				error('BigInt division by zero')
-			} else {
-				bigint_value((left_int / right_int).str())
-			}
+			quotient, _ := bigint_decimal_div_mod_text(left.text, right.text)!
+			bigint_value(quotient)
 		}
 		'%' {
-			left_int := to_bigint_i64(left)!
-			right_int := to_bigint_i64(right)!
-			if right_int == 0 {
-				error('BigInt division by zero')
-			} else {
-				bigint_value((left_int % right_int).str())
-			}
+			_, remainder := bigint_decimal_div_mod_text(left.text, right.text)!
+			bigint_value(remainder)
 		}
 		else {
 			error('unsupported BigInt operator ${op}')

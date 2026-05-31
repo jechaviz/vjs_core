@@ -280,6 +280,20 @@ fn test_runtime_temporal_duration_abs_and_negated_require_brand() {
 	assert result.value.display() == 'TypeError,TypeError'
 }
 
+fn test_runtime_temporal_duration_add_and_subtract_time_units() {
+	source := 'var a = Temporal.Duration.from({ days: 1, minutes: 5 }).add({ days: 2, minutes: 5 }); var b = Temporal.Duration.from("P1DT12H5M30S").add({ hours: -12, seconds: -30 }); var c = Temporal.Duration.from({ days: 3, hours: 1, minutes: 10 }).subtract({ minutes: 15 }); [a.days, a.minutes, b.days, b.minutes, c.days, c.hours, c.minutes].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3:10:1:5:3:0:55'
+}
+
+fn test_runtime_temporal_duration_add_and_subtract_reject_calendar_units() {
+	source := 'var d = new Temporal.Duration(0, 0, 0, 1); var caught = []; for (var f of [() => new Temporal.Duration(1).add(d), () => d.add({ years: 1 }), () => d.subtract("P1W")]) { try { f(); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_to_string_balances_subseconds() {
 	source := 'var a = Temporal.Duration.from({ milliseconds: 3500 }).toString(); var b = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 999, 999999, 999999999).toString(); var c = new Temporal.Duration(-1, -1, -1, -1, -1, -1, -1, -1, -1, -1).toString(); [a, b, c].join("|");'
 	result := run(source, empty_dom(), strict_policy())
