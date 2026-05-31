@@ -111,9 +111,10 @@ fn (mut runtime Runtime) temporal_plain_date_integer_arg(values []Value, index i
 }
 
 fn (mut runtime Runtime) temporal_plain_date_checked_parts(year int, month int, day int) !TemporalPlainDateParts {
-	if year < 1 || year > 9999 {
-		runtime.throw_js_error('RangeError', 'Temporal.PlainDate year out of range')
-		return TemporalPlainDateParts{}
+	parts := TemporalPlainDateParts{
+		year:  year
+		month: month
+		day:   day
 	}
 	if month < 1 || month > 12 {
 		runtime.throw_js_error('RangeError', 'Temporal.PlainDate month out of range')
@@ -124,11 +125,11 @@ fn (mut runtime Runtime) temporal_plain_date_checked_parts(year int, month int, 
 		runtime.throw_js_error('RangeError', 'Temporal.PlainDate day out of range')
 		return TemporalPlainDateParts{}
 	}
-	return TemporalPlainDateParts{
-		year:  year
-		month: month
-		day:   day
+	if !temporal_plain_date_in_range(parts) {
+		runtime.throw_js_error('RangeError', 'Temporal.PlainDate date out of range')
+		return TemporalPlainDateParts{}
 	}
+	return parts
 }
 
 fn (mut runtime Runtime) to_temporal_plain_date_parts(value Value) !TemporalPlainDateParts {
@@ -205,18 +206,38 @@ fn parse_temporal_plain_date_only(text string) ?TemporalPlainDateParts {
 			day:   text[6..8].int()
 		}
 	}
-	parts := text.split('-')
-	if parts.len != 3 || parts[0].len != 4 || parts[1].len != 2 || parts[2].len != 2 {
+	return parse_temporal_plain_date_separated(text)
+}
+
+fn parse_temporal_plain_date_separated(text string) ?TemporalPlainDateParts {
+	mut sign := 1
+	mut year_start := 0
+	mut year_len := 4
+	if text.len > 0 && (text[0] == `+` || text[0] == `-`) {
+		sign = if text[0] == `-` { -1 } else { 1 }
+		year_start = 1
+		year_len = 6
+	}
+	month_dash := year_start + year_len
+	day_dash := month_dash + 3
+	if text.len != day_dash + 3 || text[month_dash] != `-` || text[day_dash] != `-` {
 		return none
 	}
-	if !temporal_plain_date_digits(parts[0]) || !temporal_plain_date_digits(parts[1])
-		|| !temporal_plain_date_digits(parts[2]) {
+	year_text := text[year_start..month_dash]
+	month_text := text[month_dash + 1..day_dash]
+	day_text := text[day_dash + 1..]
+	if !temporal_plain_date_digits(year_text) || !temporal_plain_date_digits(month_text)
+		|| !temporal_plain_date_digits(day_text) {
+		return none
+	}
+	year_abs := year_text.int()
+	if sign < 0 && year_abs == 0 {
 		return none
 	}
 	return TemporalPlainDateParts{
-		year:  parts[0].int()
-		month: parts[1].int()
-		day:   parts[2].int()
+		year:  sign * year_abs
+		month: month_text.int()
+		day:   day_text.int()
 	}
 }
 

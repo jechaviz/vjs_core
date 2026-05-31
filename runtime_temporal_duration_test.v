@@ -189,6 +189,13 @@ fn test_runtime_temporal_duration_compare_rejects_invalid_string_relative_to_bef
 	assert result.value.display() == 'RangeError,RangeError'
 }
 
+fn test_runtime_temporal_duration_compare_validates_relative_to_string_limits() {
+	source := 'var instance = new Temporal.Duration(0, 0, 0, 0, 0, 5); var blank = new Temporal.Duration(); var valid = ["-271821-04-20T00:00Z[UTC]", "+275760-09-13T00:00Z[UTC]", "+275760-09-13T01:00+01:00[+01:00]", "+275760-09-13T23:59+23:59[+23:59]", "-271821-04-19", "-271821-04-19T01:00", "+275760-09-13", "+275760-09-13T23:00"]; var invalid = ["-271821-04-19T23:00-01:00[-01:00]", "-271821-04-19T00:01-23:59[-23:59]", "-271821-04-19T23:59:59.999999999Z[UTC]", "-271821-04-19T23:00-00:59[-00:59]", "-271821-04-19T00:00:00-23:59[-23:59]", "+275760-09-13T00:00:00.000000001Z[UTC]", "+275760-09-13T01:00+00:59[+00:59]", "+275760-09-14T00:00+23:59[+23:59]", "-271821-04-18", "-271821-04-18T23:00", "+275760-09-14", "+275760-09-14T01:00"]; var ok = 0; for (var relativeTo of valid) { Temporal.Duration.compare(instance, blank, { relativeTo }); ok++; } var caught = []; for (var relativeTo of invalid) { try { Temporal.Duration.compare(instance, blank, { relativeTo }); } catch (e) { caught.push(e.name); } } ok + ":" + caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '8:RangeError,RangeError,RangeError,RangeError,RangeError,RangeError,RangeError,RangeError,RangeError,RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_compare_rejects_relative_to_added_time_overflow() {
 	source := 'var relativeTo = new Temporal.PlainDate(2000, 1, 1); var duration1 = Temporal.Duration.from({ years: 1, seconds: 9007199254740991 }); var duration2 = Temporal.Duration.from({ years: 2 }); var caught = []; try { Temporal.Duration.compare(duration1, duration2, { relativeTo }); } catch (e) { caught.push(e.name); } try { Temporal.Duration.compare(duration2, duration1, { relativeTo }); } catch (e) { caught.push(e.name); } caught.join(",");'
 	result := run(source, empty_dom(), strict_policy())

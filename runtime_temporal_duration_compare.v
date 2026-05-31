@@ -89,7 +89,7 @@ fn (mut runtime Runtime) temporal_duration_relative_to_option(options Value) !Va
 
 fn (mut runtime Runtime) temporal_duration_relative_to_plain_date_parts(value Value) !TemporalPlainDateParts {
 	if value.kind == .str {
-		return runtime.to_temporal_plain_date_parts(value)!
+		return runtime.temporal_duration_relative_to_string_parts(value.text)!
 	}
 	if value.kind == .object
 		&& (value.text == temporal_plain_date_name || value.text == temporal_zoned_date_time_name) {
@@ -366,7 +366,8 @@ fn temporal_plain_date_epoch_day(date TemporalPlainDateParts) int {
 
 fn temporal_plain_date_days_before_year(year int) int {
 	previous := year - 1
-	return previous * 365 + previous / 4 - previous / 100 + previous / 400
+	return previous * 365 + temporal_floor_div_int(previous, 4) -
+		temporal_floor_div_int(previous, 100) + temporal_floor_div_int(previous, 400)
 }
 
 fn temporal_plain_date_day_of_year(year int, month int, day int) int {
