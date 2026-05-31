@@ -75,15 +75,18 @@ fn builtin_temporal_duration_constructor() Value {
 fn builtin_temporal_duration_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
-		'abs':         temporal_duration_prototype_function('abs', 0)
-		'add':         temporal_duration_prototype_function('add', 1)
-		'constructor': global_native_function('Temporal.Duration')
-		'negated':     temporal_duration_prototype_function('negated', 0)
-		'subtract':    temporal_duration_prototype_function('subtract', 1)
-		'total':       temporal_duration_prototype_function('total', 1)
-		'toString':    temporal_duration_prototype_function('toString', 0)
-		'with':        temporal_duration_prototype_function('with', 1)
-		tag_key:       string_value(temporal_duration_name)
+		'abs':            temporal_duration_prototype_function('abs', 0)
+		'add':            temporal_duration_prototype_function('add', 1)
+		'constructor':    global_native_function('Temporal.Duration')
+		'negated':        temporal_duration_prototype_function('negated', 0)
+		'subtract':       temporal_duration_prototype_function('subtract', 1)
+		'total':          temporal_duration_prototype_function('total', 1)
+		'toJSON':         temporal_duration_prototype_function('toJSON', 0)
+		'toLocaleString': temporal_duration_prototype_function('toLocaleString', 0)
+		'toString':       temporal_duration_prototype_function('toString', 0)
+		'valueOf':        temporal_duration_prototype_function('valueOf', 0)
+		'with':           temporal_duration_prototype_function('with', 1)
+		tag_key:          string_value(temporal_duration_name)
 	}
 	hidden[accessor_get_key('sign')] = temporal_duration_prototype_getter('sign')
 	for field in temporal_duration_fields {
@@ -415,8 +418,11 @@ fn (mut runtime Runtime) call_temporal_duration_prototype_native_values(func Val
 		'add' { runtime.temporal_duration_binary_value(parts, args, 'add')! }
 		'negated' { runtime.temporal_duration_unary_value(parts, 'negated')! }
 		'subtract' { runtime.temporal_duration_binary_value(parts, args, 'subtract')! }
+		'toJSON' { runtime.temporal_duration_to_json_value(parts)! }
+		'toLocaleString' { runtime.temporal_duration_to_string_value(parts, [])! }
 		'toString' { runtime.temporal_duration_to_string_value(parts, args)! }
 		'total' { runtime.temporal_duration_total_value(parts, args)! }
+		'valueOf' { runtime.throw_type_error('Temporal.Duration cannot be converted to a primitive') }
 		'with' { runtime.temporal_duration_with_value(parts, args)! }
 		else { error('unsupported ${temporal_duration_name}.prototype.${method}') }
 	}

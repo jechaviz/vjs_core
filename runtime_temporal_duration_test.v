@@ -28,6 +28,13 @@ fn test_runtime_temporal_duration_prototype_field_getters() {
 	assert result.value.display() == '1:2:3:4:5:6:7:8:9:10:function:TypeError'
 }
 
+fn test_runtime_temporal_duration_string_surface_methods() {
+	source := 'var d = new Temporal.Duration(0, 0, 0, 1, 2, 3, 4, 5, 6, 7); var caught = []; for (var f of [() => d.valueOf(), () => d < d, () => Temporal.Duration.prototype.toJSON.call({})]) { try { f(); } catch (e) { caught.push(e.name); } } d.toJSON({ get smallestUnit() { throw new Error("options read"); } }) + ":" + d.toLocaleString("en") + ":" + caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'P1DT2H3M4.005006007S:P1DT2H3M4.005006007S:TypeError,TypeError,TypeError'
+}
+
 fn test_runtime_temporal_duration_direct_call_requires_new() {
 	result := run('var caught = ""; try { Temporal.Duration(); } catch (e) { caught = e.name; } caught;',
 		empty_dom(), strict_policy())
