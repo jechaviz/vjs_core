@@ -125,3 +125,24 @@ fn test_runtime_promise_all_custom_thenable_resolve_element_once() {
 	assert result.ok
 	assert result.value.display() == '1'
 }
+
+fn test_runtime_promise_all_closes_iterator_when_resolve_throws() {
+	result := run('var closed = 0; var calls = 0; var iter = {}; iter[Symbol.iterator] = function() { return { next: function() { calls += 1; return { value: 1, done: false }; }, return: function() { closed += 1; return {}; } }; }; Promise.resolve = function() { throw new Error("boom"); }; Promise.all(iter).catch(function() {}); closed + ":" + calls;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:1'
+}
+
+fn test_runtime_promise_all_closes_iterator_when_own_then_throws() {
+	result := run('var promise = new Promise(function() {}); Object.defineProperty(promise, "then", { value: function() { throw new Error("boom"); } }); var closed = 0; var iter = {}; iter[Symbol.iterator] = function() { return { next: function() { return { value: promise, done: false }; }, return: function() { closed += 1; return {}; } }; }; Promise.all(iter).catch(function() {}); closed;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1'
+}
+
+fn test_runtime_promise_combinator_element_functions_expose_length() {
+	result := run('var allLength = 0; var anyLength = 0; function C(executor) { executor(function() {}, function() {}); } C.resolve = function(value) { return value; }; Promise.all.call(C, [{ then: function(resolve) { allLength = resolve.length; } }]); Promise.any.call(C, [{ then: function(_, reject) { anyLength = reject.length; } }]); allLength + ":" + anyLength;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1:1'
+}

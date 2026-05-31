@@ -48,6 +48,7 @@ mut:
 	promise_slots                  []PromiseSlot
 	promise_all_slots              []PromiseAllSlot
 	promise_any_slots              []PromiseAnySlot
+	promise_combinator_elements    []PromiseCombinatorElementSlot
 	promise_capabilities           []PromiseCapability
 	promise_finally_callbacks      []PromiseFinallyCallbackSlot
 	bound_functions                []BoundFunctionSlot

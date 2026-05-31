@@ -264,6 +264,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if is_promise_finally_callback_native(func.text) {
 		return runtime.call_promise_finally_callback(func, args)
 	}
+	if is_promise_combinator_element_native(func.text) {
+		return runtime.call_promise_combinator_element(func, args)
+	}
 	if is_abstract_module_source_native(func.text) {
 		return runtime.call_abstract_module_source_native(func.text, undefined_value())
 	}
@@ -425,46 +428,7 @@ fn (mut runtime Runtime) reject_promise_reaction(reaction PromiseReaction, value
 }
 
 fn (mut runtime Runtime) promise_all(source Value, constructor Value) !Value {
-	setup := runtime.promise_combinator_setup(constructor)!
-	if runtime.throwing || !setup.ok {
-		return setup.capability.promise
-	}
-	input := runtime.promise_combinator_items(source, setup.capability)!
-	if !input.ok {
-		return setup.capability.promise
-	}
-	child := runtime.promise_capability_child_slot(setup.capability)!
-	mut values := []Value{cap: input.items.len}
-	for _ in 0 .. input.items.len {
-		values << undefined_value()
-	}
-	all_index := runtime.promise_all_slots.len
-	runtime.promise_all_slots << PromiseAllSlot{
-		pending: 1
-		values:  values
-		child:   child
-		resolve: setup.capability.resolve
-		reject:  setup.capability.reject
-	}
-	for index, item in input.items {
-		promise_item := runtime.promise_combinator_resolved_item(setup, item)!
-		if !runtime.promise_combinator_item_ok(setup.capability) {
-			return setup.capability.promise
-		}
-		slot := runtime.promise_slot(promise_item)!
-		if slot.settled {
-			if slot.rejected {
-				runtime.promise_all_reject(all_index, slot.value)!
-				return setup.capability.promise
-			}
-			runtime.promise_all_set_value(all_index, index, slot.value)!
-			continue
-		}
-		source_index := runtime.promise_slot_index(promise_item)!
-		runtime.promise_all_wait(all_index, index, source_index)!
-	}
-	runtime.promise_all_finish_iteration(all_index)!
-	return setup.capability.promise
+	return runtime.promise_all_stream(source, constructor)!
 }
 
 fn (mut runtime Runtime) promise_all_wait(all_index int, item_index int, source int) ! {
@@ -476,18 +440,7 @@ fn (mut runtime Runtime) run_all_item_reaction(reaction PromiseReaction, source 
 		runtime.promise_all_reject(reaction.all_index, source.value)!
 		return
 	}
-	mut all := runtime.promise_all_slots[reaction.all_index]
-	if all.settled {
-		return
-	}
-	all.values[reaction.item_index] = source.value
-	all.pending--
-	done := all.pending == 0
-	values := all.values.clone()
-	runtime.promise_all_slots[reaction.all_index] = all
-	if done {
-		runtime.promise_all_fulfill(reaction.all_index, array_value(values))!
-	}
+	runtime.promise_all_resolve_element(reaction.all_index, reaction.item_index, source.value)!
 }
 
 fn (mut runtime Runtime) promise_all_fulfill(all_index int, value Value) ! {
