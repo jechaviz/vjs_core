@@ -21,6 +21,13 @@ fn test_runtime_disposable_stack_use_symbol_dispose() {
 	assert result.value.display() == 'true:x'
 }
 
+fn test_runtime_disposable_stack_self_use_is_not_recursive() {
+	result := run('var stack = new DisposableStack(); stack.use(stack); stack.dispose(); stack.disposed;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_async_disposable_stack_defer_adopt_and_dispose_async() {
 	result := run('var out = ""; var stack = new AsyncDisposableStack(); stack.defer(() => { out += "a"; }); stack.adopt("b", value => { out += value; }); stack.disposeAsync().then(() => { out += ":" + stack.disposed; }); out + ":" + typeof AsyncDisposableStack;',
 		empty_dom(), strict_policy())
@@ -33,6 +40,13 @@ fn test_runtime_async_disposable_stack_use_symbol_async_dispose() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == 'true:xtrue'
+}
+
+fn test_runtime_async_disposable_stack_self_use_is_not_recursive() {
+	result := run('var stack = new AsyncDisposableStack(); stack.use(stack); stack.disposeAsync().then(() => {}); stack.disposed;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
 }
 
 fn test_runtime_async_disposable_stack_move_keeps_async_brand() {

@@ -183,7 +183,15 @@ fn (mut runtime Runtime) temporal_duration_relative_to_optional_number(value Val
 	if runtime.throwing || field.kind == .undefined {
 		return
 	}
-	_ := runtime.to_number_value(field)!
+	number := runtime.to_number_value(field)!
+	if runtime.throwing {
+		return
+	}
+	if !is_finite_number(number) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.compare relativeTo ${name} must be finite')
+		return
+	}
 }
 
 fn (mut runtime Runtime) temporal_duration_relative_to_required_integer(value Value, name string) !int {

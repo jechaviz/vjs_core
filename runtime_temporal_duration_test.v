@@ -140,6 +140,13 @@ fn test_runtime_temporal_duration_compare_accepts_proxy_relative_to_bag() {
 	assert result.value.display() == '1:get calendar,get day,get hour,get microsecond,get millisecond,get minute,get month,get monthCode,get nanosecond,get offset,get second,get timeZone,get year'
 }
 
+fn test_runtime_temporal_duration_compare_rejects_infinite_relative_to_fields() {
+	source := 'var caught = []; var calls = []; function bagWith(prop, value) { var bag = { year: 2000, month: 5, day: 2, hour: 15, minute: 30, second: 45, millisecond: 987, microsecond: 654, nanosecond: 321 }; bag[prop] = value; return bag; } function observed(value, name) { return { get valueOf() { calls.push("get " + name + ".valueOf"); return function () { calls.push("call " + name + ".valueOf"); return value; }; } }; } for (var prop of ["year", "hour"]) { try { Temporal.Duration.compare(new Temporal.Duration(0, 0, 0, 1), new Temporal.Duration(0, 0, 0, 0, 24), { relativeTo: bagWith(prop, Infinity) }); } catch (e) { caught.push(prop + ":" + e.name); } } try { Temporal.Duration.compare(new Temporal.Duration(0, 0, 0, 1), new Temporal.Duration(0, 0, 0, 0, 24), { relativeTo: bagWith("hour", observed(-Infinity, "hour")) }); } catch (e) { caught.push("observed:" + e.name); } caught.join(",") + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'year:RangeError,hour:RangeError,observed:RangeError:get hour.valueOf,call hour.valueOf'
+}
+
 fn test_runtime_temporal_duration_compare_accepts_string_relative_to() {
 	source := 'Temporal.Duration.compare(new Temporal.Duration(0, 0, 0, 1), new Temporal.Duration(0, 0, 0, 0, 24), { relativeTo: "2019-11-03" });'
 	result := run(source, empty_dom(), strict_policy())

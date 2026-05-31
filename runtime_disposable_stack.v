@@ -110,6 +110,11 @@ fn disposable_stack_value_preserve_metadata(base Value, items []Value, disposed 
 	}
 }
 
+fn (mut runtime Runtime) disposable_stack_state_value(base Value, items []Value, disposed bool) Value {
+	return runtime.object_value_preserve_identity(base, disposable_stack_value_preserve_metadata(base,
+		items, disposed))
+}
+
 fn (value Value) with_items(items []Value) Value {
 	return Value{
 		kind:         value.kind
@@ -217,13 +222,14 @@ fn (mut runtime Runtime) call_disposable_stack_method_values(owner string, metho
 }
 
 fn (mut runtime Runtime) disposable_stack_receiver(owner string, receiver Value, method string) !Value {
-	if !disposable_stack_has_state(receiver) {
+	stack := runtime.live_identity_value(receiver)
+	if !disposable_stack_has_state(stack) {
 		return runtime.throw_type_error('${method} receiver lacks DisposableStack state')
 	}
-	if disposable_stack_kind(receiver) != owner {
+	if disposable_stack_kind(stack) != owner {
 		return runtime.throw_type_error('${method} receiver has incompatible DisposableStack state')
 	}
-	return receiver
+	return stack
 }
 
 fn (mut runtime Runtime) disposable_stack_pending_receiver(owner string, receiver Value, method string) !Value {
@@ -258,8 +264,7 @@ fn (mut runtime Runtime) disposable_stack_defer_values(owner string, receiver Va
 	}
 	mut items := stack.items.clone()
 	items << array_value([string_value('defer'), callback])
-	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, items,
-		false))
+	runtime.replace_disposable_stack_this(runtime.disposable_stack_state_value(stack, items, false))
 	return undefined_value()
 }
 
@@ -287,8 +292,7 @@ fn (mut runtime Runtime) disposable_stack_use_values(owner string, receiver Valu
 	}
 	mut items := stack.items.clone()
 	items << array_value([string_value('use'), value, disposer])
-	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, items,
-		false))
+	runtime.replace_disposable_stack_this(runtime.disposable_stack_state_value(stack, items, false))
 	return value
 }
 
@@ -323,8 +327,7 @@ fn (mut runtime Runtime) async_disposable_stack_use_values(owner string, receive
 	}
 	mut items := stack.items.clone()
 	items << array_value([string_value('use'), value, disposer])
-	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, items,
-		false))
+	runtime.replace_disposable_stack_this(runtime.disposable_stack_state_value(stack, items, false))
 	return value
 }
 
@@ -340,8 +343,7 @@ fn (mut runtime Runtime) disposable_stack_adopt_values(owner string, receiver Va
 	}
 	mut items := stack.items.clone()
 	items << array_value([string_value('adopt'), value, callback])
-	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, items,
-		false))
+	runtime.replace_disposable_stack_this(runtime.disposable_stack_state_value(stack, items, false))
 	return value
 }
 
@@ -352,7 +354,7 @@ fn (mut runtime Runtime) disposable_stack_move_values(owner string, receiver Val
 	}
 	moved := runtime.object_value_with_identity(disposable_stack_value(owner, stack.items.clone(),
 		false))
-	runtime.replace_disposable_stack_this(disposable_stack_value_preserve_metadata(stack, [], true))
+	runtime.replace_disposable_stack_this(runtime.disposable_stack_state_value(stack, [], true))
 	return moved
 }
 
@@ -365,7 +367,7 @@ fn (mut runtime Runtime) disposable_stack_dispose_values(owner string, receiver 
 		return undefined_value()
 	}
 	entries := stack.items.clone()
-	disposed_stack := disposable_stack_value_preserve_metadata(stack, [], true)
+	disposed_stack := runtime.disposable_stack_state_value(stack, [], true)
 	runtime.replace_disposable_stack_this(disposed_stack)
 	mut completion := undefined_value()
 	mut has_completion := false
@@ -399,7 +401,7 @@ fn (mut runtime Runtime) async_disposable_stack_dispose_values(owner string, rec
 		return runtime.settled_promise(undefined_value(), false)
 	}
 	entries := stack.items.clone()
-	disposed_stack := disposable_stack_value_preserve_metadata(stack, [], true)
+	disposed_stack := runtime.disposable_stack_state_value(stack, [], true)
 	runtime.replace_disposable_stack_this(disposed_stack)
 	for offset in 0 .. entries.len {
 		entry := entries[entries.len - 1 - offset]
