@@ -357,26 +357,27 @@ fn bigint_binary_values(left Value, right Value, op string) !Value {
 	if left.kind != .bigint || right.kind != .bigint {
 		return error('cannot mix BigInt with non-BigInt')
 	}
-	left_int := to_bigint_i64(left)!
-	right_int := to_bigint_i64(right)!
 	return match op {
 		'+' {
-			bigint_value((left_int + right_int).str())
+			bigint_value(bigint_decimal_add_text(left.text, right.text))
 		}
 		'-' {
-			bigint_value((left_int - right_int).str())
+			bigint_value(bigint_decimal_sub_text(left.text, right.text))
 		}
 		'*' {
-			bigint_value((left_int * right_int).str())
+			bigint_value(bigint_decimal_mul_text(left.text, right.text))
 		}
 		'**' {
+			right_int := to_bigint_i64(right)!
 			if right_int < 0 {
 				error('BigInt exponent must be non-negative')
 			} else {
-				bigint_value(pow_bigint_i64(left_int, right_int).str())
+				bigint_value(bigint_decimal_pow_text(left.text, right_int)!)
 			}
 		}
 		'/' {
+			left_int := to_bigint_i64(left)!
+			right_int := to_bigint_i64(right)!
 			if right_int == 0 {
 				error('BigInt division by zero')
 			} else {
@@ -384,6 +385,8 @@ fn bigint_binary_values(left Value, right Value, op string) !Value {
 			}
 		}
 		'%' {
+			left_int := to_bigint_i64(left)!
+			right_int := to_bigint_i64(right)!
 			if right_int == 0 {
 				error('BigInt division by zero')
 			} else {
@@ -394,20 +397,6 @@ fn bigint_binary_values(left Value, right Value, op string) !Value {
 			error('unsupported BigInt operator ${op}')
 		}
 	}
-}
-
-fn pow_bigint_i64(base i64, exponent i64) i64 {
-	mut result := i64(1)
-	mut factor := base
-	mut remaining := exponent
-	for remaining > 0 {
-		if (remaining & 1) == 1 {
-			result *= factor
-		}
-		factor *= factor
-		remaining /= 2
-	}
-	return result
 }
 
 fn to_bigint_i64(value Value) !i64 {

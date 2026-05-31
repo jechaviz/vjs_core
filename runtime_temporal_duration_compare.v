@@ -33,6 +33,7 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 		month: 1
 		day:   1
 	}
+	mut relative_to_source := undefined_value()
 	needs_relative_to := temporal_duration_has_calendar_units(left)
 		|| temporal_duration_has_calendar_units(right)
 	mut has_relative_to := false
@@ -42,6 +43,7 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 			return undefined_value()
 		}
 		if relative_to_value.kind != .undefined {
+			relative_to_source = relative_to_value
 			relative_to = runtime.temporal_duration_relative_to_plain_date_parts(relative_to_value)!
 			if runtime.throwing {
 				return undefined_value()
@@ -55,6 +57,11 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 	if needs_relative_to && !has_relative_to {
 		return runtime.throw_js_error('RangeError',
 			'Temporal.Duration.compare relativeTo is required for date units')
+	}
+	runtime.temporal_duration_validate_zoned_relative_targets(left, right, relative_to_source,
+		relative_to)!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	left_magnitude := runtime.temporal_duration_compare_magnitude_checked(left, relative_to)!
 	if runtime.throwing {
@@ -249,6 +256,34 @@ fn (mut runtime Runtime) temporal_duration_relative_to_required_integer(value Va
 
 fn temporal_duration_has_calendar_units(parts TemporalDurationParts) bool {
 	return parts.years != 0 || parts.months != 0 || parts.weeks != 0
+}
+
+fn temporal_duration_has_date_units(parts TemporalDurationParts) bool {
+	return temporal_duration_has_calendar_units(parts) || parts.days != 0
+}
+
+fn (mut runtime Runtime) temporal_duration_validate_zoned_relative_targets(left TemporalDurationParts, right TemporalDurationParts, relative_to_value Value, relative_to TemporalPlainDateParts) ! {
+	if relative_to_value.kind != .object || relative_to_value.text != temporal_zoned_date_time_name {
+		return
+	}
+	runtime.temporal_duration_validate_zoned_relative_target(left, relative_to_value, relative_to)!
+	if runtime.throwing {
+		return
+	}
+	runtime.temporal_duration_validate_zoned_relative_target(right, relative_to_value, relative_to)!
+}
+
+fn (mut runtime Runtime) temporal_duration_validate_zoned_relative_target(parts TemporalDurationParts, relative_to_value Value, relative_to TemporalPlainDateParts) ! {
+	if !temporal_duration_has_date_units(parts) {
+		return
+	}
+	epoch_nanoseconds := temporal_zoned_date_time_epoch_nanoseconds(relative_to_value) or { return }
+	target := epoch_nanoseconds + temporal_duration_target_nanosecond_delta(parts, relative_to)
+	if !is_finite_number(target) || temporal_abs(target) > temporal_instant_limit_nanoseconds {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.compare target ZonedDateTime out of range')
+		return
+	}
 }
 
 fn temporal_duration_options_type_valid(options Value) bool {

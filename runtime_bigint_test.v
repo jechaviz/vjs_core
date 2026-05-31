@@ -7,6 +7,13 @@ fn test_runtime_bigint_constructor_and_operators() {
 	assert result.value.display() == 'bigint:42:80:38'
 }
 
+fn test_runtime_bigint_decimal_operators_preserve_large_values() {
+	result := run('(864n * 10n**19n) + ":" + (10000000000000000000n + 5n) + ":" + (5n - 10000000000000000000n);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '8640000000000000000000:10000000000000000005:-9999999999999999995'
+}
+
 fn test_runtime_bigint_literals() {
 	result := run('typeof 1n + ":" + (1n + 2n) + ":" + (-1n) + ":" + 0x10n;', empty_dom(),
 		strict_policy())
