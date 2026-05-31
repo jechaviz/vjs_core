@@ -86,6 +86,9 @@ fn (mut runtime Runtime) temporal_duration_relative_to_option(options Value) !Va
 }
 
 fn (mut runtime Runtime) temporal_duration_relative_to_plain_date_parts(value Value) !TemporalPlainDateParts {
+	if value.kind == .str {
+		return runtime.to_temporal_plain_date_parts(value)!
+	}
 	if value.kind == .object
 		&& (value.text == temporal_plain_date_name || value.text == temporal_zoned_date_time_name) {
 		return runtime.to_temporal_plain_date_parts(value)!

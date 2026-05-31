@@ -140,6 +140,13 @@ fn test_runtime_temporal_duration_compare_accepts_proxy_relative_to_bag() {
 	assert result.value.display() == '1:get calendar,get day,get hour,get microsecond,get millisecond,get minute,get month,get monthCode,get nanosecond,get offset,get second,get timeZone,get year'
 }
 
+fn test_runtime_temporal_duration_compare_accepts_string_relative_to() {
+	source := 'Temporal.Duration.compare(new Temporal.Duration(0, 0, 0, 1), new Temporal.Duration(0, 0, 0, 0, 24), { relativeTo: "2019-11-03" });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0'
+}
+
 fn test_runtime_temporal_duration_reads_proxy_property_bag_in_spec_order() {
 	source := 'var actual = []; function observed(value, name) { return { get valueOf() { actual.push("get " + name + ".valueOf"); return function () { actual.push("call " + name + ".valueOf"); return value; }; } }; } var bag = new Proxy({ days: observed(7, "days"), hours: observed(1, "hours") }, { get(target, key, receiver) { actual.push("get " + String(key)); return Reflect.get(target, key, receiver); } }); var d = Temporal.Duration.from(bag); d.days + ":" + d.hours + ":" + actual.join("|");'
 	result := run(source, empty_dom(), strict_policy())
