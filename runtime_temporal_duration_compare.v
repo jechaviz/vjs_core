@@ -71,7 +71,7 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 }
 
 fn (mut runtime Runtime) temporal_duration_relative_to_plain_date(options Value) !TemporalPlainDateParts {
-	if options.kind !in [.object, .proxy] {
+	if !is_ecmascript_object_value(options) {
 		runtime.throw_type_error('Temporal.Duration.compare options must be an object')
 		return TemporalPlainDateParts{}
 	}
@@ -92,7 +92,7 @@ fn temporal_duration_has_calendar_units(parts TemporalDurationParts) bool {
 }
 
 fn temporal_duration_options_type_valid(options Value) bool {
-	return options.kind == .undefined || options.kind in [.object, .proxy]
+	return options.kind == .undefined || is_ecmascript_object_value(options)
 }
 
 fn temporal_duration_parts_equal(left TemporalDurationParts, right TemporalDurationParts) bool {
@@ -109,7 +109,8 @@ fn temporal_duration_parts_equal(left TemporalDurationParts, right TemporalDurat
 fn (mut runtime Runtime) temporal_duration_compare_magnitude_checked(parts TemporalDurationParts, relative_to TemporalPlainDateParts) !TemporalDurationMagnitude {
 	magnitude := temporal_duration_compare_magnitude(parts, relative_to)
 	if temporal_abs(temporal_duration_magnitude_total_seconds(magnitude)) > temporal_duration_max_seconds {
-		runtime.throw_js_error('RangeError', 'Temporal.Duration.compare normalized duration out of range')
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.compare normalized duration out of range')
 		return TemporalDurationMagnitude{}
 	}
 	return magnitude
@@ -138,12 +139,11 @@ fn temporal_duration_calendar_days(parts TemporalDurationParts, relative_to Temp
 }
 
 fn temporal_duration_time_nanoseconds(parts TemporalDurationParts) i64 {
-	return i64(parts.hours) * temporal_nanoseconds_per_hour
-		+ i64(parts.minutes) * temporal_nanoseconds_per_minute
-		+ i64(parts.seconds) * temporal_nanoseconds_per_second
-		+ i64(parts.milliseconds) * temporal_nanoseconds_per_millisecond
-		+ i64(parts.microseconds) * temporal_nanoseconds_per_microsecond
-		+ i64(parts.nanoseconds)
+	return i64(parts.hours) * temporal_nanoseconds_per_hour +
+		i64(parts.minutes) * temporal_nanoseconds_per_minute +
+		i64(parts.seconds) * temporal_nanoseconds_per_second +
+		i64(parts.milliseconds) * temporal_nanoseconds_per_millisecond +
+		i64(parts.microseconds) * temporal_nanoseconds_per_microsecond + i64(parts.nanoseconds)
 }
 
 fn temporal_plain_date_add_year_month(date TemporalPlainDateParts, years int, months int) TemporalPlainDateParts {
@@ -159,8 +159,8 @@ fn temporal_plain_date_add_year_month(date TemporalPlainDateParts, years int, mo
 }
 
 fn temporal_plain_date_epoch_day(date TemporalPlainDateParts) int {
-	return temporal_plain_date_days_before_year(date.year) + temporal_plain_date_day_of_year(date.year,
-		date.month, date.day) - 1
+	return temporal_plain_date_days_before_year(date.year) +
+		temporal_plain_date_day_of_year(date.year, date.month, date.day) - 1
 }
 
 fn temporal_plain_date_days_before_year(year int) int {

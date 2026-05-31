@@ -112,9 +112,13 @@ fn is_object_like_prototype(value Value) bool {
 	return value.kind in [.object, .array, .func, .native_func, .proxy]
 }
 
-fn is_constructor_return_object(value Value) bool {
+fn is_ecmascript_object_value(value Value) bool {
 	return value.kind in [.object, .array, .func, .native_func, .regexp, .date, .set, .map, .promise,
 		.proxy]
+}
+
+fn is_constructor_return_object(value Value) bool {
+	return is_ecmascript_object_value(value)
 }
 
 fn has_property(base Value, key string) bool {
