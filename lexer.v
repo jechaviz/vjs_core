@@ -33,12 +33,9 @@ pub fn lex(source string) ![]Token {
 			i = next
 			continue
 		}
-		if is_name_start(ch) {
+		if is_name_start_at(source, i) {
 			start := i
-			i++
-			for i < source.len && is_name_part(source[i]) {
-				i++
-			}
+			i = read_name_token_end(source, start)
 			out << token(.name, source[start..i], start)
 			continue
 		}
@@ -62,7 +59,7 @@ pub fn lex(source string) ![]Token {
 			if i < source.len && (source[i] == `e` || source[i] == `E`) {
 				i = read_exponent_part(source, i)!
 			}
-			if i < source.len && is_name_part(source[i]) {
+			if i < source.len && is_name_part_at(source, i) {
 				if source[i] == `n` {
 					return error('invalid BigInt literal at ${i}')
 				}
@@ -311,7 +308,7 @@ fn read_prefixed_number(source string, start int) !int {
 	if i < source.len && source[i] == `n` {
 		return read_bigint_suffix(source, i)
 	}
-	if i < source.len && (source[i] == `_` || is_name_part(source[i])
+	if i < source.len && (source[i] == `_` || is_name_part_at(source, i)
 		|| (source[i] >= `0` && source[i] <= `9`)) {
 		return error('invalid numeric literal at ${i}')
 	}
@@ -347,8 +344,8 @@ fn read_radix_digits(source string, start int, radix int) !int {
 
 fn read_bigint_suffix(source string, start int) !int {
 	next := start + 1
-	if next < source.len
-		&& (is_name_part(source[next]) || (source[next] >= `0` && source[next] <= `9`)) {
+	if next < source.len && (is_name_part_at(source, next)
+		|| (source[next] >= `0` && source[next] <= `9`)) {
 		return error('invalid BigInt literal at ${next}')
 	}
 	return next

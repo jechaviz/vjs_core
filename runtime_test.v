@@ -79,3 +79,9 @@ fn test_runtime_uses_numeric_addition_for_numbers() {
 	assert result.ok
 	assert result.value.display() == '7'
 }
+
+fn test_runtime_accepts_utf8_identifier_names() {
+	result := run('function f(ms, µs) { return µs + ms; } f(2, 3);', empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5'
+}

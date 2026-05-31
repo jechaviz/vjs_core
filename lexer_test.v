@@ -84,6 +84,14 @@ fn test_lexer_reads_unicode_string_escapes() {
 	assert tokens[4].lit == utf32_to_str(u32(0x10401))
 }
 
+fn test_lexer_reads_utf8_identifier_names() {
+	tokens := lex('function f(ms, µs) { return µs + ms; }') or { panic(err.msg()) }
+	assert tokens[5].kind == .name
+	assert tokens[5].lit == 'µs'
+	assert tokens[9].kind == .name
+	assert tokens[9].lit == 'µs'
+}
+
 fn test_lexer_reads_hex_string_escapes_as_code_units() {
 	tokens := lex('"\\x41\\xfeZ";') or { panic(err.msg()) }
 	assert tokens[0].lit == 'A' + utf32_to_str(u32(0xfe)) + 'Z'

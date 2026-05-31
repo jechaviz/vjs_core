@@ -2,6 +2,9 @@ module veloscript_core
 
 const temporal_plain_date_native_name = 'Global.Temporal.PlainDate'
 const temporal_plain_date_name = 'Temporal.PlainDate'
+const temporal_plain_date_slot_year = '[[Temporal.PlainDate.year]]'
+const temporal_plain_date_slot_month = '[[Temporal.PlainDate.month]]'
+const temporal_plain_date_slot_day = '[[Temporal.PlainDate.day]]'
 
 struct TemporalPlainDateParts {
 	year  int
@@ -11,8 +14,8 @@ struct TemporalPlainDateParts {
 
 fn builtin_temporal_plain_date_constructor() Value {
 	prototype := builtin_temporal_plain_date_prototype_object()
-	mut hidden := function_with_metadata(native_function_value(temporal_plain_date_native_name,
-		0), 'PlainDate', 3).hidden.clone()
+	mut hidden := function_with_metadata(native_function_value(temporal_plain_date_native_name, 0),
+		'PlainDate', 3).hidden.clone()
 	hidden['from'] = static_native_function(temporal_plain_date_name, 'from')
 	hidden['prototype'] = prototype
 	hidden[descriptor_writable_key('length')] = bool_value(false)
@@ -56,7 +59,8 @@ fn (mut runtime Runtime) temporal_plain_date_construct_values(values []Value) !V
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return runtime.temporal_plain_date_object(parts, runtime.current_temporal_plain_date_prototype())
+	return runtime.temporal_plain_date_object(parts,
+		runtime.current_temporal_plain_date_prototype())
 }
 
 fn (mut runtime Runtime) temporal_plain_date_construct_values_with_new_target(values []Value, target Value, new_target Value) !Value {
@@ -73,7 +77,8 @@ fn (mut runtime Runtime) temporal_plain_date_from_values(args []Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return runtime.temporal_plain_date_object(parts, runtime.current_temporal_plain_date_prototype())
+	return runtime.temporal_plain_date_object(parts,
+		runtime.current_temporal_plain_date_prototype())
 }
 
 fn (mut runtime Runtime) temporal_plain_date_parts_from_constructor_values(values []Value) !TemporalPlainDateParts {
@@ -130,7 +135,12 @@ fn (mut runtime Runtime) to_temporal_plain_date_parts(value Value) !TemporalPlai
 	if value.kind == .str {
 		return runtime.temporal_plain_date_parts_from_string(value.text)
 	}
-	if value.kind == .object {
+	if is_ecmascript_object_value(value) {
+		if value.text == temporal_plain_date_name {
+			if parts := temporal_plain_date_parts_from_internal_slots(value) {
+				return parts
+			}
+		}
 		if value.text == temporal_zoned_date_time_name {
 			return TemporalPlainDateParts{
 				year:  1970
@@ -142,6 +152,20 @@ fn (mut runtime Runtime) to_temporal_plain_date_parts(value Value) !TemporalPlai
 	}
 	runtime.throw_type_error('Temporal.PlainDate value expected')
 	return TemporalPlainDateParts{}
+}
+
+fn temporal_plain_date_parts_from_internal_slots(value Value) ?TemporalPlainDateParts {
+	year := value.hidden[temporal_plain_date_slot_year] or { return none }
+	month := value.hidden[temporal_plain_date_slot_month] or { return none }
+	day := value.hidden[temporal_plain_date_slot_day] or { return none }
+	if year.kind != .number || month.kind != .number || day.kind != .number {
+		return none
+	}
+	return TemporalPlainDateParts{
+		year:  int(year.number)
+		month: int(month.number)
+		day:   int(day.number)
+	}
 }
 
 fn (mut runtime Runtime) temporal_plain_date_parts_from_string(text string) !TemporalPlainDateParts {
@@ -191,7 +215,8 @@ fn (mut runtime Runtime) temporal_plain_date_parts_from_object(value Value) !Tem
 	if runtime.throwing {
 		return TemporalPlainDateParts{}
 	}
-	if year_value.kind == .undefined || month_value.kind == .undefined || day_value.kind == .undefined {
+	if year_value.kind == .undefined || month_value.kind == .undefined
+		|| day_value.kind == .undefined {
 		runtime.throw_type_error('Temporal.PlainDate requires year, month, and day')
 		return TemporalPlainDateParts{}
 	}
@@ -201,16 +226,21 @@ fn (mut runtime Runtime) temporal_plain_date_parts_from_object(value Value) !Tem
 
 fn (mut runtime Runtime) temporal_plain_date_object(parts TemporalPlainDateParts, prototype Value) Value {
 	hidden := {
-		'year':  number_value(parts.year)
-		'month': number_value(parts.month)
-		'day':   number_value(parts.day)
+		'year':                         number_value(parts.year)
+		'month':                        number_value(parts.month)
+		'day':                          number_value(parts.day)
+		temporal_plain_date_slot_year:  number_value(parts.year)
+		temporal_plain_date_slot_month: number_value(parts.month)
+		temporal_plain_date_slot_day:   number_value(parts.day)
 	}
 	return runtime.object_value_with_identity(object_value_with_prototype({}, hidden, prototype,
 		temporal_plain_date_name))
 }
 
 fn (mut runtime Runtime) current_temporal_plain_date_prototype() Value {
-	temporal := runtime.lookup('Temporal') or { return builtin_temporal_plain_date_prototype_object() }
+	temporal := runtime.lookup('Temporal') or {
+		return builtin_temporal_plain_date_prototype_object()
+	}
 	constructor := runtime.object_get_property_value(temporal, 'PlainDate') or {
 		return builtin_temporal_plain_date_prototype_object()
 	}
@@ -225,9 +255,19 @@ fn (mut runtime Runtime) current_temporal_plain_date_prototype() Value {
 
 fn temporal_plain_date_days_in_month(year int, month int) int {
 	return match month {
-		1, 3, 5, 7, 8, 10, 12 { 31 }
-		4, 6, 9, 11 { 30 }
-		else { if temporal_plain_date_is_leap_year(year) { 29 } else { 28 } }
+		1, 3, 5, 7, 8, 10, 12 {
+			31
+		}
+		4, 6, 9, 11 {
+			30
+		}
+		else {
+			if temporal_plain_date_is_leap_year(year) {
+				29
+			} else {
+				28
+			}
+		}
 	}
 }
 

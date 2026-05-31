@@ -14,6 +14,18 @@ const temporal_duration_fields = [
 	'microseconds',
 	'nanoseconds',
 ]
+const temporal_duration_property_bag_fields = [
+	'days',
+	'hours',
+	'microseconds',
+	'milliseconds',
+	'minutes',
+	'months',
+	'nanoseconds',
+	'seconds',
+	'weeks',
+	'years',
+]
 const temporal_duration_max_calendar_unit = 4294967295.0
 const temporal_duration_max_seconds = 9007199254740991.999
 
@@ -37,12 +49,12 @@ struct TemporalDurationFraction {
 
 fn builtin_temporal_object() Value {
 	return object_value_with_prototype({}, {
-		'Duration':      builtin_temporal_duration_constructor()
-		'PlainDate':     builtin_temporal_plain_date_constructor()
-		'PlainDateTime': builtin_temporal_plain_date_time_constructor()
-		'PlainMonthDay': builtin_temporal_plain_month_day_constructor()
+		'Duration':       builtin_temporal_duration_constructor()
+		'PlainDate':      builtin_temporal_plain_date_constructor()
+		'PlainDateTime':  builtin_temporal_plain_date_time_constructor()
+		'PlainMonthDay':  builtin_temporal_plain_month_day_constructor()
 		'PlainYearMonth': builtin_temporal_plain_year_month_constructor()
-		'ZonedDateTime': builtin_temporal_zoned_date_time_constructor()
+		'ZonedDateTime':  builtin_temporal_zoned_date_time_constructor()
 	}, builtin_object_prototype_object(), 'Temporal')
 }
 
@@ -74,8 +86,10 @@ fn builtin_temporal_duration_prototype_object() Value {
 
 fn is_temporal_native_constructor(name string) bool {
 	return name == temporal_duration_native_name || name == temporal_plain_date_native_name
-		|| name == temporal_plain_date_time_native_name || name == temporal_plain_month_day_native_name
-		|| name == temporal_plain_year_month_native_name || name == temporal_zoned_date_time_native_name
+		|| name == temporal_plain_date_time_native_name
+		|| name == temporal_plain_month_day_native_name
+		|| name == temporal_plain_year_month_native_name
+		|| name == temporal_zoned_date_time_native_name
 }
 
 fn is_temporal_duration_static_native(name string) bool {
@@ -249,7 +263,9 @@ fn temporal_duration_fields_map(parts TemporalDurationParts) map[string]Value {
 }
 
 fn (runtime Runtime) current_temporal_duration_prototype() Value {
-	temporal := runtime.lookup('Temporal') or { return builtin_temporal_duration_prototype_object() }
+	temporal := runtime.lookup('Temporal') or {
+		return builtin_temporal_duration_prototype_object()
+	}
 	constructor := object_property_lookup(temporal, 'Duration')
 	prototype := runtime.live_identity_value(object_property_lookup(constructor, 'prototype'))
 	if is_object_like_prototype(prototype) {
@@ -279,7 +295,7 @@ fn (mut runtime Runtime) to_temporal_duration_parts(value Value) !TemporalDurati
 	if value.kind == .str {
 		return runtime.temporal_duration_parts_from_string(value.text)
 	}
-	if value.kind == .object {
+	if is_ecmascript_object_value(value) {
 		if temporal_duration_object_has_fields(value) {
 			return runtime.temporal_duration_parts_from_object_fields(value)!
 		}
@@ -312,15 +328,14 @@ fn (mut runtime Runtime) temporal_duration_parts_from_object_fields(value Value)
 }
 
 fn (mut runtime Runtime) temporal_duration_parts_from_property_bag(value Value) !TemporalDurationParts {
-	mut numbers := []f64{cap: temporal_duration_fields.len}
+	mut field_numbers := map[string]f64{}
 	mut found := false
-	for name in temporal_duration_fields {
+	for name in temporal_duration_property_bag_fields {
 		field := runtime.object_get_property_value(value, name)!
 		if runtime.throwing {
 			return TemporalDurationParts{}
 		}
 		if field.kind == .undefined {
-			numbers << 0
 			continue
 		}
 		found = true
@@ -329,16 +344,26 @@ fn (mut runtime Runtime) temporal_duration_parts_from_property_bag(value Value) 
 			return TemporalDurationParts{}
 		}
 		if !is_finite_number(number) || !is_integer_number(number) {
-			runtime.throw_js_error('RangeError', 'Temporal.Duration property ${name} must be an integer')
+			runtime.throw_js_error('RangeError',
+				'Temporal.Duration property ${name} must be an integer')
 			return TemporalDurationParts{}
 		}
-		numbers << canonical_temporal_duration_number(number)
+		field_numbers[name] = canonical_temporal_duration_number(number)
 	}
 	if !found {
 		runtime.throw_type_error('Temporal.Duration property bag has no duration fields')
 		return TemporalDurationParts{}
 	}
+	numbers := temporal_duration_numbers_from_field_map(field_numbers)
 	return runtime.temporal_duration_checked_parts(numbers)
+}
+
+fn temporal_duration_numbers_from_field_map(field_numbers map[string]f64) []f64 {
+	mut numbers := []f64{cap: temporal_duration_fields.len}
+	for name in temporal_duration_fields {
+		numbers << field_numbers[name] or { 0 }
+	}
+	return numbers
 }
 
 fn (mut runtime Runtime) temporal_duration_parts_from_string(text string) !TemporalDurationParts {
@@ -395,7 +420,9 @@ fn parse_temporal_duration_string(text string) ?TemporalDurationParts {
 		}
 		value := raw.f64() * sign
 		match unit {
-			`Y` { numbers[0] = value }
+			`Y` {
+				numbers[0] = value
+			}
 			`M` {
 				if in_time {
 					numbers[5] = value
@@ -403,11 +430,21 @@ fn parse_temporal_duration_string(text string) ?TemporalDurationParts {
 					numbers[1] = value
 				}
 			}
-			`W` { numbers[2] = value }
-			`D` { numbers[3] = value }
-			`H` { numbers[4] = value }
-			`S` { numbers[6] = value }
-			else { return none }
+			`W` {
+				numbers[2] = value
+			}
+			`D` {
+				numbers[3] = value
+			}
+			`H` {
+				numbers[4] = value
+			}
+			`S` {
+				numbers[6] = value
+			}
+			else {
+				return none
+			}
 		}
 	}
 	if !seen {
@@ -427,10 +464,11 @@ fn temporal_duration_fractional_time_unit(raw string, unit u8, in_time bool) ?Te
 		`S` { 1000000000.0 }
 		else { return none }
 	}
+
 	whole := parts[0].f64()
 	fraction := ('0.' + parts[1]).f64()
 	return TemporalDurationFraction{
-		whole: whole
+		whole:             whole
 		lower_nanoseconds: temporal_duration_round_positive(fraction * scale)
 	}
 }

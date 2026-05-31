@@ -119,6 +119,34 @@ fn test_runtime_temporal_duration_compare_accepts_object_options_before_early_re
 	assert result.value.display() == '0,0'
 }
 
+fn test_runtime_temporal_duration_compare_reads_relative_to_for_time_options() {
+	source := 'var actual = []; var options = new Proxy({ relativeTo: undefined }, { get(target, key, receiver) { actual.push("get " + String(key)); return Reflect.get(target, key, receiver); } }); Temporal.Duration.compare({ days: 7 }, { days: 6 }, options) + ":" + actual.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:get relativeTo'
+}
+
+fn test_runtime_temporal_duration_compare_uses_plain_date_internal_slots() {
+	source := 'var date = new Temporal.PlainDate(2026, 3, 6); for (var key of ["year", "month", "day"]) { Object.defineProperty(date, key, { get() { throw new Error("visible getter called"); } }); } Temporal.Duration.compare({ days: 7 }, { days: 6 }, { relativeTo: date });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1'
+}
+
+fn test_runtime_temporal_duration_compare_accepts_proxy_relative_to_bag() {
+	source := 'var actual = []; var relativeTo = new Proxy({ year: 2026, month: 3, day: 6 }, { get(target, key, receiver) { actual.push("get " + String(key)); return Reflect.get(target, key, receiver); } }); Temporal.Duration.compare({ days: 7 }, { days: 6 }, { relativeTo }) + ":" + actual.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:get calendar,get day,get hour,get microsecond,get millisecond,get minute,get month,get monthCode,get nanosecond,get offset,get second,get timeZone,get year'
+}
+
+fn test_runtime_temporal_duration_reads_proxy_property_bag_in_spec_order() {
+	source := 'var actual = []; function observed(value, name) { return { get valueOf() { actual.push("get " + name + ".valueOf"); return function () { actual.push("call " + name + ".valueOf"); return value; }; } }; } var bag = new Proxy({ days: observed(7, "days"), hours: observed(1, "hours") }, { get(target, key, receiver) { actual.push("get " + String(key)); return Reflect.get(target, key, receiver); } }); var d = Temporal.Duration.from(bag); d.days + ":" + d.hours + ":" + actual.join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '7:1:get days|get days.valueOf|call days.valueOf|get hours|get hours.valueOf|call hours.valueOf|get microseconds|get milliseconds|get minutes|get months|get nanoseconds|get seconds|get weeks|get years'
+}
+
 fn test_runtime_temporal_duration_range_and_total_seconds() {
 	source := 'var caught = []; for (var f of [() => new Temporal.Duration(4294967296), () => new Temporal.Duration(1, -1), () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740992), () => Temporal.Duration.from({seconds: 9007199254740991, milliseconds: 1000})]) { try { f(); } catch (e) { caught.push(e.name); } } var max = new Temporal.Duration(0, 0, 0, 104249991374, 7, 36, 31, 999, 999, 999); caught.join(",") + ":" + max.total("seconds");'
 	result := run(source, empty_dom(), strict_policy())

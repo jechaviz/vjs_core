@@ -36,16 +36,23 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 	}
 	needs_relative_to := temporal_duration_has_calendar_units(left)
 		|| temporal_duration_has_calendar_units(right)
-	if needs_relative_to {
-		options := if args.len > 2 { args[2] } else { undefined_value() }
-		if options.kind == .undefined {
-			return runtime.throw_js_error('RangeError',
-				'Temporal.Duration.compare relativeTo is required for date units')
-		}
-		relative_to = runtime.temporal_duration_relative_to_plain_date(options)!
+	mut has_relative_to := false
+	if args.len > 2 && args[2].kind != .undefined {
+		relative_to_value := runtime.temporal_duration_relative_to_option(args[2])!
 		if runtime.throwing {
 			return undefined_value()
 		}
+		if relative_to_value.kind != .undefined {
+			relative_to = runtime.temporal_duration_relative_to_plain_date_parts(relative_to_value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			has_relative_to = true
+		}
+	}
+	if needs_relative_to && !has_relative_to {
+		return runtime.throw_js_error('RangeError',
+			'Temporal.Duration.compare relativeTo is required for date units')
 	}
 	left_magnitude := runtime.temporal_duration_compare_magnitude_checked(left, relative_to)!
 	if runtime.throwing {
@@ -70,21 +77,125 @@ fn (mut runtime Runtime) temporal_duration_compare_values(args []Value) !Value {
 	return number_value(0)
 }
 
-fn (mut runtime Runtime) temporal_duration_relative_to_plain_date(options Value) !TemporalPlainDateParts {
+fn (mut runtime Runtime) temporal_duration_relative_to_option(options Value) !Value {
 	if !is_ecmascript_object_value(options) {
 		runtime.throw_type_error('Temporal.Duration.compare options must be an object')
+		return undefined_value()
+	}
+	return runtime.object_get_property_value(options, 'relativeTo')!
+}
+
+fn (mut runtime Runtime) temporal_duration_relative_to_plain_date_parts(value Value) !TemporalPlainDateParts {
+	if value.kind == .object
+		&& (value.text == temporal_plain_date_name || value.text == temporal_zoned_date_time_name) {
+		return runtime.to_temporal_plain_date_parts(value)!
+	}
+	if !is_ecmascript_object_value(value) {
+		runtime.throw_type_error('Temporal.PlainDate value expected')
 		return TemporalPlainDateParts{}
 	}
-	relative_to := runtime.object_get_property_value(options, 'relativeTo')!
+	_ := runtime.object_get_property_value(value, 'calendar')!
 	if runtime.throwing {
 		return TemporalPlainDateParts{}
 	}
-	if relative_to.kind == .undefined {
-		runtime.throw_js_error('RangeError',
-			'Temporal.Duration.compare relativeTo is required for date units')
+	day_value := runtime.object_get_property_value(value, 'day')!
+	if runtime.throwing {
 		return TemporalPlainDateParts{}
 	}
-	return runtime.to_temporal_plain_date_parts(relative_to)!
+	day := runtime.temporal_duration_relative_to_required_integer(day_value, 'day')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	runtime.temporal_duration_relative_to_optional_number(value, 'hour')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	runtime.temporal_duration_relative_to_optional_number(value, 'microsecond')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	runtime.temporal_duration_relative_to_optional_number(value, 'millisecond')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	runtime.temporal_duration_relative_to_optional_number(value, 'minute')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	month_value := runtime.object_get_property_value(value, 'month')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	month := runtime.temporal_duration_relative_to_required_integer(month_value, 'month')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	month_code := runtime.object_get_property_value(value, 'monthCode')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	if month_code.kind != .undefined {
+		_ := runtime.to_js_string_value(month_code)!
+		if runtime.throwing {
+			return TemporalPlainDateParts{}
+		}
+	}
+	runtime.temporal_duration_relative_to_optional_number(value, 'nanosecond')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	offset := runtime.object_get_property_value(value, 'offset')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	if offset.kind != .undefined {
+		_ := runtime.to_js_string_value(offset)!
+		if runtime.throwing {
+			return TemporalPlainDateParts{}
+		}
+	}
+	runtime.temporal_duration_relative_to_optional_number(value, 'second')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	_ := runtime.object_get_property_value(value, 'timeZone')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	year_value := runtime.object_get_property_value(value, 'year')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	year := runtime.temporal_duration_relative_to_required_integer(year_value, 'year')!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
+	}
+	return runtime.temporal_plain_date_checked_parts(year, month, day)
+}
+
+fn (mut runtime Runtime) temporal_duration_relative_to_optional_number(value Value, name string) ! {
+	field := runtime.object_get_property_value(value, name)!
+	if runtime.throwing || field.kind == .undefined {
+		return
+	}
+	_ := runtime.to_number_value(field)!
+}
+
+fn (mut runtime Runtime) temporal_duration_relative_to_required_integer(value Value, name string) !int {
+	if value.kind == .undefined {
+		runtime.throw_type_error('Temporal.Duration.compare relativeTo ${name} is required')
+		return 0
+	}
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return 0
+	}
+	if !is_finite_number(number) || !is_integer_number(number) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.compare relativeTo ${name} must be an integer')
+		return 0
+	}
+	return int(number)
 }
 
 fn temporal_duration_has_calendar_units(parts TemporalDurationParts) bool {

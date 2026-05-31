@@ -8,6 +8,9 @@ fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Va
 		items << values
 		return runtime.array_value(items)
 	}
+	if array_concat_dense_array_append(receiver, values) {
+		return runtime.array_concat_dense_array_values(receiver, values)!
+	}
 	species_result := runtime.array_concat_species_constructed(receiver)!
 	if runtime.throwing {
 		return undefined_value()
@@ -54,6 +57,61 @@ fn array_concat_dense_simple_append(receiver Value, values []Value) bool {
 		}
 	}
 	return true
+}
+
+fn array_concat_dense_array_append(receiver Value, values []Value) bool {
+	if !array_concat_dense_default_array(receiver) {
+		return false
+	}
+	for value in values {
+		if value.kind == .array {
+			if !array_concat_dense_default_array(value) {
+				return false
+			}
+			continue
+		}
+		if array_concat_may_require_observable_spread_check(value) {
+			return false
+		}
+	}
+	return true
+}
+
+fn array_concat_dense_default_array(value Value) bool {
+	if value.kind != .array || is_typed_array_value(value) || value.fields.len > 0
+		|| array_logical_length(value) != value.items.len {
+		return false
+	}
+	spreadable_key := property_key(symbol_is_concat_spreadable_value())
+	if has_property(value, spreadable_key) {
+		return false
+	}
+	for key in value.hidden.keys() {
+		if key != object_prototype_storage_key {
+			return false
+		}
+	}
+	return true
+}
+
+fn (mut runtime Runtime) array_concat_dense_array_values(receiver Value, values []Value) !Value {
+	mut total := receiver.items.len
+	for value in values {
+		total += if value.kind == .array { value.items.len } else { 1 }
+	}
+	runtime.guard_array_items(total, 'Array.prototype.concat') or {
+		return runtime.throw_js_error('RangeError', err.msg())
+	}
+	mut items := []Value{cap: total}
+	items << receiver.items
+	for value in values {
+		if value.kind == .array {
+			items << value.items
+		} else {
+			items << value
+		}
+	}
+	return runtime.array_value(items)
 }
 
 fn array_concat_may_require_observable_spread_check(value Value) bool {
