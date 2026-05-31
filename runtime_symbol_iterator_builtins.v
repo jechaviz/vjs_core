@@ -535,7 +535,7 @@ fn (runtime Runtime) typed_array_view_out_of_bounds(view Value) bool {
 	if byte_offset > buffer.items.len {
 		return true
 	}
-	if !object_property_lookup(view, 'fixedLength').truthy() {
+	if !typed_array_is_fixed_length(view) {
 		return false
 	}
 	byte_end := byte_offset + array_logical_length(view) * typed_array_bytes(view.text)

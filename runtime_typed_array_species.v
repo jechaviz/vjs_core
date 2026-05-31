@@ -177,6 +177,6 @@ fn (mut runtime Runtime) typed_array_with_owned_buffer(view Value) Value {
 	mut hidden := view.hidden.clone()
 	hidden[typed_array_buffer_value_key] = buffer
 	hidden[typed_array_byte_offset_key] = number_value(0)
-	hidden['fixedLength'] = bool_value(true)
+	hidden[typed_array_fixed_length_key] = bool_value(true)
 	return typed_array_value_with_hidden(view.text, view.items, hidden)
 }

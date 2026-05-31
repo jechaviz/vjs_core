@@ -4,6 +4,7 @@ const descriptor_writable_prefix = '__veloscript_descriptor_writable__:'
 const descriptor_configurable_prefix = '__veloscript_descriptor_configurable__:'
 const descriptor_enumerable_prefix = '__veloscript_descriptor_enumerable__:'
 const property_order_storage_key = '__veloscript_property_order__'
+const typed_array_fixed_length_key = '__veloscript_typed_array_fixed_length__'
 
 fn descriptor_writable_key(key string) string {
 	return descriptor_writable_prefix + key
@@ -26,7 +27,8 @@ fn is_descriptor_storage_key(key string) bool {
 fn is_internal_storage_key(key string) bool {
 	return is_descriptor_storage_key(key) || key == regexp_realm_key || key == regexp_subclass_key
 		|| key == typed_array_buffer_ref_key || key == typed_array_buffer_value_key
-		|| key == typed_array_byte_offset_key || key.starts_with(typed_array_materialized_prefix)
+		|| key == typed_array_byte_offset_key || key == typed_array_fixed_length_key
+		|| key.starts_with(typed_array_materialized_prefix)
 		|| key.starts_with(typed_array_buffer_materialized_prefix)
 		|| key == disposable_stack_disposed_key || key == disposable_stack_kind_key
 		|| key == iterator_detachment_sensitive_key || key == function_realm_key
@@ -103,4 +105,33 @@ fn sync_descriptor_enumerable(mut hidden map[string]Value, descriptor Value, key
 		return
 	}
 	hidden[descriptor_enumerable_key(key)] = bool_value(false)
+}
+
+fn append_property_order(mut hidden map[string]Value, key string, existed bool) {
+	if existed || is_internal_storage_key(key) {
+		return
+	}
+	mut keys := property_order_keys(hidden)
+	if key !in keys {
+		keys << key
+		hidden[property_order_storage_key] = property_order_value(keys)
+	}
+}
+
+fn property_order_keys(hidden map[string]Value) []string {
+	marker := hidden[property_order_storage_key] or { return []string{} }
+	if marker.kind != .array {
+		return []string{}
+	}
+	mut keys := []string{cap: marker.items.len}
+	for item in marker.items {
+		if item.kind == .str {
+			keys << item.text
+		}
+	}
+	return keys
+}
+
+fn property_order_value(keys []string) Value {
+	return array_value(keys.map(string_value(it)))
 }

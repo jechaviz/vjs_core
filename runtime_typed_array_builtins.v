@@ -247,7 +247,7 @@ fn (mut runtime Runtime) typed_array_from_buffer_values(name string, values []Va
 	result = typed_array_with_buffer_value(result, buffer, byte_offset)
 	if values.len > 2 && values[2].kind != .undefined {
 		mut hidden := result.hidden.clone()
-		hidden['fixedLength'] = bool_value(true)
+		hidden[typed_array_fixed_length_key] = bool_value(true)
 		result = typed_array_value_with_hidden(name, result.items, hidden)
 	}
 	return result
@@ -280,7 +280,7 @@ fn typed_array_from_buffer(name string, values []Value) !Value {
 	result = typed_array_with_buffer_value(result, buffer, byte_offset)
 	if values.len > 2 && values[2].kind != .undefined {
 		mut hidden := result.hidden.clone()
-		hidden['fixedLength'] = bool_value(true)
+		hidden[typed_array_fixed_length_key] = bool_value(true)
 		result = typed_array_value_with_hidden(name, result.items, hidden)
 	}
 	return result

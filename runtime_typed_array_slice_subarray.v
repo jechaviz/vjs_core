@@ -180,7 +180,8 @@ fn typed_array_subarray_bounds(begin_number f64, end_number f64, length int) Typ
 }
 
 fn typed_array_is_fixed_length(base Value) bool {
-	return object_property_lookup(base, 'fixedLength').truthy()
+	marker := base.hidden[typed_array_fixed_length_key] or { return false }
+	return marker.truthy()
 }
 
 fn typed_array_slice_copy_value(base Value, value Value) Value {
@@ -211,7 +212,7 @@ fn (mut runtime Runtime) typed_array_subarray_buffer(base Value, receiver_ref st
 	mut hidden := base.hidden.clone()
 	hidden[typed_array_buffer_value_key] = buffer
 	hidden[typed_array_byte_offset_key] = number_value(0)
-	hidden['fixedLength'] = bool_value(true)
+	hidden[typed_array_fixed_length_key] = bool_value(true)
 	updated := value_with_own_properties(base, base.fields, hidden)
 	if receiver_ref != '' {
 		runtime.assign_name(receiver_ref, updated)

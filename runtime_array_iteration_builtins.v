@@ -79,8 +79,7 @@ fn (mut runtime Runtime) array_includes_values(receiver Value, values []Value) !
 	} else {
 		0
 	}
-	if is_typed_array_value(receiver) && from_was_object
-		&& object_property_lookup(receiver, 'fixedLength').truthy() {
+	if is_typed_array_value(receiver) && from_was_object && typed_array_is_fixed_length(receiver) {
 		return bool_value(needle.kind == .undefined)
 	}
 	if is_typed_array_value(receiver) && needle.kind == .undefined && from_was_object {

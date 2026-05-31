@@ -32,7 +32,7 @@ fn (runtime Runtime) typed_array_current_length(view Value) int {
 	if runtime.array_buffer_is_detached(buffer) {
 		return 0
 	}
-	if object_property_lookup(view, 'fixedLength').truthy() {
+	if typed_array_is_fixed_length(view) {
 		byte_end := typed_array_byte_offset_value(view) +
 			array_logical_length(view) * typed_array_bytes(view.text)
 		if byte_end > buffer.items.len {
@@ -57,7 +57,7 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 	if runtime.array_buffer_is_detached(buffer) {
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
-	if object_property_lookup(view, 'fixedLength').truthy() {
+	if typed_array_is_fixed_length(view) {
 		byte_end := typed_array_byte_offset_value(view) +
 			array_logical_length(view) * typed_array_bytes(view.text)
 		if byte_end > buffer.items.len {
@@ -151,7 +151,7 @@ fn (mut runtime Runtime) typed_array_buffer_receiver_value(view Value) Value {
 	mut hidden := view.hidden.clone()
 	hidden[typed_array_buffer_value_key] = identified
 	hidden[typed_array_byte_offset_key] = number_value(0)
-	hidden['fixedLength'] = bool_value(true)
+	hidden[typed_array_fixed_length_key] = bool_value(true)
 	runtime.last_property_receiver_updated = true
 	runtime.last_property_receiver_value = value_with_own_properties(view, view.fields, hidden)
 	return identified

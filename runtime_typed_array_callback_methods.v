@@ -190,7 +190,7 @@ fn (mut runtime Runtime) typed_array_callback_index_value(view Value, index int)
 	if runtime.array_buffer_is_detached(buffer) {
 		return undefined_value()
 	}
-	if object_property_lookup(view, 'fixedLength').truthy() {
+	if typed_array_is_fixed_length(view) {
 		byte_end := typed_array_byte_offset_value(view) +
 			array_logical_length(view) * typed_array_bytes(view.text)
 		if byte_end > buffer.items.len {

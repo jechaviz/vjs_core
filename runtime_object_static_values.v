@@ -211,6 +211,9 @@ fn object_define_property_values(values []Value) !Value {
 		hidden[key] = stored_value
 		fields.delete(key)
 	}
+	if is_typed_array_value(target) {
+		append_property_order(mut hidden, key, existed)
+	}
 	return object_define_property_result(target, fields, hidden, key)
 }
 

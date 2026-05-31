@@ -190,3 +190,10 @@ fn test_runtime_with_statement_uses_typed_array_has_property() {
 	assert result.ok, result.error
 	assert result.value.display() == '7:true'
 }
+
+fn test_runtime_typed_array_own_property_keys_order_and_resizable_length() {
+	source := 'var s = Symbol("s"); var sample = new Uint8Array([1, 2, 3]); sample.test262 = 1; sample.ecma262 = 2; sample[s] = 3; var keys = Reflect.ownKeys(sample); var hidden = new Uint8Array(0); Object.defineProperty(hidden, "secret", {value: 1}); var rab = new ArrayBuffer(4, {maxByteLength: 5}); var fixed = new Uint8Array(rab, 1, 2); var fixedKeys = Reflect.ownKeys(fixed).join(","); var view = new Uint8Array(rab, 1); var before = Reflect.ownKeys(view).join(","); rab.resize(5); var grown = Reflect.ownKeys(view).join(","); rab.resize(1); var shrunk = Reflect.ownKeys(view).join(","); [keys[0], keys[1], keys[2], keys[3], keys[4], keys[5] === s].join(",") + ":" + Reflect.ownKeys(hidden).join(",") + ":" + Object.keys(hidden).join(",") + ":" + fixedKeys + ":" + before + ":" + grown + ":" + shrunk;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0,1,2,test262,ecma262,true:secret::0,1:0,1,2:0,1,2,3:'
+}
