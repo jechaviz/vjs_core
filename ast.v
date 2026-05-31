@@ -32,6 +32,7 @@ pub enum StmtKind {
 	destructuring_decl
 	if_stmt
 	while_stmt
+	with_stmt
 	for_stmt
 	for_each_stmt
 	do_while_stmt

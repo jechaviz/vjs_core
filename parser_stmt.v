@@ -77,6 +77,9 @@ fn (mut p Parser) parse_stmt() !Stmt {
 	if p.match_name('while') {
 		return p.parse_while_stmt()
 	}
+	if p.match_name('with') {
+		return p.parse_with_stmt()
+	}
 	if p.match_name('do') {
 		return p.parse_do_while_stmt()
 	}

@@ -153,3 +153,40 @@ fn test_runtime_typed_array_for_in_skips_detached_indices() {
 	assert result.ok, result.error
 	assert result.value.display() == 'foo'
 }
+
+fn test_runtime_typed_array_has_property_detached_and_resizable_indices() {
+	source := 'var rab = new ArrayBuffer(4, {maxByteLength: 8}); var fixed = new Uint8Array(rab, 1, 2); var tracking = new Uint8Array(rab); var before = [Reflect.has(fixed, 0), Reflect.has(fixed, 2), Reflect.has(tracking, 3), Reflect.has(tracking, 4)].join(","); rab.resize(1); var after = [Reflect.has(fixed, 0), Reflect.has(tracking, 0), Reflect.has(tracking, 1)].join(","); $262.detachArrayBuffer(rab); before + ":" + after + ":" + Reflect.has(tracking, 0);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true,false,true,false:false,true,false:false'
+}
+
+fn test_runtime_typed_array_has_property_uses_ordinary_prototype_chain_for_non_indices() {
+	source := 'var TypedArray = Object.getPrototypeOf(Uint8Array); var a = new Uint8Array(1); var before = Reflect.has(a, "1.0"); TypedArray.prototype["1.0"] = 42; TypedArray.prototype.foo = 42; var inherited = Reflect.has(a, "1.0"); var foo = Reflect.has(a, "foo"); delete TypedArray.prototype["1.0"]; Object.defineProperty(a, "1.0", {value: 7}); var own = Reflect.has(a, "1.0"); function probe(TA) { TA.prototype.bar = 42; var local = new TA(1); return Reflect.has(local, "foo") + ":" + Reflect.has(local, "subarray") + ":" + Reflect.has(local, "bar"); } before + ":" + inherited + ":" + foo + ":" + own + ":" + probe(Uint8Array);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:true:true:true:true:true:true'
+}
+
+fn test_runtime_typed_array_has_property_accelerator_preserves_intrinsic_prototype_updates() {
+	source := 'var typedArrayConstructors = [Uint8Array]; var TypedArray = Object.getPrototypeOf(Int8Array); function testWithAllTypedArrayConstructors(f, constructors) { throw new Test262Error("slow all"); } function testWithTypedArrayConstructors(f, constructors) { var ctors = constructors || typedArrayConstructors; testWithAllTypedArrayConstructors(f, ctors); } TypedArray.prototype.foo = 42; var out = ""; testWithTypedArrayConstructors(function(TA, makeCtorArg) { var sample = new TA(makeCtorArg(1)); TA.prototype.bar = 42; out = Reflect.has(sample, "foo") + ":" + Reflect.has(sample, "bar"); }); out;'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_typed_array_has_property_avoids_parent_for_numeric_indices() {
+	source := 'var a = new Uint8Array(1); var proxy = new Proxy(Object.getPrototypeOf(a), { has: function() { throw new RangeError("boom"); } }); Object.setPrototypeOf(a, proxy); var numeric = Reflect.has(a, 0) + ":" + Reflect.has(a, 1); var caught = false; try { Reflect.has(a, "foo"); } catch (e) { caught = e.name === "RangeError"; } numeric + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:true'
+}
+
+fn test_runtime_with_statement_uses_typed_array_has_property() {
+	source := 'var objectValue = 0; with ({x: 7}) { objectValue = x; } var a = new Uint8Array([1]); $262.detachArrayBuffer(a.buffer); var numericValue = 0; with (a) { numericValue = Infinity; } objectValue + ":" + (numericValue === Infinity);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '7:true'
+}

@@ -13,6 +13,8 @@ mut:
 	annex_b_catch_var     map[string]bool
 	is_block              bool
 	is_closure            bool
+	is_with               bool
+	with_object           Value
 }
 
 pub struct Runtime {
@@ -219,6 +221,9 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		.while_stmt {
 			runtime.eval_while(stmt)!
 		}
+		.with_stmt {
+			runtime.eval_with(stmt)!
+		}
 		.for_stmt {
 			runtime.eval_for(stmt)!
 		}
@@ -354,7 +359,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			regexp_literal_value(expr.value)!
 		}
 		.identifier {
-			runtime.lookup(expr.value) or { runtime.throw_js_error('ReferenceError', err.msg()) }
+			runtime.resolve_identifier(expr.value) or {
+				runtime.throw_js_error('ReferenceError', err.msg())
+			}
 		}
 		.group {
 			mut last := undefined_value()

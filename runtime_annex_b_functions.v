@@ -44,6 +44,9 @@ fn lexical_declared_names(body []Stmt) []string {
 			.for_stmt {
 				names << lexical_declared_names(stmt.init)
 			}
+			.with_stmt {
+				names << lexical_declared_names(stmt.body)
+			}
 			.for_each_stmt {
 				if stmt.declare && stmt.mode != 'var' {
 					if stmt.target.kind == .empty {
@@ -65,7 +68,7 @@ fn append_annex_b_function_names(mut names []string, body []Stmt, blocked []stri
 		direct_function_declared_names(body))
 	for stmt in body {
 		match stmt.kind {
-			.block {
+			.block, .with_stmt {
 				append_annex_b_function_names(mut names, stmt.body, nested_blocked)
 			}
 			.if_stmt {
@@ -117,7 +120,7 @@ fn body_contains_function_declaration(body []Stmt) bool {
 			.func_decl {
 				return true
 			}
-			.block, .while_stmt, .do_while_stmt, .for_each_stmt {
+			.block, .while_stmt, .with_stmt, .do_while_stmt, .for_each_stmt {
 				if body_contains_function_declaration(stmt.body) {
 					return true
 				}

@@ -72,7 +72,8 @@ fn (runtime Runtime) live_stored_prototype(base Value) ?Value {
 		return none
 	}
 	if typed_array_intrinsic_prototype_is_reference(prototype) {
-		return builtin_typed_array_intrinsic_prototype_object()
+		return runtime.current_constructor_prototype('TypedArray',
+			builtin_typed_array_intrinsic_prototype_object())
 	}
 	return runtime.live_identity_value(prototype)
 }

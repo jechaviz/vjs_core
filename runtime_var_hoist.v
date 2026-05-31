@@ -25,7 +25,7 @@ fn append_var_declared_names(mut names []string, body []Stmt) {
 					append_unique_names(mut names, binding_pattern_bound_names(stmt.target))
 				}
 			}
-			.block, .while_stmt, .do_while_stmt, .for_each_stmt {
+			.block, .while_stmt, .with_stmt, .do_while_stmt, .for_each_stmt {
 				append_var_declared_names(mut names, stmt.body)
 			}
 			.if_stmt {

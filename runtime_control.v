@@ -105,6 +105,26 @@ fn (mut runtime Runtime) eval_while(stmt Stmt) !Value {
 	return last
 }
 
+fn (mut runtime Runtime) eval_with(stmt Stmt) !Value {
+	if runtime.strict_mode {
+		return error('with statement is not allowed in strict mode')
+	}
+	object := runtime.eval_expr(stmt.value)!
+	if object.kind == .undefined || object.kind == .null {
+		return runtime.throw_type_error('with target is not object coercible')
+	}
+	runtime.scopes << Scope{
+		is_with:     true
+		with_object: runtime.object_constructor_value(object)
+	}
+	result := runtime.eval_block(stmt.body) or {
+		runtime.scopes.delete(runtime.scopes.len - 1)
+		return err
+	}
+	runtime.scopes.delete(runtime.scopes.len - 1)
+	return result
+}
+
 fn (mut runtime Runtime) eval_for(stmt Stmt) !Value {
 	lexical_names := lexical_declared_names(stmt.init)
 	if lexical_names.len > 0 {

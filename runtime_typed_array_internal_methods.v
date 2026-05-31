@@ -133,6 +133,57 @@ fn (mut runtime Runtime) typed_array_own_property(view Value, key string) !OwnPr
 	}
 }
 
+fn (mut runtime Runtime) typed_array_has_property(view Value, key string) !bool {
+	if numeric_index := typed_array_canonical_numeric_index_string(key) {
+		return runtime.typed_array_is_valid_integer_index(view, numeric_index)
+	}
+	if has_own_property(view, key) {
+		return true
+	}
+	if prototype := runtime.live_stored_prototype(view) {
+		return runtime.has_property_runtime(prototype, key)!
+	}
+	return runtime.typed_array_default_prototype_has_property(view.text, key)!
+}
+
+fn (mut runtime Runtime) typed_array_default_prototype_has_property(name string, key string) !bool {
+	if prototype := runtime.live_typed_array_constructor_prototype(name) {
+		if runtime.has_property_runtime(prototype, key)! {
+			return true
+		}
+	}
+	intrinsic_reference := runtime.live_identity_value(builtin_typed_array_intrinsic_prototype_reference())
+	if runtime.has_property_runtime(intrinsic_reference, key)! {
+		return true
+	}
+	intrinsic := runtime.current_constructor_prototype('TypedArray',
+		builtin_typed_array_intrinsic_prototype_object())
+	if runtime.has_property_runtime(intrinsic, key)! {
+		return true
+	}
+	if typed_array_instance_has_prototype_property(name, key) {
+		return true
+	}
+	prototype := runtime.current_constructor_prototype(name, builtin_typed_array_prototype_object(name))
+	return runtime.has_property_runtime(prototype, key)!
+}
+
+fn (runtime Runtime) live_typed_array_constructor_prototype(name string) ?Value {
+	native_name := 'Global.${name}'
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		for _, candidate in runtime.scopes[offset].values {
+			if candidate.kind != .native_func || candidate.text != native_name {
+				continue
+			}
+			prototype := runtime.live_identity_value(object_property_lookup(candidate, 'prototype'))
+			if is_object_like_prototype(prototype) {
+				return prototype
+			}
+		}
+	}
+	return none
+}
+
 fn (runtime Runtime) typed_array_key_names(view Value) []string {
 	length := runtime.typed_array_current_length(view)
 	mut keys := []string{cap: length + view.fields.len}

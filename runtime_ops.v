@@ -15,7 +15,7 @@ fn (mut runtime Runtime) unary(expr Expr) !Value {
 		return runtime.postfix_update(expr.args[0], '-=')!
 	}
 	if expr.value == 'typeof' {
-		if expr.args[0].kind == .identifier && !runtime.has_binding(expr.args[0].value) {
+		if expr.args[0].kind == .identifier && !runtime.has_binding_runtime(expr.args[0].value) {
 			return string_value('undefined')
 		}
 		value := runtime.eval_expr(expr.args[0]) or { return string_value('undefined') }
@@ -261,7 +261,7 @@ fn (mut runtime Runtime) in_operator_value(left Value, right Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return bool_value(runtime.array_like_has_property(right, key))
+	return bool_value(runtime.has_property_runtime(right, key)!)
 }
 
 fn abstract_bigint_relational_less(left Value, right Value) !RelationalComparison {

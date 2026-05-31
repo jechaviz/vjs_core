@@ -59,7 +59,7 @@ fn (mut runtime Runtime) track_object_identity_tree_value(value Value, mut seen 
 		seen[identity] = true
 	}
 	if id := object_identity(value) {
-		runtime.object_current_by_id[id] = value
+		runtime.track_object_identity_current(id, value, depth)
 	}
 	match value.kind {
 		.object, .func, .native_func, .proxy {
@@ -78,6 +78,32 @@ fn (mut runtime Runtime) track_object_identity_tree_value(value Value, mut seen 
 		}
 		else {}
 	}
+}
+
+fn (mut runtime Runtime) track_object_identity_current(id string, value Value, depth int) {
+	if depth > 0 && runtime.tracked_identity_child_is_empty_alias(id, value) {
+		return
+	}
+	runtime.object_current_by_id[id] = value
+}
+
+fn (runtime Runtime) tracked_identity_child_is_empty_alias(id string, value Value) bool {
+	if object_identity_payload_size(value) > 0 {
+		return false
+	}
+	current := runtime.object_current_by_id[id] or { return false }
+	return object_identity_payload_size(current) > 0
+}
+
+fn object_identity_payload_size(value Value) int {
+	mut count := value.fields.len + value.methods.len + value.items.len
+	for key, _ in value.hidden {
+		if key == object_identity_key {
+			continue
+		}
+		count++
+	}
+	return count
 }
 
 fn (mut runtime Runtime) track_object_identity_map(values map[string]Value, mut seen map[string]bool, depth int) {
