@@ -133,7 +133,7 @@ fn value_with_member_property(base Value, prop string, value Value) !Value {
 		}
 		return value_with_own_properties(base, fields, hidden)
 	}
-	if base.kind !in [.object, .func, .native_func] {
+	if base.kind !in [.object, .func, .native_func, .promise] {
 		return error('unsupported assignment target')
 	}
 	mut fields := base.fields.clone()

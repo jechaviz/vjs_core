@@ -36,7 +36,8 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		return this_value
 	}
 	if is_plain_promise_constructor_value(parent) {
-		result := runtime.new_promise_values(runtime.eval_argument_values(args)!, parent)!
+		constructor := runtime.lookup(new_target_binding_name) or { parent }
+		result := runtime.new_promise_values(runtime.eval_argument_values(args)!, constructor)!
 		if !runtime.throwing {
 			runtime.assign_name('this', result)
 		}

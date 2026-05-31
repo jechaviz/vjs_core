@@ -21,9 +21,16 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	if func.text == typed_array_species_getter_native {
 		return this_arg
 	}
+	if func.text == promise_species_getter_native {
+		return this_arg
+	}
 	if func.text.starts_with('Array.') {
 		return runtime.call_array_static_values_with_this(func.text.all_after('Array.'), args,
 			this_arg)
+	}
+	if is_promise_prototype_native(func.text) {
+		return runtime.call_promise_prototype_native_values(func.text.all_after('Promise.prototype.'),
+			this_arg, args)
 	}
 	if func.text.starts_with('Promise.') {
 		return runtime.call_promise_static_values_with_this(func.text.all_after('Promise.'), args,
@@ -104,10 +111,6 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	}
 	if is_regexp_legacy_accessor_native(func.text) {
 		return runtime.call_regexp_legacy_accessor(func, this_arg, args)
-	}
-	if is_promise_prototype_native(func.text) {
-		return runtime.call_promise_prototype_native_values(func.text.all_after('Promise.prototype.'),
-			this_arg, args)
 	}
 	if func.text == iterator_next_native {
 		return runtime.call_iterator_next_with_receiver(func, this_arg)

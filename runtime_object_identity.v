@@ -62,7 +62,7 @@ fn (mut runtime Runtime) track_object_identity_tree_value(value Value, mut seen 
 		runtime.track_object_identity_current(id, value, depth)
 	}
 	match value.kind {
-		.object, .func, .native_func, .proxy {
+		.object, .func, .native_func, .proxy, .promise {
 			runtime.track_object_identity_map(value.fields, mut seen, depth + 1)
 			runtime.track_object_identity_map(value.hidden, mut seen, depth + 1)
 			runtime.track_object_identity_map(value.methods, mut seen, depth + 1)

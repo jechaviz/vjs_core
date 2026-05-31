@@ -39,6 +39,10 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		runtime.assign_named_regexp_member(base_expr.value, base, target.value, value)!
 		return handled_member_assign(value)
 	}
+	if base_expr.kind == .identifier && base.kind == .promise {
+		runtime.assign_named_own_member(base_expr.value, base, target.value, value)!
+		return handled_member_assign(value)
+	}
 	if base.kind == .array && target.value == 'length' {
 		name := if base_expr.kind == .identifier { base_expr.value } else { '' }
 		return handled_member_assign(runtime.assign_array_length_member(name, base, value)!)
@@ -56,6 +60,46 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		return handled_member_assign(value)
 	}
 	return unhandled_member_assign()
+}
+
+fn (mut runtime Runtime) assign_nested_index_member(target Expr, value Value) !MemberAssignResult {
+	if target.kind != .index || target.args.len != 2 {
+		return unhandled_member_assign()
+	}
+	base_expr := target.args[0]
+	if base_expr.kind !in [.member, .index] {
+		return unhandled_member_assign()
+	}
+	base := runtime.eval_expr(base_expr)!
+	key_value := runtime.eval_expr(target.args[1])!
+	key := runtime.property_key_value(key_value)!
+	if runtime.throwing {
+		return handled_member_assign(undefined_value())
+	}
+	updated := runtime.value_with_assigned_own_property(base, key, value)!
+	if runtime.throwing {
+		return handled_member_assign(undefined_value())
+	}
+	runtime.track_object_identity_tree(updated)
+	runtime.assign(base_expr, updated)!
+	return handled_member_assign(value)
+}
+
+fn (mut runtime Runtime) value_with_assigned_own_property(base Value, property string, value Value) !Value {
+	if runtime.object_set_property_value(base, property, value)! {
+		return base
+	}
+	if !object_allows_property_write(base, property) {
+		return base
+	}
+	mut fields := base.fields.clone()
+	mut hidden := base.hidden.clone()
+	if property in hidden {
+		hidden[property] = value
+	} else {
+		fields[property] = value
+	}
+	return value_with_own_properties(base, fields, hidden)
 }
 
 fn (mut runtime Runtime) assign_named_object_member(name string, base Value, property string, value Value) ! {

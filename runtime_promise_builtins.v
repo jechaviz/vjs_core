@@ -21,6 +21,8 @@ struct PromiseReaction {
 	rejected        Value
 	finalizer       Value
 	child           int
+	resolve         Value
+	reject          Value
 	all_index       int = -1
 	item_index      int = -1
 	source_rejected bool
@@ -63,11 +65,11 @@ fn (mut runtime Runtime) call_promise_static_values(name string, values []Value)
 }
 
 fn (mut runtime Runtime) call_promise_member(name string, base Value, args []Expr) !Value {
-	slot := runtime.promise_slot_index(base)!
+	values := runtime.eval_argument_values(args)!
 	return match name {
-		'then' { runtime.promise_then(slot, args)! }
-		'catch' { runtime.promise_catch(slot, args)! }
-		'finally' { runtime.promise_finally(slot, args)! }
+		'then' { runtime.call_promise_prototype_native_values('then', base, values)! }
+		'catch' { runtime.call_promise_prototype_native_values('catch', base, values)! }
+		'finally' { runtime.call_promise_prototype_native_values('finally', base, values)! }
 		else { error('unsupported Promise.prototype.${name}') }
 	}
 }
@@ -133,18 +135,18 @@ fn (mut runtime Runtime) run_then_reaction(reaction PromiseReaction, source Prom
 	if source.rejected {
 		if is_callable(reaction.rejected) {
 			result := runtime.call_promise_callback(reaction.rejected, [source.value])!
-			runtime.settle_child_from_callback_result(reaction.child, result)!
+			runtime.settle_reaction_from_callback_result(reaction, result)!
 		} else {
-			runtime.settle_promise(reaction.child, source.value, true)!
+			runtime.reject_promise_reaction(reaction, source.value)!
 		}
 		return
 	}
 	if is_callable(reaction.fulfilled) {
 		result := runtime.call_promise_callback(reaction.fulfilled, [source.value])!
-		runtime.settle_child_from_callback_result(reaction.child, result)!
+		runtime.settle_reaction_from_callback_result(reaction, result)!
 		return
 	}
-	runtime.settle_promise(reaction.child, source.value, false)!
+	runtime.resolve_promise_reaction(reaction, source.value)!
 }
 
 fn (mut runtime Runtime) run_catch_reaction(reaction PromiseReaction, source PromiseSlot) ! {
@@ -251,6 +253,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	}
 	if func.text == promise_capability_executor_native {
 		return runtime.call_promise_capability_executor(func, args)
+	}
+	if is_promise_finally_callback_native(func.text) {
+		return runtime.call_promise_finally_callback(func, args)
 	}
 	if is_abstract_module_source_native(func.text) {
 		return runtime.call_abstract_module_source_native(func.text, undefined_value())
@@ -399,6 +404,35 @@ fn (mut runtime Runtime) settle_child_from_callback_result(child int, value Valu
 		return
 	}
 	runtime.resolve_promise(child, value)!
+}
+
+fn (mut runtime Runtime) settle_reaction_from_callback_result(reaction PromiseReaction, value Value) ! {
+	if runtime.throwing {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		runtime.reject_promise_reaction(reaction, thrown)!
+		return
+	}
+	runtime.resolve_promise_reaction(reaction, value)!
+}
+
+fn (mut runtime Runtime) resolve_promise_reaction(reaction PromiseReaction, value Value) ! {
+	if is_callable(reaction.resolve) {
+		runtime.call_callable_value_preserving_this_update(reaction.resolve, [value],
+			undefined_value())!
+		return
+	}
+	runtime.resolve_promise(reaction.child, value)!
+}
+
+fn (mut runtime Runtime) reject_promise_reaction(reaction PromiseReaction, value Value) ! {
+	if is_callable(reaction.reject) {
+		runtime.call_callable_value_preserving_this_update(reaction.reject, [value],
+			undefined_value())!
+		return
+	}
+	runtime.settle_promise(reaction.child, value, true)!
 }
 
 fn (mut runtime Runtime) promise_all(source Value) !Value {

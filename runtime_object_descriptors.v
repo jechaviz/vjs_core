@@ -83,7 +83,7 @@ fn object_own_property_descriptor_flags(base Value) (bool, bool) {
 
 fn own_property(base Value, key string) OwnProperty {
 	match base.kind {
-		.object {
+		.object, .promise {
 			writable, configurable := object_own_property_descriptor_flags(base)
 			getter := base.hidden[accessor_get_key(key)] or { undefined_value() }
 			setter := base.hidden[accessor_set_key(key)] or { undefined_value() }
@@ -228,7 +228,7 @@ fn own_property(base Value, key string) OwnProperty {
 fn own_property_names(base Value) ![]string {
 	mut keys := object_key_names(base)!
 	match base.kind {
-		.object, .func, .native_func, .regexp {
+		.object, .func, .native_func, .regexp, .promise {
 			if base.kind == .regexp && 'lastIndex' !in keys {
 				keys << 'lastIndex'
 			}

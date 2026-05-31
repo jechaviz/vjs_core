@@ -49,6 +49,7 @@ mut:
 	promise_all_slots              []PromiseAllSlot
 	promise_any_slots              []PromiseAnySlot
 	promise_capabilities           []PromiseCapability
+	promise_finally_callbacks      []PromiseFinallyCallbackSlot
 	bound_functions                []BoundFunctionSlot
 	test262_agent_reports          []Value
 	test262_agent_timers           []Test262AgentTimer

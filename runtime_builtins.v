@@ -182,7 +182,7 @@ fn object_is_values(values []Value) Value {
 
 fn object_key_names(base Value) ![]string {
 	match base.kind {
-		.object {
+		.object, .promise {
 			return ordered_property_keys(base,
 				sorted_property_keys(string_property_keys(base.fields)))
 		}

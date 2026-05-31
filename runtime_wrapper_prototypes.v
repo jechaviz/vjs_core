@@ -46,3 +46,8 @@ fn (mut runtime Runtime) current_primitive_prototype_property_value(value Value,
 	prototype := runtime.current_primitive_prototype(value) or { return undefined_value() }
 	return runtime.prototype_own_property_value(prototype, key, value)!
 }
+
+fn (runtime Runtime) primitive_prototype_has_property(value Value, key string) bool {
+	prototype := runtime.current_primitive_prototype(value) or { return false }
+	return has_own_property(prototype, key)
+}

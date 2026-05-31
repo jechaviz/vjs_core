@@ -59,11 +59,11 @@ fn (mut runtime Runtime) call_promise_static_values_with_this(name string, value
 	match name {
 		'resolve' {
 			value := if values.len > 0 { values[0] } else { undefined_value() }
-			return runtime.promise_resolve_value(value)!
+			return runtime.promise_resolve_value_with_constructor(value, this_arg)!
 		}
 		'reject' {
 			value := if values.len > 0 { values[0] } else { undefined_value() }
-			return runtime.settled_promise(value, true)
+			return runtime.promise_reject_value_with_constructor(value, this_arg)!
 		}
 		'all' {
 			source := if values.len > 0 { values[0] } else { array_value([]) }
@@ -121,6 +121,41 @@ fn (mut runtime Runtime) promise_try(values []Value, constructor Value) !Value {
 	return capability.promise
 }
 
+fn (mut runtime Runtime) promise_resolve_value_with_constructor(value Value, constructor Value) !Value {
+	promise_constructor := runtime.promise_static_receiver_constructor(constructor)
+	if is_plain_promise_constructor_value(promise_constructor) {
+		return runtime.promise_resolve_value(value)!
+	}
+	capability := runtime.new_promise_capability(promise_constructor)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	runtime.call_callable_value_preserving_this_update(capability.resolve, [value],
+		undefined_value())!
+	return capability.promise
+}
+
+fn (mut runtime Runtime) promise_reject_value_with_constructor(value Value, constructor Value) !Value {
+	promise_constructor := runtime.promise_static_receiver_constructor(constructor)
+	if is_plain_promise_constructor_value(promise_constructor) {
+		return runtime.settled_promise(value, true)
+	}
+	capability := runtime.new_promise_capability(promise_constructor)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	runtime.call_callable_value_preserving_this_update(capability.reject, [value],
+		undefined_value())!
+	return capability.promise
+}
+
+fn (runtime Runtime) promise_static_receiver_constructor(constructor Value) Value {
+	if constructor.kind == .undefined {
+		return runtime.lookup('Promise') or { builtin_promise_constructor() }
+	}
+	return constructor
+}
+
 fn (mut runtime Runtime) new_promise_capability(constructor Value) !PromiseCapability {
 	if !is_promise_capability_constructor(constructor) {
 		runtime.throw_type_error('Promise capability receiver is not a constructor')
@@ -159,6 +194,9 @@ fn (mut runtime Runtime) call_promise_capability_executor(func Value, args []Val
 		return error('invalid Promise capability slot')
 	}
 	mut capability := runtime.promise_capabilities[slot]
+	if capability.resolve.kind != .undefined || capability.reject.kind != .undefined {
+		return runtime.throw_type_error('Promise capability executor already initialized')
+	}
 	capability.resolve = if args.len > 0 { args[0] } else { undefined_value() }
 	capability.reject = if args.len > 1 { args[1] } else { undefined_value() }
 	runtime.promise_capabilities[slot] = capability
@@ -207,14 +245,10 @@ fn is_promise_prototype_native(name string) bool {
 }
 
 fn (mut runtime Runtime) call_promise_prototype_native_values(name string, receiver Value, values []Value) !Value {
-	slot := runtime.promise_receiver_slot_index(receiver, name)!
-	if runtime.throwing {
-		return undefined_value()
-	}
 	return match name {
-		'then' { runtime.promise_then_values(slot, values)! }
-		'catch' { runtime.promise_catch_values(slot, values)! }
-		'finally' { runtime.promise_finally_values(slot, values)! }
+		'then' { runtime.promise_then_native(receiver, values)! }
+		'catch' { runtime.promise_catch_native(receiver, values)! }
+		'finally' { runtime.promise_finally_native(receiver, values)! }
 		else { error('unsupported Promise.prototype.${name}') }
 	}
 }
@@ -237,6 +271,24 @@ fn (mut runtime Runtime) promise_then_values(source int, values []Value) !Value 
 	}
 	runtime.react_or_queue(source, reaction)!
 	return promise_value(child)
+}
+
+fn (mut runtime Runtime) promise_then_values_with_capability(source int, values []Value, capability PromiseCapability) !Value {
+	child := if capability.promise.kind == .promise {
+		runtime.promise_slot_index(capability.promise)!
+	} else {
+		runtime.add_pending_promise_slot()
+	}
+	reaction := PromiseReaction{
+		kind:      .then_reaction
+		fulfilled: if values.len > 0 { values[0] } else { undefined_value() }
+		rejected:  if values.len > 1 { values[1] } else { undefined_value() }
+		child:     child
+		resolve:   capability.resolve
+		reject:    capability.reject
+	}
+	runtime.react_or_queue(source, reaction)!
+	return capability.promise
 }
 
 fn (mut runtime Runtime) promise_catch_values(source int, values []Value) !Value {

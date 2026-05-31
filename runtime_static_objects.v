@@ -134,7 +134,7 @@ fn builtin_symbol_object() Value {
 }
 
 fn builtin_promise_constructor() Value {
-	return function_value_with_name(function_value([], []), 'Promise').with_hidden_static_methods({
+	mut hidden := {
 		'all':           static_native_function('Promise', 'all')
 		'allSettled':    static_native_function('Promise', 'allSettled')
 		'any':           static_native_function('Promise', 'any')
@@ -144,17 +144,23 @@ fn builtin_promise_constructor() Value {
 		'resolve':       static_native_function('Promise', 'resolve')
 		'try':           static_native_function('Promise', 'try')
 		'withResolvers': static_native_function('Promise', 'withResolvers')
-	})
+	}
+	hidden[accessor_get_key(property_key(symbol_species_value()))] = promise_species_getter()
+	return function_value_with_name(function_value([], []), 'Promise').with_hidden_static_methods(hidden)
+}
+
+fn promise_constructor_reference() Value {
+	return function_value_with_name(function_value([], []), 'Promise')
 }
 
 fn builtin_promise_prototype_object() Value {
-	return builtin_object_with_identity({}, {
+	return builtin_object_with_prototype_identity({}, {
 		'catch':                                    promise_prototype_native_function('catch', 1)
-		'constructor':                              global_native_function('Promise')
+		'constructor':                              promise_constructor_reference()
 		'finally':                                  promise_prototype_native_function('finally', 1)
 		'then':                                     promise_prototype_native_function('then', 2)
 		property_key(symbol_to_string_tag_value()): string_value('Promise')
-	}, 'Promise.prototype', 'Promise.prototype')
+	}, builtin_object_prototype_object(), 'Promise.prototype', 'Promise.prototype')
 }
 
 fn builtin_math_object() Value {

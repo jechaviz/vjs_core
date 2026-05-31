@@ -86,20 +86,38 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			}
 		}
 		.str {
-			if name == 'length' {
+			value := runtime.current_primitive_prototype_property_value(base, name)!
+			if value.kind != .undefined || runtime.primitive_prototype_has_property(base, name) {
+				value
+			} else if name == 'length' {
 				number_value(base.text.len)
 			} else {
 				string_prototype_member_value(name)
 			}
 		}
 		.number {
-			number_prototype_member_value(name)
+			value := runtime.current_primitive_prototype_property_value(base, name)!
+			if value.kind != .undefined || runtime.primitive_prototype_has_property(base, name) {
+				value
+			} else {
+				number_prototype_member_value(name)
+			}
 		}
 		.boolean {
-			boolean_prototype_member_value(name)
+			value := runtime.current_primitive_prototype_property_value(base, name)!
+			if value.kind != .undefined || runtime.primitive_prototype_has_property(base, name) {
+				value
+			} else {
+				boolean_prototype_member_value(name)
+			}
 		}
 		.bigint {
-			bigint_prototype_member_value(name)
+			value := runtime.current_primitive_prototype_property_value(base, name)!
+			if value.kind != .undefined || runtime.primitive_prototype_has_property(base, name) {
+				value
+			} else {
+				bigint_prototype_member_value(name)
+			}
 		}
 		.date {
 			value := runtime.object_get_property_value(base, name)!
@@ -109,7 +127,16 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			date_prototype_member_value(name)
 		}
 		.symbol {
-			symbol_prototype_member_value(name, base)
+			if name == 'description' {
+				symbol_prototype_member_value(name, base)
+			} else {
+				value := runtime.current_primitive_prototype_property_value(base, name)!
+				if value.kind != .undefined || runtime.primitive_prototype_has_property(base, name) {
+					value
+				} else {
+					symbol_prototype_member_value(name, base)
+				}
+			}
 		}
 		.regexp {
 			value := runtime.object_get_property_value(base, name)!
@@ -462,6 +489,16 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return runtime.call_map_member(target, base, args)!
 	}
 	if base.kind == .promise {
+		method := runtime.object_get_property_value(base, target.value)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if method.kind != .undefined || stored_own_property_exists(base, target.value) {
+			if optional_method && method.is_nullish() {
+				return undefined_value()
+			}
+			return runtime.call_callable_value(method, runtime.eval_argument_values(args)!, base)
+		}
 		return runtime.call_promise_member(target.value, base, args)!
 	}
 	if base.kind == .str {
@@ -526,6 +563,10 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 	member_result := runtime.assign_direct_member(target, value)!
 	if member_result.handled {
 		return member_result.value
+	}
+	nested_index_result := runtime.assign_nested_index_member(target, value)!
+	if nested_index_result.handled {
+		return nested_index_result.value
 	}
 	if target.kind == .index && target.args.len == 2 && target.args[0].kind == .identifier {
 		return runtime.assign_index(target.args[0].value, target.args[1], value)!
