@@ -132,6 +132,17 @@ fn array_value_preserve_metadata_with_length_number(base Value, items []Value, l
 	return value_with_own_properties(updated, updated.fields, hidden)
 }
 
+fn array_value_preserve_metadata_owned_with_length_number(base Value, items []Value, length f64) Value {
+	updated := array_value_preserve_metadata_owned(base, items)
+	mut hidden := updated.hidden.clone()
+	if length == f64(items.len) {
+		hidden.delete(array_length_storage_key)
+	} else {
+		hidden[array_length_storage_key] = number_value(length)
+	}
+	return value_with_own_properties(updated, updated.fields, hidden)
+}
+
 fn set_array_logical_length(mut base Value, length int) {
 	if length == base.items.len {
 		base.hidden.delete(array_length_storage_key)

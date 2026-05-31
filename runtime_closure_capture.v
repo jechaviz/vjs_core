@@ -31,7 +31,32 @@ fn (runtime Runtime) capture_function_closure(params []string, defaults []Expr, 
 	if function_requires_full_closure(defaults, body) {
 		return runtime.capture_closure()
 	}
-	return runtime.capture_closure_names(function_capture_names(params, defaults, rest, body))
+	names := function_capture_names(params, defaults, rest, body)
+	if runtime.policy.test262_harness_accelerators && runtime.call_depth == 0
+		&& runtime.capture_names_resolve_in_active_scope(names) {
+		return map[string]Value{}
+	}
+	return runtime.capture_closure_names(names)
+}
+
+fn (runtime Runtime) capture_names_resolve_in_active_scope(names []string) bool {
+	if names.len == 0 || runtime.scopes.len <= 1 {
+		return true
+	}
+	active_index := runtime.scopes.len - 1
+	if runtime.scopes[active_index].is_closure {
+		return false
+	}
+	for name in names {
+		if _ := runtime.scopes[active_index].values[name] {
+			continue
+		}
+		if _ := runtime.scopes[0].values[name] {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 fn (runtime Runtime) capture_closure_names(names []string) map[string]Value {

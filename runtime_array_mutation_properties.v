@@ -374,15 +374,15 @@ fn array_mutation_array_host_index(receiver Value, index int, value Value) Value
 			index))
 	}
 	fields.delete(key)
-	mut items := receiver.items.clone()
+	mut items := if index == receiver.items.len { receiver.items } else { receiver.items.clone() }
 	if index == items.len {
 		items << value
 	} else {
 		items[index] = value
 	}
-	with_items := array_value_preserve_metadata(receiver, items)
+	with_items := array_value_preserve_metadata_owned(receiver, items)
 	with_fields := value_with_own_properties(with_items, fields, hidden)
-	return array_value_preserve_metadata_with_length_number(with_fields, with_fields.items, array_length_after_index_write_number(receiver,
+	return array_value_preserve_metadata_owned_with_length_number(with_fields, with_fields.items, array_length_after_index_write_number(receiver,
 		index))
 }
 

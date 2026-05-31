@@ -85,3 +85,11 @@ fn test_runtime_accepts_utf8_identifier_names() {
 	assert result.ok, result.error
 	assert result.value.display() == '5'
 }
+
+fn test_runtime_test262_top_level_functions_resolve_active_scope_without_capture() {
+	result := run('const value = 42; function read() { return value; } read();', empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+	})
+	assert result.ok, result.error
+	assert result.value.display() == '42'
+}
