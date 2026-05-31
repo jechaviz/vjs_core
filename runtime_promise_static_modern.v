@@ -19,7 +19,7 @@ fn (mut runtime Runtime) promise_race(source Value) !Value {
 			return promise_value(child)
 		}
 		source_index := runtime.promise_slot_index(promise_item)!
-		runtime.queue_promise_reaction(source_index, PromiseReaction{
+		runtime.react_or_queue(source_index, PromiseReaction{
 			kind:  .race_item
 			child: child
 		})!
@@ -116,7 +116,7 @@ fn (mut runtime Runtime) promise_any_wait(any_index int, item_index int, source 
 	mut any := runtime.promise_any_slots[any_index]
 	any.pending++
 	runtime.promise_any_slots[any_index] = any
-	runtime.queue_promise_reaction(source, PromiseReaction{
+	runtime.react_or_queue(source, PromiseReaction{
 		kind:       .any_item
 		all_index:  any_index
 		item_index: item_index
@@ -174,7 +174,7 @@ fn (mut runtime Runtime) promise_all_wait_kind(all_index int, item_index int, so
 	all.pending++
 	child := all.child
 	runtime.promise_all_slots[all_index] = all
-	runtime.queue_promise_reaction(source, PromiseReaction{
+	runtime.react_or_queue(source, PromiseReaction{
 		kind:       kind
 		child:      child
 		all_index:  all_index

@@ -83,3 +83,24 @@ fn test_runtime_promise_try_and_with_resolvers_use_receiver_constructor() {
 	assert result.ok
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_promise_resolve_reject_require_constructor_receiver() {
+	result := run('var out = ""; try { Promise.resolve.call(undefined, 1); } catch (e) { out += e instanceof TypeError; } try { Promise.reject.call(null, 1); } catch (e) { out += ":" + (e instanceof TypeError); } try { Promise.resolve.call(3, 1); } catch (e) { out += ":" + (e instanceof TypeError); } out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true'
+}
+
+fn test_runtime_promise_resolve_respects_promise_constructor_identity() {
+	result := run('var p = Promise.resolve(1); var same = Promise.resolve(p) === p; p.constructor = null; var fresh = Promise.resolve(p) !== p; var out = ""; Promise.resolve(p).then(v => { out = v; }); same + ":" + fresh + ":" + out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:1'
+}
+
+fn test_runtime_promise_resolve_defers_thenable_assimilation_until_then() {
+	result := run('var seq = [1]; var p = Promise.resolve({ then: function(resolve) { seq.push(3); resolve(4); } }); seq.push(2); var out = ""; p.then(v => { seq.push(v); out = seq.join("-"); }); out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2-3-4'
+}

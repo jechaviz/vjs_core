@@ -122,9 +122,18 @@ fn (mut runtime Runtime) promise_try(values []Value, constructor Value) !Value {
 }
 
 fn (mut runtime Runtime) promise_resolve_value_with_constructor(value Value, constructor Value) !Value {
-	promise_constructor := runtime.promise_static_receiver_constructor(constructor)
-	if is_plain_promise_constructor_value(promise_constructor) {
-		return runtime.promise_resolve_value(value)!
+	promise_constructor := runtime.promise_static_receiver_constructor(constructor)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if value.kind == .promise {
+		value_constructor := runtime.object_get_property_value(value, 'constructor')!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if strict_equal(value_constructor, promise_constructor) {
+			return value
+		}
 	}
 	capability := runtime.new_promise_capability(promise_constructor)!
 	if runtime.throwing {
@@ -136,7 +145,10 @@ fn (mut runtime Runtime) promise_resolve_value_with_constructor(value Value, con
 }
 
 fn (mut runtime Runtime) promise_reject_value_with_constructor(value Value, constructor Value) !Value {
-	promise_constructor := runtime.promise_static_receiver_constructor(constructor)
+	promise_constructor := runtime.promise_static_receiver_constructor(constructor)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if is_plain_promise_constructor_value(promise_constructor) {
 		return runtime.settled_promise(value, true)
 	}
@@ -149,9 +161,9 @@ fn (mut runtime Runtime) promise_reject_value_with_constructor(value Value, cons
 	return capability.promise
 }
 
-fn (runtime Runtime) promise_static_receiver_constructor(constructor Value) Value {
-	if constructor.kind == .undefined {
-		return runtime.lookup('Promise') or { builtin_promise_constructor() }
+fn (mut runtime Runtime) promise_static_receiver_constructor(constructor Value) !Value {
+	if !runtime.reflect_is_constructor_value(constructor) {
+		return runtime.throw_type_error('Promise static receiver is not a constructor')
 	}
 	return constructor
 }

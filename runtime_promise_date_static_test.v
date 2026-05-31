@@ -8,10 +8,10 @@ fn test_runtime_date_static_methods_are_readable() {
 }
 
 fn test_runtime_promise_static_methods_are_readable() {
-	result := run('var resolve = globalThis.Promise.resolve; var all = window.Promise.all; var out = ""; resolve(5).then(v => out = v); all([Promise.resolve(1), Promise.resolve(2)]).then(v => out += ":" + v.join("-")); out;',
+	result := run('typeof globalThis.Promise.resolve + ":" + typeof window.Promise.all + ":" + (Promise.resolve.length === 1) + ":" + (Promise.all.length === 1) + ":" + Object.getOwnPropertyNames(Promise).includes("resolve");',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '5:1-2'
+	assert result.value.display() == 'function:function:true:true:true'
 }
 
 fn test_runtime_date_promise_statics_are_non_enumerable() {

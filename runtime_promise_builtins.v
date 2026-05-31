@@ -30,10 +30,13 @@ struct PromiseReaction {
 
 struct PromiseSlot {
 mut:
-	settled   bool
-	rejected  bool
-	value     Value
-	reactions []PromiseReaction
+	settled       bool
+	rejected      bool
+	value         Value
+	has_thenable  bool
+	thenable      Value
+	thenable_then Value
+	reactions     []PromiseReaction
 }
 
 struct PromiseAllSlot {
@@ -109,6 +112,7 @@ fn (mut runtime Runtime) promise_finally(source int, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) react_or_queue(source int, reaction PromiseReaction) ! {
+	runtime.flush_promise_thenable(source)!
 	slot := runtime.promise_slots[source]
 	if slot.settled {
 		runtime.run_promise_reaction(reaction, slot)!
@@ -334,7 +338,7 @@ fn (mut runtime Runtime) resolve_promise(slot int, value Value) ! {
 		runtime.adopt_promise(slot, value)!
 		return
 	}
-	if runtime.assimilate_thenable(slot, value)! {
+	if runtime.queue_promise_thenable(slot, value)! {
 		return
 	}
 	runtime.settle_promise(slot, value, false)!
@@ -347,24 +351,6 @@ fn (mut runtime Runtime) promise_resolve_value(value Value) !Value {
 	slot := runtime.add_pending_promise_slot()
 	runtime.resolve_promise(slot, value)!
 	return promise_value(slot)
-}
-
-fn (mut runtime Runtime) assimilate_thenable(slot int, value Value) !bool {
-	then := reflect_get(value, 'then')
-	if !is_callable(then) {
-		return false
-	}
-	runtime.call_callable_value(then, [
-		native_function_value(promise_resolve_native, slot),
-		native_function_value(promise_reject_native, slot),
-	], value)!
-	if runtime.throwing {
-		thrown := runtime.throw_value
-		runtime.throwing = false
-		runtime.throw_value = undefined_value()
-		runtime.settle_promise(slot, thrown, true)!
-	}
-	return true
 }
 
 fn (mut runtime Runtime) adopt_promise(target int, source Value) ! {
