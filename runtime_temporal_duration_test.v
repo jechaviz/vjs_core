@@ -21,6 +21,13 @@ fn test_runtime_temporal_duration_constructor_metadata() {
 	assert result.value.display() == 'function:Duration:0:false:false:false:false:false:[object Function]:true'
 }
 
+fn test_runtime_temporal_duration_prototype_field_getters() {
+	source := 'var d = new Temporal.Duration(1, 2, 3, 4, 5, 6, 7, 8, 9, 10); var getYears = Object.getOwnPropertyDescriptor(Temporal.Duration.prototype, "years").get; var getNs = Object.getOwnPropertyDescriptor(Temporal.Duration.prototype, "nanoseconds").get; var caught = ""; try { getYears.call({}); } catch (e) { caught = e.name; } [d.years, d.months, d.weeks, d.days, d.hours, d.minutes, d.seconds, d.milliseconds, d.microseconds, getNs.call(d), typeof getYears, caught].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:2:3:4:5:6:7:8:9:10:function:TypeError'
+}
+
 fn test_runtime_temporal_duration_direct_call_requires_new() {
 	result := run('var caught = ""; try { Temporal.Duration(); } catch (e) { caught = e.name; } caught;',
 		empty_dom(), strict_policy())

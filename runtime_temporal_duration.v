@@ -86,6 +86,9 @@ fn builtin_temporal_duration_prototype_object() Value {
 		tag_key:       string_value(temporal_duration_name)
 	}
 	hidden[accessor_get_key('sign')] = temporal_duration_prototype_getter('sign')
+	for field in temporal_duration_fields {
+		hidden[accessor_get_key(field)] = temporal_duration_prototype_getter(field)
+	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'Temporal.Duration.prototype', 'Temporal.Duration.prototype')
@@ -404,16 +407,35 @@ fn (mut runtime Runtime) call_temporal_duration_prototype_native_values(func Val
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if method.starts_with('get.') {
+		return temporal_duration_getter_value(parts, method.all_after('get.'))
+	}
 	return match method {
 		'abs' { runtime.temporal_duration_unary_value(parts, 'abs')! }
 		'add' { runtime.temporal_duration_binary_value(parts, args, 'add')! }
-		'get.sign' { number_value(temporal_duration_sign(parts)) }
 		'negated' { runtime.temporal_duration_unary_value(parts, 'negated')! }
 		'subtract' { runtime.temporal_duration_binary_value(parts, args, 'subtract')! }
 		'toString' { runtime.temporal_duration_to_string_value(parts, args)! }
 		'total' { runtime.temporal_duration_total_value(parts, args)! }
 		'with' { runtime.temporal_duration_with_value(parts, args)! }
 		else { error('unsupported ${temporal_duration_name}.prototype.${method}') }
+	}
+}
+
+fn temporal_duration_getter_value(parts TemporalDurationParts, field string) Value {
+	return match field {
+		'years' { number_value(parts.years) }
+		'months' { number_value(parts.months) }
+		'weeks' { number_value(parts.weeks) }
+		'days' { number_value(parts.days) }
+		'hours' { number_value(parts.hours) }
+		'minutes' { number_value(parts.minutes) }
+		'seconds' { number_value(parts.seconds) }
+		'milliseconds' { number_value(parts.milliseconds) }
+		'microseconds' { number_value(parts.microseconds) }
+		'nanoseconds' { number_value(parts.nanoseconds) }
+		'sign' { number_value(temporal_duration_sign(parts)) }
+		else { undefined_value() }
 	}
 }
 
