@@ -165,6 +165,36 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: true
 				}
 			}
+			getter := base.hidden[accessor_get_key(key)] or { undefined_value() }
+			setter := base.hidden[accessor_set_key(key)] or { undefined_value() }
+			if getter.kind != .undefined || setter.kind != .undefined {
+				return OwnProperty{
+					exists:       true
+					get:          getter
+					set:          setter
+					enumerable:   property_descriptor_enumerable(base, key, false)
+					configurable: property_descriptor_configurable(base, key, true)
+					accessor:     true
+				}
+			}
+			if key in base.fields {
+				return OwnProperty{
+					exists:       true
+					value:        base.fields[key]
+					writable:     property_descriptor_writable(base, key)
+					enumerable:   true
+					configurable: property_descriptor_configurable(base, key, true)
+				}
+			}
+			if key in base.hidden {
+				return OwnProperty{
+					exists:       true
+					value:        base.hidden[key]
+					writable:     property_descriptor_writable(base, key)
+					enumerable:   property_descriptor_enumerable(base, key, false)
+					configurable: property_descriptor_configurable(base, key, true)
+				}
+			}
 		}
 		.str {
 			if key == 'length' {

@@ -200,16 +200,10 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 				return runtime.assign_array_numeric_index(name, base, int(key_text.i64()), value)
 			}
 			if key.kind != .number {
-				mut fields := base.fields.clone()
-				fields[key_text] = value
-				runtime.assign_name(name, value_with_own_properties(base, fields, base.hidden))
-				return value
+				return runtime.assign_named_array_property(name, base, key_text, value)
 			}
 			if !number_is_array_index_property(key.number) {
-				mut fields := base.fields.clone()
-				fields[key_text] = value
-				runtime.assign_name(name, value_with_own_properties(base, fields, base.hidden))
-				return value
+				return runtime.assign_named_array_property(name, base, key_text, value)
 			}
 			return runtime.assign_array_numeric_index(name, base, int(key.number), value)
 		}
@@ -233,6 +227,24 @@ fn (mut runtime Runtime) assign_index_value(name string, key Value, value Value)
 			return error('unsupported index assignment')
 		}
 	}
+}
+
+fn (mut runtime Runtime) assign_named_array_property(name string, base Value, key string, value Value) !Value {
+	if runtime.object_set_property_value(base, key, value)! {
+		return value
+	}
+	if !object_allows_property_write(base, key) {
+		return value
+	}
+	mut fields := base.fields.clone()
+	mut hidden := base.hidden.clone()
+	if key in hidden {
+		hidden[key] = value
+	} else {
+		fields[key] = value
+	}
+	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+	return value
 }
 
 fn number_is_array_index_property(number f64) bool {

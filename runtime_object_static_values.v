@@ -143,7 +143,6 @@ fn object_define_property_values(values []Value) !Value {
 	value := descriptor_value(descriptor, 'value')
 	getter := descriptor_value(descriptor, 'get')
 	setter := descriptor_value(descriptor, 'set')
-	enumerable := descriptor_value(descriptor, 'enumerable').truthy()
 	is_accessor_descriptor := stored_own_property_exists(descriptor, 'get')
 		|| stored_own_property_exists(descriptor, 'set')
 	is_data_descriptor := stored_own_property_exists(descriptor, 'value')
@@ -152,7 +151,10 @@ fn object_define_property_values(values []Value) !Value {
 		&& key == 'length' && value.kind == .number {
 		return array_value_preserve_metadata_with_length_number(target, target.items, value.number)
 	}
-	existed := stored_own_property_exists(target, key)
+	existed := own_property(target, key).exists
+	if !existed && !target.extensible {
+		return error('Cannot define property on non-extensible object')
+	}
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()
 	if existed && !is_accessor_descriptor && !is_data_descriptor {
@@ -161,32 +163,85 @@ fn object_define_property_values(values []Value) !Value {
 		return object_define_property_result(target, fields, hidden, key)
 	}
 	if is_accessor_descriptor {
+		current := own_property(target, key)
 		fields.delete(key)
 		hidden.delete(key)
 		hidden.delete(descriptor_writable_key(key))
-		sync_descriptor_configurable(mut hidden, descriptor, key, existed)
-		sync_descriptor_enumerable(mut hidden, descriptor, key)
+		sync_descriptor_configurable_value(mut hidden, key, define_descriptor_flag(descriptor,
+			current.configurable, existed, 'configurable'))
+		sync_descriptor_enumerable_value(mut hidden, key, define_descriptor_flag(descriptor,
+			current.enumerable, existed, 'enumerable'))
 		if getter.kind != .undefined {
 			hidden[accessor_get_key(key)] = getter
+		} else if existed && current.accessor && current.get.kind != .undefined {
+			hidden[accessor_get_key(key)] = current.get
 		}
 		if setter.kind != .undefined {
 			hidden[accessor_set_key(key)] = setter
+		} else if existed && current.accessor && current.set.kind != .undefined {
+			hidden[accessor_set_key(key)] = current.set
 		}
 		return object_define_property_result(target, fields, hidden, key)
 	}
-	sync_descriptor_writable(mut hidden, descriptor, key)
-	sync_descriptor_configurable(mut hidden, descriptor, key, existed)
+	current := own_property(target, key)
+	writable := define_descriptor_flag(descriptor, current.writable, existed, 'writable')
+	enumerable := define_descriptor_flag(descriptor, current.enumerable, existed, 'enumerable')
+	configurable := define_descriptor_flag(descriptor, current.configurable, existed,
+		'configurable')
+	stored_value := if stored_own_property_exists(descriptor, 'value') {
+		value
+	} else if existed && current.exists {
+		current.value
+	} else {
+		undefined_value()
+	}
+	sync_descriptor_writable_value(mut hidden, key, writable)
+	sync_descriptor_configurable_value(mut hidden, key, configurable)
 	hidden.delete(descriptor_enumerable_key(key))
 	hidden.delete(accessor_get_key(key))
 	hidden.delete(accessor_set_key(key))
 	if enumerable {
-		fields[key] = value
+		fields[key] = stored_value
 		hidden.delete(key)
 	} else {
-		hidden[key] = value
+		hidden[key] = stored_value
 		fields.delete(key)
 	}
 	return object_define_property_result(target, fields, hidden, key)
+}
+
+fn define_descriptor_flag(descriptor Value, current bool, existed bool, key string) bool {
+	if stored_own_property_exists(descriptor, key) {
+		return descriptor_value(descriptor, key).truthy()
+	}
+	if existed {
+		return current
+	}
+	return false
+}
+
+fn sync_descriptor_writable_value(mut hidden map[string]Value, key string, writable bool) {
+	if writable {
+		hidden.delete(descriptor_writable_key(key))
+		return
+	}
+	hidden[descriptor_writable_key(key)] = bool_value(false)
+}
+
+fn sync_descriptor_configurable_value(mut hidden map[string]Value, key string, configurable bool) {
+	if configurable {
+		hidden.delete(descriptor_configurable_key(key))
+		return
+	}
+	hidden[descriptor_configurable_key(key)] = bool_value(false)
+}
+
+fn sync_descriptor_enumerable_value(mut hidden map[string]Value, key string, enumerable bool) {
+	if enumerable {
+		hidden[descriptor_enumerable_key(key)] = bool_value(true)
+		return
+	}
+	hidden[descriptor_enumerable_key(key)] = bool_value(false)
 }
 
 fn object_define_property_result(target Value, fields map[string]Value, hidden map[string]Value, key string) Value {
@@ -200,7 +255,7 @@ fn object_define_property_result(target Value, fields map[string]Value, hidden m
 
 fn own_property_symbols(base Value) ![]Value {
 	match base.kind {
-		.object, .func, .native_func, .regexp {
+		.object, .func, .native_func, .regexp, .array {
 			mut keys := []string{}
 			for key in base.fields.keys() {
 				if is_symbol_property_key(key) {
@@ -218,7 +273,7 @@ fn own_property_symbols(base Value) ![]Value {
 			keys.sort()
 			return keys.map(symbol_from_property_key(it))
 		}
-		.array, .str, .set, .map {
+		.str, .set, .map {
 			return []
 		}
 		else {

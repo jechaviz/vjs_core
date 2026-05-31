@@ -87,7 +87,7 @@ fn test_runtime_reflect_define_delete_extensible_and_set_seed() {
 	result := run('var o = {}; var defined = Reflect.defineProperty(o, "hidden", {value: 7}); var d = Reflect.getOwnPropertyDescriptor(o, "hidden"); var canDeleteHidden = Reflect.deleteProperty(o, "hidden"); var canDeleteMissing = Reflect.deleteProperty(o, "missing"); var extBefore = Reflect.isExtensible(o); var prevented = Reflect.preventExtensions(o); var extAfter = Reflect.isExtensible(Object.preventExtensions(o)); var setExisting = Reflect.set(o, "hidden", 8); var setNew = Reflect.set(o, "newKey", 1); defined + ":" + d.value + ":" + d.enumerable + ":" + canDeleteHidden + ":" + canDeleteMissing + ":" + extBefore + ":" + prevented + ":" + extAfter + ":" + setExisting + ":" + setNew;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'true:7:false:false:true:true:true:false:true:false'
+	assert result.value.display() == 'true:7:false:false:true:true:true:false:false:false'
 }
 
 fn test_runtime_reflect_get_and_set_prototype_of_seed() {

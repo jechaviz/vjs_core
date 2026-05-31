@@ -111,3 +111,31 @@ fn test_runtime_typed_array_reflect_construct_uses_effective_prototype_construct
 	assert result.ok, result.error
 	assert result.value.display() == 'true:true:true'
 }
+
+fn test_runtime_typed_array_define_property_numeric_indices() {
+	source := 'var a = new Uint8Array([1]); var ok = Reflect.defineProperty(a, "0", { value: 7, configurable: true, enumerable: true, writable: true }); var bad = Reflect.defineProperty(a, "1", { value: 2, configurable: true, enumerable: true, writable: true }); var fraction = Reflect.defineProperty(a, "0.000001", { value: 2, configurable: true, enumerable: true, writable: true }); var caught = ""; try { Object.defineProperty(a, "-0", { value: 1, configurable: true, enumerable: true, writable: true }); } catch (e) { caught = e.name; } var d = Object.getOwnPropertyDescriptor(a, "0"); ok + ":" + a[0] + ":" + d.configurable + ":" + d.enumerable + ":" + d.writable + ":" + bad + ":" + fraction + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:7:true:true:true:false:false:TypeError'
+}
+
+fn test_runtime_typed_array_define_property_value_conversion_errors() {
+	source := 'var a = new Uint8Array([1]); var calls = 0; var value = { valueOf: function() { calls += 1; throw new RangeError("boom"); } }; var caught = ""; try { Object.defineProperty(a, "0", { value: value }); } catch (e) { caught = e.name; } caught + ":" + calls + ":" + a[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:1:1'
+}
+
+fn test_runtime_typed_array_define_property_detach_during_value_conversion() {
+	source := 'var a = new Uint8Array([17]); var ok = Reflect.defineProperty(a, 0, { value: { valueOf: function() { $262.detachArrayBuffer(a.buffer); return 42; } } }); ok + ":" + a[0] + ":" + a.buffer.detached;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:undefined:true'
+}
+
+fn test_runtime_typed_array_define_property_ordinary_keys_and_extensibility() {
+	source := 'var a = new Uint8Array([1]); var data = Reflect.defineProperty(a, "1.0", { value: 42, writable: true, configurable: true }); var d = Object.getOwnPropertyDescriptor(a, "1.0"); var s = Symbol("s"); var sym = Reflect.defineProperty(a, s, { value: 5, configurable: true }); a[s] = 9; var sd = Object.getOwnPropertyDescriptor(a, s); var b = new Uint8Array([1]); Object.preventExtensions(b); var blocked = Reflect.defineProperty(b, "foo", { value: 1 }); data + ":" + a["1.0"] + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + sym + ":" + a[s] + ":" + sd.writable + ":" + sd.enumerable + ":" + sd.configurable + ":" + blocked + ":" + Object.getOwnPropertyDescriptor(b, "foo");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:42:true:false:true:true:5:false:false:true:false:undefined'
+}

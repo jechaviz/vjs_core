@@ -193,6 +193,11 @@ fn object_key_names(base Value) ![]string {
 					keys << key
 				}
 			}
+			for key in sorted_property_keys(array_hidden_enumerable_property_keys(base)) {
+				if key !in keys {
+					keys << key
+				}
+			}
 			return keys
 		}
 		.proxy {
@@ -215,6 +220,27 @@ fn object_key_names(base Value) ![]string {
 			return error('Object target is not object coercible')
 		}
 	}
+}
+
+fn array_hidden_enumerable_property_keys(base Value) []string {
+	mut keys := []string{}
+	for key in base.hidden.keys() {
+		if is_internal_storage_key(key) {
+			continue
+		}
+		if is_accessor_storage_key(key) {
+			visible := accessor_visible_key(key)
+			if !is_symbol_property_key(visible)
+				&& property_descriptor_enumerable(base, visible, false) && visible !in keys {
+				keys << visible
+			}
+			continue
+		}
+		if !is_symbol_property_key(key) && property_descriptor_enumerable(base, key, false) {
+			keys << key
+		}
+	}
+	return keys
 }
 
 fn ordered_property_keys(base Value, fallback []string) []string {

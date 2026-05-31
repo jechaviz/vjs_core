@@ -44,9 +44,7 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		return handled_member_assign(runtime.assign_array_length_member(name, base, value)!)
 	}
 	if base_expr.kind == .identifier && base.kind == .array {
-		mut fields := base.fields.clone()
-		fields[target.value] = value
-		runtime.assign_name(base_expr.value, value_with_own_properties(base, fields, base.hidden))
+		runtime.assign_named_array_property(base_expr.value, base, target.value, value)!
 		return handled_member_assign(value)
 	}
 	if base_expr.kind == .identifier && base.kind == .proxy {

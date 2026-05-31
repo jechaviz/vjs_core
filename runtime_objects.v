@@ -205,7 +205,7 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 						if key_text.i64() > i64(max_host_index_integer) {
 							return undefined_value()
 						}
-						return runtime.typed_array_current_index_value(base, int(key_text.i64()))
+						return runtime.typed_array_property_index_value(base, int(key_text.i64()))
 					}
 					return runtime.object_get_property_value(base, key_text)
 				}
@@ -223,7 +223,7 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 			index := int(key.number)
 			if index >= 0 {
 				if is_typed_array_value(base) {
-					return runtime.typed_array_current_index_value(base, index)
+					return runtime.typed_array_property_index_value(base, index)
 				}
 				runtime.object_get_property_value(base, index.str())!
 			} else {

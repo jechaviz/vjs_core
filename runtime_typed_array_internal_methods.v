@@ -1,0 +1,196 @@
+module veloscript_core
+
+import math
+
+struct TypedArrayNumericIndex {
+	value      f64
+	minus_zero bool
+}
+
+struct TypedArrayDefinePropertyOutcome {
+	handled bool
+	result  DefinePropertyRuntimeResult
+}
+
+fn typed_array_canonical_numeric_index_string(key string) ?TypedArrayNumericIndex {
+	if key == '-0' {
+		return TypedArrayNumericIndex{
+			minus_zero: true
+		}
+	}
+	if key == 'Infinity' {
+		return TypedArrayNumericIndex{
+			value: math.inf(1)
+		}
+	}
+	if key == '-Infinity' {
+		return TypedArrayNumericIndex{
+			value: math.inf(-1)
+		}
+	}
+	if key == 'NaN' {
+		return TypedArrayNumericIndex{
+			value: math.nan()
+		}
+	}
+	if key == '' || key.starts_with('+') {
+		return none
+	}
+	number := key.f64()
+	if trim_number(number) != key {
+		if !typed_array_decimal_key_is_canonical(key, number) {
+			return none
+		}
+	}
+	return TypedArrayNumericIndex{
+		value: number
+	}
+}
+
+fn typed_array_decimal_key_is_canonical(key string, number f64) bool {
+	if !key.contains('.') || key.contains('e') || key.contains('E') {
+		return false
+	}
+	if is_nan_number(number) || !is_finite_number(number) || number == math.trunc(number) {
+		return false
+	}
+	abs_value := math.abs(number)
+	if abs_value < 0.000001 || abs_value >= 1.0e21 {
+		return false
+	}
+	if key.ends_with('.') || key.ends_with('0') || key.starts_with('.') || key.starts_with('-.') {
+		return false
+	}
+	unsigned := if key.starts_with('-') { key[1..] } else { key }
+	integer := unsigned.all_before('.')
+	fraction := unsigned.all_after('.')
+	if integer == '' || fraction == '' {
+		return false
+	}
+	if integer.len > 1 && integer.starts_with('0') {
+		return false
+	}
+	for ch in integer + fraction {
+		if ch < `0` || ch > `9` {
+			return false
+		}
+	}
+	return true
+}
+
+fn (runtime Runtime) typed_array_is_valid_integer_index(view Value, index TypedArrayNumericIndex) bool {
+	if index.minus_zero || is_nan_number(index.value) || !is_finite_number(index.value) {
+		return false
+	}
+	if index.value != math.trunc(index.value) || index.value < 0 {
+		return false
+	}
+	if buffer := runtime.typed_array_backing_buffer(view) {
+		if runtime.array_buffer_is_detached(buffer) {
+			return false
+		}
+	}
+	if runtime.typed_array_view_out_of_bounds(view) {
+		return false
+	}
+	length := runtime.typed_array_current_length(view)
+	return index.value < f64(length)
+}
+
+fn (mut runtime Runtime) typed_array_property_index_value(view Value, index int) !Value {
+	if index < 0 {
+		return undefined_value()
+	}
+	if buffer := runtime.typed_array_backing_buffer(view) {
+		if runtime.array_buffer_is_detached(buffer) {
+			return undefined_value()
+		}
+	}
+	if runtime.typed_array_view_out_of_bounds(view)
+		|| index >= runtime.typed_array_current_length(view) {
+		return undefined_value()
+	}
+	return runtime.typed_array_current_index_value(view, index)
+}
+
+fn (mut runtime Runtime) typed_array_define_own_property_values(args []Expr, target Value, key string, descriptor Value, throw_on_failure bool) !TypedArrayDefinePropertyOutcome {
+	index := typed_array_canonical_numeric_index_string(key) or {
+		return TypedArrayDefinePropertyOutcome{}
+	}
+	if !runtime.typed_array_is_valid_integer_index(target, index) {
+		return runtime.typed_array_reject_define_property(target, throw_on_failure,
+			'Cannot define TypedArray numeric index')
+	}
+	if stored_own_property_exists(descriptor, 'get')
+		|| stored_own_property_exists(descriptor, 'set') {
+		return runtime.typed_array_reject_define_property(target, throw_on_failure,
+			'Cannot define TypedArray accessor index')
+	}
+	if typed_array_descriptor_boolean_is(descriptor, 'configurable', false) {
+		return runtime.typed_array_reject_define_property(target, throw_on_failure,
+			'Cannot define non-configurable TypedArray index')
+	}
+	if typed_array_descriptor_boolean_is(descriptor, 'enumerable', false) {
+		return runtime.typed_array_reject_define_property(target, throw_on_failure,
+			'Cannot define non-enumerable TypedArray index')
+	}
+	if typed_array_descriptor_boolean_is(descriptor, 'writable', false) {
+		return runtime.typed_array_reject_define_property(target, throw_on_failure,
+			'Cannot define non-writable TypedArray index')
+	}
+	if !stored_own_property_exists(descriptor, 'value') {
+		return TypedArrayDefinePropertyOutcome{
+			handled: true
+			result:  DefinePropertyRuntimeResult{
+				ok:    true
+				value: target
+			}
+		}
+	}
+	stored :=
+		runtime.typed_array_coerce_element(target.text, descriptor_value(descriptor, 'value'))!
+	if runtime.throwing {
+		return TypedArrayDefinePropertyOutcome{
+			handled: true
+			result:  DefinePropertyRuntimeResult{
+				value: target
+			}
+		}
+	}
+	live_target := runtime.current_first_argument_value(args, target)
+	updated := runtime.typed_array_store_current_index(live_target, int(index.value), stored)!
+	if runtime.throwing {
+		return TypedArrayDefinePropertyOutcome{
+			handled: true
+			result:  DefinePropertyRuntimeResult{
+				value: live_target
+			}
+		}
+	}
+	return TypedArrayDefinePropertyOutcome{
+		handled: true
+		result:  DefinePropertyRuntimeResult{
+			ok:    true
+			value: updated
+		}
+	}
+}
+
+fn typed_array_descriptor_boolean_is(descriptor Value, key string, expected bool) bool {
+	if !stored_own_property_exists(descriptor, key) {
+		return false
+	}
+	return descriptor_value(descriptor, key).truthy() == expected
+}
+
+fn (mut runtime Runtime) typed_array_reject_define_property(target Value, throw_on_failure bool, message string) TypedArrayDefinePropertyOutcome {
+	if throw_on_failure {
+		runtime.throw_type_error(message)
+	}
+	return TypedArrayDefinePropertyOutcome{
+		handled: true
+		result:  DefinePropertyRuntimeResult{
+			value: target
+		}
+	}
+}

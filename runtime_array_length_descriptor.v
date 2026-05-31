@@ -20,6 +20,13 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 		&& key == 'length' {
 		return runtime.array_define_length_property(args, target, live_descriptor, throw_on_failure)!
 	}
+	if is_typed_array_value(target) {
+		typed_array_outcome := runtime.typed_array_define_own_property_values(args, target, key,
+			live_descriptor, throw_on_failure)!
+		if typed_array_outcome.handled {
+			return typed_array_outcome.result
+		}
+	}
 	mut live_values := values.clone()
 	live_values[2] = live_descriptor
 	mut value := object_define_property_values(live_values) or {
