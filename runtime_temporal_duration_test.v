@@ -147,6 +147,13 @@ fn test_runtime_temporal_duration_compare_rejects_infinite_relative_to_fields() 
 	assert result.value.display() == 'year:RangeError,hour:RangeError,observed:RangeError:get hour.valueOf,call hour.valueOf'
 }
 
+fn test_runtime_temporal_duration_compare_validates_relative_to_offset_string() {
+	source := 'var caught = []; var d1 = new Temporal.Duration(0, 1, 0, 280); var d2 = new Temporal.Duration(0, 1, 0, 281); for (var offset of ["00:00", "+0", "-000:00", 1000, null, true, 1000n, "+00:0000"]) { try { Temporal.Duration.compare(d1, d2, { relativeTo: { year: 2021, month: 10, day: 28, offset: offset, timeZone: "UTC" } }); } catch (e) { caught.push(e.name); } } Temporal.Duration.compare(d1, d2, { relativeTo: { year: 2021, month: 10, day: 28, offset: "+00:00", timeZone: "UTC" } }); caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError,RangeError,TypeError,TypeError,TypeError,TypeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_compare_accepts_string_relative_to() {
 	source := 'Temporal.Duration.compare(new Temporal.Duration(0, 0, 0, 1), new Temporal.Duration(0, 0, 0, 0, 24), { relativeTo: "2019-11-03" });'
 	result := run(source, empty_dom(), strict_policy())

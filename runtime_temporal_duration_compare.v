@@ -153,11 +153,9 @@ fn (mut runtime Runtime) temporal_duration_relative_to_plain_date_parts(value Va
 	if runtime.throwing {
 		return TemporalPlainDateParts{}
 	}
-	if offset.kind != .undefined {
-		_ := runtime.to_js_string_value(offset)!
-		if runtime.throwing {
-			return TemporalPlainDateParts{}
-		}
+	runtime.temporal_duration_relative_to_offset(offset)!
+	if runtime.throwing {
+		return TemporalPlainDateParts{}
 	}
 	runtime.temporal_duration_relative_to_optional_number(value, 'second')!
 	if runtime.throwing {
@@ -176,6 +174,25 @@ fn (mut runtime Runtime) temporal_duration_relative_to_plain_date_parts(value Va
 		return TemporalPlainDateParts{}
 	}
 	return runtime.temporal_plain_date_checked_parts(year, month, day)
+}
+
+fn (mut runtime Runtime) temporal_duration_relative_to_offset(value Value) ! {
+	if value.kind == .undefined {
+		return
+	}
+	if is_primitive_value(value) && value.kind != .str {
+		runtime.throw_type_error('Temporal.Duration.compare relativeTo offset must be a string')
+		return
+	}
+	offset := runtime.to_js_string_value(value)!
+	if runtime.throwing {
+		return
+	}
+	if !temporal_utc_offset_string_valid(offset) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.compare relativeTo offset is invalid')
+		return
+	}
 }
 
 fn (mut runtime Runtime) temporal_duration_relative_to_optional_number(value Value, name string) ! {
