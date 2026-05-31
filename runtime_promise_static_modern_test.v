@@ -104,3 +104,24 @@ fn test_runtime_promise_resolve_defers_thenable_assimilation_until_then() {
 	assert result.ok
 	assert result.value.display() == '1-2-3-4'
 }
+
+fn test_runtime_promise_all_uses_receiver_constructor_and_resolve() {
+	result := run('var calls = 0; var seen = 0; class SubPromise extends Promise { constructor(executor) { super(executor); calls += 1; } static resolve(value) { seen += value; return Promise.resolve(value); } } var p = Promise.all.call(SubPromise, [1, 2]); var out = ""; p.then(v => { out = v.join("-"); }); p.constructor === SubPromise && p instanceof SubPromise && calls >= 1 && seen === 3 && out === "1-2";',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_promise_combinators_reject_non_iterables() {
+	result := run('var out = ""; Promise.all(3).catch(e => { out += e instanceof TypeError; }); Promise.race(null).catch(e => { out += ":" + (e instanceof TypeError); }); Promise.any(false).catch(e => { out += ":" + (e instanceof TypeError); }); out;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true'
+}
+
+fn test_runtime_promise_all_custom_thenable_resolve_element_once() {
+	result := run('var callCount = 0; function C(executor) { executor(function(values) { callCount += 1; if (values[0] !== "ok") callCount = 99; }, function() {}); } C.resolve = function(value) { return value; }; var saved; Promise.all.call(C, [{ then: function(resolve) { saved = resolve; resolve("ok"); resolve("bad"); } }]); saved("late"); callCount;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1'
+}

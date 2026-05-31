@@ -67,19 +67,19 @@ fn (mut runtime Runtime) call_promise_static_values_with_this(name string, value
 		}
 		'all' {
 			source := if values.len > 0 { values[0] } else { array_value([]) }
-			return runtime.promise_all(source)!
+			return runtime.promise_all(source, this_arg)!
 		}
 		'allSettled' {
 			source := if values.len > 0 { values[0] } else { array_value([]) }
-			return runtime.promise_all_settled(source)!
+			return runtime.promise_all_settled(source, this_arg)!
 		}
 		'any' {
 			source := if values.len > 0 { values[0] } else { array_value([]) }
-			return runtime.promise_any(source)!
+			return runtime.promise_any(source, this_arg)!
 		}
 		'race' {
 			source := if values.len > 0 { values[0] } else { array_value([]) }
-			return runtime.promise_race(source)!
+			return runtime.promise_race(source, this_arg)!
 		}
 		'try' {
 			return runtime.promise_try(values, this_arg)!

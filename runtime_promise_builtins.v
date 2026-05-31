@@ -42,9 +42,12 @@ mut:
 struct PromiseAllSlot {
 mut:
 	pending  int
+	settled  bool
 	rejected bool
 	values   []Value
 	child    int
+	resolve  Value
+	reject   Value
 }
 
 fn is_promise_constructor(name string) bool {
@@ -421,25 +424,37 @@ fn (mut runtime Runtime) reject_promise_reaction(reaction PromiseReaction, value
 	runtime.settle_promise(reaction.child, value, true)!
 }
 
-fn (mut runtime Runtime) promise_all(source Value) !Value {
-	items := iterable_items(source)!
-	child := runtime.add_pending_promise_slot()
-	mut values := []Value{cap: items.len}
-	for _ in 0 .. items.len {
+fn (mut runtime Runtime) promise_all(source Value, constructor Value) !Value {
+	setup := runtime.promise_combinator_setup(constructor)!
+	if runtime.throwing || !setup.ok {
+		return setup.capability.promise
+	}
+	input := runtime.promise_combinator_items(source, setup.capability)!
+	if !input.ok {
+		return setup.capability.promise
+	}
+	child := runtime.promise_capability_child_slot(setup.capability)!
+	mut values := []Value{cap: input.items.len}
+	for _ in 0 .. input.items.len {
 		values << undefined_value()
 	}
 	all_index := runtime.promise_all_slots.len
 	runtime.promise_all_slots << PromiseAllSlot{
-		values: values
-		child:  child
+		values:  values
+		child:   child
+		resolve: setup.capability.resolve
+		reject:  setup.capability.reject
 	}
-	for index, item in items {
-		promise_item := runtime.promise_resolve_value(item)!
+	for index, item in input.items {
+		promise_item := runtime.promise_combinator_resolved_item(setup, item)!
+		if !runtime.promise_combinator_item_ok(setup.capability) {
+			return setup.capability.promise
+		}
 		slot := runtime.promise_slot(promise_item)!
 		if slot.settled {
 			if slot.rejected {
 				runtime.promise_all_reject(all_index, slot.value)!
-				return promise_value(child)
+				return setup.capability.promise
 			}
 			runtime.promise_all_set_value(all_index, index, slot.value)!
 			continue
@@ -448,10 +463,10 @@ fn (mut runtime Runtime) promise_all(source Value) !Value {
 		runtime.promise_all_wait(all_index, index, source_index)!
 	}
 	all := runtime.promise_all_slots[all_index]
-	if all.pending == 0 && !all.rejected {
-		runtime.settle_promise(child, array_value(all.values), false)!
+	if all.pending == 0 && !all.settled {
+		runtime.promise_all_fulfill(all_index, array_value(all.values))!
 	}
-	return promise_value(child)
+	return setup.capability.promise
 }
 
 fn (mut runtime Runtime) promise_all_wait(all_index int, item_index int, source int) ! {
@@ -464,18 +479,27 @@ fn (mut runtime Runtime) run_all_item_reaction(reaction PromiseReaction, source 
 		return
 	}
 	mut all := runtime.promise_all_slots[reaction.all_index]
-	if all.rejected {
+	if all.settled {
 		return
 	}
 	all.values[reaction.item_index] = source.value
 	all.pending--
 	done := all.pending == 0
 	values := all.values.clone()
-	child := all.child
 	runtime.promise_all_slots[reaction.all_index] = all
 	if done {
-		runtime.settle_promise(child, array_value(values), false)!
+		runtime.promise_all_fulfill(reaction.all_index, array_value(values))!
 	}
+}
+
+fn (mut runtime Runtime) promise_all_fulfill(all_index int, value Value) ! {
+	mut all := runtime.promise_all_slots[all_index]
+	if all.settled {
+		return
+	}
+	all.settled = true
+	runtime.promise_all_slots[all_index] = all
+	runtime.resolve_promise_capability(all.resolve, all.child, value)!
 }
 
 fn (mut runtime Runtime) promise_all_set_value(all_index int, item_index int, value Value) ! {
@@ -489,13 +513,15 @@ fn (mut runtime Runtime) promise_all_set_value(all_index int, item_index int, va
 
 fn (mut runtime Runtime) promise_all_reject(all_index int, value Value) ! {
 	mut all := runtime.promise_all_slots[all_index]
-	if all.rejected {
+	if all.settled {
 		return
 	}
+	all.settled = true
 	all.rejected = true
 	child := all.child
+	reject := all.reject
 	runtime.promise_all_slots[all_index] = all
-	runtime.settle_promise(child, value, true)!
+	runtime.reject_promise_capability(reject, child, value)!
 }
 
 fn (mut runtime Runtime) settled_promise(value Value, rejected bool) Value {

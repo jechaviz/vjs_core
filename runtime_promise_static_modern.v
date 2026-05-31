@@ -3,48 +3,79 @@ module veloscript_core
 struct PromiseAnySlot {
 mut:
 	pending   int
+	settled   bool
 	fulfilled bool
 	errors    []Value
 	child     int
+	resolve   Value
+	reject    Value
 }
 
-fn (mut runtime Runtime) promise_race(source Value) !Value {
-	items := iterable_items(source)!
-	child := runtime.add_pending_promise_slot()
-	for item in items {
-		promise_item := runtime.promise_resolve_value(item)!
+fn (mut runtime Runtime) promise_race(source Value, constructor Value) !Value {
+	setup := runtime.promise_combinator_setup(constructor)!
+	if runtime.throwing || !setup.ok {
+		return setup.capability.promise
+	}
+	input := runtime.promise_combinator_items(source, setup.capability)!
+	if !input.ok {
+		return setup.capability.promise
+	}
+	child := runtime.promise_capability_child_slot(setup.capability)!
+	for item in input.items {
+		promise_item := runtime.promise_combinator_resolved_item(setup, item)!
+		if !runtime.promise_combinator_item_ok(setup.capability) {
+			return setup.capability.promise
+		}
 		slot := runtime.promise_slot(promise_item)!
 		if slot.settled {
-			runtime.settle_promise(child, slot.value, slot.rejected)!
-			return promise_value(child)
+			runtime.settle_promise_capability(setup.capability, child, slot.value, slot.rejected)!
+			return setup.capability.promise
 		}
 		source_index := runtime.promise_slot_index(promise_item)!
 		runtime.react_or_queue(source_index, PromiseReaction{
-			kind:  .race_item
-			child: child
+			kind:    .race_item
+			child:   child
+			resolve: setup.capability.resolve
+			reject:  setup.capability.reject
 		})!
 	}
-	return promise_value(child)
+	return setup.capability.promise
 }
 
 fn (mut runtime Runtime) run_race_item_reaction(reaction PromiseReaction, source PromiseSlot) ! {
-	runtime.settle_promise(reaction.child, source.value, source.rejected)!
+	if source.rejected {
+		runtime.reject_promise_reaction(reaction, source.value)!
+		return
+	}
+	runtime.resolve_promise_reaction(reaction, source.value)!
 }
 
-fn (mut runtime Runtime) promise_all_settled(source Value) !Value {
-	items := iterable_items(source)!
-	child := runtime.add_pending_promise_slot()
-	mut values := []Value{cap: items.len}
-	for _ in 0 .. items.len {
+fn (mut runtime Runtime) promise_all_settled(source Value, constructor Value) !Value {
+	setup := runtime.promise_combinator_setup(constructor)!
+	if runtime.throwing || !setup.ok {
+		return setup.capability.promise
+	}
+	input := runtime.promise_combinator_items(source, setup.capability)!
+	if !input.ok {
+		return setup.capability.promise
+	}
+	child := runtime.promise_capability_child_slot(setup.capability)!
+	mut values := []Value{cap: input.items.len}
+	for _ in 0 .. input.items.len {
 		values << undefined_value()
 	}
 	all_index := runtime.promise_all_slots.len
 	runtime.promise_all_slots << PromiseAllSlot{
-		values: values
-		child:  child
+		values:  values
+		child:   child
+		resolve: setup.capability.resolve
+		reject:  setup.capability.reject
 	}
-	for index, item in items {
-		promise_item := runtime.promise_resolve_value(item)!
+	for index, item in input.items {
+		promise_item := runtime.promise_combinator_resolved_item(setup, item)!
+		if !runtime.promise_combinator_item_ok(setup.capability) {
+			return setup.capability.promise
+		}
 		slot := runtime.promise_slot(promise_item)!
 		if slot.settled {
 			runtime.promise_all_set_value(all_index, index, promise_settlement_object(slot.value,
@@ -55,50 +86,64 @@ fn (mut runtime Runtime) promise_all_settled(source Value) !Value {
 		runtime.promise_all_wait_kind(all_index, index, source_index, .all_settled_item)!
 	}
 	all := runtime.promise_all_slots[all_index]
-	if all.pending == 0 {
-		runtime.settle_promise(child, array_value(all.values), false)!
+	if all.pending == 0 && !all.settled {
+		runtime.promise_all_fulfill(all_index, array_value(all.values))!
 	}
-	return promise_value(child)
+	return setup.capability.promise
 }
 
 fn (mut runtime Runtime) run_all_settled_item_reaction(reaction PromiseReaction, source PromiseSlot) ! {
 	mut all := runtime.promise_all_slots[reaction.all_index]
+	if all.settled {
+		return
+	}
 	all.values[reaction.item_index] = promise_settlement_object(source.value, source.rejected)
 	all.pending--
 	done := all.pending == 0
 	values := all.values.clone()
-	child := all.child
 	runtime.promise_all_slots[reaction.all_index] = all
 	if done {
-		runtime.settle_promise(child, array_value(values), false)!
+		runtime.promise_all_fulfill(reaction.all_index, array_value(values))!
 	}
 }
 
-fn (mut runtime Runtime) promise_any(source Value) !Value {
-	items := iterable_items(source)!
-	child := runtime.add_pending_promise_slot()
-	mut errors := []Value{cap: items.len}
-	for _ in 0 .. items.len {
+fn (mut runtime Runtime) promise_any(source Value, constructor Value) !Value {
+	setup := runtime.promise_combinator_setup(constructor)!
+	if runtime.throwing || !setup.ok {
+		return setup.capability.promise
+	}
+	input := runtime.promise_combinator_items(source, setup.capability)!
+	if !input.ok {
+		return setup.capability.promise
+	}
+	child := runtime.promise_capability_child_slot(setup.capability)!
+	mut errors := []Value{cap: input.items.len}
+	for _ in 0 .. input.items.len {
 		errors << undefined_value()
 	}
 	any_index := runtime.promise_any_slots.len
 	runtime.promise_any_slots << PromiseAnySlot{
-		errors: errors
-		child:  child
+		errors:  errors
+		child:   child
+		resolve: setup.capability.resolve
+		reject:  setup.capability.reject
 	}
-	if items.len == 0 {
+	if input.items.len == 0 {
 		runtime.promise_any_reject(any_index)!
-		return promise_value(child)
+		return setup.capability.promise
 	}
-	for index, item in items {
-		promise_item := runtime.promise_resolve_value(item)!
+	for index, item in input.items {
+		promise_item := runtime.promise_combinator_resolved_item(setup, item)!
+		if !runtime.promise_combinator_item_ok(setup.capability) {
+			return setup.capability.promise
+		}
 		slot := runtime.promise_slot(promise_item)!
 		if slot.settled {
 			if slot.rejected {
 				runtime.promise_any_store_error(any_index, index, slot.value)
 			} else {
 				runtime.promise_any_fulfill(any_index, slot.value)!
-				return promise_value(child)
+				return setup.capability.promise
 			}
 			continue
 		}
@@ -106,10 +151,10 @@ fn (mut runtime Runtime) promise_any(source Value) !Value {
 		runtime.promise_any_wait(any_index, index, source_index)!
 	}
 	any := runtime.promise_any_slots[any_index]
-	if any.pending == 0 && !any.fulfilled {
+	if any.pending == 0 && !any.settled {
 		runtime.promise_any_reject(any_index)!
 	}
-	return promise_value(child)
+	return setup.capability.promise
 }
 
 fn (mut runtime Runtime) promise_any_wait(any_index int, item_index int, source int) ! {
@@ -139,7 +184,7 @@ fn (mut runtime Runtime) promise_any_store_error(any_index int, item_index int, 
 
 fn (mut runtime Runtime) promise_any_set_error(any_index int, item_index int, value Value) ! {
 	mut any := runtime.promise_any_slots[any_index]
-	if any.fulfilled {
+	if any.settled {
 		return
 	}
 	any.errors[item_index] = value
@@ -155,18 +200,25 @@ fn (mut runtime Runtime) promise_any_set_error(any_index int, item_index int, va
 
 fn (mut runtime Runtime) promise_any_fulfill(any_index int, value Value) ! {
 	mut any := runtime.promise_any_slots[any_index]
-	if any.fulfilled {
+	if any.settled {
 		return
 	}
+	any.settled = true
 	any.fulfilled = true
 	child := any.child
+	resolve := any.resolve
 	runtime.promise_any_slots[any_index] = any
-	runtime.settle_promise(child, value, false)!
+	runtime.resolve_promise_capability(resolve, child, value)!
 }
 
 fn (mut runtime Runtime) promise_any_reject(any_index int) ! {
-	any := runtime.promise_any_slots[any_index]
-	runtime.settle_promise(any.child, aggregate_error_value(any.errors), true)!
+	mut any := runtime.promise_any_slots[any_index]
+	if any.settled {
+		return
+	}
+	any.settled = true
+	runtime.promise_any_slots[any_index] = any
+	runtime.reject_promise_capability(any.reject, any.child, aggregate_error_value(any.errors))!
 }
 
 fn (mut runtime Runtime) promise_all_wait_kind(all_index int, item_index int, source int, kind PromiseReactionKind) ! {
