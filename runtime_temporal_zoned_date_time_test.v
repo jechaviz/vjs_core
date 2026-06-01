@@ -64,3 +64,10 @@ fn test_runtime_temporal_zoned_date_time_plain_and_instant_conversions() {
 	assert result.ok, result.error
 	assert result.value.display() == '1572342398271986102|2019|10|M10|29|2|46|38|271|986|102|23|58|0|0|1|1|0'
 }
+
+fn test_runtime_temporal_zoned_date_time_string_identity_methods() {
+	source := 'var z = new Temporal.ZonedDateTime(30123400000n, "UTC"); var dateCal = z.withCalendar("1976-11-18T15:23:30.123456789").calendarId; var timeCal = z.withCalendar("15:23").calendarId; var locale = new Temporal.ZonedDateTime(0n, "-05:00").toLocaleString("en"); var caught = []; try { z.valueOf(); } catch (e) { caught.push(e.name); } try { z.withCalendar({}); } catch (e) { caught.push(e.name); } [z.toJSON(), dateCal, timeCal, locale, caught.join(","), Temporal.ZonedDateTime.prototype.withCalendar.length, Temporal.ZonedDateTime.prototype.toJSON.length].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1970-01-01T00:00:30.1234+00:00[UTC]|iso8601|iso8601|1969-12-31T19:00:00-05:00[-05:00]|TypeError,TypeError|1|0'
+}

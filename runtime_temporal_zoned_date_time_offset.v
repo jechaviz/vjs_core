@@ -70,6 +70,9 @@ fn temporal_zoned_date_time_calendar_string_valid(text string) bool {
 	if parts := parse_temporal_relative_to_string(clean) {
 		return temporal_plain_date_parts_valid(parts.date)
 	}
+	if temporal_zoned_date_time_calendar_time_string_valid(clean) {
+		return true
+	}
 	return temporal_zoned_date_time_year_month_calendar_string(clean)
 		|| temporal_zoned_date_time_month_day_calendar_string(clean)
 }
@@ -78,6 +81,18 @@ fn temporal_zoned_date_time_date_in_range(parts TemporalPlainDateParts) bool {
 	return
 		temporal_plain_date_compare_to(parts, temporal_instant_min_year, temporal_instant_min_month, temporal_instant_min_day) >= 0
 		&& temporal_plain_date_compare_to(parts, temporal_instant_max_year, temporal_instant_max_month, temporal_instant_max_day) <= 0
+}
+
+fn temporal_zoned_date_time_calendar_time_string_valid(text string) bool {
+	candidate := if (text.starts_with('T') || text.starts_with('t')) && text.len > 1 {
+		text[1..]
+	} else {
+		text
+	}
+	if _ := parse_temporal_relative_to_time(candidate, false) {
+		return true
+	}
+	return false
 }
 
 fn temporal_zoned_date_time_year_month_calendar_string(text string) bool {

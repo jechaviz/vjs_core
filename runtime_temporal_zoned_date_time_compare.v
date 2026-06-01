@@ -373,21 +373,7 @@ fn (mut runtime Runtime) temporal_zoned_date_time_calendar_from_bag(value Value)
 	if runtime.throwing || calendar.kind == .undefined {
 		return 'iso8601'
 	}
-	if calendar.kind == .str {
-		if temporal_zoned_date_time_calendar_string_valid(calendar.text) {
-			return 'iso8601'
-		}
-		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime calendar is invalid')
-		return ''
-	}
-	if temporal_zoned_date_time_calendar_object_like(calendar) {
-		id := temporal_calendar_id_value(calendar)
-		if id.kind == .str && temporal_ascii_equals_ignore_case(id.text, 'iso8601') {
-			return 'iso8601'
-		}
-	}
-	runtime.throw_type_error('Temporal.ZonedDateTime calendar must be a string')
-	return ''
+	return runtime.temporal_zoned_date_time_calendar_from_value(calendar)
 }
 
 fn temporal_zoned_date_time_calendar_object_like(value Value) bool {

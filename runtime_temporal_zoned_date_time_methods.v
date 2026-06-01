@@ -47,6 +47,20 @@ fn (mut runtime Runtime) temporal_zoned_date_time_with_time_zone_value(receiver 
 		runtime.current_temporal_zoned_date_time_prototype())
 }
 
+fn (mut runtime Runtime) temporal_zoned_date_time_with_calendar_value(receiver Value, args []Value) !Value {
+	raw_calendar := if args.len > 0 { args[0] } else { undefined_value() }
+	calendar := runtime.temporal_zoned_date_time_calendar_from_value(raw_calendar)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	epoch := temporal_zoned_date_time_epoch_nanoseconds_bigint(receiver) or {
+		return runtime.throw_type_error('Temporal.ZonedDateTime epochNanoseconds missing')
+	}
+	time_zone := receiver.hidden['timeZone'] or { string_value('UTC') }
+	return runtime.temporal_zoned_date_time_object(epoch, time_zone, string_value(calendar),
+		runtime.current_temporal_zoned_date_time_prototype())
+}
+
 fn (mut runtime Runtime) temporal_zoned_date_time_method_time_zone(value Value) !Value {
 	if value.kind != .str {
 		return runtime.throw_type_error('Temporal.ZonedDateTime timeZone must be a string')
@@ -56,6 +70,24 @@ fn (mut runtime Runtime) temporal_zoned_date_time_method_time_zone(value Value) 
 		return undefined_value()
 	}
 	return string_value(id)
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_calendar_from_value(calendar Value) !string {
+	if calendar.kind == .str {
+		if temporal_zoned_date_time_calendar_string_valid(calendar.text) {
+			return 'iso8601'
+		}
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime calendar is invalid')
+		return ''
+	}
+	if temporal_zoned_date_time_calendar_object_like(calendar) {
+		id := temporal_calendar_id_value(calendar)
+		if id.kind == .str && temporal_ascii_equals_ignore_case(id.text, 'iso8601') {
+			return 'iso8601'
+		}
+	}
+	runtime.throw_type_error('Temporal.ZonedDateTime calendar must be a string')
+	return ''
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_to_plain_date_time_value(receiver Value) !Value {
@@ -96,6 +128,32 @@ fn (mut runtime Runtime) temporal_zoned_date_time_to_plain_time_value(receiver V
 		microsecond: (parts.nanosecond / 1000) % 1000
 		nanosecond:  parts.nanosecond % 1000
 	}, runtime.current_temporal_plain_time_prototype())
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_to_json_value(receiver Value) !Value {
+	text := temporal_zoned_date_time_iso_string(receiver) or {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime timeZone is invalid')
+		return undefined_value()
+	}
+	return string_value(text)
+}
+
+fn temporal_zoned_date_time_iso_string(value Value) ?string {
+	epoch := temporal_zoned_date_time_epoch_nanoseconds_bigint(value) or { return none }
+	offset := temporal_zoned_date_time_offset_minutes(value) or { return none }
+	time_zone := temporal_zoned_date_time_zone_id_value(value)
+	if time_zone.kind != .str {
+		return none
+	}
+	options := TemporalInstantStringOptions{
+		precision:        temporal_instant_string_precision_auto
+		quantum:          '1'
+		rounding_mode:    'trunc'
+		offset_minutes:   offset
+		has_time_zone:    true
+		time_zone_offset: temporal_canonical_utc_offset_minutes(offset)
+	}
+	return temporal_instant_iso_string(epoch.text, options) + '[${time_zone.text}]'
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_equals_value(receiver Value, args []Value) !Value {

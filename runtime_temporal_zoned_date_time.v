@@ -46,11 +46,15 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 		tag_key:       string_value(temporal_zoned_date_time_name)
 	}
 	hidden['equals'] = temporal_zoned_date_time_prototype_method('equals', 1)
+	hidden['toJSON'] = temporal_zoned_date_time_prototype_method('toJSON', 0)
+	hidden['toLocaleString'] = temporal_zoned_date_time_prototype_method('toLocaleString', 0)
 	hidden['toInstant'] = temporal_zoned_date_time_prototype_method('toInstant', 0)
 	hidden['toPlainDate'] = temporal_zoned_date_time_prototype_method('toPlainDate', 0)
 	hidden['toPlainDateTime'] = temporal_zoned_date_time_prototype_method('toPlainDateTime', 0)
 	hidden['toPlainTime'] = temporal_zoned_date_time_prototype_method('toPlainTime', 0)
+	hidden['valueOf'] = temporal_zoned_date_time_prototype_method('valueOf', 0)
 	hidden['with'] = temporal_zoned_date_time_prototype_method('with', 1)
+	hidden['withCalendar'] = temporal_zoned_date_time_prototype_method('withCalendar', 1)
 	hidden['withTimeZone'] = temporal_zoned_date_time_prototype_method('withTimeZone', 1)
 	for field in temporal_zoned_date_time_accessor_names() {
 		hidden[accessor_get_key(field)] = temporal_zoned_date_time_prototype_getter(field)
@@ -263,6 +267,10 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(f
 	if func.text == '${temporal_zoned_date_time_name}.prototype.toPlainDateTime' {
 		return runtime.temporal_zoned_date_time_to_plain_date_time_value(receiver)!
 	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.toJSON'
+		|| func.text == '${temporal_zoned_date_time_name}.prototype.toLocaleString' {
+		return runtime.temporal_zoned_date_time_to_json_value(receiver)!
+	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.toInstant' {
 		return runtime.temporal_zoned_date_time_to_instant_value(receiver)!
 	}
@@ -275,11 +283,17 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(f
 	if func.text == '${temporal_zoned_date_time_name}.prototype.with' {
 		return runtime.temporal_zoned_date_time_with_value(receiver, _args)!
 	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.withCalendar' {
+		return runtime.temporal_zoned_date_time_with_calendar_value(receiver, _args)!
+	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.withTimeZone' {
 		return runtime.temporal_zoned_date_time_with_time_zone_value(receiver, _args)!
 	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.equals' {
 		return runtime.temporal_zoned_date_time_equals_value(receiver, _args)!
+	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.valueOf' {
+		return runtime.throw_type_error('Temporal.ZonedDateTime cannot be converted to a primitive')
 	}
 	method := func.text.all_after('${temporal_zoned_date_time_name}.prototype.get.')
 	return match method {
