@@ -1,0 +1,97 @@
+module veloscript_core
+
+const temporal_instant_native_name = 'Global.Temporal.Instant'
+const temporal_instant_name = 'Temporal.Instant'
+const temporal_instant_slot_epoch_nanoseconds = '[[Temporal.Instant.epochNanoseconds]]'
+const temporal_instant_limit_nanoseconds_text = '8640000000000000000000'
+
+fn builtin_temporal_instant_constructor() Value {
+	prototype := builtin_temporal_instant_prototype_object()
+	mut hidden := function_with_metadata(native_function_value(temporal_instant_native_name, 0),
+		'Instant', 1).hidden.clone()
+	hidden['prototype'] = prototype
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	hidden[descriptor_writable_key('name')] = bool_value(false)
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return native_function_value(temporal_instant_native_name, 0).with_hidden_static_methods(hidden)
+}
+
+fn builtin_temporal_instant_prototype_object() Value {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor': global_native_function('Temporal.Instant')
+		tag_key:       string_value(temporal_instant_name)
+	}
+	hidden[accessor_get_key('epochMilliseconds')] =
+		temporal_instant_prototype_getter('epochMilliseconds')
+	hidden[accessor_get_key('epochNanoseconds')] =
+		temporal_instant_prototype_getter('epochNanoseconds')
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'Temporal.Instant.prototype', 'Temporal.Instant.prototype')
+}
+
+fn temporal_instant_prototype_getter(name string) Value {
+	return function_with_metadata(native_function_value('${temporal_instant_name}.prototype.get.${name}',
+		0), 'get ${name}', 0)
+}
+
+fn is_temporal_instant_prototype_native(name string) bool {
+	return name.starts_with('${temporal_instant_name}.prototype.')
+}
+
+fn (mut runtime Runtime) temporal_instant_construct_values(values []Value) !Value {
+	raw := if values.len > 0 { values[0] } else { undefined_value() }
+	epoch := runtime.to_bigint_value(raw)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !bigint_decimal_integer_abs_lte(epoch.text, temporal_instant_limit_nanoseconds_text) {
+		runtime.throw_js_error('RangeError', 'Temporal.Instant epochNanoseconds out of range')
+		return undefined_value()
+	}
+	return runtime.temporal_instant_object(epoch, runtime.current_temporal_instant_prototype())
+}
+
+fn (mut runtime Runtime) temporal_instant_object(epoch_nanoseconds Value, prototype Value) Value {
+	return runtime.object_value_with_identity(object_value_with_prototype({}, {
+		temporal_instant_slot_epoch_nanoseconds: epoch_nanoseconds
+	}, prototype, temporal_instant_name))
+}
+
+fn (mut runtime Runtime) current_temporal_instant_prototype() Value {
+	return runtime.current_temporal_named_prototype('Instant',
+		builtin_temporal_instant_prototype_object())
+}
+
+fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Value, receiver Value, _args []Value) !Value {
+	epoch := temporal_instant_epoch_nanoseconds(receiver) or {
+		return runtime.throw_type_error('${func.text} receiver is not a Temporal.Instant')
+	}
+	method := func.text.all_after('${temporal_instant_name}.prototype.get.')
+	return match method {
+		'epochNanoseconds' { epoch }
+		'epochMilliseconds' { number_value(temporal_instant_epoch_milliseconds(epoch.text)) }
+		else { error('unsupported ${func.text}') }
+	}
+}
+
+fn temporal_instant_epoch_nanoseconds(value Value) ?Value {
+	if value.kind != .object || value.text != temporal_instant_name {
+		return none
+	}
+	epoch := value.hidden[temporal_instant_slot_epoch_nanoseconds] or { return none }
+	if epoch.kind != .bigint {
+		return none
+	}
+	return epoch
+}
+
+fn temporal_instant_epoch_milliseconds(epoch_nanoseconds string) f64 {
+	quotient, remainder := bigint_decimal_div_mod_text(epoch_nanoseconds, '1000000') or { return 0 }
+	if epoch_nanoseconds.starts_with('-') && bigint_decimal_compare_text(remainder, '0') != 0 {
+		return bigint_decimal_integer_to_f64(bigint_decimal_sub_text(quotient, '1'))
+	}
+	return bigint_decimal_integer_to_f64(quotient)
+}

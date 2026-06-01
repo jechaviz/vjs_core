@@ -10,7 +10,7 @@ fn is_static_native_function(name string) bool {
 		|| name.starts_with('String.') || name.starts_with('Symbol.')
 		|| is_typed_array_static_native(name) || is_temporal_duration_static_native(name)
 		|| is_temporal_plain_date_static_native(name)
-		|| is_temporal_zoned_date_time_static_native(name)
+		|| is_temporal_zoned_date_time_static_native(name) || is_temporal_now_native(name)
 }
 
 fn (mut runtime Runtime) call_static_native_function_values(name string, args []Value) !Value {
@@ -111,6 +111,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 	if is_temporal_zoned_date_time_static_native(name) {
 		return runtime.call_temporal_zoned_date_time_static_values(name.all_after('${temporal_zoned_date_time_name}.'),
 			args)
+	}
+	if is_temporal_now_native(name) {
+		return runtime.call_temporal_now_values(name.all_after('${temporal_now_name}.'), args)
 	}
 	if is_typed_array_static_native(name) {
 		return runtime.call_typed_array_static_values(name, args)

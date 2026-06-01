@@ -48,14 +48,21 @@ struct TemporalDurationFraction {
 }
 
 fn builtin_temporal_object() Value {
-	return object_value_with_prototype({}, {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
 		'Duration':       builtin_temporal_duration_constructor()
+		'Instant':        builtin_temporal_instant_constructor()
+		'Now':            builtin_temporal_now_object()
 		'PlainDate':      builtin_temporal_plain_date_constructor()
 		'PlainDateTime':  builtin_temporal_plain_date_time_constructor()
 		'PlainMonthDay':  builtin_temporal_plain_month_day_constructor()
+		'PlainTime':      builtin_temporal_plain_time_constructor()
 		'PlainYearMonth': builtin_temporal_plain_year_month_constructor()
 		'ZonedDateTime':  builtin_temporal_zoned_date_time_constructor()
-	}, builtin_object_prototype_object(), 'Temporal')
+		tag_key:          string_value('Temporal')
+	}
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return object_value_with_prototype({}, hidden, builtin_object_prototype_object(), 'Temporal')
 }
 
 fn builtin_temporal_duration_constructor() Value {
@@ -101,6 +108,7 @@ fn builtin_temporal_duration_prototype_object() Value {
 
 fn is_temporal_native_constructor(name string) bool {
 	return name == temporal_duration_native_name || name == temporal_plain_date_native_name
+		|| name == temporal_instant_native_name || name == temporal_plain_time_native_name
 		|| name == temporal_plain_date_time_native_name
 		|| name == temporal_plain_month_day_native_name
 		|| name == temporal_plain_year_month_native_name

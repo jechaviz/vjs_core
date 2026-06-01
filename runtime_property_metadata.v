@@ -40,7 +40,7 @@ fn is_internal_storage_key(key string) bool {
 		|| key == weak_ref_target_key || key == finalization_registry_callback_key
 		|| key == array_buffer_max_byte_length_key || key == array_buffer_resizable_key
 		|| key == array_buffer_detached_key || key == array_buffer_immutable_key
-		|| is_property_ref_key(key)
+		|| key.starts_with('[[Temporal.') || is_property_ref_key(key)
 }
 
 fn stored_own_property_exists(base Value, key string) bool {
