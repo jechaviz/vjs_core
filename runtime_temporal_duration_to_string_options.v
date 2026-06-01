@@ -122,9 +122,13 @@ fn (mut runtime Runtime) temporal_duration_fractional_second_digits_option(optio
 }
 
 fn (mut runtime Runtime) temporal_duration_rounding_mode_option(options Value) !string {
+	return runtime.temporal_duration_rounding_mode_option_default(options, 'trunc')
+}
+
+fn (mut runtime Runtime) temporal_duration_rounding_mode_option_default(options Value, default_mode string) !string {
 	value := runtime.object_get_property_value(options, 'roundingMode')!
 	if runtime.throwing || value.kind == .undefined {
-		return 'trunc'
+		return default_mode
 	}
 	text := runtime.to_js_string_value(value)!
 	if runtime.throwing {

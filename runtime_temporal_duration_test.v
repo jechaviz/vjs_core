@@ -329,6 +329,27 @@ fn test_runtime_temporal_duration_total_rejects_exact_zoned_time_target_out_of_r
 	assert result.value.display() == 'RangeError'
 }
 
+fn test_runtime_temporal_duration_round_balances_time_units() {
+	source := 'var negative = new Temporal.Duration(0, 0, 0, 0, -60).round({ largestUnit: "days" }); var sub = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 999, 999999, 999999999).round({ largestUnit: "seconds" }); [negative.days, negative.hours, sub.seconds, sub.milliseconds, sub.microseconds, sub.nanoseconds].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '-2:-12:2:998:998:999'
+}
+
+fn test_runtime_temporal_duration_round_smallest_unit_and_increment() {
+	source := 'var d = Temporal.Duration.from({ days: 1, hours: 2, minutes: 3, seconds: 44, milliseconds: 500 }); var byMinute = d.round({ smallestUnit: "minutes" }); var byHours = d.round({ smallestUnit: "hours", roundingIncrement: 3, roundingMode: "ceil" }); var shorthand = d.round("seconds"); [byMinute.days, byMinute.hours, byMinute.minutes, byMinute.seconds, byHours.days, byHours.hours, shorthand.seconds, shorthand.milliseconds].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:2:4:0:1:3:45:0'
+}
+
+fn test_runtime_temporal_duration_round_calendar_relative_to() {
+	source := 'var relativeTo = new Temporal.PlainDate(2017, 1, 1); var years = new Temporal.Duration(0, 11, 0, 396).round({ largestUnit: "years", relativeTo }); var week = new Temporal.Duration(0, 0, 0, 6, 20).round({ largestUnit: "weeks", smallestUnit: "days", relativeTo }); [years.years, years.months, years.days, week.weeks, week.days, week.hours].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:0:0:1:0:0'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())

@@ -79,6 +79,7 @@ fn builtin_temporal_duration_prototype_object() Value {
 		'add':            temporal_duration_prototype_function('add', 1)
 		'constructor':    global_native_function('Temporal.Duration')
 		'negated':        temporal_duration_prototype_function('negated', 0)
+		'round':          temporal_duration_prototype_function('round', 1)
 		'subtract':       temporal_duration_prototype_function('subtract', 1)
 		'total':          temporal_duration_prototype_function('total', 1)
 		'toJSON':         temporal_duration_prototype_function('toJSON', 0)
@@ -418,6 +419,7 @@ fn (mut runtime Runtime) call_temporal_duration_prototype_native_values(func Val
 		'abs' { runtime.temporal_duration_unary_value(parts, 'abs')! }
 		'add' { runtime.temporal_duration_binary_value(parts, args, 'add')! }
 		'negated' { runtime.temporal_duration_unary_value(parts, 'negated')! }
+		'round' { runtime.temporal_duration_round_value(parts, args)! }
 		'subtract' { runtime.temporal_duration_binary_value(parts, args, 'subtract')! }
 		'toJSON' { runtime.temporal_duration_to_json_value(parts)! }
 		'toLocaleString' { runtime.temporal_duration_to_string_value(parts, [])! }
