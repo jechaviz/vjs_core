@@ -392,6 +392,13 @@ fn test_runtime_temporal_duration_round_rejects_next_zoned_day_out_of_range() {
 	assert result.value.display() == 'RangeError'
 }
 
+fn test_runtime_temporal_duration_round_reads_options_before_validation() {
+	source := 'var actual = []; function observedString(value, name) { return { get toString() { actual.push("get " + name + ".toString"); return function () { actual.push("call " + name + ".toString"); return value; }; } }; } function observedNumber(value, name) { return { get valueOf() { actual.push("get " + name + ".valueOf"); return function () { actual.push("call " + name + ".valueOf"); return value; }; } }; } var options = {}; Object.defineProperties(options, { largestUnit: { get() { actual.push("get options.largestUnit"); return observedString("nanoseconds", "options.largestUnit"); } }, relativeTo: { get() { actual.push("get options.relativeTo"); return undefined; } }, roundingIncrement: { get() { actual.push("get options.roundingIncrement"); return observedNumber(1, "options.roundingIncrement"); } }, roundingMode: { get() { actual.push("get options.roundingMode"); return observedString("halfCeil", "options.roundingMode"); } }, smallestUnit: { get() { actual.push("get options.smallestUnit"); return observedString("years", "options.smallestUnit"); } } }); var caught = ""; try { new Temporal.Duration(1).round(options); } catch (e) { caught = e.name; } caught + ":" + actual.join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:get options.largestUnit|get options.largestUnit.toString|call options.largestUnit.toString|get options.relativeTo|get options.roundingIncrement|get options.roundingIncrement.valueOf|call options.roundingIncrement.valueOf|get options.roundingMode|get options.roundingMode.toString|call options.roundingMode.toString|get options.smallestUnit|get options.smallestUnit.toString|call options.smallestUnit.toString'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())

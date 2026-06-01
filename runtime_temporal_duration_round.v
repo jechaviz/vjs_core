@@ -100,6 +100,17 @@ fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationP
 		runtime.throw_type_error('Temporal.Duration.prototype.round options must be an object or string')
 		return TemporalDurationRoundOptions{}
 	}
+	largest_value := runtime.object_get_property_value(value, 'largestUnit')!
+	if runtime.throwing {
+		return TemporalDurationRoundOptions{}
+	}
+	mut largest := ''
+	if largest_value.kind != .undefined {
+		largest = runtime.temporal_duration_round_largest_unit(largest_value)!
+		if runtime.throwing {
+			return TemporalDurationRoundOptions{}
+		}
+	}
 	relative_to := runtime.object_get_property_value(value, 'relativeTo')!
 	if runtime.throwing {
 		return TemporalDurationRoundOptions{}
@@ -116,20 +127,17 @@ fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationP
 			return TemporalDurationRoundOptions{}
 		}
 	}
-	largest_value := runtime.object_get_property_value(value, 'largestUnit')!
+	increment := runtime.temporal_duration_rounding_increment_option(value)!
+	if runtime.throwing {
+		return TemporalDurationRoundOptions{}
+	}
+	rounding_mode := runtime.temporal_duration_rounding_mode_option_default(value, 'halfExpand')!
 	if runtime.throwing {
 		return TemporalDurationRoundOptions{}
 	}
 	smallest_value := runtime.object_get_property_value(value, 'smallestUnit')!
 	if runtime.throwing {
 		return TemporalDurationRoundOptions{}
-	}
-	mut largest := ''
-	if largest_value.kind != .undefined {
-		largest = runtime.temporal_duration_round_largest_unit(largest_value)!
-		if runtime.throwing {
-			return TemporalDurationRoundOptions{}
-		}
 	}
 	mut smallest := ''
 	if smallest_value.kind != .undefined {
@@ -157,15 +165,7 @@ fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationP
 			'Temporal.Duration.prototype.round largestUnit must not be smaller than smallestUnit')
 		return TemporalDurationRoundOptions{}
 	}
-	increment := runtime.temporal_duration_rounding_increment_option(value)!
-	if runtime.throwing {
-		return TemporalDurationRoundOptions{}
-	}
 	runtime.temporal_duration_validate_rounding_increment(smallest, increment)!
-	if runtime.throwing {
-		return TemporalDurationRoundOptions{}
-	}
-	rounding_mode := runtime.temporal_duration_rounding_mode_option_default(value, 'halfExpand')!
 	if runtime.throwing {
 		return TemporalDurationRoundOptions{}
 	}
