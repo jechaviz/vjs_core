@@ -30,6 +30,18 @@ fn test_runtime_temporal_instant_epoch_factories() {
 	assert result.value.display() == '10000000:10000000:true'
 }
 
+fn test_runtime_temporal_instant_add_and_subtract_duration_time_units() {
+	source := 'var i = new Temporal.Instant(50000n); var a = i.add(new Temporal.Duration(0, 0, 0, 0, 0, 5, 4, 3, 2, 1)); var b = a.subtract({ minutes: 5, seconds: 4, milliseconds: 3, microseconds: 2, nanoseconds: 1 }); var caught = ""; try { i.add({ days: 1 }); } catch (e) { caught = e.name; } a.epochNanoseconds + ":" + b.epochNanoseconds + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '304003052001:50000:RangeError'
+}
+
+fn test_runtime_temporal_instant_methods_accept_subclass_receiver_but_return_intrinsic() {
+	source := 'class SubInstant extends Temporal.Instant {}; var sub = new SubInstant(10n); var result = sub.add({ nanoseconds: 5 }); (sub instanceof SubInstant) + ":" + result.epochNanoseconds + ":" + (result instanceof Temporal.Instant) + ":" + (result instanceof SubInstant);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == 'true:15:true:false'
+}
+
 fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); (t instanceof Temporal.PlainTime) + ":" + t.hour + ":" + t.minute + ":" + t.second + ":" + t.millisecond + ":" + t.microsecond + ":" + t.nanosecond;'
 	result := run(source, empty_dom(), strict_policy())

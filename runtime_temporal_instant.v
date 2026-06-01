@@ -29,7 +29,9 @@ fn builtin_temporal_instant_prototype_object() Value {
 		'constructor': global_native_function('Temporal.Instant')
 		tag_key:       string_value(temporal_instant_name)
 	}
+	hidden['add'] = temporal_instant_prototype_method('add', 1)
 	hidden['equals'] = temporal_instant_prototype_method('equals', 1)
+	hidden['subtract'] = temporal_instant_prototype_method('subtract', 1)
 	hidden[accessor_get_key('epochMilliseconds')] =
 		temporal_instant_prototype_getter('epochMilliseconds')
 	hidden[accessor_get_key('epochNanoseconds')] =
@@ -113,6 +115,12 @@ fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Valu
 		}
 		return bool_value(bigint_decimal_compare_text(epoch.text, other_epoch) == 0)
 	}
+	if func.text == '${temporal_instant_name}.prototype.add' {
+		return runtime.temporal_instant_add_or_subtract_value(epoch, args, 'add')!
+	}
+	if func.text == '${temporal_instant_name}.prototype.subtract' {
+		return runtime.temporal_instant_add_or_subtract_value(epoch, args, 'subtract')!
+	}
 	method := func.text.all_after('${temporal_instant_name}.prototype.get.')
 	return match method {
 		'epochNanoseconds' { epoch }
@@ -122,7 +130,7 @@ fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Valu
 }
 
 fn temporal_instant_epoch_nanoseconds(value Value) ?Value {
-	if value.kind != .object || value.text != temporal_instant_name {
+	if value.kind != .object {
 		return none
 	}
 	epoch := value.hidden[temporal_instant_slot_epoch_nanoseconds] or { return none }
