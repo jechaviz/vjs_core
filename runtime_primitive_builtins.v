@@ -215,10 +215,7 @@ fn number_to_fixed_text(value Value, digits int) !string {
 	if !is_finite_number(value.number) || abs_number(value.number) >= 1.0e21 {
 		return value.display()
 	}
-	return strconv.format_fl(value.number, strconv.BF_param{
-		len1:     digits
-		positive: value.number >= 0
-	})
+	return number_to_fixed_decimal_text(value.number, digits)
 }
 
 fn number_to_exponential_text(value Value, digits int) !string {

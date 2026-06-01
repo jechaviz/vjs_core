@@ -33,3 +33,10 @@ fn test_runtime_number_formatting_methods() {
 	assert result.ok
 	assert result.value.display() == '12.35:1.2e+1:12.35:1.23e+4:0.0012:0.00e+0'
 }
+
+fn test_runtime_number_fixed_precision_uses_binary_exact_rounding() {
+	result := run('var x = 1 + 11 / 31; x.toFixed(15) + ":" + x.toPrecision(16) + ":" + (1.005).toFixed(2);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1.354838709677419:1.354838709677419:1.00'
+}
