@@ -9,6 +9,7 @@ fn builtin_temporal_zoned_date_time_constructor() Value {
 	prototype := builtin_temporal_zoned_date_time_prototype_object()
 	mut hidden := function_with_metadata(native_function_value(temporal_zoned_date_time_native_name, 0),
 		'ZonedDateTime', 2).hidden.clone()
+	hidden['compare'] = static_native_function(temporal_zoned_date_time_name, 'compare')
 	hidden['from'] = static_native_function(temporal_zoned_date_time_name, 'from')
 	hidden['prototype'] = prototype
 	hidden[descriptor_writable_key('length')] = bool_value(false)
@@ -24,6 +25,7 @@ fn is_temporal_zoned_date_time_static_native(name string) bool {
 
 fn temporal_zoned_date_time_static_length(method string) int {
 	return match method {
+		'compare' { 2 }
 		'from' { 1 }
 		else { 0 }
 	}
@@ -31,6 +33,7 @@ fn temporal_zoned_date_time_static_length(method string) int {
 
 fn (mut runtime Runtime) call_temporal_zoned_date_time_static_values(name string, args []Value) !Value {
 	return match name {
+		'compare' { runtime.temporal_zoned_date_time_compare_values(args)! }
 		'from' { runtime.temporal_zoned_date_time_from_values(args)! }
 		else { error('unsupported ${temporal_zoned_date_time_name}.${name}') }
 	}
@@ -42,11 +45,18 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 		'constructor': global_native_function('Temporal.ZonedDateTime')
 		tag_key:       string_value(temporal_zoned_date_time_name)
 	}
+	hidden['toPlainDateTime'] = temporal_zoned_date_time_prototype_method('toPlainDateTime', 0)
+	hidden['withTimeZone'] = temporal_zoned_date_time_prototype_method('withTimeZone', 1)
 	hidden[accessor_get_key('calendarId')] = temporal_zoned_date_time_prototype_getter('calendarId')
 	hidden[accessor_get_key('timeZoneId')] = temporal_zoned_date_time_prototype_getter('timeZoneId')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'Temporal.ZonedDateTime.prototype', 'Temporal.ZonedDateTime.prototype')
+}
+
+fn temporal_zoned_date_time_prototype_method(name string, length int) Value {
+	return function_with_metadata(native_function_value('${temporal_zoned_date_time_name}.prototype.${name}',
+		0), name, length)
 }
 
 fn temporal_zoned_date_time_prototype_getter(name string) Value {
@@ -164,7 +174,7 @@ fn (mut runtime Runtime) temporal_zoned_date_time_from_values(args []Value) !Val
 }
 
 fn temporal_zoned_date_time_epoch_nanoseconds_text(parts TemporalRelativeToStringParts) string {
-	seconds := temporal_relative_to_epoch_second(parts)
+	seconds := temporal_relative_to_unix_epoch_second(parts)
 	return bigint_decimal_add_text(bigint_decimal_mul_text(seconds.str(), '1000000000'),
 		parts.nanosecond.str())
 }
@@ -208,6 +218,12 @@ fn (mut runtime Runtime) current_temporal_zoned_date_time_prototype() Value {
 fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(func Value, receiver Value, _args []Value) !Value {
 	if receiver.kind != .object || receiver.text != temporal_zoned_date_time_name {
 		return runtime.throw_type_error('${func.text} receiver is not a Temporal.ZonedDateTime')
+	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.toPlainDateTime' {
+		return runtime.temporal_zoned_date_time_to_plain_date_time_value(receiver)!
+	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.withTimeZone' {
+		return runtime.temporal_zoned_date_time_with_time_zone_value(receiver, _args)!
 	}
 	method := func.text.all_after('${temporal_zoned_date_time_name}.prototype.get.')
 	return match method {

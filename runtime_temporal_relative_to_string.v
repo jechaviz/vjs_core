@@ -39,7 +39,7 @@ fn (mut runtime Runtime) temporal_duration_relative_to_string_parts(text string)
 }
 
 fn parse_temporal_relative_to_string(text string) ?TemporalRelativeToStringParts {
-	time_separator := temporal_plain_date_time_separator_index(text)
+	time_separator := temporal_instant_date_time_separator_index(text)
 	if time_separator < 0 {
 		date_text := temporal_plain_date_strip_date_annotation(text) or { return none }
 		date := parse_temporal_plain_date_only(date_text) or { return none }

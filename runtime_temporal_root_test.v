@@ -72,6 +72,12 @@ fn test_runtime_temporal_zoned_date_time_constructor_converts_arguments() {
 	assert result.value.display() == '0|UTC|iso8601|1|+01:00|RangeError,RangeError,RangeError'
 }
 
+fn test_runtime_temporal_zoned_date_time_compare_exact_time() {
+	source := 'var a = new Temporal.ZonedDateTime(217175010123456789n, "+01:00"); var b = new Temporal.ZonedDateTime(1572342398271986102n, "+01:00"); var c = new Temporal.ZonedDateTime(946711800000000000n, "-08:00"); var d = new Temporal.ZonedDateTime(946704600000000000n, "-04:00"); var bag = { year: 1976, monthCode: "M11", day: 18, hour: 15, minute: 23, second: 30, millisecond: 123, microsecond: 456, nanosecond: 789, offset: "+01:00", timeZone: "+01:00", calendar: "2016-12-31T23:59:60+00:00[UTC]" }; var caught = ""; try { Temporal.ZonedDateTime.compare({ year: 2021, month: 10, day: 28, offset: "-07:00", timeZone: "+01:00" }, a); } catch (e) { caught = e.name; } [Temporal.ZonedDateTime.compare(a, b), Temporal.ZonedDateTime.compare(bag, a), Temporal.ZonedDateTime.compare(a, "2019-10-29T10:46:38.271986102+01:00[+01:00]"), caught, Temporal.ZonedDateTime.compare(c, d), Temporal.PlainDateTime.compare(c.toPlainDateTime(), d.toPlainDateTime()), Temporal.ZonedDateTime.compare(a, a.withTimeZone("+05:30"))].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '-1|0|-1|RangeError|1|-1|0'
+}
+
 fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); (t instanceof Temporal.PlainTime) + ":" + t.hour + ":" + t.minute + ":" + t.second + ":" + t.millisecond + ":" + t.microsecond + ":" + t.nanosecond;'
 	result := run(source, empty_dom(), strict_policy())

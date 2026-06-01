@@ -23,6 +23,7 @@ fn static_native_function_length(owner string, method string) int {
 		temporal_duration_name { temporal_duration_static_length(method) }
 		temporal_instant_name { temporal_instant_static_length(method) }
 		temporal_plain_date_name { temporal_plain_date_static_length(method) }
+		temporal_plain_date_time_name { temporal_plain_date_time_static_length(method) }
 		temporal_zoned_date_time_name { temporal_zoned_date_time_static_length(method) }
 		else { typed_array_static_function_length(method) }
 	}

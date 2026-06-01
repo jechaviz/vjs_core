@@ -8,8 +8,11 @@ const temporal_plain_year_month_native_name = 'Global.Temporal.PlainYearMonth'
 const temporal_plain_year_month_name = 'Temporal.PlainYearMonth'
 
 fn builtin_temporal_plain_date_time_constructor() Value {
-	return temporal_calendar_carrier_constructor(temporal_plain_date_time_native_name,
-		'PlainDateTime', 9, builtin_temporal_plain_date_time_prototype_object())
+	prototype := builtin_temporal_plain_date_time_prototype_object()
+	mut hidden := temporal_calendar_carrier_constructor_hidden(temporal_plain_date_time_native_name,
+		'PlainDateTime', 9, prototype)
+	hidden['compare'] = static_native_function(temporal_plain_date_time_name, 'compare')
+	return native_function_value(temporal_plain_date_time_native_name, 0).with_hidden_static_methods(hidden)
 }
 
 fn builtin_temporal_plain_month_day_constructor() Value {
@@ -23,6 +26,12 @@ fn builtin_temporal_plain_year_month_constructor() Value {
 }
 
 fn temporal_calendar_carrier_constructor(native_name string, display_name string, length int, prototype Value) Value {
+	hidden := temporal_calendar_carrier_constructor_hidden(native_name, display_name, length,
+		prototype)
+	return native_function_value(native_name, 0).with_hidden_static_methods(hidden)
+}
+
+fn temporal_calendar_carrier_constructor_hidden(native_name string, display_name string, length int, prototype Value) map[string]Value {
 	mut hidden := function_with_metadata(native_function_value(native_name, 0), display_name,
 		length).hidden.clone()
 	hidden['prototype'] = prototype
@@ -30,7 +39,7 @@ fn temporal_calendar_carrier_constructor(native_name string, display_name string
 	hidden[descriptor_writable_key('name')] = bool_value(false)
 	hidden[descriptor_writable_key('prototype')] = bool_value(false)
 	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
-	return native_function_value(native_name, 0).with_hidden_static_methods(hidden)
+	return hidden
 }
 
 fn builtin_temporal_plain_date_time_prototype_object() Value {
@@ -72,16 +81,46 @@ fn is_temporal_calendar_carrier_prototype_native(name string) bool {
 		|| name.starts_with('${temporal_plain_year_month_name}.prototype.')
 }
 
+fn is_temporal_plain_date_time_static_native(name string) bool {
+	return name.starts_with('${temporal_plain_date_time_name}.')
+}
+
+fn temporal_plain_date_time_static_length(method string) int {
+	return match method {
+		'compare' { 2 }
+		else { 0 }
+	}
+}
+
+fn (mut runtime Runtime) call_temporal_plain_date_time_static_values(name string, args []Value) !Value {
+	return match name {
+		'compare' { runtime.temporal_plain_date_time_compare_values(args)! }
+		else { error('unsupported ${temporal_plain_date_time_name}.${name}') }
+	}
+}
+
 fn (mut runtime Runtime) temporal_plain_date_time_construct_values(values []Value) !Value {
 	year := runtime.temporal_calendar_carrier_number(values, 0)!
 	month := runtime.temporal_calendar_carrier_number(values, 1)!
 	day := runtime.temporal_calendar_carrier_number(values, 2)!
+	hour := runtime.temporal_calendar_carrier_optional_number(values, 3)!
+	minute := runtime.temporal_calendar_carrier_optional_number(values, 4)!
+	second := runtime.temporal_calendar_carrier_optional_number(values, 5)!
+	millisecond := runtime.temporal_calendar_carrier_optional_number(values, 6)!
+	microsecond := runtime.temporal_calendar_carrier_optional_number(values, 7)!
+	nanosecond := runtime.temporal_calendar_carrier_optional_number(values, 8)!
 	calendar := if values.len > 9 { values[9] } else { string_value('iso8601') }
 	return runtime.temporal_calendar_carrier_object({
-		'year':     number_value(year)
-		'month':    number_value(month)
-		'day':      number_value(day)
-		'calendar': calendar
+		'year':        number_value(year)
+		'month':       number_value(month)
+		'day':         number_value(day)
+		'hour':        number_value(hour)
+		'minute':      number_value(minute)
+		'second':      number_value(second)
+		'millisecond': number_value(millisecond)
+		'microsecond': number_value(microsecond)
+		'nanosecond':  number_value(nanosecond)
+		'calendar':    calendar
 	}, temporal_plain_date_time_name,
 		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_date_time_name))
 }
@@ -121,6 +160,13 @@ fn (mut runtime Runtime) temporal_calendar_carrier_number(values []Value, index 
 		return 0
 	}
 	return number
+}
+
+fn (mut runtime Runtime) temporal_calendar_carrier_optional_number(values []Value, index int) !f64 {
+	if index >= values.len || values[index].kind == .undefined {
+		return 0
+	}
+	return runtime.temporal_calendar_carrier_number(values, index)
 }
 
 fn (mut runtime Runtime) temporal_calendar_carrier_object(hidden map[string]Value, text string, prototype Value) Value {

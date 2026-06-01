@@ -189,10 +189,11 @@ fn temporal_time_zone_annotation_id(text string) ?string {
 }
 
 fn temporal_time_zone_annotation_name_id(name string) ?string {
-	if name.to_upper() == 'UTC' {
+	clean := if name.starts_with('!') { name[1..] } else { name }
+	if clean.to_upper() == 'UTC' {
 		return 'UTC'
 	}
-	minutes := temporal_utc_offset_minute_total(name) or { return none }
+	minutes := temporal_utc_offset_minute_total(clean) or { return none }
 	return temporal_canonical_utc_offset_minutes(minutes)
 }
 
@@ -220,6 +221,8 @@ fn temporal_time_zone_annotation_remainder(text string) ?string {
 
 fn temporal_annotation_tail_valid(text string) bool {
 	mut index := 0
+	mut calendar_count := 0
+	mut critical_calendar := false
 	for index < text.len {
 		if text[index] != `[` {
 			return false
@@ -228,18 +231,43 @@ fn temporal_annotation_tail_valid(text string) bool {
 		if relative_end <= 1 {
 			return false
 		}
+		raw := text[index + 1..index + relative_end]
+		mut content := raw
+		critical := raw[0] == `!`
+		if critical {
+			if raw.len == 1 {
+				return false
+			}
+			content = raw[1..]
+		}
+		equals := content.index('=') or { -1 }
+		if equals >= 0 {
+			key := content[..equals]
+			if key == '' || equals == content.len - 1 || !temporal_annotation_key_valid(key) {
+				return false
+			}
+			if key == 'u-ca' {
+				calendar_count++
+				critical_calendar = critical_calendar || critical
+			} else if critical {
+				return false
+			}
+		} else {
+			return false
+		}
 		index += relative_end + 1
 	}
-	return true
+	return !(calendar_count > 1 && critical_calendar)
 }
 
 fn temporal_utc_offset_matches_annotation(offset string, annotation string) bool {
 	offset_minutes := temporal_utc_offset_whole_minute_total(offset) or { return false }
 	name := temporal_time_zone_annotation_name(annotation) or { return false }
-	if name.to_upper() == 'UTC' {
+	clean := if name.starts_with('!') { name[1..] } else { name }
+	if clean.to_upper() == 'UTC' {
 		return offset_minutes == 0
 	}
-	annotation_minutes := temporal_utc_offset_minute_total(name) or { return false }
+	annotation_minutes := temporal_utc_offset_minute_total(clean) or { return false }
 	return offset_minutes == annotation_minutes
 }
 
@@ -294,7 +322,8 @@ fn temporal_utc_offset_compact_body_valid(body string) bool {
 }
 
 fn temporal_fractional_suffix_valid(text string, dot_index int) bool {
-	if text.len <= dot_index + 1 || text[dot_index] != `.` || text.len > dot_index + 10 {
+	if text.len <= dot_index + 1 || !temporal_fraction_separator(text[dot_index])
+		|| text.len > dot_index + 10 {
 		return false
 	}
 	for index in dot_index + 1 .. text.len {
