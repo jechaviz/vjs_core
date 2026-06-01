@@ -16,6 +16,12 @@ fn (mut runtime Runtime) temporal_duration_validate_total_relative_to(value Valu
 		return
 	}
 	if value.kind == .object && value.text == temporal_zoned_date_time_name {
+		epoch_value := value.hidden['epochNanoseconds'] or { return }
+		if epoch_value.kind == .bigint {
+			runtime.temporal_duration_validate_total_zoned_epoch_text(epoch_value.text,
+				relative_to, unit, parts)!
+			return
+		}
 		epoch_nanoseconds := temporal_zoned_date_time_epoch_nanoseconds(value) or { return }
 		runtime.temporal_duration_validate_total_zoned_epoch(epoch_nanoseconds, relative_to, unit,
 			parts)!
@@ -93,8 +99,36 @@ fn (mut runtime Runtime) temporal_duration_validate_total_zoned_epoch(epoch_nano
 	}
 }
 
+fn (mut runtime Runtime) temporal_duration_validate_total_zoned_epoch_text(epoch_text string, relative_to TemporalPlainDateParts, unit string, parts TemporalDurationParts) ! {
+	runtime.temporal_duration_validate_total_zoned_epoch(epoch_text.f64(), relative_to, unit, parts)!
+	if runtime.throwing {
+		return
+	}
+	runtime.temporal_duration_validate_total_zoned_time_target_text(epoch_text, parts)!
+}
+
+fn (mut runtime Runtime) temporal_duration_validate_total_zoned_time_target_text(epoch_text string, parts TemporalDurationParts) ! {
+	clock := temporal_duration_signed_clock_nanoseconds(parts)
+	if clock.sign == 0 {
+		return
+	}
+	delta := if clock.sign < 0 { '-' + clock.digits } else { clock.digits }
+	target := bigint_decimal_add_text(epoch_text, delta)
+	limit := temporal_instant_limit_nanoseconds_text()
+	if bigint_decimal_compare_text(target, limit) > 0
+		|| bigint_decimal_compare_text(target, '-' + limit) < 0 {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.prototype.total target ZonedDateTime out of range')
+		return
+	}
+}
+
 fn temporal_duration_total_unit_needs_day_length(unit string) bool {
 	return unit in ['year', 'month', 'week', 'day']
+}
+
+fn temporal_instant_limit_nanoseconds_text() string {
+	return '8640000000000000000000'
 }
 
 fn temporal_duration_total_max_day_relative_epoch_nanoseconds() f64 {

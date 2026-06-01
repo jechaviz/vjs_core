@@ -315,6 +315,13 @@ fn test_runtime_temporal_duration_total_rejects_calendar_unit_time_remainder_aft
 	assert result.value.display() == 'RangeError'
 }
 
+fn test_runtime_temporal_duration_total_rejects_exact_zoned_time_target_out_of_range() {
+	source := 'var duration = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 0, 0, 1); var relativeTo = new Temporal.ZonedDateTime(864n * 10n**19n, "UTC"); var caught = ""; try { duration.total({ relativeTo, unit: "nanoseconds" }); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())
