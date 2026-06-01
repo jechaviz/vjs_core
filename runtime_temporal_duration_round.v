@@ -122,7 +122,14 @@ fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationP
 		if runtime.throwing {
 			return TemporalDurationRoundOptions{}
 		}
-		return temporal_duration_round_options_default(parts, smallest)
+		options := temporal_duration_round_options_default(parts, smallest)
+		if temporal_duration_round_requires_relative_to(parts, options.largest_unit,
+			options.smallest_unit) {
+			runtime.throw_js_error('RangeError',
+				'Temporal.Duration.prototype.round relativeTo is required for calendar units')
+			return TemporalDurationRoundOptions{}
+		}
+		return options
 	}
 	if !is_ecmascript_object_value(value) {
 		runtime.throw_type_error('Temporal.Duration.prototype.round options must be an object or string')

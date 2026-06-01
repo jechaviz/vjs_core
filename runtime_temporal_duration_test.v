@@ -399,6 +399,13 @@ fn test_runtime_temporal_duration_round_zoned_time_remainder_balances_date() {
 	assert result.value.display() == '5:6:10:5:48437:3:16'
 }
 
+fn test_runtime_temporal_duration_round_calendar_units_require_relative_to() {
+	source := 'var d = new Temporal.Duration(0, 0, 0, 5, 5, 5, 5, 5, 5, 5); var caught = []; for (var options of ["years", "months", "weeks", { smallestUnit: "years" }, { smallestUnit: "months" }, { smallestUnit: "weeks" }]) { try { d.round(options); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError,RangeError,RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_round_rejects_next_zoned_day_out_of_range() {
 	source := 'var instance = new Temporal.Duration(); var relativeTo = new Temporal.ZonedDateTime(86400_0000_0000_000_000_000n, "UTC"); var caught = ""; try { instance.round({ largestUnit: "days", smallestUnit: "minutes", relativeTo }); } catch (e) { caught = e.name; } caught;'
 	result := run(source, empty_dom(), strict_policy())
