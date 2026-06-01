@@ -32,7 +32,9 @@ fn builtin_temporal_instant_prototype_object() Value {
 	hidden['add'] = temporal_instant_prototype_method('add', 1)
 	hidden['equals'] = temporal_instant_prototype_method('equals', 1)
 	hidden['round'] = temporal_instant_prototype_method('round', 1)
+	hidden['since'] = temporal_instant_prototype_method('since', 1)
 	hidden['subtract'] = temporal_instant_prototype_method('subtract', 1)
+	hidden['until'] = temporal_instant_prototype_method('until', 1)
 	hidden[accessor_get_key('epochMilliseconds')] =
 		temporal_instant_prototype_getter('epochMilliseconds')
 	hidden[accessor_get_key('epochNanoseconds')] =
@@ -124,6 +126,12 @@ fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Valu
 	}
 	if func.text == '${temporal_instant_name}.prototype.round' {
 		return runtime.temporal_instant_round_value(epoch, args)!
+	}
+	if func.text == '${temporal_instant_name}.prototype.since' {
+		return runtime.temporal_instant_difference_value(epoch, args, 'since')!
+	}
+	if func.text == '${temporal_instant_name}.prototype.until' {
+		return runtime.temporal_instant_difference_value(epoch, args, 'until')!
 	}
 	method := func.text.all_after('${temporal_instant_name}.prototype.get.')
 	return match method {

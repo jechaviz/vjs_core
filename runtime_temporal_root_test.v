@@ -48,6 +48,12 @@ fn test_runtime_temporal_instant_round_modes_and_increments() {
 	assert result.value.display() == '217175010123988000:217175400000000000:-65261246400000000000:RangeError'
 }
 
+fn test_runtime_temporal_instant_since_until_return_balanced_duration() {
+	source := 'var a = new Temporal.Instant(1234567890123456789n); var b = new Temporal.Instant(2345678901234567890n); var d = b.since(a, { largestUnit: "hours", smallestUnit: "microseconds", roundingIncrement: 10, roundingMode: "halfExpand" }); var u = a.until(b); var caught = ""; try { b.since(a, { largestUnit: "minutes", smallestUnit: "hours" }); } catch (e) { caught = e.name; } [d.hours, d.minutes, d.seconds, d.milliseconds, d.microseconds, d.nanoseconds, u.seconds, u.milliseconds, u.microseconds, u.nanoseconds, caught].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '308641:56:51:111:110:0:1111111011:111:111:101:RangeError'
+}
+
 fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); (t instanceof Temporal.PlainTime) + ":" + t.hour + ":" + t.minute + ":" + t.second + ":" + t.millisecond + ":" + t.microsecond + ":" + t.nanosecond;'
 	result := run(source, empty_dom(), strict_policy())
