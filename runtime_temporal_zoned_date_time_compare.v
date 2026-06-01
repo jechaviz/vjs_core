@@ -356,8 +356,13 @@ fn (mut runtime Runtime) temporal_zoned_date_time_resolved_bag_from_raw(raw Temp
 		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime date is invalid')
 		return TemporalZonedDateTimeResolvedBag{}
 	}
+	epoch_nanoseconds := temporal_zoned_date_time_epoch_nanoseconds_from_fields(fields)
+	if !bigint_decimal_integer_abs_lte(epoch_nanoseconds, temporal_instant_limit_nanoseconds_text) {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime instant is invalid')
+		return TemporalZonedDateTimeResolvedBag{}
+	}
 	return TemporalZonedDateTimeResolvedBag{
-		epoch_nanoseconds: temporal_zoned_date_time_epoch_nanoseconds_from_fields(fields)
+		epoch_nanoseconds: epoch_nanoseconds
 		time_zone:         fields.time_zone
 		calendar:          raw.calendar
 	}
@@ -441,6 +446,11 @@ fn (mut runtime Runtime) temporal_zoned_date_time_fields_with_options(fields Tem
 		resolved_day = temporal_zoned_date_time_constrain_int(resolved_day, 1, temporal_plain_date_days_in_month(fields.year,
 			resolved_month))
 	}
+	time_fields := runtime.temporal_zoned_date_time_time_fields_with_overflow(fields,
+		options.overflow)!
+	if runtime.throwing {
+		return TemporalZonedDateTimeBagFields{}
+	}
 	offset_minutes := runtime.temporal_zoned_date_time_validate_offset_with_mode(fields.offset,
 		fields.time_zone, options.offset)!
 	if runtime.throwing {
@@ -451,12 +461,12 @@ fn (mut runtime Runtime) temporal_zoned_date_time_fields_with_options(fields Tem
 		month:          resolved_month
 		month_code:     fields.month_code
 		day:            resolved_day
-		hour:           fields.hour
-		minute:         fields.minute
-		second:         fields.second
-		millisecond:    fields.millisecond
-		microsecond:    fields.microsecond
-		nanosecond:     fields.nanosecond
+		hour:           time_fields.hour
+		minute:         time_fields.minute
+		second:         time_fields.second
+		millisecond:    time_fields.millisecond
+		microsecond:    time_fields.microsecond
+		nanosecond:     time_fields.nanosecond
 		offset:         fields.offset
 		time_zone:      fields.time_zone
 		offset_minutes: offset_minutes

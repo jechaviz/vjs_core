@@ -66,6 +66,8 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string) Valu
 	hidden[accessor_get_key('calendarId')] = temporal_calendar_carrier_prototype_getter(tag,
 		'calendarId')
 	if tag == temporal_plain_date_time_name {
+		hidden['toZonedDateTime'] = temporal_calendar_carrier_prototype_method(tag,
+			'toZonedDateTime', 1)
 		for field in temporal_plain_date_time_accessor_names() {
 			hidden[accessor_get_key(field)] = temporal_calendar_carrier_prototype_getter(tag, field)
 		}
@@ -83,6 +85,11 @@ fn temporal_plain_date_time_accessor_names() []string {
 fn temporal_calendar_carrier_prototype_getter(tag string, name string) Value {
 	return function_with_metadata(native_function_value('${tag}.prototype.get.${name}', 0),
 		'get ${name}', 0)
+}
+
+fn temporal_calendar_carrier_prototype_method(tag string, name string, length int) Value {
+	return function_with_metadata(native_function_value('${tag}.prototype.${name}', 0), name,
+		length)
 }
 
 fn is_temporal_calendar_carrier_prototype_native(name string) bool {
@@ -218,6 +225,9 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 	if receiver.kind != .object
 		|| receiver.text !in [temporal_plain_date_time_name, temporal_plain_month_day_name, temporal_plain_year_month_name] {
 		return runtime.throw_type_error('${func.text} receiver is not a Temporal calendar object')
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.toZonedDateTime' {
+		return runtime.temporal_plain_date_time_to_zoned_date_time_value(receiver, _args)!
 	}
 	method := func.text.all_after('.prototype.get.')
 	return match method {

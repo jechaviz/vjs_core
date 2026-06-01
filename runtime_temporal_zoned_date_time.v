@@ -47,6 +47,7 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 	}
 	hidden['equals'] = temporal_zoned_date_time_prototype_method('equals', 1)
 	hidden['toPlainDateTime'] = temporal_zoned_date_time_prototype_method('toPlainDateTime', 0)
+	hidden['with'] = temporal_zoned_date_time_prototype_method('with', 1)
 	hidden['withTimeZone'] = temporal_zoned_date_time_prototype_method('withTimeZone', 1)
 	for field in temporal_zoned_date_time_accessor_names() {
 		hidden[accessor_get_key(field)] = temporal_zoned_date_time_prototype_getter(field)
@@ -258,6 +259,9 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(f
 	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.toPlainDateTime' {
 		return runtime.temporal_zoned_date_time_to_plain_date_time_value(receiver)!
+	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.with' {
+		return runtime.temporal_zoned_date_time_with_value(receiver, _args)!
 	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.withTimeZone' {
 		return runtime.temporal_zoned_date_time_with_time_zone_value(receiver, _args)!

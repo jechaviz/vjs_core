@@ -43,3 +43,17 @@ fn test_runtime_temporal_zoned_date_time_from_overflow_test262_assert_shape() {
 	assert result.ok, result.error
 	assert result.value.display() == 'object with toString|get overflow.toString,call overflow.toString|object with toString|get overflow.toString,call overflow.toString'
 }
+
+fn test_runtime_temporal_zoned_date_time_with_partial_fields_and_overflow() {
+	source := 'function stamp(z) { var p = z.toPlainDateTime(); return [p.year, p.month, p.day, p.hour, p.minute, p.second, p.millisecond, p.microsecond, p.nanosecond].join("."); } var z = new Temporal.PlainDateTime(1976, 11, 18, 15, 23, 30, 123, 456, 789).toZonedDateTime("UTC"); var a = z.with({ month: 5, second: 15 }); var b = z.with({ monthCode: "M05" }); var c = z.with({ hour: 29, nanosecond: 9000 }, { overflow: "constrain" }); [stamp(a), stamp(b), stamp(c), Temporal.ZonedDateTime.prototype.with.length].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1976.5.18.15.23.15.123.456.789|1976.5.18.15.23.30.123.456.789|1976.11.18.23.23.30.123.456.999|1'
+}
+
+fn test_runtime_temporal_zoned_date_time_with_validation_and_offset_modes() {
+	source := 'var z = new Temporal.ZonedDateTime(0n, "UTC"); var names = []; for (var f of [function () { z.with({}); }, function () { z.with({ month: 5, monthCode: "M06" }); }, function () { z.with({ timeZone: "UTC", day: 1 }); }, function () { z.with(z); }, function () { z.with({ day: -1 }, null); }, function () { z.with({ hour: 29 }, { overflow: "reject" }); }, function () { z.with({ offset: 0 }); }]) { try { f(); names.push("none"); } catch (e) { names.push(e.name); } } var shifted = z.with({ hour: 1, offset: "+01" }, { offset: "use" }).epochNanoseconds; names.join(",") + ":" + shifted;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError,RangeError,TypeError,TypeError,RangeError,RangeError,TypeError:0'
+}
