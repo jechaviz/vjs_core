@@ -143,10 +143,12 @@ fn (mut runtime Runtime) to_temporal_plain_date_parts(value Value) !TemporalPlai
 			}
 		}
 		if value.text == temporal_zoned_date_time_name {
-			return TemporalPlainDateParts{
-				year:  1970
-				month: 1
-				day:   1
+			return temporal_zoned_date_time_plain_date_parts(value) or {
+				TemporalPlainDateParts{
+					year:  1970
+					month: 1
+					day:   1
+				}
 			}
 		}
 		return runtime.temporal_plain_date_parts_from_object(value)!

@@ -456,18 +456,5 @@ fn (mut runtime Runtime) temporal_duration_receiver_parts(receiver Value, method
 }
 
 fn (mut runtime Runtime) temporal_duration_total_value(parts TemporalDurationParts, args []Value) !Value {
-	unit_value := if args.len > 0 { args[0] } else { undefined_value() }
-	unit := if unit_value.kind == .object {
-		property := runtime.object_get_property_value(unit_value, 'unit')!
-		if runtime.throwing {
-			return undefined_value()
-		}
-		property.display()
-	} else {
-		unit_value.display()
-	}
-	return match unit {
-		'second', 'seconds' { number_value(temporal_duration_total_seconds(parts)) }
-		else { runtime.throw_js_error('RangeError', 'unsupported Temporal.Duration total unit') }
-	}
+	return runtime.temporal_duration_total_computed_value(parts, args)!
 }

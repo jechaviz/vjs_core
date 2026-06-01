@@ -266,6 +266,13 @@ fn test_runtime_temporal_duration_range_and_total_seconds() {
 	assert result.value.display().starts_with('RangeError,RangeError,RangeError,RangeError:9.007199254740992e+15'), result.value.display()
 }
 
+fn test_runtime_temporal_duration_total_fixed_calendar_and_zoned_units() {
+	source := 'var fixed = new Temporal.Duration(0, 0, 0, 5, 5, 5, 5, 5, 5, 5); var tiny = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 2, 31); var plain = new Temporal.PlainDate(2020, 2, 1); var months = new Temporal.Duration(0, 0, 0, 40).total({ unit: "months", relativeTo: plain }).toPrecision(16); var zdt = new Temporal.ZonedDateTime(63072000000000000n, "UTC"); var zweeks = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5).total({ unit: "weeks", relativeTo: zdt }).toPrecision(16); [fixed.total("hours"), tiny.total({ unit: "seconds" }), months, zweeks].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '125.08472361250139:0.002031:1.354838709677420:288.3159804976935'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())

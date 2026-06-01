@@ -1,12 +1,14 @@
 module veloscript_core
 
+import math
+
 const temporal_zoned_date_time_native_name = 'Global.Temporal.ZonedDateTime'
 const temporal_zoned_date_time_name = 'Temporal.ZonedDateTime'
 
 fn builtin_temporal_zoned_date_time_constructor() Value {
 	prototype := builtin_temporal_zoned_date_time_prototype_object()
-	mut hidden := function_with_metadata(native_function_value(temporal_zoned_date_time_native_name,
-		0), 'ZonedDateTime', 2).hidden.clone()
+	mut hidden := function_with_metadata(native_function_value(temporal_zoned_date_time_native_name, 0),
+		'ZonedDateTime', 2).hidden.clone()
 	hidden['prototype'] = prototype
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	hidden[descriptor_writable_key('name')] = bool_value(false)
@@ -72,4 +74,15 @@ fn (mut runtime Runtime) current_temporal_zoned_date_time_prototype() Value {
 		return prototype
 	}
 	return builtin_temporal_zoned_date_time_prototype_object()
+}
+
+fn temporal_zoned_date_time_plain_date_parts(value Value) ?TemporalPlainDateParts {
+	epoch := temporal_zoned_date_time_epoch_nanoseconds(value) or { return none }
+	unix_epoch := TemporalPlainDateParts{
+		year:  1970
+		month: 1
+		day:   1
+	}
+	day_delta := int(math.floor(epoch / temporal_day_nanoseconds_f64))
+	return temporal_plain_date_from_epoch_day(temporal_plain_date_epoch_day(unix_epoch) + day_delta)
 }
