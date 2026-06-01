@@ -35,8 +35,30 @@ fn bigint_decimal_sub_text(left string, right string) string {
 fn bigint_decimal_mul_text(left string, right string) string {
 	left_parts := bigint_decimal_parts(left)
 	right_parts := bigint_decimal_parts(right)
+	if left_parts.digits == '0' || right_parts.digits == '0' {
+		return '0'
+	}
+	negative := left_parts.negative != right_parts.negative
+	if zeros := bigint_decimal_power_of_ten_zeros(left_parts.digits) {
+		return bigint_decimal_normalize_signed(negative, right_parts.digits + '0'.repeat(zeros))
+	}
+	if zeros := bigint_decimal_power_of_ten_zeros(right_parts.digits) {
+		return bigint_decimal_normalize_signed(negative, left_parts.digits + '0'.repeat(zeros))
+	}
 	digits := bigint_decimal_abs_mul(left_parts.digits, right_parts.digits)
-	return bigint_decimal_normalize_signed(left_parts.negative != right_parts.negative, digits)
+	return bigint_decimal_normalize_signed(negative, digits)
+}
+
+fn bigint_decimal_power_of_ten_zeros(digits string) ?int {
+	if digits.len == 0 || digits[0] != `1` {
+		return none
+	}
+	for index := 1; index < digits.len; index++ {
+		if digits[index] != `0` {
+			return none
+		}
+	}
+	return digits.len - 1
 }
 
 fn bigint_decimal_div_mod_text(left string, right string) !(string, string) {
