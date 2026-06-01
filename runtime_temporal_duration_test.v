@@ -28,6 +28,13 @@ fn test_runtime_temporal_duration_prototype_field_getters() {
 	assert result.value.display() == '1:2:3:4:5:6:7:8:9:10:function:TypeError'
 }
 
+fn test_runtime_temporal_duration_blank_getter() {
+	source := 'var getBlank = Object.getOwnPropertyDescriptor(Temporal.Duration.prototype, "blank").get; var nonzero = Temporal.Duration.from("P3DT1H"); var negative = Temporal.Duration.from("-PT2H20M30S"); var zero = Temporal.Duration.from("PT0S"); var bagZero = Temporal.Duration.from({ years: 0, months: 0, weeks: 0, days: 0, hours: 0, minutes: 0, seconds: 0, milliseconds: 0, microseconds: 0, nanoseconds: 0 }); var caught = ""; try { getBlank.call({}); } catch (e) { caught = e.name; } [nonzero.blank, negative.blank, zero.blank, bagZero.blank, new Temporal.Duration().blank, typeof getBlank, caught].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:false:true:true:true:function:TypeError'
+}
+
 fn test_runtime_temporal_duration_string_surface_methods() {
 	source := 'var d = new Temporal.Duration(0, 0, 0, 1, 2, 3, 4, 5, 6, 7); var caught = []; for (var f of [() => d.valueOf(), () => d < d, () => Temporal.Duration.prototype.toJSON.call({})]) { try { f(); } catch (e) { caught.push(e.name); } } d.toJSON({ get smallestUnit() { throw new Error("options read"); } }) + ":" + d.toLocaleString("en") + ":" + caught.join(",");'
 	result := run(source, empty_dom(), strict_policy())

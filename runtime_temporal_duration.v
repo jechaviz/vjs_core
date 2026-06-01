@@ -89,6 +89,7 @@ fn builtin_temporal_duration_prototype_object() Value {
 		tag_key:          string_value(temporal_duration_name)
 	}
 	hidden[accessor_get_key('sign')] = temporal_duration_prototype_getter('sign')
+	hidden[accessor_get_key('blank')] = temporal_duration_prototype_getter('blank')
 	for field in temporal_duration_fields {
 		hidden[accessor_get_key(field)] = temporal_duration_prototype_getter(field)
 	}
@@ -441,6 +442,7 @@ fn temporal_duration_getter_value(parts TemporalDurationParts, field string) Val
 		'microseconds' { number_value(parts.microseconds) }
 		'nanoseconds' { number_value(parts.nanoseconds) }
 		'sign' { number_value(temporal_duration_sign(parts)) }
+		'blank' { bool_value(temporal_duration_sign(parts) == 0) }
 		else { undefined_value() }
 	}
 }
