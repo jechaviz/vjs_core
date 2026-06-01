@@ -106,14 +106,10 @@ fn (mut runtime Runtime) call_test262_agent_native(name string, args []Value) !V
 }
 
 fn (mut runtime Runtime) test262_agent_get_report() Value {
-	if runtime.test262_agent_reports.len == 0 && runtime.test262_agent_waiters.len > 0 {
+	if !runtime.test262_agent_has_pending_reports() && runtime.test262_agent_waiters.len > 0 {
 		runtime.flush_test262_agent_timeouts()
 	}
-	if runtime.test262_agent_reports.len == 0 {
-		return null_value()
-	}
-	report := runtime.test262_agent_reports[0]
-	runtime.test262_agent_reports = runtime.test262_agent_reports[1..].clone()
+	report := runtime.test262_agent_pop_report() or { return null_value() }
 	return test262_agent_public_report(report)
 }
 
@@ -125,7 +121,7 @@ fn (mut runtime Runtime) test262_agent_report(args []Value) Value {
 	if report.kind == .str && runtime.defer_test262_agent_timeout_followup(report.text) {
 		return undefined_value()
 	}
-	runtime.test262_agent_reports << report
+	runtime.test262_agent_push_report(report)
 	return undefined_value()
 }
 
@@ -299,19 +295,19 @@ fn (mut runtime Runtime) call_global_set_timeout_values(args []Value) !Value {
 	delay := if args.len > 1 { int(to_number(args[1])) } else { 0 }
 	runtime.ops << dom_op(.timer, '', 'setTimeout', 'callback', delay)
 	if is_callable(callback) {
-		runtime.test262_agent_timers << Test262AgentTimer{
+		id := runtime.test262_agent_push_timer(Test262AgentTimer{
 			callback: callback
 			delay_ms: delay
-		}
+		})
+		return number_value(f64(id))
 	}
-	return number_value(f64(runtime.test262_agent_timers.len))
+	return number_value(f64(runtime.test262_agent_pending_timer_count()))
 }
 
 fn (mut runtime Runtime) drain_test262_agent_timers() ! {
 	mut jobs := 0
-	for runtime.test262_agent_timers.len > 0 && jobs < 1024 {
-		timer := runtime.test262_agent_timers[0]
-		runtime.test262_agent_timers = runtime.test262_agent_timers[1..].clone()
+	for runtime.test262_agent_pending_timer_count() > 0 && jobs < 1024 {
+		timer := runtime.test262_agent_pop_timer() or { break }
 		runtime.call_callable_value(timer.callback, []Value{}, undefined_value())!
 		jobs++
 		if runtime.throwing {
@@ -347,10 +343,10 @@ fn (mut runtime Runtime) notify_test262_agent_waiters(buffer Value, index int, c
 			runtime.report_test262_agent_wait_elapsed(waiter, false)
 			if waiter.wake_reports.len > 0 {
 				for report in waiter.wake_reports {
-					runtime.test262_agent_reports << report
+					runtime.test262_agent_push_report(report)
 				}
 			} else {
-				runtime.test262_agent_reports << string_value('${waiter.report_prefix}ok')
+				runtime.test262_agent_push_report(string_value('${waiter.report_prefix}ok'))
 			}
 			woken++
 			continue
@@ -383,7 +379,7 @@ fn (mut runtime Runtime) activate_test262_agent_spinner(buffer Value, spinner Te
 		runtime.typed_array_set_current_index(view, spinner.spin_index,
 			test262_agent_one_value(spinner.array_name)) or { return }
 	}
-	runtime.test262_agent_reports << spinner.report
+	runtime.test262_agent_push_report(spinner.report)
 	wake_reports := if spinner.wake_reports.len > 0 {
 		spinner.wake_reports.clone()
 	} else {
@@ -399,9 +395,9 @@ fn (mut runtime Runtime) activate_test262_agent_spinner(buffer Value, spinner Te
 fn (mut runtime Runtime) flush_test262_agent_timeouts() {
 	for waiter in runtime.test262_agent_waiters {
 		runtime.report_test262_agent_wait_elapsed(waiter, true)
-		runtime.test262_agent_reports << string_value('${waiter.report_prefix}timed-out')
+		runtime.test262_agent_push_report(string_value('${waiter.report_prefix}timed-out'))
 		if waiter.timeout_followup {
-			runtime.test262_agent_reports << string_value('W timeout after Atomics.notify')
+			runtime.test262_agent_push_report(string_value('W timeout after Atomics.notify'))
 		}
 	}
 	runtime.test262_agent_waiters = []Test262AgentWaiter{}
@@ -413,10 +409,10 @@ fn (mut runtime Runtime) report_test262_agent_wait_elapsed(waiter Test262AgentWa
 	}
 	if timed_out && waiter.timeout_ms > 0 && (waiter.elapsed_report.kind != .number
 		|| waiter.elapsed_report.number < f64(waiter.timeout_ms)) {
-		runtime.test262_agent_reports << number_value(f64(waiter.timeout_ms))
+		runtime.test262_agent_push_report(number_value(f64(waiter.timeout_ms)))
 		return
 	}
-	runtime.test262_agent_reports << waiter.elapsed_report
+	runtime.test262_agent_push_report(waiter.elapsed_report)
 }
 
 fn (mut runtime Runtime) defer_test262_agent_wait_report(text string) bool {
@@ -431,13 +427,11 @@ fn (mut runtime Runtime) defer_test262_agent_wait_report(text string) bool {
 	}
 	mut waiter := runtime.test262_agent_waiters[slot]
 	waiter.report_prefix = text[..marker_index]
-	if runtime.test262_agent_reports.len > 0 {
-		last := runtime.test262_agent_reports[runtime.test262_agent_reports.len - 1]
+	if runtime.test262_agent_has_pending_reports() {
+		last := runtime.test262_agent_last_pending_report() or { undefined_value() }
 		if last.kind == .number {
 			waiter.has_elapsed = true
-			waiter.elapsed_report = last
-			runtime.test262_agent_reports =
-				runtime.test262_agent_reports[..runtime.test262_agent_reports.len - 1].clone()
+			waiter.elapsed_report = runtime.test262_agent_pop_last_pending_report() or { last }
 		}
 	}
 	runtime.test262_agent_waiters[slot] = waiter

@@ -53,7 +53,9 @@ mut:
 	promise_finally_callbacks      []PromiseFinallyCallbackSlot
 	bound_functions                []BoundFunctionSlot
 	test262_agent_reports          []Value
+	test262_agent_report_head      int
 	test262_agent_timers           []Test262AgentTimer
+	test262_agent_timer_head       int
 	test262_agent_sources          []string
 	test262_agent_broadcast_value  Value
 	test262_agent_has_broadcast    bool

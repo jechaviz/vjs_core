@@ -7,6 +7,22 @@ fn test_runtime_test262_agent_report_queue_supports_bound_get_report() {
 	assert result.value.display() == '42:null'
 }
 
+fn test_runtime_test262_agent_report_queue_compacts_consumed_head() {
+	mut runtime := new_runtime(strict_policy(), empty_dom()) or {
+		assert false, err.msg()
+		return
+	}
+	for index in 0 .. 96 {
+		runtime.test262_agent_push_report(number_value(index))
+	}
+	for index in 0 .. 80 {
+		report := runtime.test262_agent_get_report()
+		assert report.display() == '${index}'
+	}
+	assert runtime.test262_agent_pending_report_count() == 16
+	assert runtime.test262_agent_report_head < test262_agent_queue_compact_min_head
+}
+
 fn test_runtime_test262_agent_surface_exposes_global_timer_and_timeouts() {
 	source := 'typeof $262.agent.monotonicNow + ":" + ($262.agent.monotonicNow() <= $262.agent.monotonicNow()) + ":" + $262.agent.timeouts.small + ":" + (this.setTimeout === setTimeout);'
 	result := run(source, empty_dom(), strict_policy())
