@@ -308,6 +308,13 @@ fn test_runtime_temporal_duration_total_rejects_normalized_time_target_out_of_ra
 	assert result.value.display() == 'RangeError'
 }
 
+fn test_runtime_temporal_duration_total_rejects_calendar_unit_time_remainder_after_max_date() {
+	source := 'var duration = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 0, 0, 1); var relativeTo = new Temporal.PlainDate(275760, 9, 13); var caught = ""; try { duration.total({ relativeTo, unit: "years" }); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())

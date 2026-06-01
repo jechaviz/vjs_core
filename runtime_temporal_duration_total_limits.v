@@ -6,7 +6,7 @@ fn (mut runtime Runtime) temporal_duration_validate_total_relative_to(value Valu
 	if value.kind == .undefined {
 		return
 	}
-	runtime.temporal_duration_validate_total_plain_date_target(relative_to, parts)!
+	runtime.temporal_duration_validate_total_plain_date_target(relative_to, unit, parts)!
 	if runtime.throwing {
 		return
 	}
@@ -22,7 +22,7 @@ fn (mut runtime Runtime) temporal_duration_validate_total_relative_to(value Valu
 	}
 }
 
-fn (mut runtime Runtime) temporal_duration_validate_total_plain_date_target(relative_to TemporalPlainDateParts, parts TemporalDurationParts) ! {
+fn (mut runtime Runtime) temporal_duration_validate_total_plain_date_target(relative_to TemporalPlainDateParts, unit string, parts TemporalDurationParts) ! {
 	target := temporal_duration_date_target(relative_to, parts)
 	if !temporal_plain_date_in_range(target) {
 		runtime.throw_js_error('RangeError',
@@ -30,11 +30,20 @@ fn (mut runtime Runtime) temporal_duration_validate_total_plain_date_target(rela
 		return
 	}
 	time_days := temporal_duration_total_time_extra_days(parts)
+	mut time_target := target
 	if time_days == 0 {
+		time_target = target
+	} else {
+		time_target = temporal_plain_date_add_days(target, time_days)
+	}
+	if !temporal_plain_date_in_range(time_target) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.prototype.total target PlainDateTime out of range')
 		return
 	}
-	time_target := temporal_plain_date_add_days(target, time_days)
-	if !temporal_plain_date_in_range(time_target) {
+	if temporal_duration_total_unit_needs_day_length(unit)
+		&& temporal_duration_total_time_remainder_positive(parts)
+		&& temporal_plain_date_compare_to(time_target, temporal_plain_date_max_year, temporal_plain_date_max_month, temporal_plain_date_max_day) == 0 {
 		runtime.throw_js_error('RangeError',
 			'Temporal.Duration.prototype.total target PlainDateTime out of range')
 		return
@@ -111,4 +120,13 @@ fn temporal_duration_total_time_extra_days(parts TemporalDurationParts) int {
 		return 0
 	}
 	return int(math.floor(time_seconds / 86400.0))
+}
+
+fn temporal_duration_total_time_remainder_positive(parts TemporalDurationParts) bool {
+	time_seconds := temporal_duration_time_total_seconds(parts)
+	if time_seconds == 0 {
+		return false
+	}
+	whole_days := math.floor(time_seconds / 86400.0)
+	return time_seconds - whole_days * 86400.0 > 0
 }
