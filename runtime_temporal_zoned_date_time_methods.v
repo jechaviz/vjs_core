@@ -67,6 +67,37 @@ fn (mut runtime Runtime) temporal_zoned_date_time_to_plain_date_time_value(recei
 	return runtime.temporal_plain_date_time_object_from_instant_parts(parts, calendar)
 }
 
+fn (mut runtime Runtime) temporal_zoned_date_time_to_instant_value(receiver Value) !Value {
+	epoch := temporal_zoned_date_time_epoch_nanoseconds_bigint(receiver) or {
+		return runtime.throw_type_error('Temporal.ZonedDateTime epochNanoseconds missing')
+	}
+	return runtime.temporal_instant_object(epoch, runtime.current_temporal_instant_prototype())
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_to_plain_date_value(receiver Value) !Value {
+	parts := temporal_zoned_date_time_local_parts(receiver) or {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime timeZone is invalid')
+		return undefined_value()
+	}
+	return runtime.temporal_plain_date_object(parts.date,
+		runtime.current_temporal_plain_date_prototype())
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_to_plain_time_value(receiver Value) !Value {
+	parts := temporal_zoned_date_time_local_parts(receiver) or {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime timeZone is invalid')
+		return undefined_value()
+	}
+	return runtime.temporal_plain_time_object(TemporalPlainTimeParts{
+		hour:        parts.hour
+		minute:      parts.minute
+		second:      parts.second
+		millisecond: parts.nanosecond / 1000000
+		microsecond: (parts.nanosecond / 1000) % 1000
+		nanosecond:  parts.nanosecond % 1000
+	}, runtime.current_temporal_plain_time_prototype())
+}
+
 fn (mut runtime Runtime) temporal_zoned_date_time_equals_value(receiver Value, args []Value) !Value {
 	other := if args.len > 0 { args[0] } else { undefined_value() }
 	left := runtime.temporal_zoned_date_time_comparable_from_value(receiver)!

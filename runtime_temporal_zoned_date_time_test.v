@@ -57,3 +57,10 @@ fn test_runtime_temporal_zoned_date_time_with_validation_and_offset_modes() {
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError,RangeError,TypeError,TypeError,RangeError,RangeError,TypeError:0'
 }
+
+fn test_runtime_temporal_zoned_date_time_plain_and_instant_conversions() {
+	source := 'var z = Temporal.ZonedDateTime.from("2019-10-29T09:46:38.271986102Z[-07:00]"); var d = z.toPlainDate(); var t = z.toPlainTime(); var i = z.toInstant(); var n = new Temporal.ZonedDateTime(1001n, "-00:02").toPlainTime(); [i.epochNanoseconds, d.year, d.month, d.monthCode, d.day, t.hour, t.minute, t.second, t.millisecond, t.microsecond, t.nanosecond, n.hour, n.minute, n.second, n.millisecond, n.microsecond, n.nanosecond, Temporal.ZonedDateTime.prototype.toInstant.length].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1572342398271986102|2019|10|M10|29|2|46|38|271|986|102|23|58|0|0|1|1|0'
+}

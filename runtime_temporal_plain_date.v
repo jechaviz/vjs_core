@@ -32,9 +32,16 @@ fn builtin_temporal_plain_date_prototype_object() Value {
 		tag_key:       string_value(temporal_plain_date_name)
 	}
 	hidden[accessor_get_key('calendarId')] = temporal_plain_date_prototype_getter('calendarId')
+	for field in temporal_plain_date_accessor_names() {
+		hidden[accessor_get_key(field)] = temporal_plain_date_prototype_getter(field)
+	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'Temporal.PlainDate.prototype', 'Temporal.PlainDate.prototype')
+}
+
+fn temporal_plain_date_accessor_names() []string {
+	return ['year', 'month', 'monthCode', 'day']
 }
 
 fn temporal_plain_date_prototype_getter(name string) Value {
@@ -353,9 +360,6 @@ fn (mut runtime Runtime) temporal_plain_date_parts_from_object(value Value) !Tem
 
 fn (mut runtime Runtime) temporal_plain_date_object(parts TemporalPlainDateParts, prototype Value) Value {
 	hidden := {
-		'year':                         number_value(parts.year)
-		'month':                        number_value(parts.month)
-		'day':                          number_value(parts.day)
 		temporal_plain_date_slot_year:  number_value(parts.year)
 		temporal_plain_date_slot_month: number_value(parts.month)
 		temporal_plain_date_slot_day:   number_value(parts.day)
@@ -387,8 +391,33 @@ fn (mut runtime Runtime) call_temporal_plain_date_prototype_native_values(func V
 	method := func.text.all_after('${temporal_plain_date_name}.prototype.get.')
 	return match method {
 		'calendarId' { string_value('iso8601') }
+		'monthCode' { temporal_plain_date_month_code_value(receiver) }
+		'year', 'month', 'day' { temporal_plain_date_slot_value(receiver, method) }
 		else { error('unsupported ${func.text}') }
 	}
+}
+
+fn temporal_plain_date_slot_value(value Value, name string) Value {
+	slot := match name {
+		'year' { temporal_plain_date_slot_year }
+		'month' { temporal_plain_date_slot_month }
+		'day' { temporal_plain_date_slot_day }
+		else { '' }
+	}
+
+	return value.hidden[slot] or { undefined_value() }
+}
+
+fn temporal_plain_date_month_code_value(value Value) Value {
+	month_value := value.hidden[temporal_plain_date_slot_month] or { return undefined_value() }
+	if month_value.kind != .number {
+		return undefined_value()
+	}
+	month := int(month_value.number)
+	if month < 1 || month > 12 {
+		return undefined_value()
+	}
+	return string_value('M${pad_int(month, 2)}')
 }
 
 fn temporal_plain_date_days_in_month(year int, month int) int {

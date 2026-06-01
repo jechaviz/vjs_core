@@ -46,7 +46,10 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 		tag_key:       string_value(temporal_zoned_date_time_name)
 	}
 	hidden['equals'] = temporal_zoned_date_time_prototype_method('equals', 1)
+	hidden['toInstant'] = temporal_zoned_date_time_prototype_method('toInstant', 0)
+	hidden['toPlainDate'] = temporal_zoned_date_time_prototype_method('toPlainDate', 0)
 	hidden['toPlainDateTime'] = temporal_zoned_date_time_prototype_method('toPlainDateTime', 0)
+	hidden['toPlainTime'] = temporal_zoned_date_time_prototype_method('toPlainTime', 0)
 	hidden['with'] = temporal_zoned_date_time_prototype_method('with', 1)
 	hidden['withTimeZone'] = temporal_zoned_date_time_prototype_method('withTimeZone', 1)
 	for field in temporal_zoned_date_time_accessor_names() {
@@ -259,6 +262,15 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(f
 	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.toPlainDateTime' {
 		return runtime.temporal_zoned_date_time_to_plain_date_time_value(receiver)!
+	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.toInstant' {
+		return runtime.temporal_zoned_date_time_to_instant_value(receiver)!
+	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.toPlainDate' {
+		return runtime.temporal_zoned_date_time_to_plain_date_value(receiver)!
+	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.toPlainTime' {
+		return runtime.temporal_zoned_date_time_to_plain_time_value(receiver)!
 	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.with' {
 		return runtime.temporal_zoned_date_time_with_value(receiver, _args)!
