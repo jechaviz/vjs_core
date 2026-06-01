@@ -24,6 +24,12 @@ fn test_runtime_temporal_instant_compare_uses_object_to_string() {
 	assert result.value.display() == '0:2'
 }
 
+fn test_runtime_temporal_instant_epoch_factories() {
+	source := 'var a = Temporal.Instant.fromEpochMilliseconds(10); var b = Temporal.Instant.fromEpochNanoseconds(10000000n); a.epochNanoseconds + ":" + b.epochNanoseconds + ":" + a.equals(b);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '10000000:10000000:true'
+}
+
 fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); (t instanceof Temporal.PlainTime) + ":" + t.hour + ":" + t.minute + ":" + t.second + ":" + t.millisecond + ":" + t.microsecond + ":" + t.nanosecond;'
 	result := run(source, empty_dom(), strict_policy())

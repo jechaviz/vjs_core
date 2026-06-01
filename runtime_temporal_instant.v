@@ -11,6 +11,10 @@ fn builtin_temporal_instant_constructor() Value {
 		'Instant', 1).hidden.clone()
 	hidden['compare'] = static_native_function(temporal_instant_name, 'compare')
 	hidden['from'] = static_native_function(temporal_instant_name, 'from')
+	hidden['fromEpochMilliseconds'] = static_native_function(temporal_instant_name,
+		'fromEpochMilliseconds')
+	hidden['fromEpochNanoseconds'] = static_native_function(temporal_instant_name,
+		'fromEpochNanoseconds')
 	hidden['prototype'] = prototype
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	hidden[descriptor_writable_key('name')] = bool_value(false)
@@ -25,6 +29,7 @@ fn builtin_temporal_instant_prototype_object() Value {
 		'constructor': global_native_function('Temporal.Instant')
 		tag_key:       string_value(temporal_instant_name)
 	}
+	hidden['equals'] = temporal_instant_prototype_method('equals', 1)
 	hidden[accessor_get_key('epochMilliseconds')] =
 		temporal_instant_prototype_getter('epochMilliseconds')
 	hidden[accessor_get_key('epochNanoseconds')] =
@@ -39,6 +44,11 @@ fn temporal_instant_prototype_getter(name string) Value {
 		0), 'get ${name}', 0)
 }
 
+fn temporal_instant_prototype_method(name string, length int) Value {
+	return function_with_metadata(native_function_value('${temporal_instant_name}.prototype.${name}',
+		0), name, length)
+}
+
 fn is_temporal_instant_prototype_native(name string) bool {
 	return name.starts_with('${temporal_instant_name}.prototype.')
 }
@@ -51,6 +61,8 @@ fn temporal_instant_static_length(method string) int {
 	return match method {
 		'compare' { 2 }
 		'from' { 1 }
+		'fromEpochMilliseconds' { 1 }
+		'fromEpochNanoseconds' { 1 }
 		else { 0 }
 	}
 }
@@ -59,6 +71,8 @@ fn (mut runtime Runtime) call_temporal_instant_static_values(name string, args [
 	return match name {
 		'compare' { runtime.temporal_instant_compare_values(args)! }
 		'from' { runtime.temporal_instant_from_values(args)! }
+		'fromEpochMilliseconds' { runtime.temporal_instant_from_epoch_milliseconds_values(args)! }
+		'fromEpochNanoseconds' { runtime.temporal_instant_from_epoch_nanoseconds_values(args)! }
 		else { error('unsupported ${temporal_instant_name}.${name}') }
 	}
 }
@@ -87,9 +101,17 @@ fn (mut runtime Runtime) current_temporal_instant_prototype() Value {
 		builtin_temporal_instant_prototype_object())
 }
 
-fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Value, receiver Value, _args []Value) !Value {
+fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Value, receiver Value, args []Value) !Value {
 	epoch := temporal_instant_epoch_nanoseconds(receiver) or {
 		return runtime.throw_type_error('${func.text} receiver is not a Temporal.Instant')
+	}
+	if func.text == '${temporal_instant_name}.prototype.equals' {
+		other := if args.len > 0 { args[0] } else { undefined_value() }
+		other_epoch := runtime.temporal_instant_epoch_nanoseconds_from_value(other)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return bool_value(bigint_decimal_compare_text(epoch.text, other_epoch) == 0)
 	}
 	method := func.text.all_after('${temporal_instant_name}.prototype.get.')
 	return match method {

@@ -40,6 +40,37 @@ fn (mut runtime Runtime) temporal_instant_from_values(args []Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
+	return runtime.temporal_instant_object_from_epoch_text(epoch)
+}
+
+fn (mut runtime Runtime) temporal_instant_from_epoch_milliseconds_values(args []Value) !Value {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	milliseconds := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !is_finite_number(milliseconds) || !is_integer_number(milliseconds) {
+		runtime.throw_js_error('RangeError', 'Temporal.Instant.fromEpochMilliseconds invalid epoch')
+		return undefined_value()
+	}
+	epoch := bigint_decimal_mul_text(i64(milliseconds).str(), '1000000')
+	return runtime.temporal_instant_object_from_epoch_text(epoch)
+}
+
+fn (mut runtime Runtime) temporal_instant_from_epoch_nanoseconds_values(args []Value) !Value {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	epoch := runtime.to_bigint_value(value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.temporal_instant_object_from_epoch_text(epoch.text)
+}
+
+fn (mut runtime Runtime) temporal_instant_object_from_epoch_text(epoch string) Value {
+	if !bigint_decimal_integer_abs_lte(epoch, temporal_instant_limit_nanoseconds_text) {
+		runtime.throw_js_error('RangeError', 'Temporal.Instant epochNanoseconds out of range')
+		return undefined_value()
+	}
 	return runtime.temporal_instant_object(bigint_value(epoch),
 		runtime.current_temporal_instant_prototype())
 }
@@ -78,8 +109,8 @@ fn (mut runtime Runtime) temporal_instant_epoch_nanoseconds_from_string(text str
 		runtime.throw_js_error('RangeError', 'invalid Temporal.Instant string')
 		return ''
 	}
-	if !bigint_decimal_integer_abs_lte(epoch, temporal_instant_limit_nanoseconds_text) {
-		runtime.throw_js_error('RangeError', 'Temporal.Instant epochNanoseconds out of range')
+	_ := runtime.temporal_instant_object_from_epoch_text(epoch)
+	if runtime.throwing {
 		return ''
 	}
 	return epoch
