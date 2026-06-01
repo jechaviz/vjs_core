@@ -12,6 +12,11 @@ fn (mut runtime Runtime) temporal_duration_total_computed_value(parts TemporalDu
 	if runtime.throwing {
 		return undefined_value()
 	}
+	runtime.temporal_duration_validate_total_relative_to(options.relative_to,
+		options.relative_to_date, options.unit, parts)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if temporal_duration_total_unit_is_calendar(options.unit) {
 		return runtime.temporal_duration_calendar_total_value(parts, options)!
 	}

@@ -280,6 +280,13 @@ fn test_runtime_temporal_duration_total_calendar_fraction_uses_exact_decimal_rat
 	assert result.value.display() == '1.3548387096774193'
 }
 
+fn test_runtime_temporal_duration_total_validates_relative_to_datetime_edges() {
+	source := 'var blank = new Temporal.Duration(); var five = new Temporal.Duration(0, 0, 0, 0, 0, 5); var caught = []; var early = blank.total({ unit: "minutes", relativeTo: "+275760-09-13T00:00Z[UTC]" }); blank.total({ unit: "days", relativeTo: "+275760-09-12T00:00:00+00:00[UTC]" }); try { blank.total({ unit: "days", relativeTo: "+275760-09-12T00:00:01+00:00[UTC]" }); } catch (e) { caught.push(e.name); } try { five.total({ unit: "minutes", relativeTo: "+275760-09-13T00:00Z[UTC]" }); } catch (e) { caught.push(e.name); } blank.total({ unit: "minutes", relativeTo: "-271821-04-19" }); try { five.total({ unit: "minutes", relativeTo: "-271821-04-19" }); } catch (e) { caught.push(e.name); } caught.join(",") + ":" + early;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError,RangeError:0'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())
