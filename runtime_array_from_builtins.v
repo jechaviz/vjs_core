@@ -133,6 +133,7 @@ fn (mut runtime Runtime) array_from_constructed_iterator_result(source Value, so
 		if step.done {
 			return runtime.array_set_constructed_length_or_throw(result, index)
 		}
+		runtime.guard_array_next_item(index, 'Array.from iterator result')!
 		mapped := if has_mapper {
 			runtime.array_from_mapped_item(step.value, index, mapper, this_arg)!
 		} else {
@@ -161,6 +162,7 @@ fn (mut runtime Runtime) array_from_constructed_live_array_result(source Value, 
 		if index >= length {
 			return runtime.array_set_constructed_length_or_throw(result, index)
 		}
+		runtime.guard_array_next_item(index, 'Array.from live array result')!
 		value := runtime.array_like_index_value(current, index)!
 		if runtime.throwing {
 			return undefined_value()
@@ -204,6 +206,7 @@ fn (mut runtime Runtime) array_from_mapped_iterator_items(source Value, source_r
 		if runtime.throwing || step.done {
 			return items
 		}
+		runtime.guard_array_next_item(items.len, 'Array.from iterator source')!
 		items << runtime.array_from_mapped_item(step.value, index, mapper, this_arg)!
 		if runtime.throwing {
 			runtime.array_from_close_iterator_after_throw(current_iterator)!
@@ -244,6 +247,7 @@ fn (mut runtime Runtime) array_from_live_array_mapped_items(source Value, source
 		if runtime.throwing {
 			return items
 		}
+		runtime.guard_array_next_item(items.len, 'Array.from live array source')!
 		items << runtime.array_from_mapped_item(value, index, mapper, this_arg)!
 		if runtime.throwing {
 			return items

@@ -118,6 +118,7 @@ fn (mut runtime Runtime) array_from_async_iterator_collect(source Value, mapper 
 			runtime.array_from_close_iterator_after_throw(current_iterator)!
 			return array_value([])
 		}
+		runtime.guard_array_next_item(out.len, 'Array.fromAsync iterator source')!
 		out << value
 		index++
 	}
@@ -164,6 +165,7 @@ fn (mut runtime Runtime) array_from_async_constructed_iterator_collect(source Va
 		} else {
 			awaited
 		}
+		runtime.guard_array_next_item(index, 'Array.fromAsync iterator result')!
 		result = runtime.array_create_data_property_or_throw(result, index.str(), value)!
 		if runtime.throwing {
 			runtime.array_from_close_iterator_after_throw(current_iterator)!

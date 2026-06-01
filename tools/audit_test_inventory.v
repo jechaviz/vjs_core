@@ -3,7 +3,7 @@ module main
 import os
 
 const max_lines = 600
-const expected_test_functions = 1473
+const expected_test_functions = 1475
 const ignored_dirs = ['.tmp', '.git', '.cache', 'build']
 
 fn main() {
@@ -160,7 +160,10 @@ fn expected_test_files() []string {
 		'runtime_array_copy_within_abrupt_test.v',
 		'runtime_array_every_typed_array_resize_test.v',
 		'runtime_array_filter_test.v',
+		'runtime_array_find_last_test.v',
 		'runtime_array_foreach_test.v',
+		'runtime_array_from_async_close_test.v',
+		'runtime_array_from_async_test.v',
 		'runtime_array_join_test.v',
 		'runtime_array_length_assignment_test.v',
 		'runtime_array_map_test.v',
@@ -178,8 +181,11 @@ fn expected_test_files() []string {
 		'runtime_array_modern_find_typed_compare_uint8_clamped_test.v',
 		'runtime_array_modern_find_typed_compare_uint8_test.v',
 		'runtime_array_modern_find_typed_test.v',
+		'runtime_array_modern_from_error_test.v',
+		'runtime_array_modern_from_iterator_test.v',
 		'runtime_array_modern_from_test.v',
 		'runtime_array_modern_iteration_test.v',
+		'runtime_array_modern_of_test.v',
 		'runtime_array_modern_properties_test.v',
 		'runtime_array_modern_search_test.v',
 		'runtime_array_modern_splice_test.v',
@@ -285,6 +291,8 @@ fn expected_test_files() []string {
 		'runtime_regexp_split_fast_test.v',
 		'runtime_regexp_test.v',
 		'runtime_relational_test.v',
+		'runtime_resource_budget_iteration_test.v',
+		'runtime_resource_budget_process_test.v',
 		'runtime_resource_budget_test.v',
 		'runtime_static_constants_test.v',
 		'runtime_static_method_test.v',
@@ -300,8 +308,11 @@ fn expected_test_files() []string {
 		'runtime_string_modern_test.v',
 		'runtime_string_raw_test.v',
 		'runtime_string_regexp_test.v',
+		'runtime_symbol_iterator_array_test.v',
+		'runtime_symbol_iterator_collection_test.v',
 		'runtime_symbol_iterator_test.v',
 		'runtime_symbol_prototype_test.v',
+		'runtime_symbol_registry_test.v',
 		'runtime_temporal_duration_test.v',
 		'runtime_temporal_root_test.v',
 		'runtime_temporal_zoned_date_time_test.v',

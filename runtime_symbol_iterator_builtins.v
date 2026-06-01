@@ -392,6 +392,7 @@ fn (mut runtime Runtime) iterator_object_items_with_next(iterator Value, initial
 		if runtime.last_call_function_updated {
 			next = function_with_shared_closure_updates(next, runtime.last_call_function_value)
 		}
+		runtime.guard_array_next_item(items.len, 'iterator materialization')!
 		items << value
 	}
 	return items

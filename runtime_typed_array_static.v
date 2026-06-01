@@ -79,7 +79,7 @@ fn typed_array_static_method(name string, owner string) string {
 
 fn (mut runtime Runtime) typed_array_from_static_values(values []Value, constructor Value) !Value {
 	if !runtime.reflect_is_constructor_value(constructor)
-		|| typed_array_static_is_intrinsic_constructor(constructor) {
+		&& !typed_array_static_is_intrinsic_constructor(constructor) {
 		return runtime.throw_type_error('TypedArray.from this value is not a typed array constructor')
 	}
 	if values.len == 0 {
@@ -171,6 +171,7 @@ fn (mut runtime Runtime) typed_array_from_iterator_items(source Value, iterator_
 		if step.done {
 			break
 		}
+		runtime.guard_array_next_item(items.len, 'typed array iterator source materialization')!
 		items << step.value
 	}
 	return items
@@ -246,6 +247,9 @@ fn (mut runtime Runtime) typed_array_from_mapped_value(item Value, index int, ma
 }
 
 fn (mut runtime Runtime) typed_array_from_create_target(constructor Value, length int) !Value {
+	if typed_array_static_is_intrinsic_constructor(constructor) {
+		return runtime.throw_type_error('TypedArray.from this value is not a typed array constructor')
+	}
 	if !runtime.reflect_is_constructor_value(constructor) {
 		return runtime.throw_type_error('TypedArray.from this value is not a constructor')
 	}
@@ -274,8 +278,5 @@ fn (mut runtime Runtime) typed_array_from_create_target(constructor Value, lengt
 }
 
 fn (mut runtime Runtime) typed_array_from_write_value(target Value, index int, value Value) !Value {
-	if index >= runtime.typed_array_current_length(target) {
-		return runtime.throw_type_error('TypedArray.from target is out of bounds')
-	}
 	return runtime.typed_array_set_current_index(target, index, value)
 }

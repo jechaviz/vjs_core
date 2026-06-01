@@ -4,6 +4,9 @@ import math
 
 fn (mut runtime Runtime) array_concat_values(receiver Value, values []Value) !Value {
 	if array_concat_dense_simple_append(receiver, values) {
+		runtime.guard_array_items(receiver.items.len + values.len, 'Array.prototype.concat') or {
+			return runtime.throw_js_error('RangeError', err.msg())
+		}
 		mut items := receiver.items.clone()
 		items << values
 		return runtime.array_value(items)

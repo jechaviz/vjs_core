@@ -58,6 +58,18 @@ fn (mut runtime Runtime) guard_array_items(items int, label string) ! {
 	runtime.reserve_runtime_bytes(items * runtime_value_estimated_bytes, label)!
 }
 
+fn (mut runtime Runtime) guard_array_next_item(index int, label string) ! {
+	if index < 0 {
+		return error('resource budget exceeded: ${label} requested a negative array index')
+	}
+	next_items := index + 1
+	limit := runtime.policy.max_array_items
+	if limit > 0 && next_items > limit {
+		return error(resource_budget_message(label, next_items, limit, 'array items'))
+	}
+	runtime.reserve_runtime_bytes(runtime_value_estimated_bytes, label)!
+}
+
 fn (mut runtime Runtime) guard_function_activation(arg_count int, closure_count int, label string) ! {
 	runtime.reserve_runtime_bytes(runtime_activation_estimated_bytes +
 		(arg_count + closure_count) * runtime_value_estimated_bytes, label)!
