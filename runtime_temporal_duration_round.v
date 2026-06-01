@@ -22,6 +22,10 @@ fn (mut runtime Runtime) temporal_duration_round_value(parts TemporalDurationPar
 		return runtime.temporal_duration_object(result,
 			runtime.current_temporal_duration_prototype())
 	}
+	if calendar := temporal_duration_round_calendar_unit_parts(parts, options) {
+		return runtime.temporal_duration_object(calendar,
+			runtime.current_temporal_duration_prototype())
+	}
 	if exact := temporal_duration_round_exact_calendar_larger_parts(parts, options) {
 		return runtime.temporal_duration_object(exact,
 			runtime.current_temporal_duration_prototype())

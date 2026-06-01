@@ -378,6 +378,13 @@ fn test_runtime_temporal_duration_round_exact_calendar_larger_unit() {
 	assert result.value.display() == '1:0:-1:0:1:0'
 }
 
+fn test_runtime_temporal_duration_round_calendar_half_expand_default() {
+	source := 'var d = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var relativeTo = new Temporal.PlainDate(2020, 1, 1); var pos = d.round({ smallestUnit: "years", relativeTo }); var neg = d.negated().round({ smallestUnit: "years", relativeTo }); [pos.years, pos.months, neg.years, neg.months].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '6:0:-6:0'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())

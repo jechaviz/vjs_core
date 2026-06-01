@@ -1,0 +1,80 @@
+module veloscript_core
+
+import math
+
+fn temporal_duration_round_calendar_unit_parts(parts TemporalDurationParts, options TemporalDurationRoundOptions) ?TemporalDurationParts {
+	if !options.has_relative_to || options.smallest_unit !in ['year', 'month'] {
+		return none
+	}
+	if options.largest_unit !in ['year', 'month'] {
+		return none
+	}
+	rounded_units := temporal_duration_round_f64_to_increment(temporal_duration_total_calendar_unit(parts,
+		options.relative_to_date, options.smallest_unit), options.rounding_increment,
+		options.rounding_mode)
+	if options.smallest_unit == 'year' {
+		return TemporalDurationParts{
+			years: f64(rounded_units)
+		}
+	}
+	return temporal_duration_round_month_units_to_parts(rounded_units, options.largest_unit)
+}
+
+fn temporal_duration_round_month_units_to_parts(months int, largest string) TemporalDurationParts {
+	if largest == 'month' {
+		return TemporalDurationParts{
+			months: f64(months)
+		}
+	}
+	sign := if months < 0 { -1 } else { 1 }
+	abs_months := if months < 0 { -months } else { months }
+	return TemporalDurationParts{
+		years:  f64((abs_months / 12) * sign)
+		months: f64((abs_months % 12) * sign)
+	}
+}
+
+fn temporal_duration_round_f64_to_increment(value f64, increment i64, rounding_mode string) int {
+	if value == 0 {
+		return 0
+	}
+	sign := if value < 0 { -1 } else { 1 }
+	step := if increment < 1 { i64(1) } else { increment }
+	scaled := temporal_abs(value) / f64(step)
+	lower := int(math.floor(scaled))
+	fraction := scaled - f64(lower)
+	mut magnitude := lower
+	if temporal_duration_round_f64_fraction_up(lower, fraction, rounding_mode, sign) {
+		magnitude++
+	}
+	return magnitude * int(step) * sign
+}
+
+fn temporal_duration_round_f64_fraction_up(lower int, fraction f64, rounding_mode string, sign int) bool {
+	if fraction == 0 {
+		return false
+	}
+	half_cmp := temporal_duration_round_f64_half_cmp(fraction)
+	return match rounding_mode {
+		'ceil' { sign > 0 }
+		'floor' { sign < 0 }
+		'expand' { true }
+		'halfCeil' { half_cmp > 0 || (half_cmp == 0 && sign > 0) }
+		'halfFloor' { half_cmp > 0 || (half_cmp == 0 && sign < 0) }
+		'halfExpand' { half_cmp >= 0 }
+		'halfTrunc' { half_cmp > 0 }
+		'halfEven' { half_cmp > 0 || (half_cmp == 0 && lower % 2 == 1) }
+		else { false }
+	}
+}
+
+fn temporal_duration_round_f64_half_cmp(fraction f64) int {
+	epsilon := 0.000000000001
+	if fraction < 0.5 - epsilon {
+		return -1
+	}
+	if fraction > 0.5 + epsilon {
+		return 1
+	}
+	return 0
+}
