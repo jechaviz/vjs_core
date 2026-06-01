@@ -64,7 +64,7 @@ fn temporal_utc_offset_whole_minute_total(text string) ?int {
 }
 
 fn temporal_utc_offset_minute_total(text string) ?int {
-	if text.len < 5 || (text[0] != `+` && text[0] != `-`) {
+	if text.len < 3 || (text[0] != `+` && text[0] != `-`) {
 		return none
 	}
 	body := text[1..]
@@ -73,7 +73,9 @@ fn temporal_utc_offset_minute_total(text string) ?int {
 	}
 	hours := temporal_two_digit_value(body, 0)
 	mut minutes := 0
-	if body.len == 4 {
+	if body.len == 2 {
+		minutes = 0
+	} else if body.len == 4 {
 		if !temporal_two_digit_range(body, 2, 59) {
 			return none
 		}

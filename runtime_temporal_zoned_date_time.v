@@ -59,17 +59,73 @@ fn is_temporal_zoned_date_time_prototype_native(name string) bool {
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_construct_values(values []Value) !Value {
-	epoch_nanoseconds := if values.len > 0 { values[0] } else { undefined_value() }
-	if epoch_nanoseconds.kind != .bigint {
-		return runtime.throw_type_error('Temporal.ZonedDateTime epochNanoseconds must be a BigInt')
+	raw_epoch := if values.len > 0 { values[0] } else { undefined_value() }
+	epoch_nanoseconds := runtime.to_bigint_value(raw_epoch)!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	time_zone := if values.len > 1 { values[1] } else { undefined_value() }
-	if time_zone.kind == .undefined || time_zone.kind == .null {
-		return runtime.throw_type_error('Temporal.ZonedDateTime timeZone is required')
+	if !bigint_decimal_integer_abs_lte(epoch_nanoseconds.text,
+		temporal_instant_limit_nanoseconds_text) {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime epochNanoseconds out of range')
+		return undefined_value()
 	}
-	calendar := if values.len > 2 { values[2] } else { string_value('iso8601') }
+	raw_time_zone := if values.len > 1 { values[1] } else { undefined_value() }
+	time_zone := runtime.temporal_zoned_date_time_constructor_time_zone(raw_time_zone)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	raw_calendar := if values.len > 2 { values[2] } else { undefined_value() }
+	calendar := runtime.temporal_zoned_date_time_constructor_calendar(raw_calendar)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	return runtime.temporal_zoned_date_time_object(epoch_nanoseconds, time_zone, calendar,
 		runtime.current_temporal_zoned_date_time_prototype())
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_constructor_time_zone(value Value) !Value {
+	if value.kind != .str {
+		return runtime.throw_type_error('Temporal.ZonedDateTime timeZone must be a string')
+	}
+	if _ := temporal_iso_date_time_time_zone_id(value.text) {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime timeZone is invalid')
+		return undefined_value()
+	}
+	id := temporal_time_zone_string_id(value.text) or {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime timeZone is invalid')
+		return undefined_value()
+	}
+	return string_value(id)
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_constructor_calendar(value Value) !Value {
+	if value.kind == .undefined {
+		return string_value('iso8601')
+	}
+	if value.kind != .str {
+		return runtime.throw_type_error('Temporal.ZonedDateTime calendar must be a string')
+	}
+	if temporal_ascii_equals_ignore_case(value.text, 'iso8601') {
+		return string_value('iso8601')
+	}
+	runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime calendar is invalid')
+	return undefined_value()
+}
+
+fn temporal_ascii_equals_ignore_case(text string, expected string) bool {
+	if text.len != expected.len {
+		return false
+	}
+	for index := 0; index < text.len; index++ {
+		mut ch := text[index]
+		if ch >= `A` && ch <= `Z` {
+			ch += 32
+		}
+		if ch != expected[index] {
+			return false
+		}
+	}
+	return true
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_construct_values_with_new_target(values []Value, target Value, new_target Value) !Value {

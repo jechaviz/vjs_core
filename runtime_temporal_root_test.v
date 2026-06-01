@@ -66,6 +66,12 @@ fn test_runtime_temporal_instant_to_zoned_date_time_iso() {
 	assert result.value.display() == '1000000000000000000|UTC|iso8601|+01:46|TypeError'
 }
 
+fn test_runtime_temporal_zoned_date_time_constructor_converts_arguments() {
+	source := 'var a = new Temporal.ZonedDateTime(false, "uTc", "iSo8601"); var b = new Temporal.ZonedDateTime(true, "+01"); var caught = []; try { new Temporal.ZonedDateTime(8640000000000000000001n, "+00"); } catch (e) { caught.push(e.name); } try { new Temporal.ZonedDateTime(0n, "1997-12-04T12:34[+01:00]"); } catch (e) { caught.push(e.name); } try { new Temporal.ZonedDateTime(0n, "UTC", "notacal"); } catch (e) { caught.push(e.name); } [a.epochNanoseconds, a.timeZoneId, a.calendarId, b.epochNanoseconds, b.timeZoneId, caught.join(",")].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '0|UTC|iso8601|1|+01:00|RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); (t instanceof Temporal.PlainTime) + ":" + t.hour + ":" + t.minute + ":" + t.second + ":" + t.millisecond + ":" + t.microsecond + ":" + t.nanosecond;'
 	result := run(source, empty_dom(), strict_policy())
