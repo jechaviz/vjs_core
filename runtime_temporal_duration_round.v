@@ -49,6 +49,12 @@ fn (mut runtime Runtime) temporal_duration_round_value(parts TemporalDurationPar
 }
 
 fn (mut runtime Runtime) temporal_duration_validate_round_relative_to(parts TemporalDurationParts, options TemporalDurationRoundOptions) ! {
+	if options.has_relative_to {
+		runtime.temporal_duration_validate_round_plain_date_target(parts, options)!
+		if runtime.throwing {
+			return
+		}
+	}
 	if options.relative_to.kind != .object
 		|| options.relative_to.text != temporal_zoned_date_time_name {
 		return
@@ -76,6 +82,24 @@ fn (mut runtime Runtime) temporal_duration_validate_round_relative_to(parts Temp
 		|| bigint_decimal_compare_text(target, '-' + temporal_instant_limit_nanoseconds_text()) < 0 {
 		runtime.throw_js_error('RangeError',
 			'Temporal.Duration.prototype.round target ZonedDateTime out of range')
+	}
+}
+
+fn (mut runtime Runtime) temporal_duration_validate_round_plain_date_target(parts TemporalDurationParts, options TemporalDurationRoundOptions) ! {
+	target := temporal_duration_date_target(options.relative_to_date, parts)
+	if !temporal_plain_date_in_range(target) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.prototype.round target PlainDate out of range')
+		return
+	}
+	time_days := temporal_duration_total_time_extra_days(parts)
+	if time_days == 0 {
+		return
+	}
+	time_target := temporal_plain_date_add_days(target, time_days)
+	if !temporal_plain_date_in_range(time_target) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.prototype.round target PlainDateTime out of range')
 	}
 }
 

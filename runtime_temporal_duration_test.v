@@ -413,6 +413,13 @@ fn test_runtime_temporal_duration_round_allows_float64_precision_loss() {
 	assert result.value.display() == 'true|PT18014398509.48198S|18014398509|481|976'
 }
 
+fn test_runtime_temporal_duration_round_rejects_relative_date_target_out_of_range() {
+	source := 'var relativeTo = new Temporal.PlainDate(2000, 1, 1); var caught = []; for (var options of [{ relativeTo, smallestUnit: "years" }, { relativeTo, smallestUnit: "months" }, { relativeTo, smallestUnit: "weeks" }, { relativeTo, largestUnit: "days" }]) { var duration = options.largestUnit ? new Temporal.Duration(0, 0, 1, Math.trunc((2 ** 53) / 86400)) : new Temporal.Duration(0, 0, 0, 500000000); try { duration.round(options); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())
