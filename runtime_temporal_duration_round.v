@@ -83,6 +83,11 @@ fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationP
 			'Temporal.Duration.prototype.round largestUnit or smallestUnit is required')
 		return TemporalDurationRoundOptions{}
 	}
+	if largest == '' && smallest == 'week' && temporal_duration_has_calendar_units(parts) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.prototype.round largestUnit is required when rounding calendar units to weeks')
+		return TemporalDurationRoundOptions{}
+	}
 	if largest == '' || largest == 'auto' {
 		largest = temporal_duration_default_round_largest_unit(parts, smallest)
 	}
