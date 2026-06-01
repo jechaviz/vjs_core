@@ -20,6 +20,40 @@ fn temporal_duration_round_calendar_unit_parts(parts TemporalDurationParts, opti
 	return temporal_duration_round_month_units_to_parts(rounded_units, options.largest_unit)
 }
 
+fn temporal_duration_round_calendar_parts_from_total(total TemporalSignedDecimal, options TemporalDurationRoundOptions) TemporalDurationParts {
+	day_text, remainder := temporal_decimal_div_mod_i64(total.digits, temporal_duration_ns_per_day)
+	signed_days := int(bigint_decimal_integer_to_f64(day_text)) * total.sign
+	target := temporal_plain_date_add_days(options.relative_to_date, signed_days)
+	mut base := options.relative_to_date
+	mut numbers := []f64{len: temporal_duration_fields.len, init: 0}
+	if options.largest_unit == 'year' {
+		years := temporal_calendar_whole_units_between(base, target, 'year')
+		numbers[0] = f64(years)
+		base = temporal_plain_date_add_calendar_units(base, 'year', years)
+	}
+	months := temporal_calendar_whole_units_between(base, target, 'month')
+	numbers[1] = f64(months)
+	base = temporal_plain_date_add_calendar_units(base, 'month', months)
+	remaining_days := temporal_plain_date_epoch_day(target) - temporal_plain_date_epoch_day(base)
+	if options.smallest_unit == 'week' {
+		numbers[2] = f64(temporal_duration_round_calendar_remainder_weeks(remaining_days,
+			remainder, total.sign, options))
+	} else {
+		numbers[3] = f64(remaining_days)
+		temporal_duration_fill_lower_time_units(mut numbers, remainder, 'day')
+	}
+	for index, value in numbers {
+		numbers[index] = canonical_temporal_duration_number(value)
+	}
+	return temporal_duration_parts_from_numbers(numbers)
+}
+
+fn temporal_duration_round_calendar_remainder_weeks(days int, remainder i64, sign int, options TemporalDurationRoundOptions) int {
+	fractional_days := f64(remainder) * f64(sign) / f64(temporal_duration_ns_per_day)
+	return temporal_duration_round_f64_to_increment((f64(days) + fractional_days) / 7.0,
+		options.rounding_increment, options.rounding_mode)
+}
+
 fn temporal_duration_round_month_units_to_parts(months int, largest string) TemporalDurationParts {
 	if largest == 'month' {
 		return TemporalDurationParts{

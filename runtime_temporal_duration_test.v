@@ -385,6 +385,20 @@ fn test_runtime_temporal_duration_round_calendar_half_expand_default() {
 	assert result.value.display() == '6:0:-6:0'
 }
 
+fn test_runtime_temporal_duration_round_calendar_week_smallest_with_relative_to() {
+	source := 'var d = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var relativeTo = new Temporal.PlainDate(2000, 1, 1); var years = d.round({ largestUnit: "years", smallestUnit: "weeks", relativeTo }); var months = d.round({ largestUnit: "months", smallestUnit: "weeks", relativeTo }); [years.years, years.months, years.weeks, years.days, months.years, months.months, months.weeks, months.days].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5:6:1:0:0:66:1:0'
+}
+
+fn test_runtime_temporal_duration_round_zoned_time_remainder_balances_date() {
+	source := 'var d = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var relativeTo = new Temporal.ZonedDateTime(63072000_000_000_000n, "UTC"); var years = d.round({ largestUnit: "years", smallestUnit: "hours", relativeTo }); var hours = d.round({ largestUnit: "hours", smallestUnit: "hours", relativeTo }); var halfEven = new Temporal.Duration(0, 0, 0, 3, 12).round({ smallestUnit: "hours", roundingIncrement: 8, roundingMode: "halfEven", relativeTo: new Temporal.ZonedDateTime(0n, "UTC") }); [years.years, years.months, years.days, years.hours, hours.hours, halfEven.days, halfEven.hours].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5:6:10:5:48437:3:16'
+}
+
 fn test_runtime_temporal_duration_round_rejects_next_zoned_day_out_of_range() {
 	source := 'var instance = new Temporal.Duration(); var relativeTo = new Temporal.ZonedDateTime(86400_0000_0000_000_000_000n, "UTC"); var caught = ""; try { instance.round({ largestUnit: "days", smallestUnit: "minutes", relativeTo }); } catch (e) { caught = e.name; } caught;'
 	result := run(source, empty_dom(), strict_policy())

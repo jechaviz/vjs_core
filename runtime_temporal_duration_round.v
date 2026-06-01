@@ -213,59 +213,6 @@ fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationP
 	}
 }
 
-fn temporal_duration_round_uses_zoned_time_remainder(parts TemporalDurationParts, options TemporalDurationRoundOptions) bool {
-	return options.relative_to.kind == .object
-		&& options.relative_to.text == temporal_zoned_date_time_name && options.smallest_unit != ''
-		&& temporal_duration_round_unit_rank(options.smallest_unit) > temporal_duration_round_unit_rank('day')
-		&& temporal_duration_has_date_units(parts)
-}
-
-fn temporal_duration_round_zoned_time_remainder_parts(parts TemporalDurationParts, options TemporalDurationRoundOptions) TemporalDurationParts {
-	clock := TemporalDurationParts{
-		hours:        parts.hours
-		minutes:      parts.minutes
-		seconds:      parts.seconds
-		milliseconds: parts.milliseconds
-		microseconds: parts.microseconds
-		nanoseconds:  parts.nanoseconds
-	}
-	rounded_clock := temporal_duration_round_total_to_increment(temporal_duration_signed_clock_nanoseconds(clock),
-		options)
-	clock_largest := temporal_duration_largest_existing_time_unit(clock)
-	clock_parts := temporal_duration_parts_from_signed_total(rounded_clock, clock_largest)
-	return TemporalDurationParts{
-		years:        parts.years
-		months:       parts.months
-		weeks:        parts.weeks
-		days:         parts.days
-		hours:        clock_parts.hours
-		minutes:      clock_parts.minutes
-		seconds:      clock_parts.seconds
-		milliseconds: clock_parts.milliseconds
-		microseconds: clock_parts.microseconds
-		nanoseconds:  clock_parts.nanoseconds
-	}
-}
-
-fn temporal_duration_largest_existing_time_unit(parts TemporalDurationParts) string {
-	if parts.hours != 0 {
-		return 'hour'
-	}
-	if parts.minutes != 0 {
-		return 'minute'
-	}
-	if parts.seconds != 0 {
-		return 'second'
-	}
-	if parts.milliseconds != 0 {
-		return 'millisecond'
-	}
-	if parts.microseconds != 0 {
-		return 'microsecond'
-	}
-	return 'nanosecond'
-}
-
 fn temporal_duration_round_exact_calendar_larger_parts(parts TemporalDurationParts, options TemporalDurationRoundOptions) ?TemporalDurationParts {
 	if !options.has_relative_to || options.largest_unit !in ['year', 'month']
 		|| temporal_duration_has_time_remainder(parts) {
@@ -543,28 +490,6 @@ fn temporal_duration_round_week_parts_from_total(total TemporalSignedDecimal) Te
 	temporal_duration_fill_lower_time_units(mut numbers, remainder, 'day')
 	for index, value in numbers {
 		numbers[index] = canonical_temporal_duration_number(value * f64(total.sign))
-	}
-	return temporal_duration_parts_from_numbers(numbers)
-}
-
-fn temporal_duration_round_calendar_parts_from_total(total TemporalSignedDecimal, options TemporalDurationRoundOptions) TemporalDurationParts {
-	day_text, remainder := temporal_decimal_div_mod_i64(total.digits, temporal_duration_ns_per_day)
-	signed_days := int(bigint_decimal_integer_to_f64(day_text)) * total.sign
-	target := temporal_plain_date_add_days(options.relative_to_date, signed_days)
-	mut base := options.relative_to_date
-	mut numbers := []f64{len: temporal_duration_fields.len, init: 0}
-	if options.largest_unit == 'year' {
-		years := temporal_calendar_whole_units_between(base, target, 'year')
-		numbers[0] = f64(years)
-		base = temporal_plain_date_add_calendar_units(base, 'year', years)
-	}
-	months := temporal_calendar_whole_units_between(base, target, 'month')
-	numbers[1] = f64(months)
-	base = temporal_plain_date_add_calendar_units(base, 'month', months)
-	numbers[3] = f64(temporal_plain_date_epoch_day(target) - temporal_plain_date_epoch_day(base))
-	temporal_duration_fill_lower_time_units(mut numbers, remainder, 'day')
-	for index, value in numbers {
-		numbers[index] = canonical_temporal_duration_number(value)
 	}
 	return temporal_duration_parts_from_numbers(numbers)
 }
