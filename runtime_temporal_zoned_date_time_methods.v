@@ -138,24 +138,6 @@ fn (mut runtime Runtime) temporal_zoned_date_time_to_json_value(receiver Value) 
 	return string_value(text)
 }
 
-fn temporal_zoned_date_time_iso_string(value Value) ?string {
-	epoch := temporal_zoned_date_time_epoch_nanoseconds_bigint(value) or { return none }
-	offset := temporal_zoned_date_time_offset_minutes(value) or { return none }
-	time_zone := temporal_zoned_date_time_zone_id_value(value)
-	if time_zone.kind != .str {
-		return none
-	}
-	options := TemporalInstantStringOptions{
-		precision:        temporal_instant_string_precision_auto
-		quantum:          '1'
-		rounding_mode:    'trunc'
-		offset_minutes:   offset
-		has_time_zone:    true
-		time_zone_offset: temporal_canonical_utc_offset_minutes(offset)
-	}
-	return temporal_instant_iso_string(epoch.text, options) + '[${time_zone.text}]'
-}
-
 fn (mut runtime Runtime) temporal_zoned_date_time_equals_value(receiver Value, args []Value) !Value {
 	other := if args.len > 0 { args[0] } else { undefined_value() }
 	left := runtime.temporal_zoned_date_time_comparable_from_value(receiver)!

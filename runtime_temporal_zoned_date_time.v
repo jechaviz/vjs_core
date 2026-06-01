@@ -52,6 +52,7 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 	hidden['toPlainDate'] = temporal_zoned_date_time_prototype_method('toPlainDate', 0)
 	hidden['toPlainDateTime'] = temporal_zoned_date_time_prototype_method('toPlainDateTime', 0)
 	hidden['toPlainTime'] = temporal_zoned_date_time_prototype_method('toPlainTime', 0)
+	hidden['toString'] = temporal_zoned_date_time_prototype_method('toString', 0)
 	hidden['valueOf'] = temporal_zoned_date_time_prototype_method('valueOf', 0)
 	hidden['with'] = temporal_zoned_date_time_prototype_method('with', 1)
 	hidden['withCalendar'] = temporal_zoned_date_time_prototype_method('withCalendar', 1)
@@ -270,6 +271,9 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(f
 	if func.text == '${temporal_zoned_date_time_name}.prototype.toJSON'
 		|| func.text == '${temporal_zoned_date_time_name}.prototype.toLocaleString' {
 		return runtime.temporal_zoned_date_time_to_json_value(receiver)!
+	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.toString' {
+		return runtime.temporal_zoned_date_time_to_string_value(receiver, _args)!
 	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.toInstant' {
 		return runtime.temporal_zoned_date_time_to_instant_value(receiver)!
