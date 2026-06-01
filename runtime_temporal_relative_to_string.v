@@ -86,10 +86,10 @@ fn parse_temporal_relative_to_time(text string) ?TemporalRelativeToTimeParts {
 		index += 2
 		if index < text.len && text[index] == `:` {
 			index++
-			if !temporal_two_digit_range(text, index, 59) {
+			if !temporal_second_range(text, index) {
 				return none
 			}
-			second = temporal_two_digit_value(text, index)
+			second = temporal_second_value(text, index)
 			index += 2
 			if index < text.len && text[index] == `.` {
 				nanosecond = temporal_fractional_nanoseconds(text, index) or { return none }
@@ -156,6 +156,15 @@ fn parse_temporal_relative_to_zone_suffix(text string) ?TemporalRelativeToZoneSu
 		return TemporalRelativeToZoneSuffix{}
 	}
 	return none
+}
+
+fn temporal_second_range(text string, index int) bool {
+	return temporal_two_digit_range(text, index, 60)
+}
+
+fn temporal_second_value(text string, index int) int {
+	value := temporal_two_digit_value(text, index)
+	return if value == 60 { 59 } else { value }
 }
 
 fn temporal_fractional_nanoseconds(text string, dot_index int) ?int {

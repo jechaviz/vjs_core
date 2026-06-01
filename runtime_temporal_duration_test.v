@@ -294,6 +294,13 @@ fn test_runtime_temporal_duration_total_rejects_relative_date_target_out_of_rang
 	assert result.value.display() == 'RangeError,RangeError,RangeError,RangeError'
 }
 
+fn test_runtime_temporal_duration_total_constrains_relative_to_leap_second() {
+	source := 'var instance = new Temporal.Duration(1, 0, 0, 0, 24); var a = instance.total({ unit: "days", relativeTo: "2016-12-31T23:59:60" }); var b = instance.total({ unit: "days", relativeTo: "2016-12-31T23:59:60+00:00[UTC]" }); var c = instance.total({ unit: "days", relativeTo: { year: 2016, month: 12, day: 31, hour: 23, minute: 59, second: 60 } }); var d = instance.total({ unit: "days", relativeTo: { year: 2016, month: 12, day: 31, hour: 23, minute: 59, second: 60, timeZone: "UTC" } }); [a, b, c, d].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '366:366:366:366'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())
