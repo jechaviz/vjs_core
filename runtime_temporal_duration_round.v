@@ -17,6 +17,11 @@ fn (mut runtime Runtime) temporal_duration_round_value(parts TemporalDurationPar
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if temporal_duration_round_uses_zoned_time_remainder(parts, options) {
+		result := temporal_duration_round_zoned_time_remainder_parts(parts, options)
+		return runtime.temporal_duration_object(result,
+			runtime.current_temporal_duration_prototype())
+	}
 	total := temporal_duration_round_total(parts, options)
 	rounded := temporal_duration_round_total_to_increment(total, options)
 	result := temporal_duration_round_parts_from_total(rounded, options)
@@ -123,6 +128,59 @@ fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationP
 		relative_to_date:   relative_to_date
 		has_relative_to:    has_relative_to
 	}
+}
+
+fn temporal_duration_round_uses_zoned_time_remainder(parts TemporalDurationParts, options TemporalDurationRoundOptions) bool {
+	return options.relative_to.kind == .object
+		&& options.relative_to.text == temporal_zoned_date_time_name && options.smallest_unit != ''
+		&& temporal_duration_round_unit_rank(options.smallest_unit) > temporal_duration_round_unit_rank('day')
+		&& temporal_duration_has_date_units(parts)
+}
+
+fn temporal_duration_round_zoned_time_remainder_parts(parts TemporalDurationParts, options TemporalDurationRoundOptions) TemporalDurationParts {
+	clock := TemporalDurationParts{
+		hours:        parts.hours
+		minutes:      parts.minutes
+		seconds:      parts.seconds
+		milliseconds: parts.milliseconds
+		microseconds: parts.microseconds
+		nanoseconds:  parts.nanoseconds
+	}
+	rounded_clock := temporal_duration_round_total_to_increment(temporal_duration_signed_clock_nanoseconds(clock),
+		options)
+	clock_largest := temporal_duration_largest_existing_time_unit(clock)
+	clock_parts := temporal_duration_parts_from_signed_total(rounded_clock, clock_largest)
+	return TemporalDurationParts{
+		years:        parts.years
+		months:       parts.months
+		weeks:        parts.weeks
+		days:         parts.days
+		hours:        clock_parts.hours
+		minutes:      clock_parts.minutes
+		seconds:      clock_parts.seconds
+		milliseconds: clock_parts.milliseconds
+		microseconds: clock_parts.microseconds
+		nanoseconds:  clock_parts.nanoseconds
+	}
+}
+
+fn temporal_duration_largest_existing_time_unit(parts TemporalDurationParts) string {
+	if parts.hours != 0 {
+		return 'hour'
+	}
+	if parts.minutes != 0 {
+		return 'minute'
+	}
+	if parts.seconds != 0 {
+		return 'second'
+	}
+	if parts.milliseconds != 0 {
+		return 'millisecond'
+	}
+	if parts.microseconds != 0 {
+		return 'microsecond'
+	}
+	return 'nanosecond'
 }
 
 fn temporal_duration_round_options_default(parts TemporalDurationParts, smallest string) TemporalDurationRoundOptions {

@@ -357,6 +357,13 @@ fn test_runtime_temporal_duration_round_requires_largest_unit_for_calendar_weeks
 	assert result.value.display() == 'RangeError'
 }
 
+fn test_runtime_temporal_duration_round_zoned_remainder_half_even() {
+	source := 'var duration = new Temporal.Duration(0, 0, 0, 3, 12); var common = { smallestUnit: "hours", roundingIncrement: 8, roundingMode: "halfEven" }; var plain = duration.round({ ...common, relativeTo: new Temporal.PlainDate(1970, 1, 1) }); var zoned = duration.round({ ...common, relativeTo: new Temporal.ZonedDateTime(0n, "UTC") }); [plain.days, plain.hours, zoned.days, zoned.hours].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3:8:3:16'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())
