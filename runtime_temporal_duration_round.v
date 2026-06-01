@@ -22,6 +22,10 @@ fn (mut runtime Runtime) temporal_duration_round_value(parts TemporalDurationPar
 		return runtime.temporal_duration_object(result,
 			runtime.current_temporal_duration_prototype())
 	}
+	if exact := temporal_duration_round_exact_calendar_larger_parts(parts, options) {
+		return runtime.temporal_duration_object(exact,
+			runtime.current_temporal_duration_prototype())
+	}
 	total := temporal_duration_round_total(parts, options)
 	rounded := temporal_duration_round_total_to_increment(total, options)
 	result := temporal_duration_round_parts_from_total(rounded, options)
@@ -181,6 +185,35 @@ fn temporal_duration_largest_existing_time_unit(parts TemporalDurationParts) str
 		return 'microsecond'
 	}
 	return 'nanosecond'
+}
+
+fn temporal_duration_round_exact_calendar_larger_parts(parts TemporalDurationParts, options TemporalDurationRoundOptions) ?TemporalDurationParts {
+	if !options.has_relative_to || options.largest_unit !in ['year', 'month']
+		|| temporal_duration_has_time_remainder(parts) {
+		return none
+	}
+	target := temporal_duration_date_target(options.relative_to_date, parts)
+	mut numbers := []f64{len: temporal_duration_fields.len, init: 0}
+	if options.largest_unit == 'year' {
+		years := temporal_calendar_whole_units_between(options.relative_to_date, target, 'year')
+		year_base := temporal_plain_date_add_calendar_units(options.relative_to_date, 'year', years)
+		if temporal_plain_date_compare(year_base, target) == 0 {
+			numbers[0] = f64(years)
+			return temporal_duration_parts_from_numbers(numbers)
+		}
+	}
+	months := temporal_calendar_whole_units_between(options.relative_to_date, target, 'month')
+	month_base := temporal_plain_date_add_calendar_units(options.relative_to_date, 'month', months)
+	if temporal_plain_date_compare(month_base, target) != 0 {
+		return none
+	}
+	numbers[1] = f64(months)
+	return temporal_duration_parts_from_numbers(numbers)
+}
+
+fn temporal_duration_has_time_remainder(parts TemporalDurationParts) bool {
+	return parts.hours != 0 || parts.minutes != 0 || parts.seconds != 0 || parts.milliseconds != 0
+		|| parts.microseconds != 0 || parts.nanoseconds != 0
 }
 
 fn temporal_duration_round_options_default(parts TemporalDurationParts, smallest string) TemporalDurationRoundOptions {

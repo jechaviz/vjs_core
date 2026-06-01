@@ -364,6 +364,13 @@ fn test_runtime_temporal_duration_round_zoned_remainder_half_even() {
 	assert result.value.display() == '3:8:3:16'
 }
 
+fn test_runtime_temporal_duration_round_exact_calendar_larger_unit() {
+	source := 'var relativeTo = new Temporal.PlainDate(2012, 1, 1); var month = new Temporal.Duration(0, 0, 0, 31).round({ smallestUnit: "weeks", largestUnit: "months", roundingMode: "ceil", relativeTo }); var negMonth = new Temporal.Duration(0, 0, 0, -31).round({ smallestUnit: "weeks", largestUnit: "months", roundingMode: "ceil", relativeTo }); var year = new Temporal.Duration(1).round({ smallestUnit: "months", largestUnit: "years", roundingMode: "floor", relativeTo }); [month.months, month.days, negMonth.months, negMonth.days, year.years, year.months].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:0:-1:0:1:0'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())
