@@ -378,6 +378,13 @@ fn test_runtime_temporal_duration_round_exact_calendar_larger_unit() {
 	assert result.value.display() == '1:0:-1:0:1:0'
 }
 
+fn test_runtime_temporal_duration_round_rejects_increment_while_balancing_calendar_units() {
+	source := 'var relativeTo = new Temporal.PlainDate(2024, 1, 1); var okMonths = Temporal.Duration.from({ months: 9 }).round({ relativeTo, smallestUnit: "months", roundingIncrement: 8, roundingMode: "ceil" }); var okWeeks = Temporal.Duration.from({ weeks: 7 }).round({ relativeTo, smallestUnit: "weeks", roundingIncrement: 6, roundingMode: "ceil" }); var okDays = Temporal.Duration.from({ days: 31 }).round({ relativeTo, smallestUnit: "days", roundingIncrement: 30, roundingMode: "ceil" }); var caught = []; for (var options of [{ largestUnit: "years", smallestUnit: "months", roundingIncrement: 8, relativeTo }, { largestUnit: "months", smallestUnit: "weeks", roundingIncrement: 6, relativeTo }, { largestUnit: "weeks", smallestUnit: "days", roundingIncrement: 30, relativeTo }]) { try { new Temporal.Duration(0, 9, 7, 31).round(options); } catch (e) { caught.push(e.name); } } [okMonths.months, okWeeks instanceof Temporal.Duration, okWeeks.weeks, okDays.days].join(":") + "|" + caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '16:true:12:60|RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_round_calendar_half_expand_default() {
 	source := 'var d = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var relativeTo = new Temporal.PlainDate(2020, 1, 1); var pos = d.round({ smallestUnit: "years", relativeTo }); var neg = d.negated().round({ smallestUnit: "years", relativeTo }); [pos.years, pos.months, neg.years, neg.months].join(":");'
 	result := run(source, empty_dom(), strict_policy())
