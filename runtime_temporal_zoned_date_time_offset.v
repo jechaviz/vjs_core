@@ -1,6 +1,10 @@
 module veloscript_core
 
 fn (mut runtime Runtime) temporal_zoned_date_time_validate_offset(offset string, time_zone string) !int {
+	return runtime.temporal_zoned_date_time_validate_offset_with_mode(offset, time_zone, 'reject')!
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_validate_offset_with_mode(offset string, time_zone string, offset_mode string) !int {
 	time_zone_minutes := temporal_instant_string_time_zone_offset(time_zone) or {
 		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime timeZone is invalid')
 		return 0
@@ -11,6 +15,12 @@ fn (mut runtime Runtime) temporal_zoned_date_time_validate_offset(offset string,
 	offset_minutes := temporal_utc_offset_whole_minute_total(offset) or {
 		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime offset is invalid')
 		return 0
+	}
+	if offset_mode == 'ignore' {
+		return time_zone_minutes
+	}
+	if offset_mode in ['use', 'prefer'] {
+		return offset_minutes
 	}
 	if offset_minutes != time_zone_minutes {
 		runtime.throw_js_error('RangeError',

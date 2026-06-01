@@ -1,5 +1,38 @@
 module veloscript_core
 
+const temporal_zoned_date_time_local_cache_prefix = '[[Temporal.ZonedDateTime.localCache.'
+
+fn temporal_zoned_date_time_cache_local_fields(mut hidden map[string]Value) {
+	epoch := hidden['epochNanoseconds'] or { return }
+	time_zone := hidden['timeZone'] or { return }
+	if epoch.kind != .bigint || time_zone.kind != .str {
+		return
+	}
+	offset := temporal_instant_string_time_zone_offset(time_zone.text) or { return }
+	local_epoch := temporal_instant_string_epoch_with_offset(epoch.text, offset)
+	parts := temporal_instant_date_time_parts_from_epoch(local_epoch)
+	temporal_zoned_date_time_store_local_cache(mut hidden, parts)
+}
+
+fn temporal_zoned_date_time_store_local_cache(mut hidden map[string]Value, parts TemporalInstantDateTimeParts) {
+	hidden[temporal_zoned_date_time_local_cache_key('year')] = number_value(parts.date.year)
+	hidden[temporal_zoned_date_time_local_cache_key('month')] = number_value(parts.date.month)
+	hidden[temporal_zoned_date_time_local_cache_key('day')] = number_value(parts.date.day)
+	hidden[temporal_zoned_date_time_local_cache_key('hour')] = number_value(parts.hour)
+	hidden[temporal_zoned_date_time_local_cache_key('minute')] = number_value(parts.minute)
+	hidden[temporal_zoned_date_time_local_cache_key('second')] = number_value(parts.second)
+	hidden[temporal_zoned_date_time_local_cache_key('millisecond')] =
+		number_value(parts.nanosecond / 1000000)
+	hidden[temporal_zoned_date_time_local_cache_key('microsecond')] =
+		number_value((parts.nanosecond / 1000) % 1000)
+	hidden[temporal_zoned_date_time_local_cache_key('nanosecond')] =
+		number_value(parts.nanosecond % 1000)
+}
+
+fn temporal_zoned_date_time_local_cache_key(name string) string {
+	return temporal_zoned_date_time_local_cache_prefix + name + ']]'
+}
+
 fn (mut runtime Runtime) temporal_zoned_date_time_with_time_zone_value(receiver Value, args []Value) !Value {
 	raw_time_zone := if args.len > 0 { args[0] } else { undefined_value() }
 	time_zone := runtime.temporal_zoned_date_time_method_time_zone(raw_time_zone)!
@@ -26,18 +59,27 @@ fn (mut runtime Runtime) temporal_zoned_date_time_method_time_zone(value Value) 
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_to_plain_date_time_value(receiver Value) !Value {
-	epoch := temporal_zoned_date_time_epoch_nanoseconds_bigint(receiver) or {
-		return runtime.throw_type_error('Temporal.ZonedDateTime epochNanoseconds missing')
-	}
-	time_zone := temporal_zoned_date_time_zone_id_value(receiver)
-	offset_minutes := temporal_instant_string_time_zone_offset(time_zone.text) or {
+	parts := temporal_zoned_date_time_local_parts(receiver) or {
 		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime timeZone is invalid')
 		return undefined_value()
 	}
-	local_epoch := temporal_instant_string_epoch_with_offset(epoch.text, offset_minutes)
-	parts := temporal_instant_date_time_parts_from_epoch(local_epoch)
 	calendar := receiver.hidden['calendar'] or { string_value('iso8601') }
 	return runtime.temporal_plain_date_time_object_from_instant_parts(parts, calendar)
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_equals_value(receiver Value, args []Value) !Value {
+	other := if args.len > 0 { args[0] } else { undefined_value() }
+	left := runtime.temporal_zoned_date_time_comparable_from_value(receiver)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	right := runtime.temporal_zoned_date_time_comparable_from_value(other)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return bool_value(
+		bigint_decimal_compare_text(left.epoch_nanoseconds, right.epoch_nanoseconds) == 0
+		&& left.time_zone == right.time_zone && left.calendar == right.calendar)
 }
 
 fn temporal_zoned_date_time_epoch_nanoseconds_value(value Value) Value {
@@ -83,10 +125,48 @@ fn temporal_zoned_date_time_offset_nanoseconds_value(value Value) Value {
 }
 
 fn temporal_zoned_date_time_local_parts(value Value) ?TemporalInstantDateTimeParts {
+	if cached := temporal_zoned_date_time_cached_local_parts(value) {
+		return cached
+	}
 	epoch := temporal_zoned_date_time_epoch_nanoseconds_bigint(value) or { return none }
 	offset := temporal_zoned_date_time_offset_minutes(value) or { return none }
 	local_epoch := temporal_instant_string_epoch_with_offset(epoch.text, offset)
 	return temporal_instant_date_time_parts_from_epoch(local_epoch)
+}
+
+fn temporal_zoned_date_time_cached_local_parts(value Value) ?TemporalInstantDateTimeParts {
+	year := temporal_zoned_date_time_cached_local_int(value, 'year') or { return none }
+	month := temporal_zoned_date_time_cached_local_int(value, 'month') or { return none }
+	day := temporal_zoned_date_time_cached_local_int(value, 'day') or { return none }
+	hour := temporal_zoned_date_time_cached_local_int(value, 'hour') or { return none }
+	minute := temporal_zoned_date_time_cached_local_int(value, 'minute') or { return none }
+	second := temporal_zoned_date_time_cached_local_int(value, 'second') or { return none }
+	millisecond := temporal_zoned_date_time_cached_local_int(value, 'millisecond') or {
+		return none
+	}
+	microsecond := temporal_zoned_date_time_cached_local_int(value, 'microsecond') or {
+		return none
+	}
+	nanosecond := temporal_zoned_date_time_cached_local_int(value, 'nanosecond') or { return none }
+	return TemporalInstantDateTimeParts{
+		date:       TemporalPlainDateParts{
+			year:  year
+			month: month
+			day:   day
+		}
+		hour:       hour
+		minute:     minute
+		second:     second
+		nanosecond: millisecond * 1000000 + microsecond * 1000 + nanosecond
+	}
+}
+
+fn temporal_zoned_date_time_cached_local_int(value Value, name string) ?int {
+	field := value.hidden[temporal_zoned_date_time_local_cache_key(name)] or { return none }
+	if field.kind != .number {
+		return none
+	}
+	return int(field.number)
 }
 
 fn temporal_zoned_date_time_offset_minutes(value Value) ?int {

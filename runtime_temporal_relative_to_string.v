@@ -39,7 +39,11 @@ fn (mut runtime Runtime) temporal_duration_relative_to_string_parts(text string)
 }
 
 fn parse_temporal_relative_to_string(text string) ?TemporalRelativeToStringParts {
-	time_separator := temporal_instant_date_time_separator_index(text)
+	return parse_temporal_relative_to_string_with_offset_validation(text, true)
+}
+
+fn parse_temporal_relative_to_string_with_offset_validation(text string, reject_offset_mismatch bool) ?TemporalRelativeToStringParts {
+	time_separator := temporal_relative_to_date_time_separator_index(text)
 	if time_separator < 0 {
 		date_text := temporal_plain_date_strip_date_annotation(text) or { return none }
 		date := parse_temporal_plain_date_only(date_text) or { return none }
@@ -48,7 +52,9 @@ fn parse_temporal_relative_to_string(text string) ?TemporalRelativeToStringParts
 		}
 	}
 	date := parse_temporal_plain_date_only(text[..time_separator]) or { return none }
-	time := parse_temporal_relative_to_time(text[time_separator + 1..]) or { return none }
+	time := parse_temporal_relative_to_time(text[time_separator + 1..], reject_offset_mismatch) or {
+		return none
+	}
 	return TemporalRelativeToStringParts{
 		date:           date
 		hour:           time.hour
@@ -60,6 +66,22 @@ fn parse_temporal_relative_to_string(text string) ?TemporalRelativeToStringParts
 	}
 }
 
+fn parse_temporal_zoned_date_time_string_parts(text string, offset_mode string) ?TemporalRelativeToStringParts {
+	return parse_temporal_relative_to_string_with_offset_validation(text, offset_mode == 'reject')
+}
+
+fn temporal_relative_to_date_time_separator_index(text string) int {
+	for index, ch in text.bytes() {
+		if ch == `[` {
+			return -1
+		}
+		if ch == `T` || ch == `t` || ch == ` ` {
+			return index
+		}
+	}
+	return -1
+}
+
 struct TemporalRelativeToTimeParts {
 	hour           int
 	minute         int
@@ -69,7 +91,7 @@ struct TemporalRelativeToTimeParts {
 	has_instant    bool
 }
 
-fn parse_temporal_relative_to_time(text string) ?TemporalRelativeToTimeParts {
+fn parse_temporal_relative_to_time(text string, reject_offset_mismatch bool) ?TemporalRelativeToTimeParts {
 	if text.len < 2 || !temporal_two_digit_range(text, 0, 23) {
 		return none
 	}
@@ -91,11 +113,11 @@ fn parse_temporal_relative_to_time(text string) ?TemporalRelativeToTimeParts {
 			}
 			second = temporal_second_value(text, index)
 			index += 2
-			if index < text.len && text[index] == `.` {
+			if index < text.len && temporal_fraction_separator(text[index]) {
 				nanosecond = temporal_fractional_nanoseconds(text, index) or { return none }
 				index = temporal_fractional_end(text, index)
 			}
-		} else if index < text.len && text[index] == `.` {
+		} else if index < text.len && temporal_fraction_separator(text[index]) {
 			return none
 		}
 	} else if index + 2 <= text.len && is_digit_byte(text[index]) {
@@ -104,11 +126,26 @@ fn parse_temporal_relative_to_time(text string) ?TemporalRelativeToTimeParts {
 		}
 		minute = temporal_two_digit_value(text, index)
 		index += 2
-	} else if index < text.len && text[index] == `.` {
+		if index + 2 <= text.len && is_digit_byte(text[index]) {
+			if !temporal_second_range(text, index) {
+				return none
+			}
+			second = temporal_second_value(text, index)
+			index += 2
+			if index < text.len && temporal_fraction_separator(text[index]) {
+				nanosecond = temporal_fractional_nanoseconds(text, index) or { return none }
+				index = temporal_fractional_end(text, index)
+			}
+		} else if index < text.len && temporal_fraction_separator(text[index]) {
+			return none
+		}
+	} else if index < text.len && temporal_fraction_separator(text[index]) {
 		return none
 	}
 	suffix := text[index..]
-	zone := parse_temporal_relative_to_zone_suffix(suffix) or { return none }
+	zone := parse_temporal_relative_to_zone_suffix(suffix, reject_offset_mismatch) or {
+		return none
+	}
 	return TemporalRelativeToTimeParts{
 		hour:           temporal_two_digit_value(text, 0)
 		minute:         minute
@@ -124,7 +161,7 @@ struct TemporalRelativeToZoneSuffix {
 	has_instant    bool
 }
 
-fn parse_temporal_relative_to_zone_suffix(text string) ?TemporalRelativeToZoneSuffix {
+fn parse_temporal_relative_to_zone_suffix(text string, reject_offset_mismatch bool) ?TemporalRelativeToZoneSuffix {
 	if text == '' {
 		return TemporalRelativeToZoneSuffix{}
 	}
@@ -142,8 +179,10 @@ fn parse_temporal_relative_to_zone_suffix(text string) ?TemporalRelativeToZoneSu
 		offset_minutes := temporal_utc_offset_whole_minute_total(offset) or { return none }
 		if bracket_index >= 0 {
 			annotation := text[bracket_index..]
-			if !temporal_time_zone_annotation_valid(annotation)
-				|| !temporal_utc_offset_matches_annotation(offset, annotation) {
+			if !temporal_time_zone_annotation_valid(annotation) {
+				return none
+			}
+			if reject_offset_mismatch && !temporal_utc_offset_matches_annotation(offset, annotation) {
 				return none
 			}
 		}

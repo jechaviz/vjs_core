@@ -45,6 +45,7 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 		'constructor': global_native_function('Temporal.ZonedDateTime')
 		tag_key:       string_value(temporal_zoned_date_time_name)
 	}
+	hidden['equals'] = temporal_zoned_date_time_prototype_method('equals', 1)
 	hidden['toPlainDateTime'] = temporal_zoned_date_time_prototype_method('toPlainDateTime', 0)
 	hidden['withTimeZone'] = temporal_zoned_date_time_prototype_method('withTimeZone', 1)
 	for field in temporal_zoned_date_time_accessor_names() {
@@ -157,20 +158,50 @@ fn (mut runtime Runtime) temporal_zoned_date_time_construct_values_with_new_targ
 fn (mut runtime Runtime) temporal_zoned_date_time_from_values(args []Value) !Value {
 	value := if args.len > 0 { args[0] } else { undefined_value() }
 	if value.kind == .object && value.text == temporal_zoned_date_time_name {
+		_ := runtime.temporal_zoned_date_time_from_options(args)!
+		if runtime.throwing {
+			return undefined_value()
+		}
 		epoch_nanoseconds := value.hidden['epochNanoseconds'] or { undefined_value() }
 		time_zone := value.hidden['timeZone'] or { string_value('UTC') }
 		calendar := value.hidden['calendar'] or { string_value('iso8601') }
 		return runtime.temporal_zoned_date_time_object(epoch_nanoseconds, time_zone, calendar,
 			runtime.current_temporal_zoned_date_time_prototype())
 	}
+	if is_ecmascript_object_value(value) {
+		raw := runtime.temporal_zoned_date_time_raw_bag(value)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		options := runtime.temporal_zoned_date_time_from_options(args)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		resolved := runtime.temporal_zoned_date_time_resolved_bag_from_raw(raw, options)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return runtime.temporal_zoned_date_time_object(bigint_value(resolved.epoch_nanoseconds),
+			string_value(resolved.time_zone), string_value(resolved.calendar),
+			runtime.current_temporal_zoned_date_time_prototype())
+	}
 	if value.kind != .str {
 		return runtime.throw_type_error('Temporal.ZonedDateTime.from value must be a string or ZonedDateTime')
 	}
-	epoch_nanoseconds := runtime.temporal_zoned_date_time_epoch_nanoseconds_from_string(value.text)!
+	parts := runtime.temporal_zoned_date_time_string_preflight_parts(value.text)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	time_zone := temporal_zoned_date_time_zone_name_from_string(value.text)
+	options := runtime.temporal_zoned_date_time_from_options(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	epoch_nanoseconds := runtime.temporal_zoned_date_time_epoch_nanoseconds_from_string_parts(value.text,
+		parts, options.offset)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	time_zone := temporal_zoned_date_time_string_time_zone_id(value.text) or { 'UTC' }
 	return runtime.temporal_zoned_date_time_object(bigint_value(epoch_nanoseconds),
 		string_value(time_zone), string_value('iso8601'),
 		runtime.current_temporal_zoned_date_time_prototype())
@@ -193,11 +224,12 @@ fn temporal_zoned_date_time_zone_name_from_string(text string) string {
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_object(epoch_nanoseconds Value, time_zone Value, calendar Value, prototype Value) Value {
-	hidden := {
+	mut hidden := {
 		'epochNanoseconds': epoch_nanoseconds
 		'timeZone':         time_zone
 		'calendar':         calendar
 	}
+	temporal_zoned_date_time_cache_local_fields(mut hidden)
 	return runtime.object_value_with_identity(object_value_with_prototype({}, hidden, prototype,
 		temporal_zoned_date_time_name))
 }
@@ -229,6 +261,9 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(f
 	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.withTimeZone' {
 		return runtime.temporal_zoned_date_time_with_time_zone_value(receiver, _args)!
+	}
+	if func.text == '${temporal_zoned_date_time_name}.prototype.equals' {
+		return runtime.temporal_zoned_date_time_equals_value(receiver, _args)!
 	}
 	method := func.text.all_after('${temporal_zoned_date_time_name}.prototype.get.')
 	return match method {

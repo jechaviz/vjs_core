@@ -96,7 +96,6 @@ fn (mut runtime Runtime) test262_assert_throws(args []Value) !Value {
 	expected := args[0]
 	callback := runtime.function_with_current_live_closure(args[1])
 	runtime.call_callable_value(callback, [], undefined_value())!
-	runtime.sync_last_call_function_closure_to_live_bindings()
 	if runtime.throwing {
 		thrown := runtime.throw_value
 		runtime.throwing = false

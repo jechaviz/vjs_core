@@ -218,6 +218,22 @@ fn parse_temporal_plain_date_only(text string) ?TemporalPlainDateParts {
 			day:   text[6..8].int()
 		}
 	}
+	if text.len == 11 && (text[0] == `+` || text[0] == `-`) {
+		body := text[1..]
+		if !temporal_plain_date_digits(body) {
+			return none
+		}
+		year_abs := body[..6].int()
+		if text[0] == `-` && year_abs == 0 {
+			return none
+		}
+		sign := if text[0] == `-` { -1 } else { 1 }
+		return TemporalPlainDateParts{
+			year:  sign * year_abs
+			month: body[6..8].int()
+			day:   body[8..10].int()
+		}
+	}
 	return parse_temporal_plain_date_separated(text)
 }
 

@@ -63,6 +63,13 @@ fn test_runtime_array_for_each_callback_can_mutate_outer_state() {
 	assert result.value.display() == '6'
 }
 
+fn test_runtime_closure_capture_survives_shadowed_parameter_name() {
+	source := 'function outer(value) { function helper(callback) { var value = "shadow"; return callback(); } return helper(() => value); } outer("captured");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'captured'
+}
+
 fn test_runtime_function_prototype_call_bind_supports_array_prototype_values_seed() {
 	result := run('var obj = {length: 1}; obj[0] = "x"; var includes = Function.prototype.call.bind(Array.prototype.includes); includes(obj, "x");',
 		empty_dom(), strict_policy())
