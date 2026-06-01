@@ -12,6 +12,18 @@ fn test_runtime_temporal_instant_basic_constructor_and_getters() {
 	assert result.value.display() == 'true:-217175010124:-217175010123456789'
 }
 
+fn test_runtime_temporal_instant_compare_accepts_instances_and_strings() {
+	source := 'var epoch = new Temporal.Instant(0n); var before = new Temporal.Instant(-3600000000000n); var zdt = new Temporal.ZonedDateTime(2n, "UTC"); Temporal.Instant.compare("1970-01-01T00:00Z", epoch) + ":" + Temporal.Instant.compare("1970-01-01T00:00+01:00", before) + ":" + Temporal.Instant.compare(zdt, epoch) + ":" + Temporal.Instant.from("+0019700101T00:00Z").epochNanoseconds;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '0:0:1:0'
+}
+
+fn test_runtime_temporal_instant_compare_uses_object_to_string() {
+	source := 'var epoch = new Temporal.Instant(0n); var arg = { toString() { return "1970-01-01T00:00Z[Etc/Ignored][u-ca=hebrew]"; } }; var bad = 0; try { Temporal.Instant.compare({}, epoch); } catch (e) { bad = e instanceof RangeError ? 1 : 0; } try { Temporal.Instant.from("2021-08-19T17:30-07:00:00[-07:00:00]"); } catch (e) { bad += e instanceof RangeError ? 1 : 0; } Temporal.Instant.compare(arg, epoch) + ":" + bad;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '0:2'
+}
+
 fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); (t instanceof Temporal.PlainTime) + ":" + t.hour + ":" + t.minute + ":" + t.second + ":" + t.millisecond + ":" + t.microsecond + ":" + t.nanosecond;'
 	result := run(source, empty_dom(), strict_policy())

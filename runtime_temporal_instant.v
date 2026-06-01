@@ -9,6 +9,8 @@ fn builtin_temporal_instant_constructor() Value {
 	prototype := builtin_temporal_instant_prototype_object()
 	mut hidden := function_with_metadata(native_function_value(temporal_instant_native_name, 0),
 		'Instant', 1).hidden.clone()
+	hidden['compare'] = static_native_function(temporal_instant_name, 'compare')
+	hidden['from'] = static_native_function(temporal_instant_name, 'from')
 	hidden['prototype'] = prototype
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	hidden[descriptor_writable_key('name')] = bool_value(false)
@@ -39,6 +41,26 @@ fn temporal_instant_prototype_getter(name string) Value {
 
 fn is_temporal_instant_prototype_native(name string) bool {
 	return name.starts_with('${temporal_instant_name}.prototype.')
+}
+
+fn is_temporal_instant_static_native(name string) bool {
+	return name.starts_with('${temporal_instant_name}.')
+}
+
+fn temporal_instant_static_length(method string) int {
+	return match method {
+		'compare' { 2 }
+		'from' { 1 }
+		else { 0 }
+	}
+}
+
+fn (mut runtime Runtime) call_temporal_instant_static_values(name string, args []Value) !Value {
+	return match name {
+		'compare' { runtime.temporal_instant_compare_values(args)! }
+		'from' { runtime.temporal_instant_from_values(args)! }
+		else { error('unsupported ${temporal_instant_name}.${name}') }
+	}
 }
 
 fn (mut runtime Runtime) temporal_instant_construct_values(values []Value) !Value {

@@ -9,7 +9,7 @@ fn is_static_native_function(name string) bool {
 		|| name.starts_with('Proxy.') || name.starts_with('Reflect.') || name.starts_with('RegExp.')
 		|| name.starts_with('String.') || name.starts_with('Symbol.')
 		|| is_typed_array_static_native(name) || is_temporal_duration_static_native(name)
-		|| is_temporal_plain_date_static_native(name)
+		|| is_temporal_instant_static_native(name) || is_temporal_plain_date_static_native(name)
 		|| is_temporal_zoned_date_time_static_native(name) || is_temporal_now_native(name)
 }
 
@@ -102,6 +102,10 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 	}
 	if is_temporal_duration_static_native(name) {
 		return runtime.call_temporal_duration_static_values(name.all_after('${temporal_duration_name}.'),
+			args)
+	}
+	if is_temporal_instant_static_native(name) {
+		return runtime.call_temporal_instant_static_values(name.all_after('${temporal_instant_name}.'),
 			args)
 	}
 	if is_temporal_plain_date_static_native(name) {
