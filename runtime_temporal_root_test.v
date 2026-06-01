@@ -54,6 +54,12 @@ fn test_runtime_temporal_instant_since_until_return_balanced_duration() {
 	assert result.value.display() == '308641:56:51:111:110:0:1111111011:111:111:101:RangeError'
 }
 
+fn test_runtime_temporal_instant_stringification_and_valueof() {
+	source := 'var a = new Temporal.Instant(217175010123456789n).toString(); var b = new Temporal.Instant(-13849764999999999n).toJSON(); var c = new Temporal.Instant(0n).toString({ timeZone: "-05:00" }); var d = new Temporal.Instant(946684799999999999n).toString({ fractionalSecondDigits: 8, roundingMode: "ceil" }); var caught = ""; try { new Temporal.Instant(1n).valueOf(); } catch (e) { caught = e.name; } [a, b, c, d, caught].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '1976-11-18T14:23:30.123456789Z|1969-07-24T16:50:35.000000001Z|1969-12-31T19:00:00-05:00|2000-01-01T00:00:00.00000000Z|TypeError'
+}
+
 fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); (t instanceof Temporal.PlainTime) + ":" + t.hour + ":" + t.minute + ":" + t.second + ":" + t.millisecond + ":" + t.microsecond + ":" + t.nanosecond;'
 	result := run(source, empty_dom(), strict_policy())

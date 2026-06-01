@@ -34,6 +34,10 @@ fn builtin_temporal_instant_prototype_object() Value {
 	hidden['round'] = temporal_instant_prototype_method('round', 1)
 	hidden['since'] = temporal_instant_prototype_method('since', 1)
 	hidden['subtract'] = temporal_instant_prototype_method('subtract', 1)
+	hidden['toJSON'] = temporal_instant_prototype_method('toJSON', 0)
+	hidden['toLocaleString'] = temporal_instant_prototype_method('toLocaleString', 0)
+	hidden['toString'] = temporal_instant_prototype_method('toString', 0)
+	hidden['valueOf'] = temporal_instant_prototype_method('valueOf', 0)
 	hidden['until'] = temporal_instant_prototype_method('until', 1)
 	hidden[accessor_get_key('epochMilliseconds')] =
 		temporal_instant_prototype_getter('epochMilliseconds')
@@ -132,6 +136,20 @@ fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Valu
 	}
 	if func.text == '${temporal_instant_name}.prototype.until' {
 		return runtime.temporal_instant_difference_value(epoch, args, 'until')!
+	}
+	if func.text == '${temporal_instant_name}.prototype.toString' {
+		return runtime.temporal_instant_to_string_value(epoch, args)!
+	}
+	if func.text == '${temporal_instant_name}.prototype.toJSON' {
+		return string_value(temporal_instant_iso_string(epoch.text,
+			temporal_instant_string_defaults()))
+	}
+	if func.text == '${temporal_instant_name}.prototype.toLocaleString' {
+		return string_value(temporal_instant_iso_string(epoch.text,
+			temporal_instant_string_defaults()))
+	}
+	if func.text == '${temporal_instant_name}.prototype.valueOf' {
+		return runtime.throw_type_error('Temporal.Instant cannot be converted to a primitive')
 	}
 	method := func.text.all_after('${temporal_instant_name}.prototype.get.')
 	return match method {
