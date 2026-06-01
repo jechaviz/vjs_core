@@ -60,6 +60,12 @@ fn test_runtime_temporal_instant_stringification_and_valueof() {
 	assert result.value.display() == '1976-11-18T14:23:30.123456789Z|1969-07-24T16:50:35.000000001Z|1969-12-31T19:00:00-05:00|2000-01-01T00:00:00.00000000Z|TypeError'
 }
 
+fn test_runtime_temporal_instant_to_zoned_date_time_iso() {
+	source := 'var inst = new Temporal.Instant(1000000000000000000n); var a = inst.toZonedDateTimeISO("uTc"); var b = inst.toZonedDateTimeISO("2021-08-19T17:30-07:00[+01:46]"); var caught = ""; try { inst.toZonedDateTimeISO(); } catch (e) { caught = e.name; } [a.epochNanoseconds, a.timeZoneId, a.calendarId, b.timeZoneId, caught].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '1000000000000000000|UTC|iso8601|+01:46|TypeError'
+}
+
 fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); (t instanceof Temporal.PlainTime) + ":" + t.hour + ":" + t.minute + ":" + t.second + ":" + t.millisecond + ":" + t.microsecond + ":" + t.nanosecond;'
 	result := run(source, empty_dom(), strict_policy())

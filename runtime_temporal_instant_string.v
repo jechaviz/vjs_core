@@ -34,6 +34,20 @@ fn (mut runtime Runtime) temporal_instant_to_string_value(epoch Value, args []Va
 	return string_value(temporal_instant_iso_string(rounded_epoch, options))
 }
 
+fn (mut runtime Runtime) temporal_instant_to_zoned_date_time_iso_value(epoch Value, args []Value) !Value {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	if value.kind != .str {
+		return runtime.throw_type_error('Temporal.Instant.prototype.toZonedDateTimeISO timeZone must be a string')
+	}
+	id := temporal_time_zone_string_id(value.text) or {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Instant.prototype.toZonedDateTimeISO timeZone is invalid')
+		return undefined_value()
+	}
+	return runtime.temporal_zoned_date_time_object(epoch, string_value(id),
+		string_value('iso8601'), runtime.current_temporal_zoned_date_time_prototype())
+}
+
 fn temporal_instant_string_defaults() TemporalInstantStringOptions {
 	return TemporalInstantStringOptions{
 		precision:     temporal_instant_string_precision_auto

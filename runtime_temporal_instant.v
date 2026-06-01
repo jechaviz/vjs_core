@@ -37,6 +37,7 @@ fn builtin_temporal_instant_prototype_object() Value {
 	hidden['toJSON'] = temporal_instant_prototype_method('toJSON', 0)
 	hidden['toLocaleString'] = temporal_instant_prototype_method('toLocaleString', 0)
 	hidden['toString'] = temporal_instant_prototype_method('toString', 0)
+	hidden['toZonedDateTimeISO'] = temporal_instant_prototype_method('toZonedDateTimeISO', 1)
 	hidden['valueOf'] = temporal_instant_prototype_method('valueOf', 0)
 	hidden['until'] = temporal_instant_prototype_method('until', 1)
 	hidden[accessor_get_key('epochMilliseconds')] =
@@ -147,6 +148,9 @@ fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Valu
 	if func.text == '${temporal_instant_name}.prototype.toLocaleString' {
 		return string_value(temporal_instant_iso_string(epoch.text,
 			temporal_instant_string_defaults()))
+	}
+	if func.text == '${temporal_instant_name}.prototype.toZonedDateTimeISO' {
+		return runtime.temporal_instant_to_zoned_date_time_iso_value(epoch, args)!
 	}
 	if func.text == '${temporal_instant_name}.prototype.valueOf' {
 		return runtime.throw_type_error('Temporal.Instant cannot be converted to a primitive')
