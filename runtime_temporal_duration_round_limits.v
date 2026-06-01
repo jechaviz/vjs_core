@@ -16,22 +16,19 @@ fn (mut runtime Runtime) temporal_duration_validate_round_relative_to_string(tex
 }
 
 fn (mut runtime Runtime) temporal_duration_validate_round_string_epoch(epoch_nanoseconds f64, relative_to TemporalPlainDateParts, parts TemporalDurationParts, options TemporalDurationRoundOptions) ! {
-	if temporal_duration_sign(parts) == 0 && !temporal_duration_round_unit_needs_day_length(options) {
-		return
-	}
 	if !is_finite_number(epoch_nanoseconds)
 		|| temporal_abs(epoch_nanoseconds) > temporal_instant_limit_nanoseconds {
 		runtime.throw_js_error('RangeError',
 			'Temporal.Duration.prototype.round relativeTo instant out of range')
 		return
 	}
+	if temporal_duration_sign(parts) == 0 {
+		return
+	}
 	if temporal_duration_round_unit_needs_day_length(options)
 		&& epoch_nanoseconds > temporal_duration_total_max_day_relative_epoch_nanoseconds() {
 		runtime.throw_js_error('RangeError',
 			'Temporal.Duration.prototype.round relativeTo ZonedDateTime out of range')
-		return
-	}
-	if temporal_duration_sign(parts) == 0 {
 		return
 	}
 	target := epoch_nanoseconds + temporal_duration_target_nanosecond_delta(parts, relative_to)
