@@ -112,6 +112,13 @@ fn test_runtime_temporal_zoned_date_time_constructor_for_relative_to() {
 	assert result.value.display() == '[object Temporal.ZonedDateTime]:true:0'
 }
 
+fn test_runtime_temporal_zoned_date_time_from_string() {
+	source := 'var z = Temporal.ZonedDateTime.from("2012-01-01T12:00:00+00:00[UTC]"); Object.prototype.toString.call(z) + ":" + (z instanceof Temporal.ZonedDateTime) + ":" + Temporal.Duration.compare(new Temporal.Duration(0, 0, 0, 31), new Temporal.Duration(0, 1), { relativeTo: z });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object Temporal.ZonedDateTime]:true:0'
+}
+
 fn test_runtime_temporal_duration_compare_calendar_relative_to() {
 	source := 'var oneYear = new Temporal.Duration(1); var days365 = new Temporal.Duration(0, 0, 0, 365); var oneYearAndNs = new Temporal.Duration(1, 0, 0, 0, 0, 0, 0, 0, 0, 1); var oneMonth = new Temporal.Duration(0, 1); var days30 = new Temporal.Duration(0, 0, 0, 30); Temporal.Duration.compare(oneYear, oneYearAndNs, { relativeTo: new Temporal.PlainDate(2021, 12, 15) }) + ":" + Temporal.Duration.compare(oneYear, days365, { relativeTo: Temporal.PlainDate.from("2017-01-01") }) + ":" + Temporal.Duration.compare(oneYear, days365, { relativeTo: Temporal.PlainDate.from("2016-01-01") }) + ":" + Temporal.Duration.compare(oneMonth, days30, { relativeTo: Temporal.PlainDate.from("2018-02-01") }) + ":" + Temporal.Duration.compare(new Temporal.Duration(0, 0, 0, 1), new Temporal.Duration(0, 0, 0, 0, 24));'
 	result := run(source, empty_dom(), strict_policy())

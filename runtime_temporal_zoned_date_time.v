@@ -9,12 +9,31 @@ fn builtin_temporal_zoned_date_time_constructor() Value {
 	prototype := builtin_temporal_zoned_date_time_prototype_object()
 	mut hidden := function_with_metadata(native_function_value(temporal_zoned_date_time_native_name, 0),
 		'ZonedDateTime', 2).hidden.clone()
+	hidden['from'] = static_native_function(temporal_zoned_date_time_name, 'from')
 	hidden['prototype'] = prototype
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	hidden[descriptor_writable_key('name')] = bool_value(false)
 	hidden[descriptor_writable_key('prototype')] = bool_value(false)
 	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
 	return native_function_value(temporal_zoned_date_time_native_name, 0).with_hidden_static_methods(hidden)
+}
+
+fn is_temporal_zoned_date_time_static_native(name string) bool {
+	return name.starts_with('${temporal_zoned_date_time_name}.')
+}
+
+fn temporal_zoned_date_time_static_length(method string) int {
+	return match method {
+		'from' { 1 }
+		else { 0 }
+	}
+}
+
+fn (mut runtime Runtime) call_temporal_zoned_date_time_static_values(name string, args []Value) !Value {
+	return match name {
+		'from' { runtime.temporal_zoned_date_time_from_values(args)! }
+		else { error('unsupported ${temporal_zoned_date_time_name}.${name}') }
+	}
 }
 
 fn builtin_temporal_zoned_date_time_prototype_object() Value {
@@ -48,6 +67,49 @@ fn (mut runtime Runtime) temporal_zoned_date_time_construct_values_with_new_targ
 		return result
 	}
 	return runtime.reflect_apply_new_target(result, target, new_target)!
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_from_values(args []Value) !Value {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	if value.kind == .object && value.text == temporal_zoned_date_time_name {
+		epoch_nanoseconds := value.hidden['epochNanoseconds'] or { undefined_value() }
+		time_zone := value.hidden['timeZone'] or { string_value('UTC') }
+		calendar := value.hidden['calendar'] or { string_value('iso8601') }
+		return runtime.temporal_zoned_date_time_object(epoch_nanoseconds, time_zone, calendar,
+			runtime.current_temporal_zoned_date_time_prototype())
+	}
+	if value.kind != .str {
+		return runtime.throw_type_error('Temporal.ZonedDateTime.from value must be a string or ZonedDateTime')
+	}
+	parts := parse_temporal_relative_to_string(value.text) or {
+		runtime.throw_js_error('RangeError', 'invalid Temporal.ZonedDateTime string')
+		return undefined_value()
+	}
+	if !parts.has_instant || !temporal_relative_to_instant_in_range(parts) {
+		runtime.throw_js_error('RangeError', 'invalid Temporal.ZonedDateTime instant')
+		return undefined_value()
+	}
+	epoch_nanoseconds := temporal_zoned_date_time_epoch_nanoseconds_text(parts)
+	time_zone := temporal_zoned_date_time_zone_name_from_string(value.text)
+	return runtime.temporal_zoned_date_time_object(bigint_value(epoch_nanoseconds),
+		string_value(time_zone), string_value('iso8601'),
+		runtime.current_temporal_zoned_date_time_prototype())
+}
+
+fn temporal_zoned_date_time_epoch_nanoseconds_text(parts TemporalRelativeToStringParts) string {
+	seconds := temporal_relative_to_epoch_second(parts)
+	return bigint_decimal_add_text(bigint_decimal_mul_text(seconds.str(), '1000000000'),
+		parts.nanosecond.str())
+}
+
+fn temporal_zoned_date_time_zone_name_from_string(text string) string {
+	start := text.index('[') or { return 'UTC' }
+	end_relative := text[start + 1..].index(']') or { return 'UTC' }
+	name := text[start + 1..start + 1 + end_relative]
+	if name.starts_with('u-ca=') || name == '' {
+		return 'UTC'
+	}
+	return name
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_object(epoch_nanoseconds Value, time_zone Value, calendar Value, prototype Value) Value {
