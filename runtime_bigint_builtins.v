@@ -290,26 +290,29 @@ fn (mut runtime Runtime) bigint_radix_arg(args []Expr) !int {
 }
 
 fn bigint_to_radix_text(value Value, radix int) string {
-	raw := to_bigint_i64(value) or { return value.display() }
 	if radix == 10 {
-		return raw.str()
+		if value.kind == .bigint {
+			return normalize_bigint_text(value.text)
+		}
+		return bigint_constructor_value(value) or { return value.display() }.text
 	}
-	mut n := raw
-	if n == 0 {
+	bigint := bigint_constructor_value(value) or { return value.display() }
+	parts := bigint_decimal_parts(bigint.text)
+	if parts.digits == '0' {
 		return '0'
 	}
-	negative := n < 0
-	if negative {
-		n = -n
-	}
 	digits := '0123456789abcdefghijklmnopqrstuvwxyz'
+	mut remaining := parts.digits
 	mut out := ''
-	for n > 0 {
-		digit := int(n % i64(radix))
+	for remaining != '0' {
+		quotient, remainder := bigint_decimal_div_mod_text(remaining, radix.str()) or {
+			return value.display()
+		}
+		digit := remainder.int()
 		out = digits[digit].ascii_str() + out
-		n /= i64(radix)
+		remaining = bigint_decimal_strip_leading_zeros(quotient)
 	}
-	if negative {
+	if parts.negative {
 		return '-' + out
 	}
 	return out

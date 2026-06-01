@@ -278,7 +278,7 @@ fn abstract_bigint_relational_less(left Value, right Value) !RelationalCompariso
 	if left_operand.kind == .bigint && right_operand.kind == .bigint {
 		return RelationalComparison{
 			defined: true
-			value:   to_bigint_i64(left_operand)! < to_bigint_i64(right_operand)!
+			value:   bigint_decimal_compare_text(left_operand.text, right_operand.text) < 0
 		}
 	}
 	if left_operand.kind == .number || right_operand.kind == .number {
@@ -296,7 +296,7 @@ fn abstract_bigint_relational_less(left Value, right Value) !RelationalCompariso
 	}
 	return RelationalComparison{
 		defined: true
-		value:   to_bigint_i64(left_operand)! < to_bigint_i64(right_operand)!
+		value:   bigint_decimal_compare_text(left_operand.text, right_operand.text) < 0
 	}
 }
 

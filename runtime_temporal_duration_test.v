@@ -270,7 +270,14 @@ fn test_runtime_temporal_duration_total_fixed_calendar_and_zoned_units() {
 	source := 'var fixed = new Temporal.Duration(0, 0, 0, 5, 5, 5, 5, 5, 5, 5); var tiny = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 2, 31); var plain = new Temporal.PlainDate(2020, 2, 1); var months = new Temporal.Duration(0, 0, 0, 40).total({ unit: "months", relativeTo: plain }).toPrecision(16); var zdt = new Temporal.ZonedDateTime(63072000000000000n, "UTC"); var zweeks = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5).total({ unit: "weeks", relativeTo: zdt }).toPrecision(16); [fixed.total("hours"), tiny.total({ unit: "seconds" }), months, zweeks].join(":");'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == '125.08472361250139:0.002031:1.354838709677420:288.3159804976935'
+	assert result.value.display() == '125.08472361250139:0.002031:1.354838709677419:288.3159804976935'
+}
+
+fn test_runtime_temporal_duration_total_calendar_fraction_uses_exact_decimal_ratio() {
+	source := 'new Temporal.Duration(0, 0, 5, 5).total({ unit: "months", relativeTo: "1972-01-31" });'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1.3548387096774193'
 }
 
 fn test_runtime_temporal_duration_with_merges_defined_fields() {

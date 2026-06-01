@@ -50,6 +50,16 @@ fn bigint_decimal_div_mod_text(left string, right string) !(string, string) {
 		remainder)
 }
 
+fn bigint_decimal_compare_text(left string, right string) int {
+	left_parts := bigint_decimal_parts(left)
+	right_parts := bigint_decimal_parts(right)
+	if left_parts.negative != right_parts.negative {
+		return if left_parts.negative { -1 } else { 1 }
+	}
+	comparison := bigint_decimal_abs_compare(left_parts.digits, right_parts.digits)
+	return if left_parts.negative { -comparison } else { comparison }
+}
+
 fn bigint_decimal_pow_text(base string, exponent i64) !string {
 	if exponent < 0 {
 		return error('BigInt exponent must be non-negative')

@@ -21,6 +21,20 @@ fn test_runtime_bigint_decimal_division_preserves_large_values() {
 	assert result.value.display() == '104249991374:27390999999998:104249991374'
 }
 
+fn test_runtime_bigint_to_string_preserves_large_decimal_and_radix_values() {
+	source := 'var q = (BigInt(2049_187_497_660) * 100_000_000_000n) / 36n; q.toString() + ":" + BigInt("9223372036854775808").toString(16);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5692187493500000000000:8000000000000000'
+}
+
+fn test_runtime_bigint_relational_preserves_large_decimal_order() {
+	source := 'var max = (2n ** 53n) * (10n ** 9n) - 1n; var edge = (2n ** 53n) * 1000000000n; (edge > max) + ":" + (999999999999999999999999n < 1000000000000000000000000n) + ":" + (-1000000000000000000000000n < -999999999999999999999999n);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true'
+}
+
 fn test_runtime_bigint_literals() {
 	result := run('typeof 1n + ":" + (1n + 2n) + ":" + (-1n) + ":" + 0x10n;', empty_dom(),
 		strict_policy())

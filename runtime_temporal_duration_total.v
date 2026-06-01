@@ -266,20 +266,43 @@ fn temporal_duration_total_calendar_unit(parts TemporalDurationParts, relative_t
 	target := temporal_duration_date_target(relative_to, parts)
 	count := temporal_calendar_whole_units_between(relative_to, target, unit)
 	base := temporal_plain_date_add_calendar_units(relative_to, unit, count)
-	clock_fraction_days := temporal_signed_decimal_ratio_to_f64(temporal_duration_signed_clock_nanoseconds(parts),
-		temporal_duration_ns_per_day)
+	clock_nanoseconds := temporal_duration_signed_clock_nanoseconds(parts)
 	if count >= 0 {
 		next := temporal_plain_date_add_calendar_units(relative_to, unit, count + 1)
-		numerator := f64(temporal_plain_date_epoch_day(target) -
-			temporal_plain_date_epoch_day(base)) + clock_fraction_days
-		denominator := f64(temporal_plain_date_epoch_day(next) - temporal_plain_date_epoch_day(base))
-		return f64(count) + numerator / denominator
+		day_delta := temporal_plain_date_epoch_day(target) - temporal_plain_date_epoch_day(base)
+		denominator_days := temporal_plain_date_epoch_day(next) - temporal_plain_date_epoch_day(base)
+		return temporal_duration_calendar_total_decimal(count, day_delta, clock_nanoseconds,
+			denominator_days)
 	}
 	previous := temporal_plain_date_add_calendar_units(relative_to, unit, count - 1)
-	numerator := f64(temporal_plain_date_epoch_day(target) - temporal_plain_date_epoch_day(base)) +
-		clock_fraction_days
-	denominator := f64(temporal_plain_date_epoch_day(base) - temporal_plain_date_epoch_day(previous))
-	return f64(count) + numerator / denominator
+	day_delta := temporal_plain_date_epoch_day(target) - temporal_plain_date_epoch_day(base)
+	denominator_days := temporal_plain_date_epoch_day(base) - temporal_plain_date_epoch_day(previous)
+	return temporal_duration_calendar_total_decimal(count, day_delta, clock_nanoseconds,
+		denominator_days)
+}
+
+fn temporal_duration_calendar_total_decimal(count int, day_delta int, clock_nanoseconds TemporalSignedDecimal, denominator_days int) f64 {
+	if denominator_days == 0 {
+		return f64(count)
+	}
+	denominator := i64(denominator_days) * temporal_duration_ns_per_day
+	fraction_numerator := temporal_signed_decimal_add(temporal_signed_decimal_scaled_integer(day_delta,
+		temporal_duration_ns_per_day_text), clock_nanoseconds)
+	total_numerator := temporal_signed_decimal_add(temporal_signed_decimal_scaled_integer(count,
+		denominator.str()), fraction_numerator)
+	return temporal_signed_decimal_ratio_to_f64(total_numerator, denominator)
+}
+
+fn temporal_signed_decimal_scaled_integer(value int, scale string) TemporalSignedDecimal {
+	if value == 0 {
+		return TemporalSignedDecimal{}
+	}
+	sign := if value < 0 { -1 } else { 1 }
+	magnitude := if value < 0 { -value } else { value }
+	return TemporalSignedDecimal{
+		sign:   sign
+		digits: bigint_decimal_mul_text(magnitude.str(), scale)
+	}
 }
 
 fn temporal_calendar_whole_units_between(start TemporalPlainDateParts, target TemporalPlainDateParts, unit string) int {
