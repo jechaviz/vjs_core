@@ -291,8 +291,8 @@ fn typed_array_items_from_buffer(name string, buffer Value, byte_offset int, len
 	mut items := []Value{cap: length}
 	for index in 0 .. length {
 		byte_index := byte_offset + index * bytes_per_element
-		if byte_index >= 0 && byte_index < buffer.items.len {
-			items << typed_array_element(name, buffer.items[byte_index])!
+		if byte_index >= 0 && byte_index + bytes_per_element <= buffer.items.len {
+			items << typed_array_element_from_buffer(name, buffer, byte_index)!
 		} else {
 			items << typed_array_zero_element(name)
 		}
@@ -318,10 +318,7 @@ fn typed_array_buffer_value(base Value) Value {
 	bytes_per_element := typed_array_bytes(base.text)
 	mut bytes := []Value{cap: base.items.len * bytes_per_element}
 	for item in base.items {
-		bytes << typed_array_low_byte(item)
-		for _ in 1 .. bytes_per_element {
-			bytes << number_value(0)
-		}
+		bytes << typed_array_element_bytes(base.text, item)
 	}
 	return array_buffer_value(bytes)
 }
@@ -347,16 +344,13 @@ fn (mut runtime Runtime) sync_typed_array_buffer_ref(view Value) ! {
 	byte_offset := int(byte_offset_value.number)
 	bytes_per_element := typed_array_bytes(view.text)
 	mut bytes := buffer.items.clone()
-	mut hidden := buffer.hidden.clone()
 	for index, item in view.items {
 		byte_index := byte_offset + index * bytes_per_element
-		if byte_index >= 0 && byte_index < bytes.len {
-			bytes[byte_index] = typed_array_low_byte(item)
-			hidden[typed_array_buffer_materialized_key(view.text, byte_index)] = item
+		if byte_index >= 0 && byte_index + bytes_per_element <= bytes.len {
+			typed_array_write_element_bytes(mut bytes, byte_index, view.text, item)!
 		}
 	}
-	mut updated := array_buffer_value_preserve_metadata(buffer, bytes)
-	updated = value_with_own_properties(updated, updated.fields, hidden)
+	updated := typed_array_buffer_with_raw_bytes(buffer, bytes)
 	runtime.assign_name(buffer_ref.text, runtime.array_buffer_value_with_identity(updated))
 }
 
@@ -374,16 +368,13 @@ fn typed_array_write_items_to_buffer(view Value, buffer Value) Value {
 	byte_offset := typed_array_byte_offset_value(view)
 	bytes_per_element := typed_array_bytes(view.text)
 	mut bytes := buffer.items.clone()
-	mut hidden := buffer.hidden.clone()
 	for index, item in view.items {
 		byte_index := byte_offset + index * bytes_per_element
-		if byte_index >= 0 && byte_index < bytes.len {
-			bytes[byte_index] = typed_array_low_byte(item)
-			hidden[typed_array_buffer_materialized_key(view.text, byte_index)] = item
+		if byte_index >= 0 && byte_index + bytes_per_element <= bytes.len {
+			typed_array_write_element_bytes(mut bytes, byte_index, view.text, item) or {}
 		}
 	}
-	mut updated := array_buffer_value_preserve_metadata(buffer, bytes)
-	return value_with_own_properties(updated, updated.fields, hidden)
+	return typed_array_buffer_with_raw_bytes(buffer, bytes)
 }
 
 fn typed_array_low_byte(value Value) Value {

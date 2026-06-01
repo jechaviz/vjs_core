@@ -42,6 +42,13 @@ fn test_runtime_typed_array_from_array_buffer_reads_and_writes_bytes() {
 	assert result.value.display() == '1-0-0-4'
 }
 
+fn test_runtime_typed_array_shared_buffer_uses_raw_element_bytes() {
+	source := 'var f64 = new Float64Array([4000.0000000000005]); var u64 = new BigUint64Array(f64.buffer); u64[0] -= 1n; var down = f64[0]; u64[0] += 2n; var up = f64[0]; var i16 = new Int16Array([-1]); var u8 = new Uint8Array(i16.buffer); Object.is(down, 4000) + ":" + Object.is(up, 4000.000000000001) + ":" + u8.join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:255-255'
+}
+
 fn test_runtime_typed_array_constructor_accepts_iterable_and_array_like_objects() {
 	source := 'var iterable = {}; iterable[Symbol.iterator] = function() { return [1, 2][Symbol.iterator](); }; var arrayLike = {length: 2}; arrayLike[0] = "3"; arrayLike[1] = "4"; new Uint8Array(iterable).join("-") + ":" + new Uint8Array(arrayLike).join("-");'
 	result := run(source, empty_dom(), strict_policy())

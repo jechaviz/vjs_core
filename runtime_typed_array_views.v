@@ -69,10 +69,7 @@ fn (mut runtime Runtime) typed_array_current_index_value(view Value, index int) 
 	if byte_index < 0 || byte_index + byte_count > buffer.items.len {
 		return undefined_value()
 	}
-	if stored := buffer.hidden[typed_array_buffer_materialized_key(view.text, byte_index)] {
-		return stored
-	}
-	return typed_array_element(view.text, buffer.items[byte_index])!
+	return typed_array_element_from_buffer(view.text, buffer, byte_index)!
 }
 
 fn (mut runtime Runtime) typed_array_current_items(view Value) ![]Value {
@@ -114,12 +111,8 @@ fn (mut runtime Runtime) typed_array_store_current_index(view Value, index int, 
 		return updated
 	}
 	mut bytes := buffer.items.clone()
-	mut buffer_hidden := buffer.hidden.clone()
-	bytes[byte_index] = typed_array_low_byte(stored)
-	buffer_hidden[typed_array_buffer_materialized_key(view.text, byte_index)] = stored
-	mut materialized_buffer := array_buffer_value_preserve_metadata(buffer, bytes)
-	materialized_buffer = value_with_own_properties(materialized_buffer,
-		materialized_buffer.fields, buffer_hidden)
+	typed_array_write_element_bytes(mut bytes, byte_index, view.text, stored)!
+	materialized_buffer := typed_array_buffer_with_raw_bytes(buffer, bytes)
 	updated_buffer := runtime.array_buffer_value_preserve_identity(buffer, materialized_buffer)
 	if ref := typed_array_buffer_ref_name(view) {
 		runtime.assign_name(ref, updated_buffer)

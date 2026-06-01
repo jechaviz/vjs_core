@@ -3,7 +3,7 @@ module main
 import os
 
 const max_lines = 600
-const expected_test_functions = 1412
+const expected_test_functions = 1413
 const ignored_dirs = ['.tmp', '.git', '.cache', 'build']
 
 fn main() {

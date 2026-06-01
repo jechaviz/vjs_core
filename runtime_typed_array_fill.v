@@ -174,18 +174,14 @@ fn (mut runtime Runtime) typed_array_fill_backing_buffer(view Value, buffer Valu
 	byte_offset := typed_array_byte_offset_value(view)
 	bytes_per_element := typed_array_bytes(view.text)
 	mut bytes := buffer.items.clone()
-	mut buffer_hidden := buffer.hidden.clone()
 	for index in from .. to {
 		byte_index := byte_offset + index * bytes_per_element
-		if byte_index < 0 || byte_index >= bytes.len {
+		if byte_index < 0 || byte_index + bytes_per_element > bytes.len {
 			continue
 		}
-		bytes[byte_index] = typed_array_low_byte(value)
-		buffer_hidden[typed_array_buffer_materialized_key(view.text, byte_index)] = value
+		typed_array_write_element_bytes(mut bytes, byte_index, view.text, value)!
 	}
-	mut materialized_buffer := array_buffer_value_preserve_metadata(buffer, bytes)
-	materialized_buffer = value_with_own_properties(materialized_buffer,
-		materialized_buffer.fields, buffer_hidden)
+	materialized_buffer := typed_array_buffer_with_raw_bytes(buffer, bytes)
 	updated_buffer := runtime.array_buffer_value_preserve_identity(buffer, materialized_buffer)
 	if ref := typed_array_buffer_ref_name(view) {
 		runtime.assign_name(ref, updated_buffer)

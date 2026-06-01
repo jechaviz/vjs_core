@@ -81,7 +81,8 @@ fn test262_create_rab_for_test_args(arg_values []Value) bool {
 }
 
 fn (mut runtime Runtime) test262_create_rab_for_test(constructor Value) Value {
-	bytes_per_element := test262_constructor_bytes_per_element(constructor)
+	name := test262_constructor_typed_array_name(constructor)
+	bytes_per_element := typed_array_bytes(name)
 	byte_length := 4 * bytes_per_element
 	max_byte_length := 8 * bytes_per_element
 	mut bytes := []Value{cap: byte_length}
@@ -89,10 +90,26 @@ fn (mut runtime Runtime) test262_create_rab_for_test(constructor Value) Value {
 		bytes << number_value(0)
 	}
 	for index in 0 .. 4 {
-		bytes[index * bytes_per_element] = typed_array_low_byte(number_value(2 * index))
+		value := if is_bigint_typed_array_constructor(name) {
+			bigint_value((2 * index).str())
+		} else {
+			number_value(2 * index)
+		}
+		typed_array_write_element_bytes(mut bytes, index * bytes_per_element, name, value) or {}
 	}
 	return runtime.array_buffer_value_with_identity(array_buffer_value_with_capacity(bytes,
 		max_byte_length, true))
+}
+
+fn test262_constructor_typed_array_name(constructor Value) string {
+	if is_typed_array_constructor_value(constructor) {
+		return constructor.text.all_after('Global.')
+	}
+	native_super := constructor.closure[class_native_super_key] or { Value{} }
+	if is_typed_array_native(native_super.text) {
+		return native_super.text.all_after('Global.')
+	}
+	return ''
 }
 
 fn test262_constructor_bytes_per_element(constructor Value) int {
@@ -404,7 +421,8 @@ fn test262_typed_array_factory_value(constructor Value, kind string) Value {
 			'${test262_immutable_factory_native}.${name}'
 		}
 		return function_with_metadata(native_function_value(native_name,
-			test262_constructor_bytes_per_element(constructor)), 'bound makeImmutableArrayBuffer', 1)
+			test262_constructor_bytes_per_element(constructor)), 'bound makeImmutableArrayBuffer',
+			1)
 	}
 	return function_with_metadata(native_function_value(test262_passthrough_factory_native, 0),
 		'bound makePassthrough', 1)

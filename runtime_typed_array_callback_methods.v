@@ -202,8 +202,5 @@ fn (mut runtime Runtime) typed_array_callback_index_value(view Value, index int)
 	if byte_index < 0 || byte_index + byte_count > buffer.items.len {
 		return undefined_value()
 	}
-	if stored := buffer.hidden[typed_array_buffer_materialized_key(view.text, byte_index)] {
-		return stored
-	}
-	return typed_array_element(view.text, buffer.items[byte_index])!
+	return typed_array_element_from_buffer(view.text, buffer, byte_index)!
 }
