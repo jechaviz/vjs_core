@@ -301,6 +301,13 @@ fn test_runtime_temporal_duration_total_constrains_relative_to_leap_second() {
 	assert result.value.display() == '366:366:366:366'
 }
 
+fn test_runtime_temporal_duration_total_rejects_normalized_time_target_out_of_range() {
+	source := 'var relativeTo = new Temporal.PlainDate(2000, 1, 1); var duration = Temporal.Duration.from({ years: 1, seconds: 9007199254740991 }); var caught = ""; try { duration.total({ relativeTo, unit: "days" }); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())

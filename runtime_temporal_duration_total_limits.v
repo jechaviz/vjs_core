@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 fn (mut runtime Runtime) temporal_duration_validate_total_relative_to(value Value, relative_to TemporalPlainDateParts, unit string, parts TemporalDurationParts) ! {
 	if value.kind == .undefined {
 		return
@@ -25,6 +27,16 @@ fn (mut runtime Runtime) temporal_duration_validate_total_plain_date_target(rela
 	if !temporal_plain_date_in_range(target) {
 		runtime.throw_js_error('RangeError',
 			'Temporal.Duration.prototype.total target PlainDate out of range')
+		return
+	}
+	time_days := temporal_duration_total_time_extra_days(parts)
+	if time_days == 0 {
+		return
+	}
+	time_target := temporal_plain_date_add_days(target, time_days)
+	if !temporal_plain_date_in_range(time_target) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.prototype.total target PlainDateTime out of range')
 		return
 	}
 }
@@ -91,4 +103,12 @@ fn temporal_relative_to_unix_epoch_second(parts TemporalRelativeToStringParts) i
 fn temporal_relative_to_plain_datetime_below_instant_min(parts TemporalRelativeToStringParts) bool {
 	return temporal_plain_date_compare_to(parts.date, temporal_instant_min_year,
 		temporal_instant_min_month, temporal_instant_min_day) < 0
+}
+
+fn temporal_duration_total_time_extra_days(parts TemporalDurationParts) int {
+	time_seconds := temporal_duration_time_total_seconds(parts)
+	if time_seconds == 0 {
+		return 0
+	}
+	return int(math.floor(time_seconds / 86400.0))
 }
