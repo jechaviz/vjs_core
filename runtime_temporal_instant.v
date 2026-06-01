@@ -31,6 +31,7 @@ fn builtin_temporal_instant_prototype_object() Value {
 	}
 	hidden['add'] = temporal_instant_prototype_method('add', 1)
 	hidden['equals'] = temporal_instant_prototype_method('equals', 1)
+	hidden['round'] = temporal_instant_prototype_method('round', 1)
 	hidden['subtract'] = temporal_instant_prototype_method('subtract', 1)
 	hidden[accessor_get_key('epochMilliseconds')] =
 		temporal_instant_prototype_getter('epochMilliseconds')
@@ -120,6 +121,9 @@ fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Valu
 	}
 	if func.text == '${temporal_instant_name}.prototype.subtract' {
 		return runtime.temporal_instant_add_or_subtract_value(epoch, args, 'subtract')!
+	}
+	if func.text == '${temporal_instant_name}.prototype.round' {
+		return runtime.temporal_instant_round_value(epoch, args)!
 	}
 	method := func.text.all_after('${temporal_instant_name}.prototype.get.')
 	return match method {

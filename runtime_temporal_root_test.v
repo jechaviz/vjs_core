@@ -42,6 +42,12 @@ fn test_runtime_temporal_instant_methods_accept_subclass_receiver_but_return_int
 	assert result.value.display() == 'true:15:true:false'
 }
 
+fn test_runtime_temporal_instant_round_modes_and_increments() {
+	source := 'var p = new Temporal.Instant(217175010123987500n); var n = new Temporal.Instant(-65261246399500000000n); var a = p.round({ smallestUnit: "microseconds", roundingMode: "halfEven" }); var b = p.round({ smallestUnit: "minute", roundingIncrement: 15 }); var c = n.round({ smallestUnit: "second", roundingMode: "trunc" }); var caught = ""; try { p.round({ smallestUnit: "hour", roundingIncrement: 25, roundingMode: "expand" }); } catch (e) { caught = e.name; } a.epochNanoseconds + ":" + b.epochNanoseconds + ":" + c.epochNanoseconds + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '217175010123988000:217175400000000000:-65261246400000000000:RangeError'
+}
+
 fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); (t instanceof Temporal.PlainTime) + ":" + t.hour + ":" + t.minute + ":" + t.second + ":" + t.millisecond + ":" + t.microsecond + ":" + t.nanosecond;'
 	result := run(source, empty_dom(), strict_policy())
