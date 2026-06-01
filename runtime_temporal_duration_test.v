@@ -385,6 +385,13 @@ fn test_runtime_temporal_duration_round_calendar_half_expand_default() {
 	assert result.value.display() == '6:0:-6:0'
 }
 
+fn test_runtime_temporal_duration_round_rejects_next_zoned_day_out_of_range() {
+	source := 'var instance = new Temporal.Duration(); var relativeTo = new Temporal.ZonedDateTime(86400_0000_0000_000_000_000n, "UTC"); var caught = ""; try { instance.round({ largestUnit: "days", smallestUnit: "minutes", relativeTo }); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())

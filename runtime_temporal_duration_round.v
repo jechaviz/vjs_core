@@ -17,6 +17,10 @@ fn (mut runtime Runtime) temporal_duration_round_value(parts TemporalDurationPar
 	if runtime.throwing {
 		return undefined_value()
 	}
+	runtime.temporal_duration_validate_round_relative_to(parts, options)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if temporal_duration_round_uses_zoned_time_remainder(parts, options) {
 		result := temporal_duration_round_zoned_time_remainder_parts(parts, options)
 		return runtime.temporal_duration_object(result,
@@ -38,6 +42,49 @@ fn (mut runtime Runtime) temporal_duration_round_value(parts TemporalDurationPar
 			'Temporal.Duration.prototype.round result is out of range')
 	}
 	return runtime.temporal_duration_object(result, runtime.current_temporal_duration_prototype())
+}
+
+fn (mut runtime Runtime) temporal_duration_validate_round_relative_to(parts TemporalDurationParts, options TemporalDurationRoundOptions) ! {
+	if options.relative_to.kind != .object
+		|| options.relative_to.text != temporal_zoned_date_time_name {
+		return
+	}
+	if !temporal_duration_round_needs_zoned_day_boundary(options) {
+		return
+	}
+	epoch := options.relative_to.hidden['epochNanoseconds'] or { return }
+	if epoch.kind != .bigint {
+		return
+	}
+	limit := bigint_decimal_sub_text(temporal_instant_limit_nanoseconds_text(),
+		temporal_duration_ns_per_day_text)
+	if bigint_decimal_compare_text(epoch.text, limit) > 0 {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.prototype.round relativeTo ZonedDateTime out of range')
+		return
+	}
+	if temporal_duration_sign(parts) == 0 {
+		return
+	}
+	target := bigint_decimal_add_text(epoch.text, temporal_duration_round_target_delta_text(parts,
+		options.relative_to_date))
+	if bigint_decimal_compare_text(target, temporal_instant_limit_nanoseconds_text()) > 0
+		|| bigint_decimal_compare_text(target, '-' + temporal_instant_limit_nanoseconds_text()) < 0 {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.prototype.round target ZonedDateTime out of range')
+	}
+}
+
+fn temporal_duration_round_needs_zoned_day_boundary(options TemporalDurationRoundOptions) bool {
+	return options.largest_unit in ['year', 'month', 'week', 'day']
+}
+
+fn temporal_duration_round_target_delta_text(parts TemporalDurationParts, relative_to TemporalPlainDateParts) string {
+	total := temporal_duration_total_nanoseconds(parts, true, relative_to)
+	if total.sign == 0 {
+		return '0'
+	}
+	return if total.sign < 0 { '-' + total.digits } else { total.digits }
 }
 
 fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationParts, args []Value) !TemporalDurationRoundOptions {
