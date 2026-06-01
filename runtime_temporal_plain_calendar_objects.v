@@ -65,9 +65,19 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string) Valu
 	}
 	hidden[accessor_get_key('calendarId')] = temporal_calendar_carrier_prototype_getter(tag,
 		'calendarId')
+	if tag == temporal_plain_date_time_name {
+		for field in temporal_plain_date_time_accessor_names() {
+			hidden[accessor_get_key(field)] = temporal_calendar_carrier_prototype_getter(tag, field)
+		}
+	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'${tag}.prototype', '${tag}.prototype')
+}
+
+fn temporal_plain_date_time_accessor_names() []string {
+	return ['year', 'month', 'monthCode', 'day', 'hour', 'minute', 'second', 'millisecond',
+		'microsecond', 'nanosecond']
 }
 
 fn temporal_calendar_carrier_prototype_getter(tag string, name string) Value {
@@ -211,8 +221,19 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 	}
 	method := func.text.all_after('.prototype.get.')
 	return match method {
-		'calendarId' { temporal_calendar_id_value(receiver) }
-		else { error('unsupported ${func.text}') }
+		'calendarId' {
+			temporal_calendar_id_value(receiver)
+		}
+		'monthCode' {
+			temporal_plain_date_time_month_code_value(receiver)
+		}
+		'year', 'month', 'day', 'hour', 'minute', 'second', 'millisecond', 'microsecond',
+		'nanosecond' {
+			temporal_calendar_carrier_hidden_value(receiver, method)
+		}
+		else {
+			error('unsupported ${func.text}')
+		}
 	}
 }
 
@@ -222,4 +243,16 @@ fn temporal_calendar_id_value(value Value) Value {
 		return calendar
 	}
 	return string_value('iso8601')
+}
+
+fn temporal_calendar_carrier_hidden_value(value Value, name string) Value {
+	return value.hidden[name] or { undefined_value() }
+}
+
+fn temporal_plain_date_time_month_code_value(value Value) Value {
+	month := temporal_plain_date_time_hidden_int(value, 'month')
+	if month < 1 || month > 12 {
+		return undefined_value()
+	}
+	return string_value('M${pad_int(month, 2)}')
 }

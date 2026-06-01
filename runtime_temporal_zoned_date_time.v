@@ -47,6 +47,9 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 	}
 	hidden['toPlainDateTime'] = temporal_zoned_date_time_prototype_method('toPlainDateTime', 0)
 	hidden['withTimeZone'] = temporal_zoned_date_time_prototype_method('withTimeZone', 1)
+	for field in temporal_zoned_date_time_accessor_names() {
+		hidden[accessor_get_key(field)] = temporal_zoned_date_time_prototype_getter(field)
+	}
 	hidden[accessor_get_key('calendarId')] = temporal_zoned_date_time_prototype_getter('calendarId')
 	hidden[accessor_get_key('timeZoneId')] = temporal_zoned_date_time_prototype_getter('timeZoneId')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
@@ -57,6 +60,11 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 fn temporal_zoned_date_time_prototype_method(name string, length int) Value {
 	return function_with_metadata(native_function_value('${temporal_zoned_date_time_name}.prototype.${name}',
 		0), name, length)
+}
+
+fn temporal_zoned_date_time_accessor_names() []string {
+	return ['epochMilliseconds', 'epochNanoseconds', 'year', 'month', 'monthCode', 'day', 'hour',
+		'minute', 'second', 'millisecond', 'microsecond', 'nanosecond', 'offset', 'offsetNanoseconds']
 }
 
 fn temporal_zoned_date_time_prototype_getter(name string) Value {
@@ -158,15 +166,10 @@ fn (mut runtime Runtime) temporal_zoned_date_time_from_values(args []Value) !Val
 	if value.kind != .str {
 		return runtime.throw_type_error('Temporal.ZonedDateTime.from value must be a string or ZonedDateTime')
 	}
-	parts := parse_temporal_relative_to_string(value.text) or {
-		runtime.throw_js_error('RangeError', 'invalid Temporal.ZonedDateTime string')
+	epoch_nanoseconds := runtime.temporal_zoned_date_time_epoch_nanoseconds_from_string(value.text)!
+	if runtime.throwing {
 		return undefined_value()
 	}
-	if !parts.has_instant || !temporal_relative_to_instant_in_range(parts) {
-		runtime.throw_js_error('RangeError', 'invalid Temporal.ZonedDateTime instant')
-		return undefined_value()
-	}
-	epoch_nanoseconds := temporal_zoned_date_time_epoch_nanoseconds_text(parts)
 	time_zone := temporal_zoned_date_time_zone_name_from_string(value.text)
 	return runtime.temporal_zoned_date_time_object(bigint_value(epoch_nanoseconds),
 		string_value(time_zone), string_value('iso8601'),
@@ -216,7 +219,9 @@ fn (mut runtime Runtime) current_temporal_zoned_date_time_prototype() Value {
 }
 
 fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(func Value, receiver Value, _args []Value) !Value {
-	if receiver.kind != .object || receiver.text != temporal_zoned_date_time_name {
+	if _ := temporal_zoned_date_time_epoch_nanoseconds_bigint(receiver) {
+		// Valid Temporal.ZonedDateTime receiver, including subclasses.
+	} else {
 		return runtime.throw_type_error('${func.text} receiver is not a Temporal.ZonedDateTime')
 	}
 	if func.text == '${temporal_zoned_date_time_name}.prototype.toPlainDateTime' {
@@ -227,9 +232,34 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(f
 	}
 	method := func.text.all_after('${temporal_zoned_date_time_name}.prototype.get.')
 	return match method {
-		'calendarId' { temporal_calendar_id_value(receiver) }
-		'timeZoneId' { temporal_zoned_date_time_zone_id_value(receiver) }
-		else { error('unsupported ${func.text}') }
+		'calendarId' {
+			temporal_calendar_id_value(receiver)
+		}
+		'timeZoneId' {
+			temporal_zoned_date_time_zone_id_value(receiver)
+		}
+		'epochMilliseconds' {
+			temporal_zoned_date_time_epoch_milliseconds_value(receiver)
+		}
+		'epochNanoseconds' {
+			temporal_zoned_date_time_epoch_nanoseconds_value(receiver)
+		}
+		'monthCode' {
+			temporal_zoned_date_time_month_code_value(receiver)
+		}
+		'year', 'month', 'day', 'hour', 'minute', 'second', 'millisecond', 'microsecond',
+		'nanosecond' {
+			temporal_zoned_date_time_local_field_value(receiver, method)
+		}
+		'offset' {
+			temporal_zoned_date_time_offset_value(receiver)
+		}
+		'offsetNanoseconds' {
+			temporal_zoned_date_time_offset_nanoseconds_value(receiver)
+		}
+		else {
+			error('unsupported ${func.text}')
+		}
 	}
 }
 
