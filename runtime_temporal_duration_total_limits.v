@@ -4,6 +4,10 @@ fn (mut runtime Runtime) temporal_duration_validate_total_relative_to(value Valu
 	if value.kind == .undefined {
 		return
 	}
+	runtime.temporal_duration_validate_total_plain_date_target(relative_to, parts)!
+	if runtime.throwing {
+		return
+	}
 	if value.kind == .str {
 		runtime.temporal_duration_validate_total_relative_to_string(value.text, relative_to, unit,
 			parts)!
@@ -13,6 +17,15 @@ fn (mut runtime Runtime) temporal_duration_validate_total_relative_to(value Valu
 		epoch_nanoseconds := temporal_zoned_date_time_epoch_nanoseconds(value) or { return }
 		runtime.temporal_duration_validate_total_zoned_epoch(epoch_nanoseconds, relative_to, unit,
 			parts)!
+	}
+}
+
+fn (mut runtime Runtime) temporal_duration_validate_total_plain_date_target(relative_to TemporalPlainDateParts, parts TemporalDurationParts) ! {
+	target := temporal_duration_date_target(relative_to, parts)
+	if !temporal_plain_date_in_range(target) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.Duration.prototype.total target PlainDate out of range')
+		return
 	}
 }
 

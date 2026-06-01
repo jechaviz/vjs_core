@@ -287,6 +287,13 @@ fn test_runtime_temporal_duration_total_validates_relative_to_datetime_edges() {
 	assert result.value.display() == 'RangeError,RangeError,RangeError:0'
 }
 
+fn test_runtime_temporal_duration_total_rejects_relative_date_target_out_of_range() {
+	source := 'var relativeTo = new Temporal.PlainDate(2000, 1, 1); var caught = []; function record(f) { try { f(); } catch (e) { caught.push(e.name); } } record(() => new Temporal.Duration(0, 0, 0, 500000000).total({ relativeTo, unit: "years" })); record(() => new Temporal.Duration(0, 0, 0, 500000000).total({ relativeTo, unit: "months" })); record(() => new Temporal.Duration(0, 0, 0, 500000000).total({ relativeTo, unit: "weeks" })); record(() => new Temporal.Duration(0, 0, 1, 104249991374).total({ relativeTo, unit: "days" })); caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())
