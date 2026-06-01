@@ -399,6 +399,13 @@ fn test_runtime_temporal_duration_round_reads_options_before_validation() {
 	assert result.value.display() == 'RangeError:get options.largestUnit|get options.largestUnit.toString|call options.largestUnit.toString|get options.relativeTo|get options.roundingIncrement|get options.roundingIncrement.valueOf|call options.roundingIncrement.valueOf|get options.roundingMode|get options.roundingMode.toString|call options.roundingMode.toString|get options.smallestUnit|get options.smallestUnit.toString|call options.smallestUnit.toString'
 }
 
+fn test_runtime_temporal_duration_round_rejects_unrepresentable_normalized_component() {
+	source := 'var caught = []; for (var d of [new Temporal.Duration(0, 0, 0, 0, 0, 0, Number.MAX_SAFE_INTEGER, 488), new Temporal.Duration(0, 0, 0, 0, 0, 0, Number.MAX_SAFE_INTEGER, 0, 475712), new Temporal.Duration(0, 0, 0, 0, 0, 0, Number.MAX_SAFE_INTEGER, 0, 0, 463129088)]) { try { d.round({ largestUnit: "nanoseconds", roundingIncrement: 1 }); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())
