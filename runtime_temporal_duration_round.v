@@ -30,6 +30,10 @@ fn (mut runtime Runtime) temporal_duration_round_value(parts TemporalDurationPar
 		return runtime.temporal_duration_object(calendar,
 			runtime.current_temporal_duration_prototype())
 	}
+	if calendar_week := temporal_duration_round_calendar_week_parts(parts, options) {
+		return runtime.temporal_duration_object(calendar_week,
+			runtime.current_temporal_duration_prototype())
+	}
 	if exact := temporal_duration_round_exact_calendar_larger_parts(parts, options) {
 		return runtime.temporal_duration_object(exact,
 			runtime.current_temporal_duration_prototype())
@@ -191,11 +195,6 @@ fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationP
 			'Temporal.Duration.prototype.round largestUnit or smallestUnit is required')
 		return TemporalDurationRoundOptions{}
 	}
-	if largest == '' && smallest == 'week' && temporal_duration_has_year_month_units(parts) {
-		runtime.throw_js_error('RangeError',
-			'Temporal.Duration.prototype.round largestUnit is required when rounding calendar units to weeks')
-		return TemporalDurationRoundOptions{}
-	}
 	if largest == '' || largest == 'auto' {
 		largest = temporal_duration_default_round_largest_unit(parts, smallest)
 	}
@@ -344,10 +343,6 @@ fn (mut runtime Runtime) temporal_duration_validate_rounding_increment(smallest 
 fn temporal_duration_round_increment_balances_calendar_unit(largest string, smallest string, increment i64) bool {
 	return increment > 1 && smallest in ['month', 'week', 'day']
 		&& temporal_duration_round_unit_rank(largest) < temporal_duration_round_unit_rank(smallest)
-}
-
-fn temporal_duration_has_year_month_units(parts TemporalDurationParts) bool {
-	return parts.years != 0 || parts.months != 0
 }
 
 fn temporal_duration_round_requires_relative_to(parts TemporalDurationParts, largest string, smallest string) bool {

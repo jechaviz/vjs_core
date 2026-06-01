@@ -351,13 +351,13 @@ fn test_runtime_temporal_duration_round_smallest_unit_and_increment() {
 }
 
 fn test_runtime_temporal_duration_round_calendar_relative_to() {
-	source := 'var relativeTo = new Temporal.PlainDate(2017, 1, 1); var years = new Temporal.Duration(0, 11, 0, 396).round({ largestUnit: "years", relativeTo }); var week = new Temporal.Duration(0, 0, 0, 6, 20).round({ largestUnit: "weeks", smallestUnit: "days", relativeTo }); [years.years, years.months, years.days, week.weeks, week.days, week.hours].join(":");'
+	source := 'var relativeTo = new Temporal.PlainDate(2017, 1, 1); var years = new Temporal.Duration(0, 11, 0, 396).round({ largestUnit: "years", relativeTo }); var week = new Temporal.Duration(0, 0, 0, 6, 20).round({ largestUnit: "weeks", smallestUnit: "days", relativeTo }); var neg = new Temporal.Duration(-5, -6, -7, -8, -40, -30, -20, -123, -987, -500).round({ smallestUnit: "hours", roundingMode: "ceil", relativeTo: new Temporal.PlainDate(2020, 12, 1) }); [years.years, years.months, years.days, week.weeks, week.days, week.hours, neg.years, neg.months, neg.days, neg.hours].join(":");'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == '2:0:0:1:0:0'
+	assert result.value.display() == '2:0:0:1:0:0:-5:-7:-27:-16'
 }
 
-fn test_runtime_temporal_duration_round_requires_largest_unit_for_calendar_weeks() {
+fn test_runtime_temporal_duration_round_rejects_calendar_week_increment_without_largest_unit() {
 	source := 'var relativeTo = new Temporal.PlainDate(2024, 1, 1); var caught = ""; try { new Temporal.Duration(0, 1, 0, 1).round({ relativeTo, smallestUnit: "weeks", roundingIncrement: 99, roundingMode: "ceil" }); } catch (e) { caught = e.name; } caught;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
@@ -393,10 +393,10 @@ fn test_runtime_temporal_duration_round_calendar_half_expand_default() {
 }
 
 fn test_runtime_temporal_duration_round_calendar_week_smallest_with_relative_to() {
-	source := 'var d = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var relativeTo = new Temporal.PlainDate(2000, 1, 1); var years = d.round({ largestUnit: "years", smallestUnit: "weeks", relativeTo }); var months = d.round({ largestUnit: "months", smallestUnit: "weeks", relativeTo }); [years.years, years.months, years.weeks, years.days, months.years, months.months, months.weeks, months.days].join(":");'
+	source := 'var d = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5); var relativeTo = new Temporal.PlainDate(2000, 1, 1); var years = d.round({ largestUnit: "years", smallestUnit: "weeks", relativeTo }); var months = d.round({ largestUnit: "months", smallestUnit: "weeks", relativeTo }); var auto = new Temporal.Duration(5, 6, 7, 8, 40, 30, 20, 123, 987, 500).round({ smallestUnit: "weeks", roundingMode: "ceil", relativeTo: new Temporal.PlainDate(2020, 4, 1) }); [years.years, years.months, years.weeks, years.days, months.years, months.months, months.weeks, months.days, auto.years, auto.months, auto.weeks].join(":");'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == '5:6:1:0:0:66:1:0'
+	assert result.value.display() == '5:6:1:0:0:66:1:0:5:7:4'
 }
 
 fn test_runtime_temporal_duration_round_zoned_time_remainder_balances_date() {
