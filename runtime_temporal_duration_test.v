@@ -406,6 +406,13 @@ fn test_runtime_temporal_duration_round_rejects_unrepresentable_normalized_compo
 	assert result.value.display() == 'RangeError,RangeError,RangeError'
 }
 
+fn test_runtime_temporal_duration_round_allows_float64_precision_loss() {
+	source := 'var d = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 18014398509481, 981); var r = d.round({ largestUnit: "microseconds" }); var rr = r.round({ largestUnit: "seconds", smallestUnit: "microseconds", roundingMode: "halfTrunc", roundingIncrement: 8 }); [Object.is(r.microseconds, 18014398509481980), r.toString(), rr.seconds, rr.milliseconds, rr.microseconds].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true|PT18014398509.48198S|18014398509|481|976'
+}
+
 fn test_runtime_temporal_duration_with_merges_defined_fields() {
 	source := 'var d = new Temporal.Duration(9, 8, 7, 6, 5, 4, 3, 2, 1, 0); var r = d.with({ minutes: 11, hours: 6, months: undefined }); r.years + ":" + r.months + ":" + r.weeks + ":" + r.days + ":" + r.hours + ":" + r.minutes + ":" + r.seconds + ":" + r.milliseconds + ":" + r.microseconds + ":" + r.nanoseconds;'
 	result := run(source, empty_dom(), strict_policy())

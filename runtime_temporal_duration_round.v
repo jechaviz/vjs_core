@@ -444,29 +444,10 @@ fn temporal_duration_round_total_fits_components(total TemporalSignedDecimal, la
 	if total.sign == 0 || total.digits == '0' {
 		return true
 	}
-	component := match largest {
-		'week' { temporal_duration_round_week_component(total.digits) }
-		'day' { temporal_duration_round_div_component(total.digits, temporal_duration_ns_per_day) }
-		'hour' { temporal_duration_round_div_component(total.digits, temporal_duration_ns_per_hour) }
-		'minute' { temporal_duration_round_div_component(total.digits, temporal_duration_ns_per_minute) }
-		'second' { temporal_duration_round_div_component(total.digits, temporal_duration_ns_per_second) }
-		'millisecond' { temporal_duration_round_div_component(total.digits, 1000000) }
-		'microsecond' { temporal_duration_round_div_component(total.digits, 1000) }
-		'nanosecond' { total.digits }
-		else { '0' }
+	if largest != 'nanosecond' {
+		return true
 	}
-	return bigint_decimal_integer_fits_f64(component)
-}
-
-fn temporal_duration_round_div_component(total string, divisor i64) string {
-	quotient, _ := temporal_decimal_div_mod_i64(total, divisor)
-	return quotient
-}
-
-fn temporal_duration_round_week_component(total string) string {
-	days := temporal_duration_round_div_component(total, temporal_duration_ns_per_day)
-	weeks, _ := bigint_decimal_div_mod_text(days, '7') or { return days }
-	return weeks
+	return bigint_decimal_integer_abs_lte(total.digits, '9007199254740991463129087')
 }
 
 fn temporal_duration_round_total_nanoseconds_decimal(total_nanoseconds string, increment string, rounding_mode string, sign int) string {

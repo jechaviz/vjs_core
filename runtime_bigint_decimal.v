@@ -117,40 +117,9 @@ fn bigint_decimal_integer_to_f64(text string) f64 {
 	return number
 }
 
-fn bigint_decimal_integer_fits_f64(text string) bool {
+fn bigint_decimal_integer_abs_lte(text string, max_abs string) bool {
 	parts := bigint_decimal_parts(text)
-	mut digits := parts.digits
-	if digits == '0' {
-		return true
-	}
-	for bigint_decimal_abs_is_even(digits) {
-		digits = bigint_decimal_abs_div2(digits)
-	}
-	return bigint_decimal_abs_compare(digits, '9007199254740991') <= 0
-}
-
-fn bigint_decimal_abs_is_even(digits string) bool {
-	if digits.len == 0 {
-		return true
-	}
-	return (digits[digits.len - 1] - `0`) % 2 == 0
-}
-
-fn bigint_decimal_abs_div2(digits string) string {
-	mut carry := 0
-	mut out := []u8{cap: digits.len}
-	for index := 0; index < digits.len; index++ {
-		value := carry * 10 + int(digits[index] - `0`)
-		quotient := value / 2
-		if out.len > 0 || quotient != 0 {
-			out << u8(quotient + 48)
-		}
-		carry = value % 2
-	}
-	if out.len == 0 {
-		return '0'
-	}
-	return out.bytestr()
+	return bigint_decimal_abs_compare(parts.digits, max_abs) <= 0
 }
 
 fn bigint_decimal_parts(text string) BigintDecimalParts {
