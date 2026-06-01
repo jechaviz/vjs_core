@@ -12,6 +12,7 @@ fn builtin_temporal_plain_date_time_constructor() Value {
 	mut hidden := temporal_calendar_carrier_constructor_hidden(temporal_plain_date_time_native_name,
 		'PlainDateTime', 9, prototype)
 	hidden['compare'] = static_native_function(temporal_plain_date_time_name, 'compare')
+	hidden['from'] = static_native_function(temporal_plain_date_time_name, 'from')
 	return native_function_value(temporal_plain_date_time_native_name, 0).with_hidden_static_methods(hidden)
 }
 
@@ -105,6 +106,7 @@ fn is_temporal_plain_date_time_static_native(name string) bool {
 fn temporal_plain_date_time_static_length(method string) int {
 	return match method {
 		'compare' { 2 }
+		'from' { 1 }
 		else { 0 }
 	}
 }
@@ -112,6 +114,7 @@ fn temporal_plain_date_time_static_length(method string) int {
 fn (mut runtime Runtime) call_temporal_plain_date_time_static_values(name string, args []Value) !Value {
 	return match name {
 		'compare' { runtime.temporal_plain_date_time_compare_values(args)! }
+		'from' { runtime.temporal_plain_date_time_from_values(args)! }
 		else { error('unsupported ${temporal_plain_date_time_name}.${name}') }
 	}
 }
@@ -138,6 +141,39 @@ fn (mut runtime Runtime) temporal_plain_date_time_construct_values(values []Valu
 		'microsecond': number_value(microsecond)
 		'nanosecond':  number_value(nanosecond)
 		'calendar':    calendar
+	}, temporal_plain_date_time_name,
+		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_date_time_name))
+}
+
+fn (mut runtime Runtime) temporal_plain_date_time_from_values(args []Value) !Value {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	if value.kind == .object && value.text == temporal_plain_date_time_name {
+		return runtime.temporal_calendar_carrier_object(value.hidden.clone(),
+			temporal_plain_date_time_name,
+			runtime.current_temporal_calendar_carrier_prototype(temporal_plain_date_time_name))
+	}
+	if value.kind != .str {
+		return runtime.throw_type_error('Temporal.PlainDateTime.from value must be a string')
+	}
+	parts := parse_temporal_relative_to_string(value.text) or {
+		runtime.throw_js_error('RangeError', 'invalid Temporal.PlainDateTime string')
+		return undefined_value()
+	}
+	if !temporal_plain_date_parts_valid(parts.date) || !temporal_plain_date_in_range(parts.date) {
+		runtime.throw_js_error('RangeError', 'Temporal.PlainDateTime date is invalid')
+		return undefined_value()
+	}
+	return runtime.temporal_calendar_carrier_object({
+		'year':        number_value(parts.date.year)
+		'month':       number_value(parts.date.month)
+		'day':         number_value(parts.date.day)
+		'hour':        number_value(parts.hour)
+		'minute':      number_value(parts.minute)
+		'second':      number_value(parts.second)
+		'millisecond': number_value(parts.nanosecond / 1000000)
+		'microsecond': number_value((parts.nanosecond / 1000) % 1000)
+		'nanosecond':  number_value(parts.nanosecond % 1000)
+		'calendar':    string_value('iso8601')
 	}, temporal_plain_date_time_name,
 		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_date_time_name))
 }

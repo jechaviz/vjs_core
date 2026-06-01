@@ -74,7 +74,9 @@ fn temporal_zoned_date_time_prototype_method(name string, length int) Value {
 
 fn temporal_zoned_date_time_accessor_names() []string {
 	return ['epochMilliseconds', 'epochNanoseconds', 'year', 'month', 'monthCode', 'day', 'hour',
-		'minute', 'second', 'millisecond', 'microsecond', 'nanosecond', 'offset', 'offsetNanoseconds']
+		'minute', 'second', 'millisecond', 'microsecond', 'nanosecond', 'offset', 'offsetNanoseconds',
+		'dayOfWeek', 'dayOfYear', 'daysInWeek', 'daysInMonth', 'daysInYear', 'monthsInYear',
+		'inLeapYear', 'weekOfYear', 'yearOfWeek', 'hoursInDay', 'era', 'eraYear']
 }
 
 fn temporal_zoned_date_time_prototype_getter(name string) Value {
@@ -325,6 +327,13 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(f
 		}
 		'offsetNanoseconds' {
 			temporal_zoned_date_time_offset_nanoseconds_value(receiver)
+		}
+		'dayOfWeek', 'dayOfYear', 'daysInWeek', 'daysInMonth', 'daysInYear', 'monthsInYear',
+		'inLeapYear', 'weekOfYear', 'yearOfWeek', 'era', 'eraYear' {
+			temporal_zoned_date_time_iso_calendar_field_value(receiver, method)
+		}
+		'hoursInDay' {
+			runtime.temporal_zoned_date_time_hours_in_day_value(receiver)!
 		}
 		else {
 			error('unsupported ${func.text}')

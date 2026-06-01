@@ -195,6 +195,54 @@ fn temporal_zoned_date_time_offset_nanoseconds_value(value Value) Value {
 	return number_value(f64(i64(offset) * 60 * 1000000000))
 }
 
+fn temporal_zoned_date_time_iso_calendar_field_value(value Value, name string) Value {
+	parts := temporal_zoned_date_time_local_parts(value) or { return undefined_value() }
+	date := parts.date
+	return match name {
+		'dayOfWeek' { number_value(temporal_iso_day_of_week(date)) }
+		'dayOfYear' { number_value(temporal_plain_date_day_of_year(date.year, date.month, date.day)) }
+		'daysInWeek' { number_value(7) }
+		'daysInMonth' { number_value(temporal_plain_date_days_in_month(date.year, date.month)) }
+		'daysInYear' { number_value(temporal_iso_days_in_year(date.year)) }
+		'monthsInYear' { number_value(12) }
+		'inLeapYear' { bool_value(temporal_plain_date_is_leap_year(date.year)) }
+		'weekOfYear' { number_value(temporal_iso_week_of_year(date).week) }
+		'yearOfWeek' { number_value(temporal_iso_week_of_year(date).year) }
+		'era', 'eraYear' { undefined_value() }
+		else { undefined_value() }
+	}
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_hours_in_day_value(value Value) !Value {
+	parts := temporal_zoned_date_time_local_parts(value) or {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime timeZone is invalid')
+		return undefined_value()
+	}
+	offset := temporal_zoned_date_time_offset_minutes(value) or {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime timeZone is invalid')
+		return undefined_value()
+	}
+	runtime.temporal_zoned_date_time_validate_start_of_day(parts.date, offset)!
+	tomorrow := temporal_plain_date_add_days(parts.date, 1)
+	runtime.temporal_zoned_date_time_validate_start_of_day(tomorrow, offset)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return number_value(24)
+}
+
+fn (mut runtime Runtime) temporal_zoned_date_time_validate_start_of_day(date TemporalPlainDateParts, offset int) ! {
+	epoch := temporal_zoned_date_time_epoch_nanoseconds_from_fields(TemporalZonedDateTimeBagFields{
+		year:           date.year
+		month:          date.month
+		day:            date.day
+		offset_minutes: offset
+	})
+	if !bigint_decimal_integer_abs_lte(epoch, temporal_instant_limit_nanoseconds_text) {
+		runtime.throw_js_error('RangeError', 'Temporal.ZonedDateTime start of day is invalid')
+	}
+}
+
 fn temporal_zoned_date_time_local_parts(value Value) ?TemporalInstantDateTimeParts {
 	if cached := temporal_zoned_date_time_cached_local_parts(value) {
 		return cached

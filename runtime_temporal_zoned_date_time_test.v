@@ -71,3 +71,10 @@ fn test_runtime_temporal_zoned_date_time_string_identity_methods() {
 	assert result.ok, result.error
 	assert result.value.display() == '1970-01-01T00:00:30.1234+00:00[UTC]|iso8601|iso8601|1969-12-31T19:00:00-05:00[-05:00]|1970-01-01T00:00:30.12+00:00[!UTC][u-ca=iso8601]|1970-01-01T00:00|TypeError,TypeError|1|0'
 }
+
+fn test_runtime_temporal_zoned_date_time_iso_calendar_accessors() {
+	source := 'var z = Temporal.ZonedDateTime.from("2020-12-31T23:00+00:00[UTC]"); var from = Temporal.PlainDateTime.from("1997-02-23T05:30:13").toZonedDateTime("UTC").dayOfYear; [z.dayOfWeek, z.dayOfYear, z.daysInWeek, z.daysInMonth, z.daysInYear, z.monthsInYear, z.inLeapYear, z.weekOfYear, z.yearOfWeek, z.hoursInDay, from, String(z.era), String(z.eraYear)].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4|366|7|31|366|12|true|53|2020|24|54|undefined|undefined'
+}
