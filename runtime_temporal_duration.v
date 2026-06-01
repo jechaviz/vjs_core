@@ -236,15 +236,8 @@ fn temporal_duration_range_valid(parts TemporalDurationParts) bool {
 		|| temporal_abs(parts.weeks) > temporal_duration_max_calendar_unit {
 		return false
 	}
-	if temporal_abs(parts.seconds) > js_max_safe_integer {
-		return false
-	}
-	if temporal_abs(parts.seconds) == js_max_safe_integer
-		&& (temporal_abs(parts.milliseconds) >= 1000 || temporal_abs(parts.microseconds) >= 1000000
-		|| temporal_abs(parts.nanoseconds) >= 1000000000) {
-		return false
-	}
-	return temporal_abs(temporal_duration_total_seconds(parts)) <= temporal_duration_max_seconds
+	return temporal_decimal_compare_text(temporal_duration_time_total_nanoseconds(parts),
+		temporal_duration_max_total_nanoseconds_text) <= 0
 }
 
 fn temporal_duration_numbers(parts TemporalDurationParts) []f64 {

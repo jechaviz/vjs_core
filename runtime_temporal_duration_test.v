@@ -280,6 +280,13 @@ fn test_runtime_temporal_duration_range_and_total_seconds() {
 	assert result.value.display().starts_with('RangeError,RangeError,RangeError,RangeError:9.007199254740992e+15'), result.value.display()
 }
 
+fn test_runtime_temporal_duration_rejects_balanced_time_out_of_range() {
+	source := 'var failures = []; function expectRange(label, fn) { try { fn(); failures.push(label + ":none"); } catch (e) { if (e.name !== "RangeError") failures.push(label + ":" + e.name); } } expectRange("days+", () => new Temporal.Duration(0, 0, 0, 104249991375)); expectRange("days-", () => new Temporal.Duration(0, 0, 0, -104249991375)); expectRange("hours+", () => new Temporal.Duration(0, 0, 0, 104249991374, 24)); expectRange("minutes+", () => new Temporal.Duration(0, 0, 0, 0, 2501999792983, 60)); expectRange("seconds-ms", () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740991, 1000)); expectRange("seconds-us", () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740991, 999, 1000)); expectRange("seconds-ns", () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740991, 999, 999, 1000)); failures.join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == ''
+}
+
 fn test_runtime_temporal_duration_total_fixed_calendar_and_zoned_units() {
 	source := 'var fixed = new Temporal.Duration(0, 0, 0, 5, 5, 5, 5, 5, 5, 5); var tiny = new Temporal.Duration(0, 0, 0, 0, 0, 0, 0, 2, 31); var plain = new Temporal.PlainDate(2020, 2, 1); var months = new Temporal.Duration(0, 0, 0, 40).total({ unit: "months", relativeTo: plain }).toPrecision(16); var zdt = new Temporal.ZonedDateTime(63072000000000000n, "UTC"); var zweeks = new Temporal.Duration(5, 5, 5, 5, 5, 5, 5, 5, 5, 5).total({ unit: "weeks", relativeTo: zdt }).toPrecision(16); [fixed.total("hours"), tiny.total({ unit: "seconds" }), months, zweeks].join(":");'
 	result := run(source, empty_dom(), strict_policy())
