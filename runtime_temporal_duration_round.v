@@ -55,6 +55,11 @@ fn (mut runtime Runtime) temporal_duration_validate_round_relative_to(parts Temp
 			return
 		}
 	}
+	if options.relative_to.kind == .str {
+		runtime.temporal_duration_validate_round_relative_to_string(options.relative_to.text,
+			options.relative_to_date, parts, options)!
+		return
+	}
 	if options.relative_to.kind != .object
 		|| options.relative_to.text != temporal_zoned_date_time_name {
 		return

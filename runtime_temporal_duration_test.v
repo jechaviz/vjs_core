@@ -406,6 +406,13 @@ fn test_runtime_temporal_duration_round_calendar_units_require_relative_to() {
 	assert result.value.display() == 'RangeError,RangeError,RangeError,RangeError,RangeError,RangeError'
 }
 
+fn test_runtime_temporal_duration_round_relative_to_string_limits() {
+	source := 'var instance = new Temporal.Duration(0, 0, 0, 0, 0, 5); var blank = new Temporal.Duration(); var caught = []; for (var relativeTo of ["+275760-09-13T00:00Z[UTC]", "-271821-04-19"]) { try { instance.round({ smallestUnit: "minutes", relativeTo }); } catch (e) { caught.push(e.name); } } for (var relativeTo of ["+275760-09-13T00:00:00.000000001Z[UTC]", "+275760-09-14"]) { try { blank.round({ smallestUnit: "minutes", relativeTo }); } catch (e) { caught.push(e.name); } } caught.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError,RangeError,RangeError,RangeError'
+}
+
 fn test_runtime_temporal_duration_round_rejects_next_zoned_day_out_of_range() {
 	source := 'var instance = new Temporal.Duration(); var relativeTo = new Temporal.ZonedDateTime(86400_0000_0000_000_000_000n, "UTC"); var caught = ""; try { instance.round({ largestUnit: "days", smallestUnit: "minutes", relativeTo }); } catch (e) { caught = e.name; } caught;'
 	result := run(source, empty_dom(), strict_policy())
