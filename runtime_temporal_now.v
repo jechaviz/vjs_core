@@ -29,7 +29,13 @@ fn is_temporal_now_native(name string) bool {
 	return name.starts_with('${temporal_now_name}.')
 }
 
-fn (mut runtime Runtime) call_temporal_now_values(name string, _args []Value) !Value {
+fn (mut runtime Runtime) call_temporal_now_values(name string, args []Value) !Value {
+	if name in ['plainDateISO', 'plainDateTimeISO', 'plainTimeISO', 'zonedDateTimeISO'] {
+		runtime.temporal_now_validate_time_zone_arg(name, args)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+	}
 	now := time.now()
 	return match name {
 		'instant' {
@@ -66,13 +72,34 @@ fn (mut runtime Runtime) call_temporal_now_values(name string, _args []Value) !V
 			string_value('UTC')
 		}
 		'zonedDateTimeISO' {
+			time_zone_id := temporal_now_time_zone_id_from_args(args)
 			runtime.temporal_zoned_date_time_object(temporal_now_epoch_nanoseconds(now),
-				string_value('UTC'), string_value('iso8601'),
+				string_value(time_zone_id), string_value('iso8601'),
 				runtime.current_temporal_zoned_date_time_prototype())
 		}
 		else {
 			error('unsupported ${temporal_now_name}.${name}')
 		}
+	}
+}
+
+fn temporal_now_time_zone_id_from_args(args []Value) string {
+	if args.len == 0 || args[0].kind == .undefined || args[0].kind != .str {
+		return 'UTC'
+	}
+	return temporal_time_zone_string_id(args[0].text) or { 'UTC' }
+}
+
+fn (mut runtime Runtime) temporal_now_validate_time_zone_arg(name string, args []Value) ! {
+	if args.len == 0 || args[0].kind == .undefined {
+		return
+	}
+	if args[0].kind != .str {
+		runtime.throw_type_error('${temporal_now_name}.${name} timeZone must be a string')
+		return
+	}
+	if !temporal_time_zone_string_valid(args[0].text) {
+		runtime.throw_js_error('RangeError', '${temporal_now_name}.${name} invalid timeZone')
 	}
 }
 

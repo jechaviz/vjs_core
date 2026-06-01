@@ -39,7 +39,8 @@ fn builtin_temporal_plain_date_time_prototype_object() Value {
 }
 
 fn builtin_temporal_plain_month_day_prototype_object() Value {
-	return temporal_calendar_carrier_prototype('Temporal.PlainMonthDay', temporal_plain_month_day_name)
+	return temporal_calendar_carrier_prototype('Temporal.PlainMonthDay',
+		temporal_plain_month_day_name)
 }
 
 fn builtin_temporal_plain_year_month_prototype_object() Value {
@@ -53,9 +54,22 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string) Valu
 		'constructor': global_native_function(constructor_name)
 		tag_key:       string_value(tag)
 	}
+	hidden[accessor_get_key('calendarId')] = temporal_calendar_carrier_prototype_getter(tag,
+		'calendarId')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'${tag}.prototype', '${tag}.prototype')
+}
+
+fn temporal_calendar_carrier_prototype_getter(tag string, name string) Value {
+	return function_with_metadata(native_function_value('${tag}.prototype.get.${name}', 0),
+		'get ${name}', 0)
+}
+
+fn is_temporal_calendar_carrier_prototype_native(name string) bool {
+	return name.starts_with('${temporal_plain_date_time_name}.prototype.')
+		|| name.starts_with('${temporal_plain_month_day_name}.prototype.')
+		|| name.starts_with('${temporal_plain_year_month_name}.prototype.')
 }
 
 fn (mut runtime Runtime) temporal_plain_date_time_construct_values(values []Value) !Value {
@@ -68,7 +82,8 @@ fn (mut runtime Runtime) temporal_plain_date_time_construct_values(values []Valu
 		'month':    number_value(month)
 		'day':      number_value(day)
 		'calendar': calendar
-	}, temporal_plain_date_time_name, runtime.current_temporal_calendar_carrier_prototype(temporal_plain_date_time_name))
+	}, temporal_plain_date_time_name,
+		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_date_time_name))
 }
 
 fn (mut runtime Runtime) temporal_plain_month_day_construct_values(values []Value) !Value {
@@ -79,7 +94,8 @@ fn (mut runtime Runtime) temporal_plain_month_day_construct_values(values []Valu
 		'month':    number_value(month)
 		'day':      number_value(day)
 		'calendar': calendar
-	}, temporal_plain_month_day_name, runtime.current_temporal_calendar_carrier_prototype(temporal_plain_month_day_name))
+	}, temporal_plain_month_day_name,
+		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_month_day_name))
 }
 
 fn (mut runtime Runtime) temporal_plain_year_month_construct_values(values []Value) !Value {
@@ -90,7 +106,8 @@ fn (mut runtime Runtime) temporal_plain_year_month_construct_values(values []Val
 		'year':     number_value(year)
 		'month':    number_value(month)
 		'calendar': calendar
-	}, temporal_plain_year_month_name, runtime.current_temporal_calendar_carrier_prototype(temporal_plain_year_month_name))
+	}, temporal_plain_year_month_name,
+		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_year_month_name))
 }
 
 fn (mut runtime Runtime) temporal_calendar_carrier_number(values []Value, index int) !f64 {
@@ -113,13 +130,21 @@ fn (mut runtime Runtime) temporal_calendar_carrier_object(hidden map[string]Valu
 
 fn (mut runtime Runtime) current_temporal_calendar_carrier_prototype(name string) Value {
 	return match name {
-		temporal_plain_date_time_name { runtime.current_temporal_named_prototype('PlainDateTime',
-			builtin_temporal_plain_date_time_prototype_object()) }
-		temporal_plain_month_day_name { runtime.current_temporal_named_prototype('PlainMonthDay',
-			builtin_temporal_plain_month_day_prototype_object()) }
-		temporal_plain_year_month_name { runtime.current_temporal_named_prototype('PlainYearMonth',
-			builtin_temporal_plain_year_month_prototype_object()) }
-		else { builtin_object_prototype_object() }
+		temporal_plain_date_time_name {
+			runtime.current_temporal_named_prototype('PlainDateTime',
+				builtin_temporal_plain_date_time_prototype_object())
+		}
+		temporal_plain_month_day_name {
+			runtime.current_temporal_named_prototype('PlainMonthDay',
+				builtin_temporal_plain_month_day_prototype_object())
+		}
+		temporal_plain_year_month_name {
+			runtime.current_temporal_named_prototype('PlainYearMonth',
+				builtin_temporal_plain_year_month_prototype_object())
+		}
+		else {
+			builtin_object_prototype_object()
+		}
 	}
 }
 
@@ -131,4 +156,24 @@ fn (mut runtime Runtime) current_temporal_named_prototype(name string, fallback 
 		return prototype
 	}
 	return fallback
+}
+
+fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(func Value, receiver Value, _args []Value) !Value {
+	if receiver.kind != .object
+		|| receiver.text !in [temporal_plain_date_time_name, temporal_plain_month_day_name, temporal_plain_year_month_name] {
+		return runtime.throw_type_error('${func.text} receiver is not a Temporal calendar object')
+	}
+	method := func.text.all_after('.prototype.get.')
+	return match method {
+		'calendarId' { temporal_calendar_id_value(receiver) }
+		else { error('unsupported ${func.text}') }
+	}
+}
+
+fn temporal_calendar_id_value(value Value) Value {
+	calendar := value.hidden['calendar'] or { return string_value('iso8601') }
+	if calendar.kind == .str {
+		return calendar
+	}
+	return string_value('iso8601')
 }

@@ -31,9 +31,19 @@ fn builtin_temporal_plain_date_prototype_object() Value {
 		'constructor': global_native_function('Temporal.PlainDate')
 		tag_key:       string_value(temporal_plain_date_name)
 	}
+	hidden[accessor_get_key('calendarId')] = temporal_plain_date_prototype_getter('calendarId')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'Temporal.PlainDate.prototype', 'Temporal.PlainDate.prototype')
+}
+
+fn temporal_plain_date_prototype_getter(name string) Value {
+	return function_with_metadata(native_function_value('${temporal_plain_date_name}.prototype.get.${name}',
+		0), 'get ${name}', 0)
+}
+
+fn is_temporal_plain_date_prototype_native(name string) bool {
+	return name.starts_with('${temporal_plain_date_name}.prototype.')
 }
 
 fn is_temporal_plain_date_static_native(name string) bool {
@@ -352,6 +362,17 @@ fn (mut runtime Runtime) current_temporal_plain_date_prototype() Value {
 		return prototype
 	}
 	return builtin_temporal_plain_date_prototype_object()
+}
+
+fn (mut runtime Runtime) call_temporal_plain_date_prototype_native_values(func Value, receiver Value, _args []Value) !Value {
+	if receiver.kind != .object || receiver.text != temporal_plain_date_name {
+		return runtime.throw_type_error('${func.text} receiver is not a Temporal.PlainDate')
+	}
+	method := func.text.all_after('${temporal_plain_date_name}.prototype.get.')
+	return match method {
+		'calendarId' { string_value('iso8601') }
+		else { error('unsupported ${func.text}') }
+	}
 }
 
 fn temporal_plain_date_days_in_month(year int, month int) int {

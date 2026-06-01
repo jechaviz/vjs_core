@@ -42,9 +42,20 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 		'constructor': global_native_function('Temporal.ZonedDateTime')
 		tag_key:       string_value(temporal_zoned_date_time_name)
 	}
+	hidden[accessor_get_key('calendarId')] = temporal_zoned_date_time_prototype_getter('calendarId')
+	hidden[accessor_get_key('timeZoneId')] = temporal_zoned_date_time_prototype_getter('timeZoneId')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'Temporal.ZonedDateTime.prototype', 'Temporal.ZonedDateTime.prototype')
+}
+
+fn temporal_zoned_date_time_prototype_getter(name string) Value {
+	return function_with_metadata(native_function_value('${temporal_zoned_date_time_name}.prototype.get.${name}',
+		0), 'get ${name}', 0)
+}
+
+fn is_temporal_zoned_date_time_prototype_native(name string) bool {
+	return name.starts_with('${temporal_zoned_date_time_name}.prototype.')
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_construct_values(values []Value) !Value {
@@ -136,6 +147,26 @@ fn (mut runtime Runtime) current_temporal_zoned_date_time_prototype() Value {
 		return prototype
 	}
 	return builtin_temporal_zoned_date_time_prototype_object()
+}
+
+fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(func Value, receiver Value, _args []Value) !Value {
+	if receiver.kind != .object || receiver.text != temporal_zoned_date_time_name {
+		return runtime.throw_type_error('${func.text} receiver is not a Temporal.ZonedDateTime')
+	}
+	method := func.text.all_after('${temporal_zoned_date_time_name}.prototype.get.')
+	return match method {
+		'calendarId' { temporal_calendar_id_value(receiver) }
+		'timeZoneId' { temporal_zoned_date_time_zone_id_value(receiver) }
+		else { error('unsupported ${func.text}') }
+	}
+}
+
+fn temporal_zoned_date_time_zone_id_value(value Value) Value {
+	time_zone := value.hidden['timeZone'] or { return string_value('UTC') }
+	if time_zone.kind == .str {
+		return time_zone
+	}
+	return string_value('UTC')
 }
 
 fn temporal_zoned_date_time_plain_date_parts(value Value) ?TemporalPlainDateParts {
