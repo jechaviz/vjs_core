@@ -209,10 +209,10 @@ fn normalize_bigint_text(text string) string {
 	return sign + clean
 }
 
-fn call_bigint_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_bigint_static_values(name string, values []Value) !Value {
 	return match name {
-		'asIntN' { bigint_as_int_n(values) }
-		'asUintN' { bigint_as_uint_n(values) }
+		'asIntN' { runtime.bigint_as_int_n(values) }
+		'asUintN' { runtime.bigint_as_uint_n(values) }
 		else { error('unsupported BigInt.${name}') }
 	}
 }
@@ -368,15 +368,28 @@ fn bigint_to_radix_text(value Value, radix int) string {
 	return out.str()
 }
 
-fn bigint_as_uint_n(values []Value) !Value {
-	bits := if values.len > 0 { int(to_number(values[0])) } else { 0 }
-	value := if values.len > 1 { to_bigint_i64(values[1])! } else { i64(0) }
+fn (mut runtime Runtime) bigint_as_uint_n(values []Value) !Value {
+	bits := runtime.bigint_static_bits_value(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	value := runtime.bigint_static_i64_value(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	return bigint_value(uint_n(bits, value).str())
 }
 
-fn bigint_as_int_n(values []Value) !Value {
-	bits := if values.len > 0 { int(to_number(values[0])) } else { 0 }
-	unsigned := uint_n(bits, if values.len > 1 { to_bigint_i64(values[1])! } else { i64(0) })
+fn (mut runtime Runtime) bigint_as_int_n(values []Value) !Value {
+	bits := runtime.bigint_static_bits_value(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	value := runtime.bigint_static_i64_value(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	unsigned := uint_n(bits, value)
 	if bits <= 0 {
 		return bigint_value('0')
 	}
@@ -389,6 +402,24 @@ fn bigint_as_int_n(values []Value) !Value {
 		return bigint_value((unsigned - modulus).str())
 	}
 	return bigint_value(unsigned.str())
+}
+
+fn (mut runtime Runtime) bigint_static_bits_value(values []Value) !int {
+	value := if values.len > 0 { values[0] } else { undefined_value() }
+	bits := runtime.to_index_value(value, 'BigInt bits')!
+	if runtime.throwing {
+		return 0
+	}
+	return bits
+}
+
+fn (mut runtime Runtime) bigint_static_i64_value(values []Value) !i64 {
+	value := if values.len > 1 { values[1] } else { undefined_value() }
+	bigint := runtime.to_bigint_value(value)!
+	if runtime.throwing {
+		return 0
+	}
+	return to_bigint_i64(bigint)!
 }
 
 fn uint_n(bits int, value i64) i64 {

@@ -56,6 +56,13 @@ fn test_runtime_bigint_as_int_uint_n() {
 	assert result.value.display() == '255:-1'
 }
 
+fn test_runtime_bigint_static_methods_use_to_index_and_to_bigint() {
+	source := 'var calls = []; var bits = { valueOf: function() { calls.push("bits"); return 8; } }; var value = { valueOf: function() { calls.push("value"); return -1n; } }; var primitive = { [Symbol.toPrimitive]: function() { calls.push("primitive"); return 255n; } }; var symbol = ""; try { BigInt.asUintN(Symbol("bits"), 1n); } catch (e) { symbol = e.name; } var missing = ""; try { BigInt.asIntN(8); } catch (e) { missing = e.name; } var negative = ""; try { BigInt.asUintN(-1, 1n); } catch (e) { negative = e.name; } BigInt.asUintN(bits, value) + ":" + BigInt.asIntN(bits, primitive) + ":" + calls.join(",") + ":" + symbol + ":" + missing + ":" + negative;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '255:-1:bits,value,bits,primitive:TypeError:TypeError:RangeError'
+}
+
 fn test_runtime_bigint_string_and_strict_equality() {
 	result := run('(BigInt("10") === BigInt(10)) + ":" + String(BigInt(7)) + ":" + Boolean(BigInt(0)) + ":" + Boolean(BigInt(1));',
 		empty_dom(), strict_policy())
