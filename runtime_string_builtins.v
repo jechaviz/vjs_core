@@ -40,13 +40,19 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return string_value(base.text[real_index].ascii_str())
 		}
 		'indexOf' {
-			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			needle := runtime.string_expr_arg(args, 0, 'undefined')!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			start := clamp_string_search_offset(runtime.string_offset_number(args, 1, 0.0, false,
 				false)!, base.text.len)
 			return number_value(string_index_of(base.text, needle, start))
 		}
 		'lastIndexOf' {
-			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			needle := runtime.string_expr_arg(args, 0, 'undefined')!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			from := clamp_string_search_offset(runtime.string_offset_number(args, 1, math.inf(1),
 				true, true)!, base.text.len)
 			return number_value(string_last_index_of(base.text, needle, from))
@@ -98,7 +104,10 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 				'String.prototype.substring')!
 		}
 		'localeCompare' {
-			other := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			other := runtime.string_expr_arg(args, 0, 'undefined')!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			return number_value(locale_compare_string(base.text, other))
 		}
 		'split' {

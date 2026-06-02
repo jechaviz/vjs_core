@@ -9,6 +9,14 @@ fn (mut runtime Runtime) string_expr_search_arg(args []Expr, index int, method s
 	return runtime.to_js_string_value(value)
 }
 
+fn (mut runtime Runtime) string_expr_arg(args []Expr, index int, default_value string) !string {
+	if args.len <= index {
+		return default_value
+	}
+	value := runtime.eval_expr(args[index])!
+	return runtime.to_js_string_value(value)
+}
+
 fn (mut runtime Runtime) string_value_search_arg(values []Value, index int, method string) !string {
 	value := if values.len > index { values[index] } else { undefined_value() }
 	runtime.reject_string_regexp_search_value(value, method)!
