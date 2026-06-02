@@ -175,13 +175,21 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return runtime.string_replace(base, args)!
 		}
 		'concat' {
-			mut text := base.text
-			for value in runtime.eval_argument_values(args)! {
-				part := value.display()
-				runtime.guard_string_bytes(text.len + part.len, 'String.prototype.concat')!
-				text += part
+			values := runtime.eval_argument_values(args)!
+			mut out := strings.new_builder(runtime_saturating_product(values.len + 1,
+				max_int(base.text.len, 4), runtime_join_builder_max_capacity))
+			out.write_string(base.text)
+			mut total_len := base.text.len
+			for value in values {
+				part := runtime.to_js_string_value(value)!
+				if runtime.throwing {
+					return undefined_value()
+				}
+				total_len = runtime.guard_string_append_bytes(total_len, part.len,
+					'String.prototype.concat')!
+				out.write_string(part)
 			}
-			return string_value(text)
+			return string_value(out.str())
 		}
 		'toString', 'valueOf' {
 			return string_value(base.text)

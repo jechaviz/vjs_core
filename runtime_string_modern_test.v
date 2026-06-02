@@ -32,3 +32,10 @@ fn test_runtime_string_padding_uses_utf16_length() {
 	assert result.ok
 	assert result.value.display() == 'true:true:true'
 }
+
+fn test_runtime_string_concat_uses_to_string_conversion() {
+	source := 'var calls = 0; var value = { toString: function() { calls++; return "B"; } }; var symbol = ""; try { "A".concat(Symbol("s")); } catch (e) { symbol = e.name; } "A".concat(value, "C") + ":" + calls + ":" + symbol;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ABC:1:TypeError'
+}

@@ -1,5 +1,7 @@
 module veloscript_core
 
+import strings
+
 fn (mut runtime Runtime) string_code_unit_index_arg(args []Expr) !int {
 	if args.len == 0 {
 		return 0
@@ -32,22 +34,24 @@ fn utf16_code_units(text string) []f64 {
 }
 
 fn string_from_utf16_units(units []f64) string {
-	mut out := ''
+	mut out := strings.new_builder(runtime_saturating_product(units.len, 4,
+		runtime_join_builder_max_capacity))
 	mut index := 0
 	for index < units.len {
 		first := int(units[index])
 		if is_high_surrogate(first) && index + 1 < units.len {
 			second := int(units[index + 1])
 			if is_low_surrogate(second) {
-				out += utf32_to_str(u32(((first - 0xd800) * 0x400) + (second - 0xdc00) + 0x10000))
+				out.write_string(utf32_to_str(u32(((first - 0xd800) * 0x400) + (second - 0xdc00) +
+					0x10000)))
 				index += 2
 				continue
 			}
 		}
-		out += utf32_to_str(u32(first))
+		out.write_string(utf32_to_str(u32(first)))
 		index++
 	}
-	return out
+	return out.str()
 }
 
 fn string_utf16_len_fast(text string) int {
@@ -78,11 +82,12 @@ fn utf16_code_point_at(units []f64, index int) f64 {
 }
 
 fn string_from_char_codes(values []Value) string {
-	mut out := ''
+	mut out := strings.new_builder(runtime_saturating_product(values.len, 4,
+		runtime_join_builder_max_capacity))
 	for value in values {
-		out += utf32_to_str(u32(to_uint16_code_unit(value)))
+		out.write_string(utf32_to_str(u32(to_uint16_code_unit(value))))
 	}
-	return out
+	return out.str()
 }
 
 fn to_uint16_code_unit(value Value) int {
@@ -99,12 +104,13 @@ fn to_uint16_code_unit(value Value) int {
 }
 
 fn string_from_code_points(values []Value) !string {
-	mut out := ''
+	mut out := strings.new_builder(runtime_saturating_product(values.len, 4,
+		runtime_join_builder_max_capacity))
 	for value in values {
 		code := to_code_point(value)!
-		out += utf32_to_str(u32(code))
+		out.write_string(utf32_to_str(u32(code)))
 	}
-	return out
+	return out.str()
 }
 
 fn to_code_point(value Value) !int {
