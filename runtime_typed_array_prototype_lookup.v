@@ -35,6 +35,11 @@ fn typed_array_constructor_static_property_names(value Value) []string {
 }
 
 fn typed_array_constructor_species_key(value Value, key string) bool {
+	return typed_array_constructor_virtual_species_key(value, key)
+		&& !stored_own_property_exists(value, key) && !lazy_own_property_deleted(value, key)
+}
+
+fn typed_array_constructor_virtual_species_key(value Value, key string) bool {
 	return value.kind == .native_func && is_typed_array_native(value.text)
 		&& key == property_key(symbol_species_value())
 }

@@ -394,10 +394,12 @@ fn (mut runtime Runtime) array_buffer_slice_species_constructor(receiver Value) 
 	if constructor.kind !in [.object, .func, .native_func] {
 		return runtime.throw_type_error('ArrayBuffer constructor property is not an object')
 	}
-	mut species := object_property_lookup(constructor, property_key(symbol_species_value()))
+	species_key := property_key(symbol_species_value())
+	live_constructor := runtime.live_array_buffer_species_constructor(constructor)
+	mut species := runtime.object_get_property_value(live_constructor, species_key)!
 	if species.kind == .undefined {
 		if referenced := runtime.referenced_member_value(receiver, 'constructor') {
-			species = object_property_lookup(referenced, property_key(symbol_species_value()))
+			species = runtime.object_get_property_value(referenced, species_key)!
 		}
 	}
 	if species.kind == .undefined || species.kind == .null {
@@ -407,6 +409,21 @@ fn (mut runtime Runtime) array_buffer_slice_species_constructor(receiver Value) 
 		return runtime.throw_type_error('ArrayBuffer species constructor is not a constructor')
 	}
 	return species
+}
+
+fn (runtime Runtime) live_array_buffer_species_constructor(constructor Value) Value {
+	if constructor.kind != .native_func || !constructor.text.starts_with('Global.') {
+		return constructor
+	}
+	name := array_buffer_native_constructor_name(constructor.text)
+	if name !in ['ArrayBuffer', 'SharedArrayBuffer'] {
+		return constructor
+	}
+	live := runtime.lookup(name) or { return constructor }
+	if live.kind == .native_func && live.text == constructor.text {
+		return live
+	}
+	return constructor
 }
 
 fn array_buffer_default_slice_constructor(receiver Value) Value {

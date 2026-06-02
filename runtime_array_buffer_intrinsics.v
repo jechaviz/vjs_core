@@ -25,12 +25,10 @@ fn array_buffer_native_constructor_name(name string) string {
 
 fn builtin_array_buffer_constructor() Value {
 	mut hidden := {
-		'isView':                                               static_native_function('ArrayBuffer',
-			'isView')
-		'length':                                               number_value(1)
-		'name':                                                 string_value('ArrayBuffer')
-		'prototype':                                            builtin_array_buffer_prototype_object()
-		accessor_get_key(property_key(symbol_species_value())): array_buffer_species_getter()
+		'isView':    static_native_function('ArrayBuffer', 'isView')
+		'length':    number_value(1)
+		'name':      string_value('ArrayBuffer')
+		'prototype': builtin_array_buffer_prototype_object()
 	}
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	hidden[descriptor_writable_key('name')] = bool_value(false)
@@ -94,6 +92,18 @@ fn array_buffer_prototype_method(name string, length int) Value {
 fn array_buffer_species_getter() Value {
 	return function_with_metadata(native_function_value(array_buffer_species_getter_native, 0),
 		'get [Symbol.species]', 0)
+}
+
+fn array_buffer_constructor_species_key(value Value, key string) bool {
+	return array_buffer_constructor_virtual_species_key(value, key)
+		&& !stored_own_property_exists(value, key) && !lazy_own_property_deleted(value, key)
+}
+
+fn array_buffer_constructor_virtual_species_key(value Value, key string) bool {
+	if value.kind != .native_func || key != property_key(symbol_species_value()) {
+		return false
+	}
+	return array_buffer_native_constructor_name(value.text) in ['ArrayBuffer', 'SharedArrayBuffer']
 }
 
 fn array_buffer_prototype_getter(name string) Value {

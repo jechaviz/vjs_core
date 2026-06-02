@@ -300,7 +300,18 @@ fn own_property(base Value, key string) OwnProperty {
 					exists:       true
 					get:          typed_array_species_getter()
 					set:          undefined_value()
-					configurable: true
+					enumerable:   property_descriptor_enumerable(base, key, false)
+					configurable: property_descriptor_configurable(base, key, true)
+					accessor:     true
+				}
+			}
+			if array_buffer_constructor_species_key(base, key) {
+				return OwnProperty{
+					exists:       true
+					get:          array_buffer_species_getter()
+					set:          undefined_value()
+					enumerable:   property_descriptor_enumerable(base, key, false)
+					configurable: property_descriptor_configurable(base, key, true)
 					accessor:     true
 				}
 			}

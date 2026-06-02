@@ -161,6 +161,7 @@ fn object_define_property_values(values []Value) !Value {
 	}
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()
+	hidden.delete(lazy_deleted_key(key))
 	if existed && !is_accessor_descriptor && !is_data_descriptor {
 		sync_descriptor_configurable(mut hidden, descriptor, key, existed)
 		sync_descriptor_enumerable(mut hidden, descriptor, key)
@@ -273,10 +274,18 @@ fn own_property_symbols(base Value) ![]Value {
 				if is_internal_storage_key(key) {
 					continue
 				}
+				if is_accessor_storage_key(key) {
+					visible := accessor_visible_key(key)
+					if is_symbol_property_key(visible) && visible !in keys {
+						keys << visible
+					}
+					continue
+				}
 				if is_symbol_property_key(key) && key !in keys {
 					keys << key
 				}
 			}
+			append_lazy_own_property_symbols(base, mut keys)
 			keys.sort()
 			return keys.map(symbol_from_property_key(it))
 		}

@@ -300,6 +300,9 @@ fn has_property(base Value, key string) bool {
 	if is_typed_array_native(base.text) && typed_array_constructor_static_has_property(base, key) {
 		return true
 	}
+	if array_buffer_constructor_species_key(base, key) {
+		return true
+	}
 	if typed_array_prototype_is_reference(base)
 		&& typed_array_prototype_reference_has_property(base, key) {
 		return true

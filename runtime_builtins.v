@@ -115,17 +115,18 @@ fn (mut runtime Runtime) call_object_member(name string, base Value, args []Expr
 	return runtime.call_object_prototype_member(name, base, args)
 }
 
-fn (runtime Runtime) object_keys(base Value) !Value {
+fn (mut runtime Runtime) object_keys(base Value) !Value {
 	mut items := []Value{}
 	for key in runtime.object_key_names(base)! {
 		items << string_value(key)
 	}
 
-	return array_value(items)
+	return runtime.array_value(items)
 }
 
 fn object_keys(base Value) !Value {
-	return Runtime{}.object_keys(base)
+	mut runtime := Runtime{}
+	return runtime.object_keys(base)
 }
 
 fn (runtime Runtime) object_key_names(base Value) ![]string {
@@ -255,8 +256,8 @@ fn array_hidden_enumerable_property_keys(base Value) []string {
 }
 
 fn ordered_property_keys(base Value, fallback []string) []string {
-	marker := base.hidden[property_order_storage_key] or { return fallback }
-	if marker.kind != .str {
+	order_keys := property_order_keys(base.hidden)
+	if order_keys.len == 0 {
 		return fallback
 	}
 	mut ordered := []string{cap: fallback.len}
@@ -265,7 +266,7 @@ fn ordered_property_keys(base Value, fallback []string) []string {
 			ordered << key
 		}
 	}
-	for key in marker.text.split('|') {
+	for key in order_keys {
 		if key in fallback && !is_array_index_property_key(key) && key !in ordered {
 			ordered << key
 		}
@@ -474,6 +475,9 @@ fn has_own_property(base Value, key string) bool {
 		}
 		.func, .native_func {
 			if key in base.fields {
+				return true
+			}
+			if lazy_visible_own_property_key(base, key) {
 				return true
 			}
 			if accessor_get_key(key) in base.hidden {

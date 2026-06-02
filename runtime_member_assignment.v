@@ -94,6 +94,7 @@ fn (mut runtime Runtime) value_with_assigned_own_property(base Value, property s
 	}
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
+	hidden.delete(lazy_deleted_key(property))
 	if property in hidden {
 		hidden[property] = value
 	} else {
@@ -114,6 +115,7 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 	}
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
+	hidden.delete(lazy_deleted_key(property))
 	if runtime.policy.test262_harness_accelerators && name == 'assert' {
 		if native := test262_native_assert_member(property) {
 			hidden[property] = native
@@ -151,6 +153,7 @@ fn (mut runtime Runtime) assign_named_own_member(name string, base Value, proper
 	}
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
+	hidden.delete(lazy_deleted_key(property))
 	if property in hidden {
 		hidden[property] = value
 	} else {
@@ -172,6 +175,7 @@ fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, pro
 	}
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
+	hidden.delete(lazy_deleted_key(property))
 	if is_private_name(property) {
 		hidden[property] = value
 	} else if property in hidden {

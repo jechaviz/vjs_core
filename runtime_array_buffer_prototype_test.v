@@ -7,6 +7,27 @@ fn test_runtime_array_buffer_species_accessor_is_configurable() {
 	assert result.value.display() == 'true:true:false'
 }
 
+fn test_runtime_array_buffer_species_symbols_and_override() {
+	source := 'var before = false; var syms = Object.getOwnPropertySymbols(ArrayBuffer); for (var i = 0; i < syms.length; i++) { if (syms[i] === Symbol.species) before = true; } var calls = 0; function C(length) { calls += 100; return new ArrayBuffer(length); } Object.defineProperty(ArrayBuffer, Symbol.species, { get: function() { calls += 1; return C; }, configurable: true }); var sliced = new ArrayBuffer(3).slice(1); before + ":" + calls + ":" + sliced.byteLength + ":" + Object.hasOwn(ArrayBuffer, Symbol.species);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:101:2:true'
+}
+
+fn test_runtime_array_buffer_species_delete_then_assign_materializes() {
+	source := 'delete ArrayBuffer[Symbol.species]; var before = Object.hasOwn(ArrayBuffer, Symbol.species); function C(length) { return new ArrayBuffer(length + 1); } ArrayBuffer[Symbol.species] = C; var after = Object.hasOwn(ArrayBuffer, Symbol.species); var sliced = new ArrayBuffer(2).slice(0); before + ":" + after + ":" + sliced.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:true:3'
+}
+
+fn test_runtime_shared_array_buffer_species_accessor_is_lazy_own_symbol() {
+	source := 'var desc = Object.getOwnPropertyDescriptor(SharedArrayBuffer, Symbol.species); var found = false; var syms = Object.getOwnPropertySymbols(SharedArrayBuffer); for (var i = 0; i < syms.length; i++) { if (syms[i] === Symbol.species) found = true; } var receiver = {}; found + ":" + desc.get.name + ":" + desc.get.length + ":" + (desc.get.call(receiver) === receiver);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:get [Symbol.species]:0:true'
+}
+
 fn test_runtime_array_buffer_prototype_detached_getter_metadata() {
 	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "detached"); var buffer = new ArrayBuffer(0); desc.get.name + ":" + desc.get.length + ":" + Object.getOwnPropertyDescriptor(desc.get, "name").writable + ":" + Object.getOwnPropertyDescriptor(desc.get, "length").writable + ":" + desc.get.call(buffer);'
 	result := run(source, empty_dom(), strict_policy())

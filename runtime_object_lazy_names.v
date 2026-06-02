@@ -72,6 +72,23 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	}
 }
 
+fn append_lazy_own_property_symbols(base Value, mut keys []string) {
+	species_key := property_key(symbol_species_value())
+	if lazy_visible_own_property_key(base, species_key) {
+		append_missing_property_name(mut keys, species_key)
+	}
+}
+
+fn lazy_visible_own_property_key(base Value, key string) bool {
+	return typed_array_constructor_species_key(base, key)
+		|| array_buffer_constructor_species_key(base, key)
+}
+
+fn lazy_virtual_own_property_key(base Value, key string) bool {
+	return typed_array_constructor_virtual_species_key(base, key)
+		|| array_buffer_constructor_virtual_species_key(base, key)
+}
+
 fn append_missing_property_names(mut keys []string, names []string) {
 	for key in names {
 		append_missing_property_name(mut keys, key)

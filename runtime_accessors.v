@@ -41,6 +41,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if typed_array_constructor_species_key(base, key) {
 		return base
 	}
+	if array_buffer_constructor_species_key(base, key) {
+		return base
+	}
 	if getter := own_accessor_getter_value(base, key) {
 		if is_callable(getter) {
 			value, updated := runtime.call_callable_value_with_this_result(getter, [], base)!
@@ -124,6 +127,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		return runtime.live_identity_value(value)
 	}
 	if typed_array_constructor_species_key(base, key) {
+		return receiver
+	}
+	if array_buffer_constructor_species_key(base, key) {
 		return receiver
 	}
 	if getter := own_accessor_getter_value(base, key) {

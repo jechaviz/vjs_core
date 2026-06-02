@@ -17,6 +17,9 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if is_typed_array_native(base.text) && typed_array_constructor_static_has_property(base, key) {
 		return true
 	}
+	if array_buffer_constructor_species_key(base, key) {
+		return true
+	}
 	if math_object_is_lazy(base) && math_object_has_property(key) {
 		return true
 	}

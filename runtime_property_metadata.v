@@ -3,6 +3,7 @@ module veloscript_core
 const descriptor_writable_prefix = '__veloscript_descriptor_writable__:'
 const descriptor_configurable_prefix = '__veloscript_descriptor_configurable__:'
 const descriptor_enumerable_prefix = '__veloscript_descriptor_enumerable__:'
+const lazy_deleted_prefix = '__veloscript_lazy_deleted__:'
 const property_order_storage_key = '__veloscript_property_order__'
 const typed_array_fixed_length_key = '__veloscript_typed_array_fixed_length__'
 
@@ -16,6 +17,10 @@ fn descriptor_configurable_key(key string) string {
 
 fn descriptor_enumerable_key(key string) string {
 	return descriptor_enumerable_prefix + key
+}
+
+fn lazy_deleted_key(key string) string {
+	return lazy_deleted_prefix + key
 }
 
 fn is_descriptor_storage_key(key string) bool {
@@ -42,7 +47,12 @@ fn is_internal_storage_key(key string) bool {
 		|| key == finalization_registry_callback_key || key == array_buffer_max_byte_length_key
 		|| key == array_buffer_resizable_key || key == array_buffer_detached_key
 		|| key == array_buffer_immutable_key || key.starts_with('[[Temporal.')
-		|| is_property_ref_key(key)
+		|| key.starts_with(lazy_deleted_prefix) || is_property_ref_key(key)
+}
+
+fn lazy_own_property_deleted(base Value, key string) bool {
+	marker := base.hidden[lazy_deleted_key(key)] or { return false }
+	return marker.truthy()
 }
 
 fn stored_own_property_exists(base Value, key string) bool {
@@ -138,6 +148,9 @@ fn remove_property_order(mut hidden map[string]Value, key string) {
 
 fn property_order_keys(hidden map[string]Value) []string {
 	marker := hidden[property_order_storage_key] or { return []string{} }
+	if marker.kind == .str {
+		return marker.text.split('|')
+	}
 	if marker.kind != .array {
 		return []string{}
 	}
@@ -151,5 +164,9 @@ fn property_order_keys(hidden map[string]Value) []string {
 }
 
 fn property_order_value(keys []string) Value {
-	return array_value(keys.map(string_value(it)))
+	return Value{
+		kind:  .array
+		text:  'PropertyOrder'
+		items: keys.map(string_value(it))
+	}
 }

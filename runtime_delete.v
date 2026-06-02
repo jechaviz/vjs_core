@@ -130,6 +130,9 @@ fn value_with_deleted_property(base Value, key string) Value {
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
 	delete_property_storage(mut fields, mut hidden, key)
+	if lazy_virtual_own_property_key(base, key) {
+		hidden[lazy_deleted_key(key)] = bool_value(true)
+	}
 	if base.kind == .array && is_array_index_property_key(key)
 		&& key.i64() <= i64(max_host_index_integer) {
 		hidden[array_hole_storage_key(int(key.i64()))] = bool_value(true)
@@ -149,6 +152,7 @@ fn delete_property_storage(mut fields map[string]Value, mut hidden map[string]Va
 	hidden.delete(key)
 	hidden.delete(accessor_get_key(key))
 	hidden.delete(accessor_set_key(key))
+	hidden.delete(lazy_deleted_key(key))
 	hidden.delete(descriptor_writable_key(key))
 	hidden.delete(descriptor_configurable_key(key))
 	hidden.delete(descriptor_enumerable_key(key))
