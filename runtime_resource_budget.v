@@ -30,6 +30,22 @@ fn (mut runtime Runtime) guard_string_bytes(bytes int, label string) ! {
 	runtime.reserve_runtime_bytes(bytes, label)!
 }
 
+fn (mut runtime Runtime) guard_string_append_bytes(current int, incoming int, label string) !int {
+	if current < 0 || incoming < 0 {
+		return error('resource budget exceeded: ${label} requested a negative string size')
+	}
+	if incoming == 0 {
+		return current
+	}
+	limit := runtime.policy.max_string_bytes
+	if limit > 0 && (current > limit || incoming > limit - current) {
+		requested := if current > limit { current } else { current + incoming }
+		return error(resource_budget_message(label, requested, limit, 'string bytes'))
+	}
+	runtime.reserve_runtime_bytes(incoming, label)!
+	return current + incoming
+}
+
 fn (mut runtime Runtime) guard_string_product_bytes(unit_bytes int, count int, label string) !int {
 	if unit_bytes < 0 || count < 0 {
 		return error('resource budget exceeded: ${label} requested a negative string size')
