@@ -240,7 +240,7 @@ fn read_exponent_part(source string, start int) !int {
 fn read_string(source string, start int) !(string, int) {
 	quote := source[start]
 	mut i := start + 1
-	mut bytes := []u8{}
+	mut bytes := []u8{cap: lexer_literal_buffer_capacity(source.len, start)}
 	for i < source.len {
 		ch := source[i]
 		if ch == quote {

@@ -2,7 +2,7 @@ module veloscript_core
 
 fn read_template(source string, start int) !(string, int) {
 	mut i := start + 1
-	mut bytes := []u8{}
+	mut bytes := []u8{cap: lexer_literal_buffer_capacity(source.len, start)}
 	for i < source.len {
 		ch := source[i]
 		if ch == `\`` {
@@ -42,7 +42,7 @@ fn read_template(source string, start int) !(string, int) {
 fn read_template_expression_raw(source string, start int) !(string, int) {
 	mut i := start
 	mut depth := 0
-	mut bytes := []u8{}
+	mut bytes := []u8{cap: lexer_literal_buffer_capacity(source.len, start)}
 	for i < source.len {
 		ch := source[i]
 		bytes << ch
@@ -137,7 +137,7 @@ fn copy_regexp_template_expression(source string, start int, mut bytes []u8) !in
 
 fn read_regexp_literal(source string, start int) !(string, string, int) {
 	mut i := start + 1
-	mut bytes := []u8{}
+	mut bytes := []u8{cap: lexer_literal_buffer_capacity(source.len, start)}
 	mut in_class := false
 	for i < source.len {
 		ch := source[i]
