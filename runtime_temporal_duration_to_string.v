@@ -1,6 +1,7 @@
 module veloscript_core
 
 import math
+import strings
 
 const temporal_duration_ns_per_second = i64(1000000000)
 const temporal_duration_ns_per_minute = i64(60000000000)
@@ -42,46 +43,68 @@ fn (mut runtime Runtime) temporal_duration_to_string_text(parts TemporalDuration
 	}
 	time := temporal_duration_display_time(parts, rounded_total)
 	negative := sign < 0 && temporal_duration_display_has_value(parts, time)
-	mut out := if negative { '-P' } else { 'P' }
+	mut out := strings.new_builder(64)
+	if negative {
+		out.write_string('-P')
+	} else {
+		out.write_u8(`P`)
+	}
 	mut has_date := false
-	out, has_date = temporal_duration_append_text_part(out, has_date,
-		temporal_duration_abs_integer_text(parts.years), 'Y')
-	out, has_date = temporal_duration_append_text_part(out, has_date,
-		temporal_duration_abs_integer_text(parts.months), 'M')
-	out, has_date = temporal_duration_append_text_part(out, has_date,
-		temporal_duration_abs_integer_text(parts.weeks), 'W')
-	out, has_date = temporal_duration_append_text_part(out, has_date, time.days, 'D')
+	if temporal_duration_write_text_part(mut out, temporal_duration_abs_integer_text(parts.years),
+		`Y`)
+	{
+		has_date = true
+	}
+	if temporal_duration_write_text_part(mut out, temporal_duration_abs_integer_text(parts.months),
+		`M`)
+	{
+		has_date = true
+	}
+	if temporal_duration_write_text_part(mut out, temporal_duration_abs_integer_text(parts.weeks),
+		`W`)
+	{
+		has_date = true
+	}
+	if temporal_duration_write_text_part(mut out, time.days, `D`) {
+		has_date = true
+	}
 	time_text := temporal_duration_time_string(time, has_date, options)
 	if time_text != '' {
-		out += 'T' + time_text
+		out.write_u8(`T`)
+		out.write_string(time_text)
 	}
 	if !has_date && time_text == '' {
 		return 'PT0S'
 	}
-	return out
+	return out.str()
 }
 
-fn temporal_duration_append_text_part(out string, has_date bool, text string, suffix string) (string, bool) {
+fn temporal_duration_write_text_part(mut out strings.Builder, text string, suffix u8) bool {
 	if text == '0' {
-		return out, has_date
+		return false
 	}
-	return out + text + suffix, true
+	out.write_string(text)
+	out.write_u8(suffix)
+	return true
 }
 
 fn temporal_duration_time_string(time TemporalDurationDisplayTime, has_date bool, options TemporalDurationStringOptions) string {
-	mut out := ''
+	mut out := strings.new_builder(32)
 	if time.hours != '0' {
-		out += time.hours + 'H'
+		out.write_string(time.hours)
+		out.write_u8(`H`)
 	}
 	if time.minutes != '0' {
-		out += time.minutes + 'M'
+		out.write_string(time.minutes)
+		out.write_u8(`M`)
 	}
 	if temporal_duration_should_include_seconds(time, has_date, options) {
 		seconds := temporal_duration_seconds_string(time.seconds, time.fraction_nanoseconds,
 			options)
-		out += seconds + 'S'
+		out.write_string(seconds)
+		out.write_u8(`S`)
 	}
-	return out
+	return out.str()
 }
 
 fn temporal_duration_should_include_seconds(time TemporalDurationDisplayTime, has_date bool, options TemporalDurationStringOptions) bool {
