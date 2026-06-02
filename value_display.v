@@ -1,6 +1,7 @@
 module veloscript_core
 
 import math
+import strings
 
 pub fn (value Value) display() string {
 	return match value.kind {
@@ -50,7 +51,7 @@ pub fn (value Value) display() string {
 			}
 		}
 		.array {
-			value.items.map(it.display()).join(',')
+			array_display_text(value.items)
 		}
 		.set {
 			if value.text == 'WeakSet' {
@@ -85,6 +86,20 @@ pub fn (value Value) display() string {
 			'[classList ${value.selector}]'
 		}
 	}
+}
+
+fn array_display_text(items []Value) string {
+	if items.len == 0 {
+		return ''
+	}
+	mut out := strings.new_builder(runtime_join_builder_capacity(items.len, 1, 0))
+	for index, item in items {
+		if index > 0 {
+			out.write_u8(`,`)
+		}
+		out.write_string(item.display())
+	}
+	return out.str()
 }
 
 fn trim_number(value f64) string {
