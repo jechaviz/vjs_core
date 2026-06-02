@@ -84,7 +84,7 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 			error_object_value_from_values(name, values)!
 		}
 		'AggregateError' {
-			aggregate_error_object_value_from_values(values)!
+			error('AggregateError requires runtime construction')
 		}
 		'SuppressedError' {
 			error('SuppressedError requires runtime construction')

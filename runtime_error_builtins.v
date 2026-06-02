@@ -297,13 +297,6 @@ fn (mut runtime Runtime) aggregate_error_object_value_from_values(values []Value
 		message.kind != .undefined)
 }
 
-fn aggregate_error_object_value_from_values(values []Value) !Value {
-	source := if values.len > 0 { values[0] } else { array_value([]) }
-	message := if values.len > 1 { values[1] } else { undefined_value() }
-	options := if values.len > 2 { values[2] } else { undefined_value() }
-	return aggregate_error_object_value(iterable_items(source)!, message, options)
-}
-
 fn aggregate_error_object_value(errors []Value, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
 	return aggregate_error_object_value_with_message_text(errors, text, options,
