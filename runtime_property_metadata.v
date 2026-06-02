@@ -134,16 +134,29 @@ fn remove_property_order(mut hidden map[string]Value, key string) {
 	if is_internal_storage_key(key) {
 		return
 	}
-	mut keys := property_order_keys(hidden)
-	if key !in keys {
-		return
-	}
-	keys = keys.filter(it != key)
-	if keys.len == 0 {
+	keys := property_order_keys(hidden)
+	kept := property_order_without_key(keys, key) or { return }
+	if kept.len == 0 {
 		hidden.delete(property_order_storage_key)
 		return
 	}
-	hidden[property_order_storage_key] = property_order_value(keys)
+	hidden[property_order_storage_key] = property_order_value(kept)
+}
+
+fn property_order_without_key(keys []string, key string) ?[]string {
+	mut kept := []string{cap: keys.len}
+	mut removed := false
+	for existing in keys {
+		if existing == key {
+			removed = true
+			continue
+		}
+		kept << existing
+	}
+	if !removed {
+		return none
+	}
+	return kept
 }
 
 fn property_order_keys(hidden map[string]Value) []string {

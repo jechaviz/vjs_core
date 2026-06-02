@@ -21,6 +21,13 @@ fn test_runtime_reflect_own_keys_orders_array_index_names_numerically() {
 	assert result.value.display() == '1-2-10-a:1-2-3-10-a'
 }
 
+fn test_runtime_reflect_own_keys_preserves_order_after_delete_and_append() {
+	result := run('var obj = {a: 1, b: 2, c: 3}; delete obj.b; obj.d = 4; Reflect.ownKeys(obj).join("-") + ":" + Object.keys(obj).join("-");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'a-c-d:a-c-d'
+}
+
 fn test_runtime_reflect_apply_supports_native_functions() {
 	result := run('Reflect.apply(Math.max, null, [2, 5, 3]) + ":" + globalThis.Reflect.apply(Number.parseInt, null, ["42px"]);',
 		empty_dom(), strict_policy())
