@@ -17,7 +17,10 @@ fn (mut runtime Runtime) string_split_values(base Value, values []Value) !Value 
 	if custom.handled {
 		return custom.value
 	}
-	limit := split_limit(limit_value)
+	limit := runtime.split_limit(limit_value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if limit == 0 {
 		return array_value([])
 	}
@@ -31,18 +34,15 @@ fn (mut runtime Runtime) string_split_values(base Value, values []Value) !Value 
 	return array_value(split_string_parts(base.text, separator_text, limit).map(string_value(it)))
 }
 
-fn split_limit(value Value) int {
+fn (mut runtime Runtime) split_limit(value Value) !int {
 	if value.kind == .undefined {
 		return -1
 	}
-	number := to_number(value)
-	if is_nan_number(number) || number == 0 {
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
 		return 0
 	}
-	if !is_finite_number(number) || number < 0 {
-		return -1
-	}
-	return int(number)
+	return int(to_uint32_value(number_value(number)))
 }
 
 fn split_string_parts(text string, separator string, limit int) []string {

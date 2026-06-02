@@ -7,6 +7,13 @@ fn test_runtime_string_split_limit_empty_and_undefined_separator() {
 	assert result.value.display() == 'a-b:a-b:abc:0'
 }
 
+fn test_runtime_string_split_limit_uses_to_uint32() {
+	source := 'var calls = 0; var limit = { valueOf: function() { calls++; return 2; } }; var symbol = ""; try { "a,b".split(",", Symbol("limit")); } catch (e) { symbol = e.name; } var bigint = ""; try { "a,b".split(",", 1n); } catch (e) { bigint = e.name; } "a,b,c".split(",", limit).join("-") + ":" + "a,b".split(",", Infinity).length + ":" + "a,b".split(",", -1).join("-") + ":" + calls + ":" + symbol + ":" + bigint;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'a-b:0:a-b:1:TypeError:TypeError'
+}
+
 fn test_runtime_string_symbol_methods_call_custom_matchers() {
 	source := 'var x = $262.IsHTMLDDA; var gets = 0; Object.defineProperty(x, Symbol.match, {get: function(){ gets += 1; return x; }}); var m = "".match(x); Object.defineProperty(x, Symbol.split, {get: function(){ gets += 1; return x; }}); var s = "".split(x); Object.defineProperty(x, Symbol.replace, {get: function(){ gets += 1; return x; }}); var r = "".replace(x, ""); Object.defineProperty(x, Symbol.search, {get: function(){ gets += 1; return x; }}); var q = "".search(x); (m === null) + ":" + (s === null) + ":" + (r === null) + ":" + (q === null) + ":" + gets;'
 	result := run(source, empty_dom(), strict_policy())
