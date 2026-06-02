@@ -179,9 +179,8 @@ fn (mut runtime Runtime) iterator_zip_own_keys(value Value) ![]Value {
 	if value.kind == .proxy {
 		return runtime.proxy_own_keys(value)
 	}
-	mut keys := own_property_names(value)!.map(string_value(it))
-	keys << own_property_symbols(value)!
-	return keys
+	return string_values_with_symbols_owned(own_property_names(value)!,
+		own_property_symbols(value)!)
 }
 
 fn property_descriptor_object(property OwnProperty) Value {

@@ -123,7 +123,7 @@ fn object_get_own_property_descriptors_values(values []Value) !Value {
 
 fn object_get_own_property_names_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.getOwnPropertyNames')!
-	return array_value(own_property_names(base)!.map(string_value(it)))
+	return string_array_value_owned(own_property_names(base)!)
 }
 
 fn object_get_own_property_symbols_values(values []Value) !Value {

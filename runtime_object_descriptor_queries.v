@@ -40,7 +40,7 @@ fn (mut runtime Runtime) object_get_own_property_names(args []Expr) !Value {
 	if values.len > 0 {
 		base := runtime.live_global_object_value(values[0])
 		if is_compact_global_object_reference(values[0]) {
-			return array_value(own_property_names(base)!.map(string_value(it)))
+			return string_array_value_owned(own_property_names(base)!)
 		}
 	}
 	return object_get_own_property_names_values(values)

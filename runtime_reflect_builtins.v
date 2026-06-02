@@ -330,9 +330,8 @@ fn (mut runtime Runtime) reflect_own_keys_values(values []Value) !Value {
 	if is_typed_array_value(base) {
 		return array_value(runtime.typed_array_own_keys(base))
 	}
-	mut keys := own_property_names(base)!.map(string_value(it))
-	keys << own_property_symbols(base)!
-	return array_value(keys)
+	return array_value_owned(string_values_with_symbols_owned(own_property_names(base)!,
+		own_property_symbols(base)!))
 }
 
 fn (mut runtime Runtime) reflect_apply_values(values []Value) !Value {

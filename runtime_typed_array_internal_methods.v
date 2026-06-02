@@ -152,7 +152,8 @@ fn (mut runtime Runtime) typed_array_default_prototype_has_property(name string,
 			return true
 		}
 	}
-	intrinsic_reference := runtime.live_identity_value(builtin_typed_array_intrinsic_prototype_reference())
+	intrinsic_reference :=
+		runtime.live_identity_value(builtin_typed_array_intrinsic_prototype_reference())
 	if runtime.has_property_runtime(intrinsic_reference, key)! {
 		return true
 	}
@@ -164,7 +165,8 @@ fn (mut runtime Runtime) typed_array_default_prototype_has_property(name string,
 	if typed_array_instance_has_prototype_property(name, key) {
 		return true
 	}
-	prototype := runtime.current_constructor_prototype(name, builtin_typed_array_prototype_object(name))
+	prototype := runtime.current_constructor_prototype(name,
+		builtin_typed_array_prototype_object(name))
 	return runtime.has_property_runtime(prototype, key)!
 }
 
@@ -204,9 +206,8 @@ fn (runtime Runtime) typed_array_key_names(view Value) []string {
 }
 
 fn (runtime Runtime) typed_array_own_keys(view Value) []Value {
-	mut keys := runtime.typed_array_own_property_names(view).map(string_value(it))
-	keys << typed_array_own_property_symbols(view)
-	return keys
+	return string_values_with_symbols_owned(runtime.typed_array_own_property_names(view),
+		typed_array_own_property_symbols(view))
 }
 
 fn (runtime Runtime) typed_array_own_property_names(view Value) []string {
@@ -229,8 +230,7 @@ fn typed_array_ordered_string_keys(view Value) []string {
 }
 
 fn typed_array_own_property_symbols(view Value) []Value {
-	return typed_array_ordered_property_keys(view, typed_array_own_symbol_property_keys(view),
-		true).map(symbol_from_property_key(it))
+	return typed_array_ordered_property_keys(view, typed_array_own_symbol_property_keys(view), true).map(symbol_from_property_key(it))
 }
 
 fn typed_array_ordered_property_keys(view Value, fallback []string, symbols bool) []string {

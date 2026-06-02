@@ -46,7 +46,7 @@ fn (mut runtime Runtime) tagged_template_args(parts TemplateParts) ![]Value {
 }
 
 fn (mut runtime Runtime) template_strings_array(values []string) Value {
-	items := values.map(string_value(it))
+	items := string_values_owned(values)
 	raw := runtime.array_value(items)
 	mut fields := map[string]Value{}
 	fields['raw'] = raw

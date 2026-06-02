@@ -167,6 +167,6 @@ fn property_order_value(keys []string) Value {
 	return Value{
 		kind:  .array
 		text:  'PropertyOrder'
-		items: keys.map(string_value(it))
+		items: string_values_owned(keys)
 	}
 }

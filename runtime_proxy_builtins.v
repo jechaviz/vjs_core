@@ -291,9 +291,8 @@ fn (mut runtime Runtime) proxy_own_keys(base Value) ![]Value {
 		}
 		return keys.items.clone()
 	}
-	mut keys := own_property_names(target)!.map(string_value(it))
-	keys << own_property_symbols(target)!
-	return keys
+	return string_values_with_symbols_owned(own_property_names(target)!,
+		own_property_symbols(target)!)
 }
 
 fn (mut runtime Runtime) proxy_object_keys(base Value) !Value {
