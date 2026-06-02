@@ -1,5 +1,7 @@
 module veloscript_core
 
+import strings
+
 struct TemporalDurationTotalOptions {
 	unit             string
 	relative_to      Value
@@ -243,7 +245,12 @@ fn temporal_signed_decimal_ratio_to_f64(total TemporalSignedDecimal, divisor i64
 	quotient, remainder := temporal_decimal_div_mod_i64(total.digits, divisor)
 	mut text := quotient
 	if remainder != 0 {
-		text += '.' + temporal_decimal_fraction_text(remainder, divisor, 34)
+		fraction := temporal_decimal_fraction_text(remainder, divisor, 34)
+		mut out := strings.new_builder(quotient.len + 1 + fraction.len)
+		out.write_string(quotient)
+		out.write_u8(`.`)
+		out.write_string(fraction)
+		text = out.str()
 	}
 	mut number := text.f64()
 	if total.sign < 0 {
