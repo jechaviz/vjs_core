@@ -6,11 +6,27 @@ fn (mut runtime Runtime) string_raw_values(values []Value) !Value {
 	if values.len == 0 {
 		return runtime.throw_type_error('String.raw template must be object coercible')
 	}
-	raw := raw_template_segments(values[0])!
-	mut out := strings.new_builder(runtime_join_builder_capacity(raw.len, 0,
+	raw := runtime.string_raw_segments_object(values[0])!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	length_number := runtime.array_like_length_number_value(raw)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if length_number <= 0 {
+		return string_value('')
+	}
+	length := int(length_number)
+	runtime.guard_array_items(length, 'String.raw')!
+	mut out := strings.new_builder(runtime_join_builder_capacity(length, 0,
 		runtime.active_string_budget_limit()))
 	mut total_len := 0
-	for index, segment in raw {
+	for index in 0 .. length {
+		segment := runtime.array_like_index_value(raw, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
 		part := runtime.to_js_string_value(segment)!
 		if runtime.throwing {
 			return undefined_value()
@@ -30,25 +46,17 @@ fn (mut runtime Runtime) string_raw_values(values []Value) !Value {
 	return string_value(out.str())
 }
 
-fn raw_template_segments(template Value) ![]Value {
-	raw := match template.kind {
-		.object, .array, .func, .native_func {
-			object_property_lookup(template, 'raw')
-		}
-		else {
-			return error('String.raw template must be object coercible')
-		}
+fn (mut runtime Runtime) string_raw_segments_object(template Value) !Value {
+	if template.is_nullish() {
+		return runtime.throw_type_error('String.raw template must be object coercible')
 	}
-
-	return match raw.kind {
-		.array {
-			raw.items.clone()
-		}
-		.str {
-			string_iterator_items(raw.text)
-		}
-		else {
-			error('String.raw raw property must be array-like')
-		}
+	cooked := runtime.object_constructor_value(template)
+	raw := runtime.object_get_property_value(cooked, 'raw')!
+	if runtime.throwing {
+		return undefined_value()
 	}
+	if raw.is_nullish() {
+		return runtime.throw_type_error('String.raw raw property must be object coercible')
+	}
+	return runtime.object_constructor_value(raw)
 }

@@ -26,6 +26,13 @@ fn test_runtime_string_raw_uses_to_string_conversion() {
 	assert result.value.display() == 'ABC:3:TypeError'
 }
 
+fn test_runtime_string_raw_accepts_array_like_raw() {
+	source := 'String.raw({raw: {0: "a", 1: "b", 2: "c", length: 3}}, 1, 2) + ":" + String.raw({raw: "xy"}, "Q") + ":" + String.raw({raw: {length: 0}}, "ignored");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'a1b2c:xQy:'
+}
+
 fn test_runtime_string_raw_rejects_missing_template() {
 	result := run('String.raw();', empty_dom(), strict_policy())
 	assert !result.ok
