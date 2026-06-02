@@ -7,6 +7,13 @@ fn test_runtime_object_entries_from_entries_skip_non_enumerable_and_symbols() {
 	assert result.value.display() == '1:visible:1:1:undefined:undefined'
 }
 
+fn test_runtime_object_from_entries_uses_to_property_key() {
+	source := 'var calls = []; var s = Symbol("s"); var key = { toString: function(){ calls.push("key"); return "name"; } }; var pair = {0: key, 1: 3}; var obj = Object.fromEntries([[s, 2], pair, ["b", 4]]); var symbols = Object.getOwnPropertySymbols(obj); obj[s] + ":" + obj.name + ":" + Object.keys(obj).join("-") + ":" + (symbols[0] === s) + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2:3:name-b:true:key'
+}
+
 fn test_runtime_object_keys_values_entries_coerce_primitives_seed() {
 	result := run('Object.keys(42).length + ":" + Object.values(true).length + ":" + Object.entries(false).length + ":" + Object.keys(BigInt(1)).length + ":" + Object.keys(Symbol("x")).length;',
 		empty_dom(), strict_policy())

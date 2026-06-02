@@ -77,6 +77,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 			}
 			return outcome.value
 		}
+		if method == 'fromEntries' {
+			return runtime.object_from_entries_values(args)
+		}
 		return call_object_static_values(method, args)
 	}
 	if name.starts_with('Map.') {

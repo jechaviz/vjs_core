@@ -32,7 +32,10 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 		'groupBy' {
 			return runtime.object_group_by(args)
 		}
-		'is', 'fromEntries', 'isFrozen', 'isSealed', 'isExtensible', 'getOwnPropertyDescriptors',
+		'fromEntries' {
+			return runtime.object_from_entries_values(runtime.eval_argument_values(args)!)
+		}
+		'is', 'isFrozen', 'isSealed', 'isExtensible', 'getOwnPropertyDescriptors',
 		'getOwnPropertySymbols' {
 			return call_object_static_values(name, runtime.eval_argument_values(args)!)
 		}
@@ -82,7 +85,6 @@ fn call_object_static_values(name string, values []Value) !Value {
 		'values' { object_values(first_object_static_arg(values, 'Object.values')!) }
 		'entries' { object_entries(first_object_static_arg(values, 'Object.entries')!) }
 		'is' { object_is_values(values) }
-		'fromEntries' { object_from_entries_values(values) }
 		'hasOwn' { object_has_own_static_values(values) }
 		'freeze' { object_freeze_values(values) }
 		'seal' { object_seal_values(values) }
@@ -150,20 +152,6 @@ fn object_entries(base Value) !Value {
 		items << array_value([string_value(key), object_property_value(base, key)])
 	}
 	return array_value(items)
-}
-
-fn object_from_entries_values(values []Value) !Value {
-	if values.len == 0 {
-		return error('Object.fromEntries requires an argument')
-	}
-	mut fields := map[string]Value{}
-	for entry in iterable_items(values[0])! {
-		if entry.kind != .array || entry.items.len < 2 {
-			return error('Object.fromEntries entry must be a pair')
-		}
-		fields[entry.items[0].display()] = entry.items[1]
-	}
-	return object_value(fields)
 }
 
 fn object_is_values(values []Value) Value {
