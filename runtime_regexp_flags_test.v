@@ -55,3 +55,10 @@ fn test_runtime_regexp_unicode_sets_flag_seed() {
 	assert result.ok
 	assert result.value.display() == 'true:true:false:v:vy'
 }
+
+fn test_runtime_regexp_modifiers_scope_basic_flags() {
+	source := 'var scoped = /(?i:a)b/.test("Ab"); var disabled = /(?-i:a)/i.test("A"); var source = /(?i:a)b/.source; scoped + ":" + disabled + ":" + source;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:(?i:a)b'
+}
