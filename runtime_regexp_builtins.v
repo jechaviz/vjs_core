@@ -312,13 +312,13 @@ fn regexp_canonical_flags(flags string) string {
 
 fn regexp_compiled_flags(flags string) !string {
 	validate_regexp_flags(flags)!
-	mut compiled := ''
+	mut compiled := strings.new_builder(3)
 	for flag in flags {
 		if flag == `i` || flag == `m` || flag == `s` {
-			compiled += flag.ascii_str()
+			compiled.write_u8(flag)
 		}
 	}
-	return compiled
+	return compiled.str()
 }
 
 fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr, receiver Expr) !Value {
