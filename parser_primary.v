@@ -456,9 +456,8 @@ fn (mut p Parser) parse_object_accessor_key() !string {
 }
 
 fn object_literal_number_key(lit string) string {
-	clean := lit.replace('_', '')
-	if clean.ends_with('n') && clean.len > 1 {
-		raw := clean[..clean.len - 1]
+	if lit.ends_with('n') && lit.len > 1 {
+		raw := numeric_literal_without_separators_until(lit, lit.len - 1)
 		return bigint_literal_text(raw) or { raw }
 	}
 	return trim_number(number_literal_value(lit))
