@@ -69,6 +69,13 @@ fn test_runtime_date_object_argument_and_gmt_prototype_alias() {
 	assert result.value.display() == 'NaN:true'
 }
 
+fn test_runtime_date_constructor_parse_and_utc_use_runtime_coercion() {
+	source := 'var calls = []; var dateText = { [Symbol.toPrimitive]: function(hint) { calls.push("text:" + hint); return "1970-01-02T00:00:00.000Z"; } }; var numberValue = { valueOf: function() { calls.push("valueOf"); return 5; }, toString: function() { calls.push("toString"); return "bad"; } }; var parseValue = { toString: function() { calls.push("parseToString"); return "1970-01-03T00:00:00.000Z"; } }; var year = { valueOf: function() { calls.push("year"); return 70; } }; var month = { valueOf: function() { calls.push("month"); return 0; } }; var symbol = ""; try { new Date(Symbol("d")); } catch (e) { symbol = e.name; } var utcSymbol = ""; try { Date.UTC(Symbol("y")); } catch (e) { utcSymbol = e.name; } [new Date(dateText).getTime(), new Date(numberValue).getTime(), Date.parse(parseValue), Date.UTC(year, month, 1), calls.join(","), symbol, utcSymbol].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '86400000:5:172800000:0:text:default,valueOf,parseToString,year,month:TypeError:TypeError'
+}
+
 fn test_runtime_date_utc_time_getters() {
 	result := run('var d = new Date("2024-02-29T23:58:57.123Z"); d.getUTCDay() + ":" + d.getUTCHours() + ":" + d.getUTCMinutes() + ":" + d.getUTCSeconds() + ":" + d.getUTCMilliseconds();',
 		empty_dom(), strict_policy())

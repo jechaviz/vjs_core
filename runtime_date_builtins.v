@@ -12,16 +12,24 @@ fn (mut runtime Runtime) new_date(args []Expr) !Value {
 		return date_value(f64(time.now().unix_milli()))
 	}
 	if args.len > 1 {
-		return date_value(date_utc_ms_from_values(runtime.eval_argument_values(args)!))
+		ms := runtime.date_utc_ms_from_values(runtime.eval_argument_values(args)!)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return date_value(ms)
 	}
-	return date_value(runtime.date_ms_from_value(runtime.eval_expr(args[0])!)!)
+	ms := runtime.date_ms_from_value(runtime.eval_expr(args[0])!)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return date_value(ms)
 }
 
 fn (mut runtime Runtime) call_date_static(name string, args []Expr) !Value {
-	return call_date_static_values(name, runtime.eval_argument_values(args)!)
+	return runtime.call_date_static_values(name, runtime.eval_argument_values(args)!)
 }
 
-fn call_date_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_date_static_values(name string, values []Value) !Value {
 	match name {
 		'now' {
 			return number_value(f64(time.now().unix_milli()))
@@ -30,10 +38,18 @@ fn call_date_static_values(name string, values []Value) !Value {
 			if values.len == 0 {
 				return number_value(math.nan())
 			}
-			return number_value(date_ms_from_value(values[0])!)
+			text := runtime.to_js_string_value(values[0])!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			return number_value(date_ms_from_primitive_value(string_value(text))!)
 		}
 		'UTC' {
-			return number_value(date_utc_ms_from_values(values))
+			ms := runtime.date_utc_ms_from_values(values)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			return number_value(ms)
 		}
 		else {
 			return error('unsupported Date.${name}')
@@ -99,22 +115,31 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	if receiver.kind != .date {
 		runtime.throwing = true
-		runtime.throw_value = error_object_value('TypeError', string_value('Date.prototype.${name} receiver is not a Date'))
+		runtime.throw_value = error_object_value('TypeError',
+			string_value('Date.prototype.${name} receiver is not a Date'))
 		return undefined_value()
 	}
 	return match name {
-		'getYear' { date_get_year_value(receiver) }
-		'setYear' { runtime.date_set_year_value(receiver, values) }
-		'setTime' { runtime.date_set_time_value(values) }
+		'getYear' {
+			date_get_year_value(receiver)
+		}
+		'setYear' {
+			runtime.date_set_year_value(receiver, values)
+		}
+		'setTime' {
+			runtime.date_set_time_value(values)
+		}
 		'getDate', 'getDay', 'getFullYear', 'getHours', 'getMilliseconds', 'getMinutes',
 		'getMonth', 'getSeconds', 'getTime', 'getTimezoneOffset', 'getUTCDate', 'getUTCDay',
 		'getUTCFullYear', 'getUTCHours', 'getUTCMilliseconds', 'getUTCMinutes', 'getUTCMonth',
 		'getUTCSeconds', 'toDateString', 'toGMTString', 'toISOString', 'toJSON',
-		'toLocaleDateString', 'toLocaleString', 'toLocaleTimeString', 'toString',
-		'toTimeString', 'toUTCString', 'valueOf' {
+		'toLocaleDateString', 'toLocaleString', 'toLocaleTimeString', 'toString', 'toTimeString',
+		'toUTCString', 'valueOf' {
 			runtime.call_date_member(name, receiver, []Expr{})
 		}
-		else { error('unsupported Date.prototype.${name}') }
+		else {
+			error('unsupported Date.prototype.${name}')
+		}
 	}
 }
 
@@ -137,8 +162,12 @@ fn (mut runtime Runtime) date_set_year_value(base Value, values []Value) !Value 
 	if year >= 0 && year <= 99 {
 		year += 1900
 	}
-	t := if is_nan_number(base.number) { time.unix_milli(0) } else { time.unix_milli(i64(base.number)) }
-	ms := date_utc_ms_from_values([
+	t := if is_nan_number(base.number) {
+		time.unix_milli(0)
+	} else {
+		time.unix_milli(i64(base.number))
+	}
+	ms := date_utc_ms_from_number_values([
 		number_value(year),
 		number_value(t.month - 1),
 		number_value(t.day),
@@ -159,13 +188,24 @@ fn (mut runtime Runtime) date_set_time_value(values []Value) !Value {
 }
 
 fn (mut runtime Runtime) date_ms_from_value(value Value) !f64 {
-	if value.kind == .object {
-		return runtime.to_number_value(value)
+	if value.kind == .date {
+		return value.number
 	}
-	return date_ms_from_value(value)!
+	primitive := runtime.to_primitive_value(value, 'default')!
+	if runtime.throwing {
+		return math.nan()
+	}
+	if primitive.kind == .str {
+		return date_ms_from_primitive_value(primitive)!
+	}
+	number := runtime.to_number_value(primitive)!
+	if runtime.throwing {
+		return math.nan()
+	}
+	return number
 }
 
-fn date_ms_from_value(value Value) !f64 {
+fn date_ms_from_primitive_value(value Value) !f64 {
 	return match value.kind {
 		.number {
 			value.number
@@ -177,7 +217,9 @@ fn date_ms_from_value(value Value) !f64 {
 		.date {
 			value.number
 		}
-		else { math.nan() }
+		else {
+			math.nan()
+		}
 	}
 }
 
@@ -188,7 +230,22 @@ fn time_clip(ms f64) f64 {
 	return math.trunc(ms)
 }
 
-fn date_utc_ms_from_values(values []Value) f64 {
+fn (mut runtime Runtime) date_utc_ms_from_values(values []Value) !f64 {
+	year_value := runtime.date_utc_arg(values, 0, math.nan())!
+	month_value := runtime.date_utc_arg(values, 1, 0.0)!
+	day_value := runtime.date_utc_arg(values, 2, 1.0)!
+	hour_value := runtime.date_utc_arg(values, 3, 0.0)!
+	minute_value := runtime.date_utc_arg(values, 4, 0.0)!
+	second_value := runtime.date_utc_arg(values, 5, 0.0)!
+	milli_value := runtime.date_utc_arg(values, 6, 0.0)!
+	if runtime.throwing {
+		return math.nan()
+	}
+	return date_utc_ms_from_parts(year_value, month_value, day_value, hour_value, minute_value,
+		second_value, milli_value)
+}
+
+fn date_utc_ms_from_number_values(values []Value) f64 {
 	year_value := date_utc_arg(values, 0, math.nan())
 	month_value := date_utc_arg(values, 1, 0.0)
 	day_value := date_utc_arg(values, 2, 1.0)
@@ -196,6 +253,11 @@ fn date_utc_ms_from_values(values []Value) f64 {
 	minute_value := date_utc_arg(values, 4, 0.0)
 	second_value := date_utc_arg(values, 5, 0.0)
 	milli_value := date_utc_arg(values, 6, 0.0)
+	return date_utc_ms_from_parts(year_value, month_value, day_value, hour_value, minute_value,
+		second_value, milli_value)
+}
+
+fn date_utc_ms_from_parts(year_value f64, month_value f64, day_value f64, hour_value f64, minute_value f64, second_value f64, milli_value f64) f64 {
 	for value in [year_value, month_value, day_value, hour_value, minute_value, second_value,
 		milli_value] {
 		if !is_finite_number(value) {
@@ -215,6 +277,17 @@ fn date_utc_ms_from_values(values []Value) f64 {
 	days := time.days_from_unix_epoch(utc_year, month, day)
 	return f64(days) * 86_400_000.0 + f64(hour) * 3_600_000.0 + f64(minute) * 60_000.0 +
 		f64(second) * 1_000.0 + f64(milli)
+}
+
+fn (mut runtime Runtime) date_utc_arg(values []Value, index int, fallback f64) !f64 {
+	if index >= values.len {
+		return fallback
+	}
+	number := runtime.to_number_value(values[index])!
+	if runtime.throwing {
+		return fallback
+	}
+	return number
 }
 
 fn date_utc_arg(values []Value, index int, fallback f64) f64 {

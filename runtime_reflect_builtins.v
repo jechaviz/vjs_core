@@ -369,7 +369,7 @@ fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, ne
 	}
 	if target.kind == .func {
 		return match target.text {
-			'Date' { reflect_construct_date_values(args) }
+			'Date' { runtime.reflect_construct_date_values(args) }
 			'Set' { reflect_construct_set_values(args)! }
 			'Map' { reflect_construct_map_values(args)! }
 			'Promise' { runtime.reflect_construct_promise_values(args)! }
@@ -468,11 +468,15 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	return final
 }
 
-fn reflect_construct_date_values(args []Value) !Value {
+fn (mut runtime Runtime) reflect_construct_date_values(args []Value) !Value {
 	if args.len == 0 {
 		return date_value(f64(time.now().unix_milli()))
 	}
-	return date_value(date_ms_from_value(args[0])!)
+	ms := runtime.date_ms_from_value(args[0])!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return date_value(ms)
 }
 
 fn reflect_construct_set_values(args []Value) !Value {
