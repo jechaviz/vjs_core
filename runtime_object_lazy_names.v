@@ -16,14 +16,23 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	if atomics_object_is_lazy(base) {
 		append_missing_property_names(mut keys, atomics_static_method_names())
 	}
+	if json_object_is_lazy(base) {
+		append_missing_property_names(mut keys, json_static_method_names())
+	}
 	if test262_object_is_lazy(base) {
 		append_missing_property_names(mut keys, test262_object_lazy_property_names())
+	}
+	if temporal_object_is_lazy(base) {
+		append_missing_property_names(mut keys, temporal_global_names)
 	}
 	if promise_constructor_is_lazy(base) {
 		append_missing_property_names(mut keys, promise_constructor_static_method_names())
 	}
 	if array_constructor_is_lazy(base) {
 		append_missing_property_names(mut keys, array_constructor_static_method_names())
+	}
+	if object_constructor_is_lazy(base) {
+		append_missing_property_names(mut keys, object_constructor_static_method_names())
 	}
 	if number_constructor_is_lazy(base) {
 		append_missing_property_names(mut keys, number_constructor_static_method_names())
@@ -41,11 +50,23 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	if typed_array_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, typed_array_prototype_reference_property_names())
 	}
+	if iterator_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, iterator_prototype_string_property_names())
+	}
+	if promise_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, promise_prototype_string_property_names())
+	}
+	if function_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, function_prototype_method_names())
+	}
 	if string_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, string_prototype_method_names())
 	}
 	if number_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, number_prototype_method_names())
+	}
+	if boolean_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, boolean_prototype_method_names())
 	}
 	if object_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, object_prototype_method_names())
@@ -97,6 +118,16 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 	to_string_tag_key := property_key(symbol_to_string_tag_value())
 	if array_buffer_prototype_is_reference(base) || shared_array_buffer_prototype_is_reference(base)
 		|| data_view_prototype_is_reference(base) {
+		append_missing_property_name(mut keys, to_string_tag_key)
+	}
+	if iterator_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, [
+			property_key(symbol_iterator_value()),
+			property_key(symbol_dispose_value()),
+			to_string_tag_key,
+		])
+	}
+	if promise_prototype_is_reference(base) {
 		append_missing_property_name(mut keys, to_string_tag_key)
 	}
 }

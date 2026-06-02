@@ -157,19 +157,17 @@ fn array_buffer_value_with_capacity(bytes []Value, max_byte_length int, resizabl
 }
 
 fn array_buffer_value_with_state(bytes []Value, max_byte_length int, resizable bool, detached bool) Value {
-	prototype := builtin_array_buffer_prototype_object()
 	return Value{
-		kind:         .object
-		text:         'ArrayBuffer'
-		hidden:       {
+		kind:      .object
+		text:      'ArrayBuffer'
+		hidden:    {
 			array_buffer_max_byte_length_key: number_value(max_byte_length)
 			array_buffer_resizable_key:       bool_value(resizable)
 			array_buffer_detached_key:        bool_value(detached)
+			object_prototype_storage_key:     builtin_array_buffer_prototype_reference()
 		}
-		has_proto:    true
-		proto_fields: inherited_fields(prototype)
-		proto_hidden: inherited_hidden(prototype)
-		items:        bytes.clone()
+		has_proto: true
+		items:     bytes.clone()
 	}
 }
 

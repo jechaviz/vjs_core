@@ -20,6 +20,9 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if function_lazy_metadata_key(base, key) {
 		return true
 	}
+	if function_prototype_is_reference(base) && function_prototype_reference_has_property(base, key) {
+		return true
+	}
 	if array_buffer_constructor_species_key(base, key) {
 		return true
 	}
@@ -38,6 +41,9 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if array_constructor_is_lazy(base) && array_constructor_static_has_property(key) {
 		return true
 	}
+	if object_constructor_is_lazy(base) && object_constructor_static_has_property(key) {
+		return true
+	}
 	if test262_object_is_lazy(base) && test262_object_has_property(key) {
 		return true
 	}
@@ -51,6 +57,12 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 		return true
 	}
 	if string_prototype_is_reference(base) && string_prototype_reference_has_property(key) {
+		return true
+	}
+	if iterator_prototype_is_reference(base) && iterator_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if promise_prototype_is_reference(base) && promise_prototype_reference_has_property(base, key) {
 		return true
 	}
 	if number_prototype_is_reference(base) && number_prototype_reference_has_property(base, key) {

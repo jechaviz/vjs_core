@@ -101,14 +101,12 @@ pub fn object_value_with_shallow_prototype(fields map[string]Value, hidden map[s
 pub fn array_value(items []Value) Value {
 	prototype := builtin_array_prototype_object()
 	return Value{
-		kind:         .array
-		has_proto:    true
-		hidden:       {
+		kind:      .array
+		has_proto: true
+		hidden:    {
 			object_prototype_storage_key: prototype
 		}
-		proto_fields: inherited_fields(prototype)
-		proto_hidden: inherited_hidden(prototype)
-		items:        items.clone()
+		items:     items.clone()
 	}
 }
 
@@ -126,11 +124,12 @@ pub fn arguments_value(items []Value) Value {
 fn array_value_owned(items []Value) Value {
 	prototype := builtin_array_prototype_object()
 	return Value{
-		kind:         .array
-		has_proto:    true
-		proto_fields: inherited_fields(prototype)
-		proto_hidden: inherited_hidden(prototype)
-		items:        items
+		kind:      .array
+		has_proto: true
+		hidden:    {
+			object_prototype_storage_key: prototype
+		}
+		items:     items
 	}
 }
 
@@ -439,6 +438,11 @@ fn function_has_default_params(defaults []Expr) bool {
 }
 
 pub fn native_function_value(name string, slot int) Value {
+	if slot == 0 {
+		if cached := cached_native_function_value(name) {
+			return cached
+		}
+	}
 	return Value{
 		kind:   .native_func
 		text:   name

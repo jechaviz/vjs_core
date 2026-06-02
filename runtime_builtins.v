@@ -468,6 +468,9 @@ fn has_own_property(base Value, key string) bool {
 			if lazy_static_object_has_own_property(base, key) {
 				return true
 			}
+			if temporal_object_is_lazy(base) && temporal_object_has_property(key) {
+				return true
+			}
 			if accessor_get_key(key) in base.hidden {
 				return true
 			}
@@ -481,6 +484,9 @@ fn has_own_property(base Value, key string) bool {
 				return true
 			}
 			if lazy_visible_own_property_key(base, key) {
+				return true
+			}
+			if object_constructor_is_lazy(base) && object_constructor_static_has_property(key) {
 				return true
 			}
 			if function_lazy_metadata_key(base, key) {

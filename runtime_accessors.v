@@ -57,6 +57,10 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		}
 		return undefined_value()
 	}
+	lazy_reference_value := lazy_reference_object_property_value(base, key)
+	if lazy_reference_value.kind != .undefined {
+		return lazy_reference_value
+	}
 	if prototype := runtime.live_stored_prototype(base) {
 		value := runtime.prototype_own_property_value(prototype, key, base)!
 		if value.kind != .undefined || has_own_property(prototype, key) {
@@ -146,6 +150,10 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 			return value
 		}
 		return undefined_value()
+	}
+	lazy_reference_value := lazy_reference_object_property_value(base, key)
+	if lazy_reference_value.kind != .undefined {
+		return lazy_reference_value
 	}
 	if prototype := runtime.live_stored_prototype(base) {
 		value := runtime.prototype_own_property_value(prototype, key, receiver)!
@@ -247,6 +255,24 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 		runtime.last_property_receiver_value = updated
 		return value
 	}
+	if function_prototype_is_reference(prototype)
+		&& function_prototype_reference_has_property(prototype, key) {
+		return function_prototype_reference_property_value(prototype, key)
+	}
+	if promise_prototype_is_reference(prototype)
+		&& promise_prototype_reference_has_property(prototype, key) {
+		return promise_prototype_reference_property_value(prototype, key)
+	}
+	if iterator_prototype_is_reference(prototype)
+		&& (key == 'constructor' || key == property_key(symbol_to_string_tag_value())) {
+		reference_getter := iterator_prototype_reference_property_value(prototype,
+			accessor_get_key(key))
+		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
+			receiver)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
+	}
 	if temporal_duration_prototype_is_reference(prototype)
 		&& key in temporal_duration_prototype_accessor_names() {
 		reference_getter := temporal_duration_prototype_getter(key)
@@ -321,6 +347,9 @@ fn own_accessor_getter_value(base Value, key string) ?Value {
 	}
 	if accessor_set_key(key) in base.hidden {
 		return undefined_value()
+	}
+	if temporal_object_is_lazy(base) && temporal_object_has_property(key) {
+		return temporal_global_getter(key)
 	}
 	return none
 }

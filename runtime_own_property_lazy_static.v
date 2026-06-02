@@ -23,6 +23,9 @@ fn lazy_static_object_property_value(base Value, key string) Value {
 	if atomics_object_is_lazy(base) {
 		return atomics_object_property_value(key)
 	}
+	if json_object_is_lazy(base) {
+		return json_object_property_value(key)
+	}
 	if test262_object_is_lazy(base) {
 		return test262_object_property_value(key)
 	}

@@ -47,18 +47,16 @@ fn shared_array_buffer_value_with_capacity(length int, max_byte_length int, grow
 }
 
 fn shared_array_buffer_value_from_bytes(bytes []Value, max_byte_length int, growable bool) Value {
-	prototype := builtin_shared_array_buffer_prototype_object()
 	return Value{
-		kind:         .object
-		text:         'SharedArrayBuffer'
-		hidden:       {
+		kind:      .object
+		text:      'SharedArrayBuffer'
+		hidden:    {
 			array_buffer_max_byte_length_key: number_value(max_byte_length)
 			array_buffer_resizable_key:       bool_value(growable)
+			object_prototype_storage_key:     builtin_shared_array_buffer_prototype_reference()
 		}
-		has_proto:    true
-		proto_fields: inherited_fields(prototype)
-		proto_hidden: inherited_hidden(prototype)
-		items:        bytes.clone()
+		has_proto: true
+		items:     bytes.clone()
 	}
 }
 

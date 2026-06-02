@@ -100,6 +100,15 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: property_descriptor_configurable(base, key, configurable)
 				}
 			}
+			if temporal_object_is_lazy(base) && temporal_object_has_property(key) {
+				return OwnProperty{
+					exists:       true
+					get:          temporal_global_getter(key)
+					set:          undefined_value()
+					configurable: true
+					accessor:     true
+				}
+			}
 			if temporal_duration_prototype_is_reference(base) {
 				if key in temporal_duration_prototype_accessor_names() {
 					return OwnProperty{
@@ -124,38 +133,9 @@ fn own_property(base Value, key string) OwnProperty {
 			if lazy_static_property.exists {
 				return lazy_static_property
 			}
-			if string_prototype_is_reference(base) {
-				value := string_prototype_reference_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
-			}
-			if number_prototype_is_reference(base) {
-				value := number_prototype_reference_property_value(base, key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
-			}
-			if object_prototype_is_reference(base) {
-				value := object_prototype_reference_property_value(base, key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
+			lazy_reference_property := lazy_reference_object_own_property(base, key)
+			if lazy_reference_property.exists {
+				return lazy_reference_property
 			}
 			if typed_array_prototype_is_reference(base) {
 				if key in ['buffer', 'byteLength', 'byteOffset'] {
@@ -168,6 +148,28 @@ fn own_property(base Value, key string) OwnProperty {
 					}
 				}
 				value := typed_array_prototype_reference_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if iterator_prototype_is_reference(base) {
+				if key == 'constructor' || key == property_key(symbol_to_string_tag_value()) {
+					return OwnProperty{
+						exists:       true
+						get:          iterator_prototype_reference_property_value(base,
+							accessor_get_key(key))
+						set:          iterator_prototype_reference_property_value(base,
+							accessor_set_key(key))
+						configurable: true
+						accessor:     true
+					}
+				}
+				value := iterator_prototype_reference_property_value(base, key)
 				if value.kind != .undefined {
 					return OwnProperty{
 						exists:       true
@@ -238,6 +240,14 @@ fn own_property(base Value, key string) OwnProperty {
 						set:          undefined_value()
 						configurable: true
 						accessor:     true
+					}
+				}
+				if key == property_key(symbol_to_string_tag_value()) {
+					return OwnProperty{
+						exists:       true
+						value:        string_value(base.text)
+						writable:     false
+						configurable: true
 					}
 				}
 				value := disposable_stack_prototype_reference_property_value(base, key)
@@ -376,6 +386,17 @@ fn own_property(base Value, key string) OwnProperty {
 			}
 			if array_constructor_is_lazy(base) {
 				value := array_constructor_static_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if object_constructor_is_lazy(base) {
+				value := object_constructor_static_property_value(key)
 				if value.kind != .undefined {
 					return OwnProperty{
 						exists:       true

@@ -247,7 +247,7 @@ fn builtin_data_view_constructor() Value {
 	mut hidden := {
 		'length':    number_value(1)
 		'name':      string_value('DataView')
-		'prototype': builtin_data_view_prototype_object()
+		'prototype': builtin_data_view_prototype_reference()
 	}
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	hidden[descriptor_writable_key('name')] = bool_value(false)
@@ -260,6 +260,10 @@ fn builtin_data_view_prototype_object() Value {
 	}
 	hidden[property_key(symbol_to_string_tag_value())] = string_value('DataView')
 	return builtin_object_with_identity({}, hidden, 'DataView.prototype', 'DataView.prototype')
+}
+
+fn builtin_data_view_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'DataView.prototype', 'DataView.prototype')
 }
 
 fn data_view_prototype_is_reference(value Value) bool {

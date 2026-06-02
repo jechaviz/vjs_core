@@ -65,18 +65,16 @@ fn array_value_with_holes(base Value, holes []int) Value {
 
 fn array_value_with_prototype(items []Value, prototype Value) Value {
 	return Value{
-		kind:         .array
-		hidden:       if is_object_like_prototype(prototype) {
+		kind:      .array
+		hidden:    if is_object_like_prototype(prototype) {
 			{
 				object_prototype_storage_key: prototype
 			}
 		} else {
 			map[string]Value{}
 		}
-		has_proto:    is_object_like_prototype(prototype)
-		proto_fields: inherited_fields(prototype)
-		proto_hidden: inherited_hidden(prototype)
-		items:        items.clone()
+		has_proto: is_object_like_prototype(prototype)
+		items:     items.clone()
 	}
 }
 
@@ -102,18 +100,16 @@ fn array_value_with_updated_prototype(base Value, prototype Value) Value {
 		hidden[array_indexed_prototype_storage_key] = prototype
 	}
 	return Value{
-		kind:         .array
-		text:         base.text
-		fields:       base.fields.clone()
-		hidden:       hidden
-		has_proto:    is_object_like_prototype(prototype)
-		proto_fields: inherited_fields(prototype)
-		proto_hidden: inherited_hidden(prototype)
-		extensible:   base.extensible
-		sealed:       base.sealed
-		frozen:       base.frozen
-		items:        base.items.clone()
-		flags:        base.flags
+		kind:       .array
+		text:       base.text
+		fields:     base.fields.clone()
+		hidden:     hidden
+		has_proto:  is_object_like_prototype(prototype)
+		extensible: base.extensible
+		sealed:     base.sealed
+		frozen:     base.frozen
+		items:      base.items.clone()
+		flags:      base.flags
 	}
 }
 

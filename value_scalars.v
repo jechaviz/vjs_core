@@ -22,6 +22,12 @@ const cached_bigint_thousand_value = Value{
 	kind: .bigint
 	text: '1000'
 }
+const cached_undefined_value = Value{
+	kind: .undefined
+}
+const cached_null_value = Value{
+	kind: .null
+}
 const cached_number_minus_one_value = Value{
 	kind:   .number
 	number: -1.0
@@ -70,24 +76,28 @@ const cached_number_ten_value = Value{
 	kind:   .number
 	number: 10.0
 }
+const cached_false_value = Value{
+	kind:    .boolean
+	boolean: false
+}
+const cached_true_value = Value{
+	kind:    .boolean
+	boolean: true
+}
 
 pub fn undefined_value() Value {
-	return Value{
-		kind: .undefined
-	}
+	return cached_undefined_value
 }
 
 pub fn null_value() Value {
-	return Value{
-		kind: .null
-	}
+	return cached_null_value
 }
 
 pub fn bool_value(value bool) Value {
-	return Value{
-		kind:    .boolean
-		boolean: value
+	if value {
+		return cached_true_value
 	}
+	return cached_false_value
 }
 
 pub fn number_value(value f64) Value {

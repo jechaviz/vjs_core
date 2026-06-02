@@ -5,7 +5,7 @@ fn builtin_iterator_constructor() Value {
 		function_with_metadata(global_native_function('Iterator'), 'Iterator', 0).hidden.clone()
 	hidden['concat'] = static_native_function('Iterator', 'concat')
 	hidden['from'] = static_native_function('Iterator', 'from')
-	hidden['prototype'] = builtin_iterator_prototype_object()
+	hidden['prototype'] = builtin_iterator_prototype_reference()
 	hidden['zip'] = static_native_function('Iterator', 'zip')
 	hidden['zipKeyed'] = static_native_function('Iterator', 'zipKeyed')
 	return global_native_function('Iterator').with_hidden_static_methods(hidden)

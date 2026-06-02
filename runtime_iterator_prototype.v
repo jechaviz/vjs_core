@@ -9,6 +9,98 @@ fn builtin_iterator_prototype_object() Value {
 		'Iterator.prototype')
 }
 
+fn builtin_iterator_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'Iterator', 'Iterator.prototype')
+}
+
+fn iterator_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Iterator' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Iterator.prototype'
+}
+
+fn iterator_prototype_helper_method_names() []string {
+	return ['drop', 'every', 'filter', 'find', 'flatMap', 'forEach', 'map', 'reduce', 'some', 'take',
+		'toArray']
+}
+
+fn iterator_prototype_string_property_names() []string {
+	mut names := iterator_prototype_helper_method_names()
+	names << 'constructor'
+	return names
+}
+
+fn iterator_prototype_reference_property_value(value Value, key string) Value {
+	if !iterator_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	if key in iterator_prototype_helper_method_names() {
+		return iterator_unbound_helper_method(key)
+	}
+	if key == property_key(symbol_iterator_value()) {
+		return iterator_prototype_method(iterator_identity_native, iterator_prototype_unbound_slot,
+			'[Symbol.iterator]', 0)
+	}
+	if key == property_key(symbol_dispose_value()) {
+		return iterator_prototype_method(iterator_dispose_native, 0, '[Symbol.dispose]', 0)
+	}
+	if key == accessor_get_key('constructor') {
+		return iterator_prototype_method(iterator_constructor_getter_native, 0, 'get constructor',
+			0)
+	}
+	if key == accessor_set_key('constructor') {
+		return iterator_prototype_method(iterator_constructor_setter_native, 0, 'set constructor',
+			1)
+	}
+	tag_key := property_key(symbol_to_string_tag_value())
+	if key == accessor_get_key(tag_key) {
+		return iterator_prototype_method(iterator_to_string_tag_getter_native, 0,
+			'get [Symbol.toStringTag]', 0)
+	}
+	if key == accessor_set_key(tag_key) {
+		return iterator_prototype_method(iterator_to_string_tag_setter_native, 0,
+			'set [Symbol.toStringTag]', 1)
+	}
+	return undefined_value()
+}
+
+fn iterator_prototype_reference_has_property(value Value, key string) bool {
+	if key == 'constructor' || key == property_key(symbol_to_string_tag_value()) {
+		return iterator_prototype_is_reference(value)
+	}
+	return iterator_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn iterator_unbound_helper_method(name string) Value {
+	return match name {
+		'drop' { iterator_prototype_method(iterator_drop_native, iterator_prototype_unbound_slot,
+				'drop', 1) }
+		'every' { iterator_prototype_method(iterator_every_native, iterator_prototype_unbound_slot,
+				'every', 1) }
+		'filter' { iterator_prototype_method(iterator_filter_native,
+				iterator_prototype_unbound_slot, 'filter', 1) }
+		'find' { iterator_prototype_method(iterator_find_native, iterator_prototype_unbound_slot,
+				'find', 1) }
+		'flatMap' { iterator_prototype_method(iterator_flat_map_native,
+				iterator_prototype_unbound_slot, 'flatMap', 1) }
+		'forEach' { iterator_prototype_method(iterator_for_each_native,
+				iterator_prototype_unbound_slot, 'forEach', 1) }
+		'map' { iterator_prototype_method(iterator_map_native, iterator_prototype_unbound_slot,
+				'map', 1) }
+		'reduce' { iterator_prototype_method(iterator_reduce_native,
+				iterator_prototype_unbound_slot, 'reduce', 1) }
+		'some' { iterator_prototype_method(iterator_some_native, iterator_prototype_unbound_slot,
+				'some', 1) }
+		'take' { iterator_prototype_method(iterator_take_native, iterator_prototype_unbound_slot,
+				'take', 1) }
+		'toArray' { iterator_prototype_method(iterator_to_array_native,
+				iterator_prototype_unbound_slot, 'toArray', 0) }
+		else { undefined_value() }
+	}
+}
+
 fn builtin_async_iterator_prototype_object() Value {
 	mut hidden := {
 		property_key(symbol_async_iterator_value()): async_iterator_prototype_method(async_iterator_identity_native,

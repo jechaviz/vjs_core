@@ -13,9 +13,12 @@ fn (mut runtime Runtime) array_buffer_value_with_identity(value Value) Value {
 	runtime.array_buffer_next_id++
 	mut hidden := value.hidden.clone()
 	id := runtime.array_buffer_next_id.str()
+	object_id := array_buffer_object_identity(value, id)
 	hidden[array_buffer_identity_key] = string_value(id)
+	hidden[object_identity_key] = string_value(object_id)
 	result := value_with_own_properties(value, value.fields, hidden)
 	runtime.array_buffer_current_by_id[id] = result
+	runtime.object_current_by_id[object_id] = result
 	runtime.sync_array_buffer_identity_aliases(result)
 	return result
 }
@@ -23,11 +26,18 @@ fn (mut runtime Runtime) array_buffer_value_with_identity(value Value) Value {
 fn (mut runtime Runtime) array_buffer_value_preserve_identity(base Value, value Value) Value {
 	id := array_buffer_identity(base) or { return runtime.array_buffer_value_with_identity(value) }
 	mut hidden := value.hidden.clone()
+	object_id := object_identity(base) or { array_buffer_object_identity(value, id) }
 	hidden[array_buffer_identity_key] = string_value(id)
+	hidden[object_identity_key] = string_value(object_id)
 	result := value_with_own_properties(value, value.fields, hidden)
 	runtime.array_buffer_current_by_id[id] = result
+	runtime.object_current_by_id[object_id] = result
 	runtime.sync_array_buffer_identity_aliases(result)
 	return result
+}
+
+fn array_buffer_object_identity(value Value, id string) string {
+	return object_identity(value) or { 'object:ArrayBuffer:${id}' }
 }
 
 fn (runtime Runtime) current_array_buffer_value(value Value) Value {

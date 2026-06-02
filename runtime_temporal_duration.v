@@ -64,11 +64,16 @@ fn builtin_temporal_object() Value {
 	mut hidden := {
 		tag_key: string_value('Temporal')
 	}
-	for name in temporal_global_names {
-		hidden[accessor_get_key(name)] = temporal_global_getter(name)
-	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return object_value_with_prototype({}, hidden, builtin_object_prototype_object(), 'Temporal')
+}
+
+fn temporal_object_is_lazy(value Value) bool {
+	return value.kind == .object && value.text == 'Temporal'
+}
+
+fn temporal_object_has_property(key string) bool {
+	return key in temporal_global_names
 }
 
 fn temporal_global_getter(name string) Value {

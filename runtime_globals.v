@@ -217,6 +217,9 @@ fn (mut runtime Runtime) mark_eval_var_bindings(body []Stmt) {
 }
 
 fn global_native_function(name string) Value {
+	if cached := cached_global_native_function(name) {
+		return cached
+	}
 	return native_function_value('Global.${name}', 0)
 }
 

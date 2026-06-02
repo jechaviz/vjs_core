@@ -2,7 +2,7 @@ module veloscript_core
 
 fn builtin_function_object() Value {
 	return global_native_function('Function').with_hidden_static_methods({
-		'prototype': builtin_function_prototype_object()
+		'prototype': builtin_function_prototype_reference()
 	})
 }
 
@@ -13,6 +13,10 @@ fn builtin_function_prototype_object() Value {
 		'bind':     function_member_value('bind')
 		'toString': function_member_value('toString')
 	}, 'Function', 'Function.prototype')
+}
+
+fn builtin_function_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'Function', 'Function.prototype')
 }
 
 fn builtin_array_prototype_object() Value {
@@ -211,8 +215,8 @@ fn object_prototype_reference_has_property(value Value, key string) bool {
 }
 
 fn object_prototype_method_names() []string {
-	return ['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString',
-		'toString', 'valueOf']
+	return ['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', 'toString',
+		'valueOf']
 }
 
 fn object_prototype_method_length(name string) int {
@@ -380,6 +384,30 @@ fn builtin_boolean_prototype_object() Value {
 	}, 'Boolean', 'Boolean.prototype')
 }
 
+fn builtin_boolean_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'Boolean', 'Boolean.prototype')
+}
+
+fn boolean_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Boolean' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Boolean.prototype'
+}
+
+fn boolean_prototype_method_names() []string {
+	return ['toString', 'valueOf']
+}
+
+fn boolean_prototype_reference_has_property(name string) bool {
+	return name in boolean_prototype_method_names()
+}
+
+fn boolean_prototype_reference_property_value(name string) Value {
+	return boolean_prototype_member_value(name)
+}
+
 fn boolean_prototype_member_value(name string) Value {
 	return match name {
 		'toString' { boolean_prototype_native_function('toString', 0) }
@@ -417,134 +445,6 @@ fn symbol_description_getter_value() Value {
 fn symbol_prototype_native_function(name string, length int) Value {
 	return function_with_metadata(native_function_value('Symbol.prototype.${name}', 0), name,
 		length)
-}
-
-fn builtin_string_prototype_object() Value {
-	mut hidden := map[string]Value{}
-	for method in string_prototype_method_names() {
-		hidden[method] = string_prototype_native_function(method,
-			string_prototype_method_length(method))
-	}
-	hidden[property_key(symbol_iterator_value())] =
-		string_prototype_native_function('Symbol.iterator', 0)
-	return builtin_object_with_identity({}, hidden, 'String', 'String.prototype')
-}
-
-fn builtin_string_prototype_reference() Value {
-	return builtin_object_with_identity({}, {}, 'String', 'String.prototype')
-}
-
-fn string_prototype_is_reference(value Value) bool {
-	if value.kind != .object || value.text != 'String' {
-		return false
-	}
-	identity := object_identity(value) or { return false }
-	return identity == 'object:String.prototype'
-}
-
-fn string_prototype_reference_property_value(key string) Value {
-	if key == property_key(symbol_iterator_value()) {
-		return string_prototype_native_function('Symbol.iterator', 0)
-	}
-	return string_prototype_member_value(key)
-}
-
-fn string_prototype_reference_has_property(key string) bool {
-	return string_prototype_reference_property_value(key).kind != .undefined
-}
-
-fn string_prototype_member_value(name string) Value {
-	if is_string_prototype_method_name(name) {
-		return string_prototype_native_function(name, string_prototype_method_length(name))
-	}
-	return undefined_value()
-}
-
-fn string_prototype_native_function(name string, length int) Value {
-	native_name := string_prototype_native_name(name)
-	return function_with_metadata(native_function_value('String.prototype.${native_name}', 0),
-		string_prototype_display_name(name), length)
-}
-
-fn string_prototype_method_names() []string {
-	mut names := [
-		'charAt',
-		'charCodeAt',
-		'codePointAt',
-		'at',
-		'indexOf',
-		'lastIndexOf',
-		'includes',
-		'startsWith',
-		'endsWith',
-		'slice',
-		'substr',
-		'substring',
-		'localeCompare',
-		'split',
-		'repeat',
-		'padStart',
-		'padEnd',
-		'replaceAll',
-		'match',
-		'matchAll',
-		'search',
-		'replace',
-		'concat',
-		'toString',
-		'valueOf',
-		'trim',
-		'trimStart',
-		'trimLeft',
-		'trimEnd',
-		'trimRight',
-		'toLowerCase',
-		'toLocaleLowerCase',
-		'toUpperCase',
-		'toLocaleUpperCase',
-		'isWellFormed',
-		'toWellFormed',
-	]
-	names << string_html_method_names()
-	return names
-}
-
-fn is_string_prototype_method_name(name string) bool {
-	return name in string_prototype_method_names()
-}
-
-fn string_prototype_method_length(name string) int {
-	if is_string_html_method(name) {
-		return string_html_method_length(name)
-	}
-	return match name {
-		'slice', 'substr', 'substring', 'split', 'replace', 'replaceAll' {
-			2
-		}
-		'charAt', 'charCodeAt', 'codePointAt', 'at', 'indexOf', 'lastIndexOf', 'includes',
-		'startsWith', 'endsWith', 'localeCompare', 'repeat', 'padStart', 'padEnd', 'match',
-		'matchAll', 'search', 'concat' {
-			1
-		}
-		else {
-			0
-		}
-	}
-}
-
-fn string_prototype_native_name(name string) string {
-	return match name {
-		'trimLeft' { 'trimStart' }
-		'trimRight' { 'trimEnd' }
-		else { name }
-	}
-}
-
-fn string_prototype_display_name(name string) string {
-	if name == 'Symbol.iterator' {
-		return '[Symbol.iterator]'
-	}
-	return string_prototype_native_name(name)
 }
 
 fn is_function_prototype_native(name string) bool {

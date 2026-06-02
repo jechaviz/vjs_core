@@ -52,13 +52,12 @@ fn data_view_value_with_buffer(bytes []Value, byte_offset int, buffer Value) Val
 }
 
 fn data_view_value_with_buffer_auto(bytes []Value, byte_offset int, buffer Value, auto_length bool) Value {
-	prototype := builtin_data_view_prototype_object()
 	hidden := {
-		data_view_buffer_key:      buffer
-		data_view_byte_length_key: number_value(bytes.len)
-		data_view_byte_offset_key: number_value(byte_offset)
-		data_view_auto_length_key: bool_value(auto_length)
-		object_prototype_storage_key: prototype
+		data_view_buffer_key:         buffer
+		data_view_byte_length_key:    number_value(bytes.len)
+		data_view_byte_offset_key:    number_value(byte_offset)
+		data_view_auto_length_key:    bool_value(auto_length)
+		object_prototype_storage_key: builtin_data_view_prototype_reference()
 	}
 	return Value{
 		kind:      .object

@@ -12,6 +12,29 @@ fn has_function_member(name string) bool {
 	return name == 'call' || name == 'apply' || name == 'bind' || name == 'toString'
 }
 
+fn function_prototype_method_names() []string {
+	return ['call', 'apply', 'bind', 'toString']
+}
+
+fn function_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Function' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Function.prototype'
+}
+
+fn function_prototype_reference_property_value(value Value, key string) Value {
+	if !function_prototype_is_reference(value) || !has_function_member(key) {
+		return undefined_value()
+	}
+	return function_member_value(key)
+}
+
+fn function_prototype_reference_has_property(value Value, key string) bool {
+	return function_prototype_reference_property_value(value, key).kind != .undefined
+}
+
 fn function_member_value(name string) Value {
 	if has_function_member(name) {
 		return function_with_metadata(native_function_value('Function.prototype.${name}', 0), name,

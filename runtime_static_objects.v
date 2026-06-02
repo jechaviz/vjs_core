@@ -29,12 +29,26 @@ fn array_constructor_static_method_names() []string {
 }
 
 fn builtin_json_object() Value {
-	return object_value_with_hidden({}, {
-		'isRawJSON': static_native_function('JSON', 'isRawJSON')
-		'parse':     static_native_function('JSON', 'parse')
-		'rawJSON':   static_native_function('JSON', 'rawJSON')
-		'stringify': static_native_function('JSON', 'stringify')
-	}, 'JSON')
+	return object_value_with_hidden({}, {}, 'JSON')
+}
+
+fn json_object_is_lazy(value Value) bool {
+	return value.kind == .object && value.text == 'JSON'
+}
+
+fn json_object_property_value(key string) Value {
+	if key in json_static_method_names() {
+		return static_native_function('JSON', key)
+	}
+	return undefined_value()
+}
+
+fn json_object_has_property(key string) bool {
+	return key in json_static_method_names()
+}
+
+fn json_static_method_names() []string {
+	return ['isRawJSON', 'parse', 'rawJSON', 'stringify']
 }
 
 fn builtin_reflect_object() Value {
@@ -120,6 +134,7 @@ fn lazy_static_object_has_own_property(base Value, key string) bool {
 	return (math_object_is_lazy(base) && math_object_has_property(key))
 		|| (reflect_object_is_lazy(base) && reflect_object_has_property(key))
 		|| (atomics_object_is_lazy(base) && atomics_object_has_property(key))
+		|| (json_object_is_lazy(base) && json_object_has_property(key))
 		|| (test262_object_is_lazy(base) && test262_object_has_property(key))
 }
 
@@ -134,31 +149,51 @@ fn builtin_date_constructor() Value {
 
 fn builtin_object_object() Value {
 	return global_native_function('Object').with_hidden_static_methods({
-		'assign':                    static_native_function('Object', 'assign')
-		'create':                    static_native_function('Object', 'create')
-		'defineProperties':          static_native_function('Object', 'defineProperties')
-		'defineProperty':            static_native_function('Object', 'defineProperty')
-		'entries':                   static_native_function('Object', 'entries')
-		'freeze':                    static_native_function('Object', 'freeze')
-		'fromEntries':               static_native_function('Object', 'fromEntries')
-		'getOwnPropertyDescriptor':  static_native_function('Object', 'getOwnPropertyDescriptor')
-		'getOwnPropertyDescriptors': static_native_function('Object', 'getOwnPropertyDescriptors')
-		'getOwnPropertyNames':       static_native_function('Object', 'getOwnPropertyNames')
-		'getOwnPropertySymbols':     static_native_function('Object', 'getOwnPropertySymbols')
-		'getPrototypeOf':            static_native_function('Object', 'getPrototypeOf')
-		'groupBy':                   static_native_function('Object', 'groupBy')
-		'hasOwn':                    static_native_function('Object', 'hasOwn')
-		'isExtensible':              static_native_function('Object', 'isExtensible')
-		'isFrozen':                  static_native_function('Object', 'isFrozen')
-		'isSealed':                  static_native_function('Object', 'isSealed')
-		'is':                        static_native_function('Object', 'is')
-		'keys':                      static_native_function('Object', 'keys')
-		'preventExtensions':         static_native_function('Object', 'preventExtensions')
-		'seal':                      static_native_function('Object', 'seal')
-		'setPrototypeOf':            static_native_function('Object', 'setPrototypeOf')
-		'values':                    static_native_function('Object', 'values')
-		'prototype':                 builtin_object_prototype_reference()
+		'prototype': builtin_object_prototype_reference()
 	})
+}
+
+fn object_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.Object'
+}
+
+fn object_constructor_static_property_value(key string) Value {
+	if key in object_constructor_static_method_names() {
+		return static_native_function('Object', key)
+	}
+	return undefined_value()
+}
+
+fn object_constructor_static_has_property(key string) bool {
+	return key in object_constructor_static_method_names()
+}
+
+fn object_constructor_static_method_names() []string {
+	return [
+		'assign',
+		'create',
+		'defineProperties',
+		'defineProperty',
+		'entries',
+		'freeze',
+		'fromEntries',
+		'getOwnPropertyDescriptor',
+		'getOwnPropertyDescriptors',
+		'getOwnPropertyNames',
+		'getOwnPropertySymbols',
+		'getPrototypeOf',
+		'groupBy',
+		'hasOwn',
+		'isExtensible',
+		'isFrozen',
+		'isSealed',
+		'is',
+		'keys',
+		'preventExtensions',
+		'seal',
+		'setPrototypeOf',
+		'values',
+	]
 }
 
 fn builtin_string_object() Value {
@@ -212,7 +247,7 @@ fn symbol_constructor_static_method_names() []string {
 
 fn builtin_promise_constructor() Value {
 	mut hidden := {
-		'prototype': builtin_promise_prototype_object()
+		'prototype': builtin_promise_prototype_reference()
 	}
 	hidden[accessor_get_key(property_key(symbol_species_value()))] = promise_species_getter()
 	return function_value_with_name(function_value([], []), 'Promise').with_hidden_static_methods(hidden)
@@ -239,6 +274,49 @@ fn promise_constructor_static_method_names() []string {
 
 fn promise_constructor_reference() Value {
 	return function_value_with_name(function_value([], []), 'Promise')
+}
+
+fn builtin_promise_prototype_reference() Value {
+	return builtin_object_with_prototype_identity({}, {}, builtin_object_prototype_reference(),
+		'Promise.prototype', 'Promise.prototype')
+}
+
+fn promise_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Promise.prototype' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Promise.prototype'
+}
+
+fn promise_prototype_method_names() []string {
+	return ['then', 'catch', 'finally']
+}
+
+fn promise_prototype_string_property_names() []string {
+	mut names := promise_prototype_method_names()
+	names << 'constructor'
+	return names
+}
+
+fn promise_prototype_reference_property_value(value Value, key string) Value {
+	if !promise_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	if key == 'constructor' {
+		return builtin_promise_constructor()
+	}
+	if key in promise_prototype_method_names() {
+		return promise_prototype_member_value(key)
+	}
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value('Promise')
+	}
+	return undefined_value()
+}
+
+fn promise_prototype_reference_has_property(value Value, key string) bool {
+	return promise_prototype_reference_property_value(value, key).kind != .undefined
 }
 
 fn builtin_promise_prototype_object() Value {
@@ -354,7 +432,7 @@ fn number_constructor_static_method_names() []string {
 
 fn builtin_boolean_object() Value {
 	return global_native_function('Boolean').with_hidden_static_methods({
-		'prototype': builtin_boolean_prototype_object()
+		'prototype': builtin_boolean_prototype_reference()
 	})
 }
 

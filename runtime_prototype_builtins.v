@@ -21,7 +21,7 @@ fn (mut runtime Runtime) object_get_prototype_of_values(values []Value) !Value {
 			if base.has_proto {
 				return object_prototype_value(base)
 			}
-			builtin_function_prototype_object()
+			builtin_function_prototype_reference()
 		}
 		.native_func {
 			if base.has_proto {
@@ -31,7 +31,7 @@ fn (mut runtime Runtime) object_get_prototype_of_values(values []Value) !Value {
 			} else if is_error_constructor_native_with_error_parent(base.text) {
 				builtin_error_constructor()
 			} else {
-				builtin_function_prototype_object()
+				builtin_function_prototype_reference()
 			}
 		}
 		.array {
@@ -80,6 +80,12 @@ fn object_property_lookup(base Value, key string) Value {
 	if function_metadata.kind != .undefined {
 		return function_metadata
 	}
+	if function_prototype_is_reference(base) {
+		function_property := function_prototype_reference_property_value(base, key)
+		if function_property.kind != .undefined {
+			return function_property
+		}
+	}
 	if math_object_is_lazy(base) {
 		math_property := math_object_property_value(key)
 		if math_property.kind != .undefined {
@@ -98,6 +104,12 @@ fn object_property_lookup(base Value, key string) Value {
 			return atomics_property
 		}
 	}
+	if json_object_is_lazy(base) {
+		json_property := json_object_property_value(key)
+		if json_property.kind != .undefined {
+			return json_property
+		}
+	}
 	if promise_constructor_is_lazy(base) {
 		promise_property := promise_constructor_static_property_value(key)
 		if promise_property.kind != .undefined {
@@ -108,6 +120,12 @@ fn object_property_lookup(base Value, key string) Value {
 		array_property := array_constructor_static_property_value(key)
 		if array_property.kind != .undefined {
 			return array_property
+		}
+	}
+	if object_constructor_is_lazy(base) {
+		object_property := object_constructor_static_property_value(key)
+		if object_property.kind != .undefined {
+			return object_property
 		}
 	}
 	if test262_object_is_lazy(base) {
@@ -180,6 +198,18 @@ fn object_property_lookup(base Value, key string) Value {
 			return typed_array_property
 		}
 	}
+	if iterator_prototype_is_reference(base) {
+		iterator_property := iterator_prototype_reference_property_value(base, key)
+		if iterator_property.kind != .undefined {
+			return iterator_property
+		}
+	}
+	if promise_prototype_is_reference(base) {
+		promise_property := promise_prototype_reference_property_value(base, key)
+		if promise_property.kind != .undefined {
+			return promise_property
+		}
+	}
 	if weak_collection_prototype_is_reference(base) {
 		weak_property := weak_collection_prototype_property_value(base, key)
 		if weak_property.kind != .undefined {
@@ -241,6 +271,12 @@ fn object_property_lookup(base Value, key string) Value {
 			return number_property
 		}
 	}
+	if boolean_prototype_is_reference(base) {
+		boolean_property := boolean_prototype_reference_property_value(key)
+		if boolean_property.kind != .undefined {
+			return boolean_property
+		}
+	}
 	if object_prototype_is_reference(base) {
 		object_property := object_prototype_reference_property_value(base, key)
 		if object_property.kind != .undefined {
@@ -300,6 +336,9 @@ fn has_property(base Value, key string) bool {
 	if array_constructor_is_lazy(base) && array_constructor_static_has_property(key) {
 		return true
 	}
+	if object_constructor_is_lazy(base) && object_constructor_static_has_property(key) {
+		return true
+	}
 	if test262_object_is_lazy(base) && test262_object_has_property(key) {
 		return true
 	}
@@ -310,6 +349,9 @@ fn has_property(base Value, key string) bool {
 		return true
 	}
 	if symbol_constructor_is_lazy(base) && symbol_constructor_static_has_property(key) {
+		return true
+	}
+	if function_prototype_is_reference(base) && function_prototype_reference_has_property(base, key) {
 		return true
 	}
 	if is_typed_array_value(base) {
@@ -334,6 +376,12 @@ fn has_property(base Value, key string) bool {
 	}
 	if typed_array_prototype_is_reference(base)
 		&& typed_array_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if iterator_prototype_is_reference(base) && iterator_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if promise_prototype_is_reference(base) && promise_prototype_reference_has_property(base, key) {
 		return true
 	}
 	if weak_collection_prototype_is_reference(base)
@@ -370,6 +418,9 @@ fn has_property(base Value, key string) bool {
 		return true
 	}
 	if number_prototype_is_reference(base) && number_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if boolean_prototype_is_reference(base) && boolean_prototype_reference_has_property(key) {
 		return true
 	}
 	if object_prototype_is_reference(base) && object_prototype_reference_has_property(base, key) {

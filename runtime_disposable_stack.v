@@ -22,18 +22,8 @@ fn builtin_disposable_stack_constructor(name string) Value {
 }
 
 fn builtin_disposable_stack_prototype_reference(name string) Value {
-	return builtin_object_with_prototype_identity({}, disposable_stack_prototype_reference_hidden(name),
-		builtin_object_prototype_reference(), name, '${name}.prototype')
-}
-
-fn disposable_stack_prototype_reference_hidden(name string) map[string]Value {
-	tag_key := property_key(symbol_to_string_tag_value())
-	mut hidden := {
-		'constructor': global_native_function(name)
-		tag_key:       string_value(name)
-	}
-	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return hidden
+	return builtin_object_with_prototype_identity({}, {}, builtin_object_prototype_reference(),
+		name, '${name}.prototype')
 }
 
 fn disposable_stack_prototype_hidden(name string) map[string]Value {
