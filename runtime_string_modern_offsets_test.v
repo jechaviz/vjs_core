@@ -14,6 +14,13 @@ fn test_runtime_string_last_index_of_position_coercion() {
 	assert result.value.display() == '3:3:3:-1:1'
 }
 
+fn test_runtime_string_search_methods_reject_regexp_search_values() {
+	source := 'var names = []; for (var method of ["includes", "startsWith", "endsWith"]) { try { "abc"[method](/a/); } catch (e) { names.push(e.name); } } var r = /a/; r[Symbol.match] = false; var allowed = "abc".includes(r); var matcher = { toString: function(){ return "a"; } }; matcher[Symbol.match] = true; var objectName = ""; try { "abc".startsWith(matcher); } catch (e) { objectName = e.name; } names.join(",") + ":" + allowed + ":" + objectName;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError,TypeError,TypeError:false:TypeError'
+}
+
 fn test_runtime_string_slice_offsets_coerce_like_ecmascript() {
 	source := '"ababa".slice(-4, -1) + ":" + "ababa".slice(NaN, 2) + ":" + "ababa".slice(2, Infinity) + ":" + "ababa".slice(-Infinity, Infinity) + ":" + "ababa".slice(4, 1);'
 	result := run(source, empty_dom(), strict_policy())

@@ -52,19 +52,28 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return number_value(string_last_index_of(base.text, needle, from))
 		}
 		'includes' {
-			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			needle := runtime.string_expr_search_arg(args, 0, 'includes')!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			start := clamp_string_search_offset(runtime.string_offset_number(args, 1, 0.0, false,
 				false)!, base.text.len)
 			return bool_value(string_index_of(base.text, needle, start) >= 0)
 		}
 		'startsWith' {
-			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			needle := runtime.string_expr_search_arg(args, 0, 'startsWith')!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			start := clamp_string_search_offset(runtime.string_offset_number(args, 1, 0.0, false,
 				false)!, base.text.len)
 			return bool_value(string_starts_with(base.text, needle, start))
 		}
 		'endsWith' {
-			needle := if args.len > 0 { runtime.eval_expr(args[0])!.display() } else { 'undefined' }
+			needle := runtime.string_expr_search_arg(args, 0, 'endsWith')!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			end := clamp_string_search_offset(runtime.string_offset_number(args, 1,
 				f64(base.text.len), true, false)!, base.text.len)
 			return bool_value(string_ends_with(base.text, needle, end))

@@ -56,19 +56,28 @@ fn (mut runtime Runtime) call_string_prototype_value_method(name string, text st
 			number_value(string_last_index_of(text, needle, from))
 		}
 		'includes' {
-			needle := runtime.string_value_arg(values, 0, 'undefined')!
+			needle := runtime.string_value_search_arg(values, 0, 'includes')!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			start := clamp_string_search_offset(runtime.string_value_offset(values, 1, 0.0, false,
 				false)!, text.len)
 			bool_value(string_index_of(text, needle, start) >= 0)
 		}
 		'startsWith' {
-			needle := runtime.string_value_arg(values, 0, 'undefined')!
+			needle := runtime.string_value_search_arg(values, 0, 'startsWith')!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			start := clamp_string_search_offset(runtime.string_value_offset(values, 1, 0.0, false,
 				false)!, text.len)
 			bool_value(string_starts_with(text, needle, start))
 		}
 		'endsWith' {
-			needle := runtime.string_value_arg(values, 0, 'undefined')!
+			needle := runtime.string_value_search_arg(values, 0, 'endsWith')!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			end := clamp_string_search_offset(runtime.string_value_offset(values, 1, f64(text.len),
 				true, false)!, text.len)
 			bool_value(string_ends_with(text, needle, end))
