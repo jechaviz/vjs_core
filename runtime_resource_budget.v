@@ -8,6 +8,9 @@ const runtime_activation_estimated_bytes = 384
 const runtime_process_memory_sample_ms = 100
 const runtime_process_memory_collect_ms = 250
 const runtime_process_memory_collect_percent = u64(95)
+const runtime_process_memory_alloc_sample_min_bytes = 65536
+const runtime_process_memory_alloc_sample_max_bytes = 1048576
+const runtime_process_memory_alloc_sample_percent = u64(1)
 
 fn (mut runtime Runtime) guarded_string_value(text string, label string) !Value {
 	runtime.guard_string_bytes(text.len, label)!
@@ -92,7 +95,7 @@ fn (mut runtime Runtime) guard_function_activation(arg_count int, closure_count 
 }
 
 fn (mut runtime Runtime) reserve_runtime_bytes(bytes int, label string) ! {
-	runtime.guard_process_memory(label)!
+	runtime.guard_process_memory_for_reservation(bytes, label)!
 	if bytes <= 0 || runtime.policy.max_runtime_alloc_bytes <= 0 {
 		if bytes > 0 {
 			runtime.allocated_bytes += bytes
@@ -109,6 +112,34 @@ fn (mut runtime Runtime) reserve_runtime_bytes(bytes int, label string) ! {
 	runtime.allocated_bytes += bytes
 }
 
+fn (mut runtime Runtime) guard_process_memory_for_reservation(bytes int, label string) ! {
+	if runtime.policy.max_process_memory_bytes == 0 {
+		return
+	}
+	if runtime.process_memory_checked_at_ms == 0
+		|| runtime.process_memory_reservation_guard_due(bytes) {
+		runtime.guard_process_memory(label)!
+		if bytes > 0 {
+			runtime.process_memory_checked_alloc_bytes = runtime.allocated_bytes + bytes
+		}
+	}
+}
+
+fn (runtime Runtime) process_memory_reservation_guard_due(bytes int) bool {
+	if bytes <= 0 {
+		return false
+	}
+	if runtime.allocated_bytes < runtime.process_memory_checked_alloc_bytes {
+		return true
+	}
+	sample_bytes :=
+		runtime_process_memory_reservation_sample_bytes(runtime.policy.max_process_memory_bytes)
+	if bytes >= sample_bytes {
+		return true
+	}
+	return runtime.allocated_bytes + bytes - runtime.process_memory_checked_alloc_bytes >= sample_bytes
+}
+
 fn (mut runtime Runtime) guard_process_memory(label string) ! {
 	limit := runtime.policy.max_process_memory_bytes
 	if limit == 0 {
@@ -120,6 +151,7 @@ fn (mut runtime Runtime) guard_process_memory(label string) ! {
 		return
 	}
 	runtime.process_memory_checked_at_ms = now
+	runtime.process_memory_checked_alloc_bytes = runtime.allocated_bytes
 	used := host_runtime.used_memory() or { return }
 	if runtime.process_memory_baseline_bytes == 0 {
 		runtime.process_memory_baseline_bytes = used
@@ -137,6 +169,23 @@ fn (mut runtime Runtime) guard_process_memory(label string) ! {
 	if growth > limit {
 		return error(process_memory_budget_message(label, growth, limit))
 	}
+}
+
+fn runtime_process_memory_reservation_sample_bytes(limit u64) int {
+	if limit == 0 {
+		return runtime_process_memory_alloc_sample_min_bytes
+	}
+	scaled := limit * runtime_process_memory_alloc_sample_percent / 100
+	if scaled == 0 {
+		return 1
+	}
+	if scaled < u64(runtime_process_memory_alloc_sample_min_bytes) {
+		return int(scaled)
+	}
+	if scaled > u64(runtime_process_memory_alloc_sample_max_bytes) {
+		return runtime_process_memory_alloc_sample_max_bytes
+	}
+	return int(scaled)
 }
 
 fn (runtime Runtime) process_memory_growth(used u64) u64 {

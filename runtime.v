@@ -28,6 +28,7 @@ mut:
 	peak_process_memory_bytes      u64
 	process_memory_baseline_bytes  u64
 	process_memory_checked_at_ms   i64
+	process_memory_checked_alloc_bytes int
 	process_memory_collected_at_ms i64
 	process_memory_gc_runs         int
 	process_memory_reclaimed_bytes u64

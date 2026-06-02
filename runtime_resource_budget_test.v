@@ -66,3 +66,22 @@ fn test_array_concat_reports_resource_budget_before_materializing_result() {
 	assert result.error.contains('resource budget exceeded')
 	assert result.error.contains('Array.prototype.concat')
 }
+
+fn test_process_memory_reservation_sampling_scales_with_budget() {
+	assert runtime_process_memory_reservation_sample_bytes(1) == 1
+	assert runtime_process_memory_reservation_sample_bytes(u64(1024) * 1024) == 10485
+	assert runtime_process_memory_reservation_sample_bytes(u64(512) * 1024 * 1024) == 1048576
+}
+
+fn test_process_memory_reservation_guard_defers_small_allocations() {
+	mut runtime := new_runtime(RuntimePolicy{
+		max_process_memory_bytes: u64(100) * 1024 * 1024
+	}, empty_dom()) or { panic(err.msg()) }
+	runtime.process_memory_checked_at_ms = 1
+	runtime.process_memory_checked_alloc_bytes = 0
+	runtime.allocated_bytes = 0
+	sample_bytes :=
+		runtime_process_memory_reservation_sample_bytes(runtime.policy.max_process_memory_bytes)
+	assert !runtime.process_memory_reservation_guard_due(sample_bytes - 1)
+	assert runtime.process_memory_reservation_guard_due(sample_bytes)
+}
