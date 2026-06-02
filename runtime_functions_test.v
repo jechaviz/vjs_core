@@ -1,10 +1,10 @@
 module veloscript_core
 
 fn test_runtime_function_constructor_uses_runtime_to_string() {
-	source := 'var calls = []; var param = { toString: function(){ calls.push("param"); return "x"; } }; var body = { toString: function(){ calls.push("body"); return "return x + 1;"; } }; var symbol = ""; try { Function(Symbol("x"), ""); } catch (e) { symbol = e.name; } var fn = Function(param, body); calls.join(",") + ":" + fn(4) + ":" + symbol;'
+	source := 'var calls = []; function arg(label, text) { return { toString: function(){ calls.push(label); return text; } }; } var symbol = ""; try { Function(Symbol("x"), ""); } catch (e) { symbol = e.name; } var fn = Function(arg("p", "x"), arg("b", "return x + 1;")); var nf = new Function(arg("np", "x"), arg("nb", "return x + 2;")); var rf = Reflect.construct(Function, [arg("rp", "x"), arg("rb", "return x + 3;")]); calls.join(",") + ":" + fn(4) + ":" + nf(4) + ":" + rf(4) + ":" + symbol;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'param,body:5:TypeError'
+	assert result.value.display() == 'p,b,np,nb,rp,rb:5:6:7:TypeError'
 }
 
 fn test_runtime_for_loop_updates_state() {

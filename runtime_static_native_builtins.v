@@ -32,6 +32,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		if global_name == 'Array' {
 			return runtime.array_constructor_values(args)
 		}
+		if global_name == 'Function' {
+			return runtime.function_constructor_value(args)
+		}
 		if global_name == 'Object' {
 			value := if args.len > 0 { args[0] } else { undefined_value() }
 			return runtime.object_constructor_value(value)

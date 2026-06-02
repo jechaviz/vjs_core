@@ -410,6 +410,10 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		result = runtime.call_runtime_coercive_global_builtin_values(name, args)!
 	} else if is_global_object_array_constructor(name) {
 		result = call_global_builtin_values(name, args)!
+	} else if name == 'Function' {
+		result = runtime.function_constructor_value(args)!
+	} else if target.text == 'OtherRealm.Function' {
+		result = runtime.other_realm_function_value(args)!
 	} else if is_typed_array_native(target.text) {
 		result = runtime.typed_array_constructor_values(name, args)!
 	} else if is_array_buffer_native(target.text) {
