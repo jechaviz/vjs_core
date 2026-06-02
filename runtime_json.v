@@ -379,11 +379,14 @@ fn json_gap(value Value) string {
 }
 
 fn repeat_ascii(text string, count int) string {
-	mut out := ''
-	for _ in 0 .. count {
-		out += text
+	if count <= 0 || text == '' {
+		return ''
 	}
-	return out
+	mut out := strings.new_builder(text.len * count)
+	for _ in 0 .. count {
+		out.write_string(text)
+	}
+	return out.str()
 }
 
 fn json_encode(value Value, in_array bool, context JsonStringifyContext, depth int) !string {
@@ -507,40 +510,42 @@ fn json_indent(context JsonStringifyContext, depth int) string {
 }
 
 fn json_quote(text string) string {
-	mut out := '"'
+	mut out := strings.new_builder(text.len + 2)
+	out.write_u8(`"`)
 	for ch in text {
-		out += match ch {
+		match ch {
 			`"` {
-				'\\"'
+				out.write_string('\\"')
 			}
 			`\\` {
-				'\\\\'
+				out.write_string('\\\\')
 			}
 			u8(8) {
-				'\\b'
+				out.write_string('\\b')
 			}
 			u8(12) {
-				'\\f'
+				out.write_string('\\f')
 			}
 			`\n` {
-				'\\n'
+				out.write_string('\\n')
 			}
 			`\r` {
-				'\\r'
+				out.write_string('\\r')
 			}
 			`\t` {
-				'\\t'
+				out.write_string('\\t')
 			}
 			else {
 				if ch < 0x20 {
-					json_unicode_escape(int(ch))
+					out.write_string(json_unicode_escape(int(ch)))
 				} else {
-					ch.ascii_str()
+					out.write_u8(ch)
 				}
 			}
 		}
 	}
-	return out + '"'
+	out.write_u8(`"`)
+	return out.str()
 }
 
 fn json_unicode_escape(code int) string {
