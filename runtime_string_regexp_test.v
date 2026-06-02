@@ -79,3 +79,17 @@ fn test_runtime_string_match_all_literal_and_original_regexp_cursor() {
 	assert result.ok
 	assert result.value.display() == '2:2:3:1:banana'
 }
+
+fn test_runtime_string_pattern_methods_use_to_string_conversion() {
+	source := 'var calls = 0; function pattern(x) { return { toString: function() { calls++; return x; } }; } var replacement = { toString: function() { calls++; return "X"; } }; var split = "abc".split(pattern("b")).join("|"); var match = "abc".match(pattern("b"))[0]; var search = "abc".search(pattern("c")); var replaced = "abc".replace(pattern("b"), replacement); var all = "aba".replaceAll(pattern("a"), "X"); var callback = "abc".replace("b", function() { return { toString: function() { calls++; return "Y"; } }; }); split + ":" + match + ":" + search + ":" + replaced + ":" + all + ":" + callback + ":" + calls;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'a|c:b:2:aXc:XbX:aYc:7'
+}
+
+fn test_runtime_string_pattern_methods_reject_symbol_to_string() {
+	source := 'var names = []; var checks = [function() { return "abc".match(Symbol("m")); }, function() { return "abc".matchAll(Symbol("m")); }, function() { return "abc".search(Symbol("m")); }, function() { return "abc".replace(Symbol("m"), "x"); }, function() { return "abc".replace("a", Symbol("r")); }, function() { return "abc".split(Symbol("m")); }, function() { return "abc".replaceAll(Symbol("m"), "x"); }, function() { return "abc".replaceAll("a", Symbol("r")); }]; for (var check of checks) { try { check(); } catch (e) { names.push(e.name); } } names.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError,TypeError,TypeError,TypeError,TypeError,TypeError,TypeError,TypeError'
+}

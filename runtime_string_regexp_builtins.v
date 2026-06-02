@@ -4,7 +4,11 @@ import regex.pcre
 import strings
 
 fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
-	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { regexp_value('', '') }
+	return runtime.string_match_values(base, runtime.eval_argument_values(args)!)!
+}
+
+fn (mut runtime Runtime) string_match_values(base Value, values []Value) !Value {
+	pattern := if values.len > 0 { values[0] } else { regexp_value('', '') }
 	custom := runtime.call_string_symbol_method(pattern, symbol_match_value(), [base])!
 	if custom.handled {
 		return custom.value
@@ -21,7 +25,10 @@ fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 		matched := re.find(base.text) or { return null_value() }
 		return regexp_match_array(matched, base.text, pattern.flags.contains('d'), pattern.text)
 	}
-	needle := pattern.display()
+	needle := runtime.to_js_string_value(pattern)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if string_index_of(base.text, needle, 0) < 0 {
 		return null_value()
 	}
@@ -29,7 +36,11 @@ fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) string_match_all(base Value, args []Expr) !Value {
-	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { regexp_value('', 'g') }
+	return runtime.string_match_all_values(base, runtime.eval_argument_values(args)!)!
+}
+
+fn (mut runtime Runtime) string_match_all_values(base Value, values []Value) !Value {
+	pattern := if values.len > 0 { values[0] } else { regexp_value('', 'g') }
 	custom := runtime.call_string_symbol_method(pattern, symbol_match_all_value(), [
 		base,
 	])!
@@ -44,7 +55,10 @@ fn (mut runtime Runtime) string_match_all(base Value, args []Expr) !Value {
 		return regexp_match_all_array(re.find_all(base.text), base.text, pattern.text,
 			pattern.flags.contains('d'))
 	}
-	needle := pattern.display()
+	needle := runtime.to_js_string_value(pattern)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if needle == '' {
 		return regexp_match_all_empty_string(base.text)
 	}
@@ -52,7 +66,11 @@ fn (mut runtime Runtime) string_match_all(base Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) string_search(base Value, args []Expr) !Value {
-	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { regexp_value('', '') }
+	return runtime.string_search_values(base, runtime.eval_argument_values(args)!)!
+}
+
+fn (mut runtime Runtime) string_search_values(base Value, values []Value) !Value {
+	pattern := if values.len > 0 { values[0] } else { regexp_value('', '') }
 	custom := runtime.call_string_symbol_method(pattern, symbol_search_value(), [base])!
 	if custom.handled {
 		return custom.value
@@ -62,12 +80,20 @@ fn (mut runtime Runtime) string_search(base Value, args []Expr) !Value {
 		matched := re.find(base.text) or { return number_value(-1) }
 		return number_value(matched.start)
 	}
-	return number_value(string_index_of(base.text, pattern.display(), 0))
+	needle := runtime.to_js_string_value(pattern)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return number_value(string_index_of(base.text, needle, 0))
 }
 
 fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
-	pattern := if args.len > 0 { runtime.eval_expr(args[0])! } else { string_value('undefined') }
-	replacement := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
+	return runtime.string_replace_values(base, runtime.eval_argument_values(args)!)!
+}
+
+fn (mut runtime Runtime) string_replace_values(base Value, values []Value) !Value {
+	pattern := if values.len > 0 { values[0] } else { string_value('undefined') }
+	replacement := if values.len > 1 { values[1] } else { undefined_value() }
 	custom := runtime.call_string_symbol_method(pattern, symbol_replace_value(), [
 		base,
 		replacement,
@@ -90,7 +116,10 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 		return string_value(runtime.replace_match(base.text, matched.start, matched.end,
 			matched.text, matched.groups, group_names, replacement)!)
 	}
-	needle := pattern.display()
+	needle := runtime.to_js_string_value(pattern)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	index := string_index_of(base.text, needle, 0)
 	if index < 0 {
 		return string_value(base.text)
@@ -98,6 +127,35 @@ fn (mut runtime Runtime) string_replace(base Value, args []Expr) !Value {
 	start := int(index)
 	return string_value(runtime.replace_match(base.text, start, start + needle.len, needle, [], [],
 		replacement)!)
+}
+
+fn (mut runtime Runtime) string_replace_all_values(base Value, values []Value) !Value {
+	pattern := if values.len > 0 { values[0] } else { string_value('undefined') }
+	replacement := if values.len > 1 { values[1] } else { undefined_value() }
+	custom := runtime.call_string_symbol_method(pattern, symbol_replace_value(), [
+		base,
+		replacement,
+	])!
+	if custom.handled {
+		return custom.value
+	}
+	if pattern.kind == .regexp {
+		if !pattern.flags.contains('g') {
+			return error('String.prototype.replaceAll requires global RegExp')
+		}
+		re := compile_regexp(pattern)!
+		matches := re.find_all(base.text)
+		if matches.len == 0 {
+			return string_value(base.text)
+		}
+		return string_value(runtime.replace_regexp_matches(base.text, matches, replacement,
+			regexp_capture_group_names(pattern.text))!)
+	}
+	needle := runtime.to_js_string_value(pattern)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return string_value(runtime.replace_all_string_matches(base.text, needle, replacement)!)
 }
 
 fn regexp_match_array(matched pcre.Match, input string, has_indices bool, pattern string) Value {
@@ -311,7 +369,11 @@ fn (mut runtime Runtime) replace_match_fragment(input string, matched_text strin
 		return runtime.call_replace_callback(replacement, matched_text, groups, group_names, start,
 			input)!
 	}
-	return expand_replace_replacement(to_js_string(replacement), matched_text, groups, group_names)
+	replacement_text := runtime.to_js_string_value(replacement)!
+	if runtime.throwing {
+		return ''
+	}
+	return expand_replace_replacement(replacement_text, matched_text, groups, group_names)
 }
 
 fn (mut runtime Runtime) call_replace_callback(replacement Value, matched_text string, groups []string, group_names []string, start int, input string) !string {
@@ -326,7 +388,15 @@ fn (mut runtime Runtime) call_replace_callback(replacement Value, matched_text s
 	if named.kind != .undefined {
 		values << named
 	}
-	return to_js_string(runtime.call_callable_value(replacement, values, undefined_value())!)
+	result := runtime.call_callable_value(replacement, values, undefined_value())!
+	if runtime.throwing {
+		return ''
+	}
+	text := runtime.to_js_string_value(result)!
+	if runtime.throwing {
+		return ''
+	}
+	return text
 }
 
 fn expand_replace_replacement(replacement string, matched_text string, groups []string, group_names []string) string {

@@ -106,6 +106,24 @@ fn (mut runtime Runtime) call_string_prototype_value_method(name string, text st
 			other := runtime.string_value_arg(values, 0, 'undefined')!
 			number_value(locale_compare_string(text, other))
 		}
+		'split' {
+			runtime.string_split_values(string_value(text), values)!
+		}
+		'match' {
+			runtime.string_match_values(string_value(text), values)!
+		}
+		'matchAll' {
+			runtime.string_match_all_values(string_value(text), values)!
+		}
+		'search' {
+			runtime.string_search_values(string_value(text), values)!
+		}
+		'replace' {
+			runtime.string_replace_values(string_value(text), values)!
+		}
+		'replaceAll' {
+			runtime.string_replace_all_values(string_value(text), values)!
+		}
 		'concat' {
 			mut out := strings.new_builder(runtime_saturating_product(values.len + 1,
 				max_int(text.len, 4), runtime_join_builder_max_capacity))

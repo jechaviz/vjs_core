@@ -1,11 +1,15 @@
 module veloscript_core
 
 fn (mut runtime Runtime) string_split(base Value, args []Expr) !Value {
-	if args.len == 0 {
+	return runtime.string_split_values(base, runtime.eval_argument_values(args)!)!
+}
+
+fn (mut runtime Runtime) string_split_values(base Value, values []Value) !Value {
+	if values.len == 0 {
 		return array_value([string_value(base.text)])
 	}
-	separator := runtime.eval_expr(args[0])!
-	limit_value := if args.len > 1 { runtime.eval_expr(args[1])! } else { undefined_value() }
+	separator := values[0]
+	limit_value := if values.len > 1 { values[1] } else { undefined_value() }
 	custom := runtime.call_string_symbol_method(separator, symbol_split_value(), [
 		base,
 		limit_value,
@@ -20,7 +24,11 @@ fn (mut runtime Runtime) string_split(base Value, args []Expr) !Value {
 	if separator.kind == .undefined {
 		return array_value([string_value(base.text)])
 	}
-	return array_value(split_string_parts(base.text, separator.display(), limit).map(string_value(it)))
+	separator_text := runtime.to_js_string_value(separator)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return array_value(split_string_parts(base.text, separator_text, limit).map(string_value(it)))
 }
 
 fn split_limit(value Value) int {
