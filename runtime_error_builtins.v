@@ -5,6 +5,77 @@ fn is_error_constructor(name string) bool {
 		'SyntaxError', 'TypeError', 'URIError', 'SuppressedError']
 }
 
+const cached_error_prototype_value = Value{
+	kind:   .object
+	text:   'Error'
+	hidden: {
+		object_identity_key: Value{
+			kind: .str
+			text: 'object:Error.prototype'
+		}
+	}
+}
+const cached_eval_error_prototype_value = Value{
+	kind:   .object
+	text:   'EvalError'
+	hidden: {
+		object_identity_key: Value{
+			kind: .str
+			text: 'object:EvalError.prototype'
+		}
+	}
+}
+const cached_range_error_prototype_value = Value{
+	kind:   .object
+	text:   'RangeError'
+	hidden: {
+		object_identity_key: Value{
+			kind: .str
+			text: 'object:RangeError.prototype'
+		}
+	}
+}
+const cached_reference_error_prototype_value = Value{
+	kind:   .object
+	text:   'ReferenceError'
+	hidden: {
+		object_identity_key: Value{
+			kind: .str
+			text: 'object:ReferenceError.prototype'
+		}
+	}
+}
+const cached_syntax_error_prototype_value = Value{
+	kind:   .object
+	text:   'SyntaxError'
+	hidden: {
+		object_identity_key: Value{
+			kind: .str
+			text: 'object:SyntaxError.prototype'
+		}
+	}
+}
+const cached_type_error_prototype_value = Value{
+	kind:   .object
+	text:   'TypeError'
+	hidden: {
+		object_identity_key: Value{
+			kind: .str
+			text: 'object:TypeError.prototype'
+		}
+	}
+}
+const cached_uri_error_prototype_value = Value{
+	kind:   .object
+	text:   'URIError'
+	hidden: {
+		object_identity_key: Value{
+			kind: .str
+			text: 'object:URIError.prototype'
+		}
+	}
+}
+
 fn builtin_error_constructor() Value {
 	return global_native_function('Error').with_hidden_static_methods({
 		'isError':   static_native_function('Error', 'isError')
@@ -42,16 +113,16 @@ fn builtin_suppressed_error_constructor() Value {
 }
 
 fn error_constructor_with_parent(constructor Value) Value {
-	parent := global_native_function('Error')
+	parent := builtin_error_constructor()
 	mut hidden := constructor.hidden.clone()
 	hidden[object_prototype_storage_key] = parent
 	return Value{
-		kind:         constructor.kind
-		text:         constructor.text
-		number:       constructor.number
-		fields:       constructor.fields.clone()
-		hidden:       hidden
-		has_proto:    true
+		kind:      constructor.kind
+		text:      constructor.text
+		number:    constructor.number
+		fields:    constructor.fields.clone()
+		hidden:    hidden
+		has_proto: true
 	}
 }
 
@@ -116,19 +187,39 @@ fn error_object_value_with_message_text(name string, text string, options Value)
 	if error_options_has_cause(options) {
 		hidden['cause'] = object_property_lookup(options, 'cause')
 	}
-	return object_value_with_prototype({
+	return object_value_with_shallow_prototype({
 		'name':    string_value(name)
 		'message': string_value(text)
 	}, hidden, error_prototype_value(name), name)
 }
 
 fn error_prototype_value(name string) Value {
-	hidden := {
-		'constructor': global_native_function(name)
-		'message':     string_value('')
-		'name':        string_value(name)
+	return match name {
+		'Error' {
+			cached_error_prototype_value
+		}
+		'EvalError' {
+			cached_eval_error_prototype_value
+		}
+		'RangeError' {
+			cached_range_error_prototype_value
+		}
+		'ReferenceError' {
+			cached_reference_error_prototype_value
+		}
+		'SyntaxError' {
+			cached_syntax_error_prototype_value
+		}
+		'TypeError' {
+			cached_type_error_prototype_value
+		}
+		'URIError' {
+			cached_uri_error_prototype_value
+		}
+		else {
+			builtin_object_with_identity({}, {}, name, '${name}.prototype')
+		}
 	}
-	return builtin_object_with_identity({}, hidden, name, '${name}.prototype')
 }
 
 fn error_prototype_is_reference(value Value) bool {
@@ -140,10 +231,16 @@ fn error_prototype_is_reference(value Value) bool {
 }
 
 fn error_prototype_reference_property_value(value Value, key string) Value {
-	if !error_prototype_is_reference(value) || key != 'toString' {
+	if !error_prototype_is_reference(value) {
 		return undefined_value()
 	}
-	return error_prototype_native_function('toString', 0)
+	return match key {
+		'constructor' { global_native_function(value.text) }
+		'message' { string_value('') }
+		'name' { string_value(value.text) }
+		'toString' { error_prototype_native_function('toString', 0) }
+		else { undefined_value() }
+	}
 }
 
 fn error_prototype_reference_has_property(value Value, key string) bool {
@@ -225,8 +322,8 @@ fn aggregate_error_object_value_with_message_text(errors []Value, message string
 	if error_options_has_cause(options) {
 		hidden['cause'] = object_property_lookup(options, 'cause')
 	}
-	return object_value_with_prototype(fields, hidden, error_prototype_value('AggregateError'),
-		'AggregateError')
+	return object_value_with_shallow_prototype(fields, hidden,
+		error_prototype_value('AggregateError'), 'AggregateError')
 }
 
 fn (mut runtime Runtime) error_message_text(message Value) !string {
@@ -255,7 +352,7 @@ fn (mut runtime Runtime) suppressed_error_object_value_from_values(values []Valu
 	order << 'error'
 	order << 'suppressed'
 	hidden[property_order_storage_key] = string_value(order.join('|'))
-	return runtime.object_value_with_identity(object_value_with_prototype({}, hidden,
+	return runtime.object_value_with_identity(object_value_with_shallow_prototype({}, hidden,
 		suppressed_error_prototype_object(), 'SuppressedError'))
 }
 

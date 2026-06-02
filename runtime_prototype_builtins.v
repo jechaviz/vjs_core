@@ -76,6 +76,10 @@ fn object_property_lookup(base Value, key string) Value {
 	if key in base.hidden {
 		return base.hidden[key]
 	}
+	function_metadata := function_lazy_metadata_property_value(base, key)
+	if function_metadata.kind != .undefined {
+		return function_metadata
+	}
 	if math_object_is_lazy(base) {
 		math_property := math_object_property_value(key)
 		if math_property.kind != .undefined {
@@ -180,6 +184,19 @@ fn object_property_lookup(base Value, key string) Value {
 		weak_ref_property := weak_ref_prototype_property_value(base, key)
 		if weak_ref_property.kind != .undefined {
 			return weak_ref_property
+		}
+	}
+	if array_buffer_prototype_is_reference(base) {
+		array_buffer_property := array_buffer_prototype_reference_property_value(base, key)
+		if array_buffer_property.kind != .undefined {
+			return array_buffer_property
+		}
+	}
+	if shared_array_buffer_prototype_is_reference(base) {
+		shared_array_buffer_property :=
+			shared_array_buffer_prototype_reference_property_value(base, key)
+		if shared_array_buffer_property.kind != .undefined {
+			return shared_array_buffer_property
 		}
 	}
 	if data_view_prototype_is_reference(base) {
@@ -300,6 +317,9 @@ fn has_property(base Value, key string) bool {
 	if is_typed_array_native(base.text) && typed_array_constructor_static_has_property(base, key) {
 		return true
 	}
+	if function_lazy_metadata_key(base, key) {
+		return true
+	}
 	if array_buffer_constructor_species_key(base, key) {
 		return true
 	}
@@ -312,6 +332,14 @@ fn has_property(base Value, key string) bool {
 		return true
 	}
 	if weak_ref_prototype_is_reference(base) && weak_ref_prototype_has_property(base, key) {
+		return true
+	}
+	if array_buffer_prototype_is_reference(base)
+		&& array_buffer_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if shared_array_buffer_prototype_is_reference(base)
+		&& shared_array_buffer_prototype_reference_has_property(base, key) {
 		return true
 	}
 	if data_view_prototype_is_reference(base)

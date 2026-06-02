@@ -170,6 +170,12 @@ fn native_function_declared_length(name string) int {
 	if name.starts_with('Function.prototype.') {
 		return function_member_length(name.all_after('Function.prototype.'))
 	}
+	if name.starts_with('Global.') {
+		constructor_name := name.all_after('Global.')
+		if is_typed_array_constructor(constructor_name) {
+			return 3
+		}
+	}
 	return 0
 }
 
@@ -197,6 +203,25 @@ fn native_function_display_name(name string) string {
 		return name[index + 1..]
 	}
 	return name
+}
+
+fn function_lazy_metadata_key(value Value, key string) bool {
+	return function_virtual_metadata_key(value, key) && !stored_own_property_exists(value, key)
+		&& !lazy_own_property_deleted(value, key)
+}
+
+fn function_virtual_metadata_key(value Value, key string) bool {
+	return value.kind == .native_func && key in ['length', 'name']
+}
+
+fn function_lazy_metadata_property_value(value Value, key string) Value {
+	if !function_lazy_metadata_key(value, key) {
+		return undefined_value()
+	}
+	if key == 'length' {
+		return number_value(function_declared_length(value))
+	}
+	return string_value(function_display_name(value))
 }
 
 fn is_bound_function(func Value) bool {

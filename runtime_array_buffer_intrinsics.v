@@ -28,7 +28,7 @@ fn builtin_array_buffer_constructor() Value {
 		'isView':    static_native_function('ArrayBuffer', 'isView')
 		'length':    number_value(1)
 		'name':      string_value('ArrayBuffer')
-		'prototype': builtin_array_buffer_prototype_object()
+		'prototype': builtin_array_buffer_prototype_reference()
 	}
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	hidden[descriptor_writable_key('name')] = bool_value(false)
@@ -39,7 +39,7 @@ fn builtin_shared_array_buffer_constructor() Value {
 	mut hidden := {
 		'length':    number_value(1)
 		'name':      string_value('SharedArrayBuffer')
-		'prototype': builtin_shared_array_buffer_prototype_object()
+		'prototype': builtin_shared_array_buffer_prototype_reference()
 	}
 	hidden[descriptor_writable_key('length')] = bool_value(false)
 	hidden[descriptor_writable_key('name')] = bool_value(false)
@@ -68,6 +68,12 @@ fn builtin_array_buffer_prototype_object() Value {
 		'ArrayBuffer.prototype')
 }
 
+fn builtin_array_buffer_prototype_reference() Value {
+	return builtin_object_with_identity({}, {
+		'constructor': global_native_function('ArrayBuffer')
+	}, 'ArrayBuffer.prototype', 'ArrayBuffer.prototype')
+}
+
 fn builtin_shared_array_buffer_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
@@ -82,6 +88,106 @@ fn builtin_shared_array_buffer_prototype_object() Value {
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_identity({}, hidden, 'SharedArrayBuffer.prototype',
 		'SharedArrayBuffer.prototype')
+}
+
+fn builtin_shared_array_buffer_prototype_reference() Value {
+	return builtin_object_with_identity({}, {
+		'constructor': global_native_function('SharedArrayBuffer')
+	}, 'SharedArrayBuffer.prototype', 'SharedArrayBuffer.prototype')
+}
+
+fn array_buffer_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'ArrayBuffer.prototype' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:ArrayBuffer.prototype'
+}
+
+fn shared_array_buffer_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'SharedArrayBuffer.prototype' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:SharedArrayBuffer.prototype'
+}
+
+fn array_buffer_prototype_method_names() []string {
+	return ['resize', 'slice', 'sliceToImmutable', 'transfer', 'transferToImmutable',
+		'transferToFixedLength']
+}
+
+fn array_buffer_prototype_accessor_names() []string {
+	return ['byteLength', 'detached', 'immutable', 'maxByteLength', 'resizable']
+}
+
+fn array_buffer_prototype_method_length(name string) int {
+	return match name {
+		'resize' { 1 }
+		'slice', 'sliceToImmutable' { 2 }
+		else { 0 }
+	}
+}
+
+fn array_buffer_prototype_reference_property_value(value Value, key string) Value {
+	if !array_buffer_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	if key == 'constructor' {
+		return global_native_function('ArrayBuffer')
+	}
+	if key in array_buffer_prototype_method_names() {
+		return array_buffer_prototype_method(key, array_buffer_prototype_method_length(key))
+	}
+	if key in array_buffer_prototype_accessor_names().map(accessor_get_key(it)) {
+		return array_buffer_prototype_getter(accessor_visible_key(key))
+	}
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value('ArrayBuffer')
+	}
+	return undefined_value()
+}
+
+fn array_buffer_prototype_reference_has_property(value Value, key string) bool {
+	return key in array_buffer_prototype_accessor_names()
+		|| array_buffer_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn shared_array_buffer_prototype_method_names() []string {
+	return ['grow', 'slice']
+}
+
+fn shared_array_buffer_prototype_accessor_names() []string {
+	return ['byteLength', 'growable', 'maxByteLength']
+}
+
+fn shared_array_buffer_prototype_method_length(name string) int {
+	return if name == 'slice' { 2 } else { 1 }
+}
+
+fn shared_array_buffer_prototype_reference_property_value(value Value, key string) Value {
+	if !shared_array_buffer_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	if key == 'constructor' {
+		return global_native_function('SharedArrayBuffer')
+	}
+	if key in shared_array_buffer_prototype_method_names() {
+		return shared_array_buffer_prototype_method(key,
+			shared_array_buffer_prototype_method_length(key))
+	}
+	if key in shared_array_buffer_prototype_accessor_names().map(accessor_get_key(it)) {
+		return shared_array_buffer_prototype_getter(accessor_visible_key(key))
+	}
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value('SharedArrayBuffer')
+	}
+	return undefined_value()
+}
+
+fn shared_array_buffer_prototype_reference_has_property(value Value, key string) bool {
+	return key in shared_array_buffer_prototype_accessor_names()
+		|| shared_array_buffer_prototype_reference_property_value(value, key).kind != .undefined
 }
 
 fn array_buffer_prototype_method(name string, length int) Value {

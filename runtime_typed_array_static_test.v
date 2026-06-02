@@ -7,6 +7,13 @@ fn test_runtime_typed_array_from_and_of_statics() {
 	assert result.value.display() == '0-5:1-2.5:function'
 }
 
+fn test_runtime_typed_array_constructor_metadata_is_lazy_own_property() {
+	source := 'var length = Object.getOwnPropertyDescriptor(Uint8Array, "length"); var name = Object.getOwnPropertyDescriptor(Uint8Array, "name"); var names = Object.getOwnPropertyNames(Uint8Array); var before = Uint8Array.length + ":" + Uint8Array.name + ":" + length.writable + ":" + name.writable + ":" + names.includes("length") + ":" + names.includes("name"); delete Uint8Array.length; var deleted = Object.hasOwn(Uint8Array, "length"); Object.defineProperty(Uint8Array, "length", { value: 9 }); before + ":" + deleted + ":" + Uint8Array.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '3:Uint8Array:false:false:true:true:false:9'
+}
+
 fn test_runtime_typed_array_from_iterable_uses_single_iterator_method_get() {
 	source := 'var gets = 0; var calls = 0; var constructed = 0; var custom = new Float64Array(1); function C(len) { constructed = len; return custom; } var src = Object.defineProperty({}, Symbol.iterator, { get: function() { gets++; return function() { calls++; return ["4"][Symbol.iterator](); }; } }); var out = Float64Array.from.call(C, src, function(value) { return value + value; }); var iterableReport = gets + ":" + calls + ":" + constructed + ":" + out[0] + ":" + out.length; function Test262Error(message) { this.name = "Test262Error"; this.message = message; } var TypedArray = Object.getPrototypeOf(Uint8Array); var source = {}; Object.defineProperty(source, "length", { get: function() { throw new Test262Error("length"); } }); var caught = ""; try { TypedArray.from(source); } catch (e) { caught = e.name; } iterableReport + "|" + caught;'
 	result := run(source, empty_dom(), strict_policy())

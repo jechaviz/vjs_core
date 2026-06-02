@@ -19,10 +19,10 @@ fn (runtime Runtime) current_constructor_prototype_existing(name string) ?Value 
 }
 
 fn (runtime Runtime) current_object_prototype_property(name string) Value {
-	if !is_object_prototype_builtin(name) {
-		return undefined_value()
-	}
 	prototype := runtime.current_constructor_prototype_existing('Object') or {
+		if !is_object_prototype_builtin(name) {
+			return undefined_value()
+		}
 		builtin_object_prototype_reference()
 	}
 	return object_property_lookup(prototype, name)

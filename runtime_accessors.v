@@ -216,10 +216,10 @@ fn (mut runtime Runtime) current_function_prototype_property_value(key string, r
 }
 
 fn (mut runtime Runtime) current_object_prototype_property_value(key string, receiver Value) !Value {
-	if !is_object_prototype_builtin(key) {
-		return undefined_value()
-	}
 	prototype := runtime.current_constructor_prototype_existing('Object') or {
+		if !is_object_prototype_builtin(key) {
+			return undefined_value()
+		}
 		builtin_object_prototype_reference()
 	}
 	return runtime.prototype_own_property_value(prototype, key, receiver)!
@@ -260,6 +260,24 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 	}
 	if disposable_stack_prototype_is_reference(prototype) && key == 'disposed' {
 		reference_getter := disposable_stack_accessor_getter(prototype.text)
+		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
+			receiver)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
+	}
+	if array_buffer_prototype_is_reference(prototype)
+		&& key in array_buffer_prototype_accessor_names() {
+		reference_getter := array_buffer_prototype_getter(key)
+		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
+			receiver)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
+	}
+	if shared_array_buffer_prototype_is_reference(prototype)
+		&& key in shared_array_buffer_prototype_accessor_names() {
+		reference_getter := shared_array_buffer_prototype_getter(key)
 		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
 			receiver)!
 		runtime.last_property_receiver_updated = true

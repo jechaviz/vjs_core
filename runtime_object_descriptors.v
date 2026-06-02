@@ -293,8 +293,57 @@ fn own_property(base Value, key string) OwnProperty {
 					}
 				}
 			}
+			if array_buffer_prototype_is_reference(base) {
+				if key in array_buffer_prototype_accessor_names() {
+					return OwnProperty{
+						exists:       true
+						get:          array_buffer_prototype_getter(key)
+						set:          undefined_value()
+						configurable: true
+						accessor:     true
+					}
+				}
+				value := array_buffer_prototype_reference_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     key != property_key(symbol_to_string_tag_value())
+						configurable: true
+					}
+				}
+			}
+			if shared_array_buffer_prototype_is_reference(base) {
+				if key in shared_array_buffer_prototype_accessor_names() {
+					return OwnProperty{
+						exists:       true
+						get:          shared_array_buffer_prototype_getter(key)
+						set:          undefined_value()
+						configurable: true
+						accessor:     true
+					}
+				}
+				value := shared_array_buffer_prototype_reference_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     key != property_key(symbol_to_string_tag_value())
+						configurable: true
+					}
+				}
+			}
 		}
 		.func, .native_func {
+			function_metadata := function_lazy_metadata_property_value(base, key)
+			if function_metadata.kind != .undefined {
+				return OwnProperty{
+					exists:       true
+					value:        function_metadata
+					writable:     false
+					configurable: property_descriptor_configurable(base, key, true)
+				}
+			}
 			if typed_array_constructor_species_key(base, key) {
 				return OwnProperty{
 					exists:       true

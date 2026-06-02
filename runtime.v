@@ -90,6 +90,7 @@ mut:
 	proxy_next_revocation_id       int
 	proxy_revoked_ids              map[string]bool
 	eval_var_bindings              map[string]bool
+	global_object_aliases          []string
 	call_depth                     int
 	async_depth                    int
 	async_generator_depth          int
@@ -127,6 +128,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		function_registry:             map[string]Value{}
 		eval_var_bindings:             map[string]bool{}
 		annex_b_param_blocked:         map[string]bool{}
+		global_object_aliases:         ['this', 'globalThis', 'window']
 		current_module_url:            current_module_url
 		strict_modules:                strict_modules
 		return_value:                  undefined_value()

@@ -35,6 +35,9 @@ fn (mut runtime Runtime) sync_global_binding_property(name string, value Value) 
 	if runtime.scopes.len == 0 {
 		return
 	}
+	if is_runtime_global_object(value) {
+		runtime.track_global_object_alias(name)
+	}
 	base := runtime.scopes[0].values['this'] or { return }
 	if !is_runtime_global_object(base) {
 		return
@@ -54,18 +57,22 @@ fn (mut runtime Runtime) replace_global_object_aliases(result Value) {
 	if runtime.scopes.len == 0 || !is_runtime_global_object(result) {
 		return
 	}
-	mut aliases := []string{}
-	for name, value in runtime.scopes[0].values {
-		if is_runtime_global_object(value) {
-			aliases << name
+	for name in runtime.global_object_aliases {
+		if value := runtime.scopes[0].values[name] {
+			if is_runtime_global_object(value) {
+				runtime.scopes[0].values[name] = result
+			}
 		}
-	}
-	for name in aliases {
-		runtime.scopes[0].values[name] = result
 	}
 	runtime.scopes[0].values['this'] = result
 	runtime.scopes[0].values['globalThis'] = result
 	runtime.scopes[0].values['window'] = result
+}
+
+fn (mut runtime Runtime) track_global_object_alias(name string) {
+	if name !in runtime.global_object_aliases {
+		runtime.global_object_aliases << name
+	}
 }
 
 fn is_runtime_global_object(value Value) bool {
@@ -183,11 +190,11 @@ fn builtin_document_object(dom DomSnapshot) Value {
 
 fn builtin_262_object() Value {
 	return object_value_with_hidden({}, {
-		'IsHTMLDDA':            native_function_value('Test262.IsHTMLDDA', 0)
-		'createRealm':          native_function_value('Test262.createRealm', 0)
-		'detachArrayBuffer':    native_function_value('Test262.detachArrayBuffer', 0)
-		'evalScript':           function_with_metadata(native_function_value('Test262.evalScript',
-			0), 'evalScript', 1)
+		'IsHTMLDDA':         native_function_value('Test262.IsHTMLDDA', 0)
+		'createRealm':       native_function_value('Test262.createRealm', 0)
+		'detachArrayBuffer': native_function_value('Test262.detachArrayBuffer', 0)
+		'evalScript':        function_with_metadata(native_function_value('Test262.evalScript', 0),
+			'evalScript', 1)
 	}, '$262')
 }
 

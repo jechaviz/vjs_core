@@ -480,6 +480,9 @@ fn has_own_property(base Value, key string) bool {
 			if lazy_visible_own_property_key(base, key) {
 				return true
 			}
+			if function_lazy_metadata_key(base, key) {
+				return true
+			}
 			if accessor_get_key(key) in base.hidden {
 				return true
 			}

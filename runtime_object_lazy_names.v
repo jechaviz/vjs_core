@@ -1,6 +1,12 @@
 module veloscript_core
 
 fn append_lazy_own_property_names(base Value, mut keys []string) {
+	if function_lazy_metadata_key(base, 'length') {
+		append_missing_property_name(mut keys, 'length')
+	}
+	if function_lazy_metadata_key(base, 'name') {
+		append_missing_property_name(mut keys, 'name')
+	}
 	if math_object_is_lazy(base) {
 		append_missing_property_names(mut keys, math_static_method_names())
 	}
@@ -50,6 +56,14 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 		append_missing_property_names(mut keys,
 			weak_ref_prototype_method_names(weak_ref_prototype_owner(base)))
 	}
+	if array_buffer_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, array_buffer_prototype_accessor_names())
+		append_missing_property_names(mut keys, array_buffer_prototype_method_names())
+	}
+	if shared_array_buffer_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, shared_array_buffer_prototype_accessor_names())
+		append_missing_property_names(mut keys, shared_array_buffer_prototype_method_names())
+	}
 	if data_view_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, data_view_accessor_names())
 		append_missing_property_names(mut keys, data_view_method_names())
@@ -59,7 +73,7 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 		append_missing_property_names(mut keys, temporal_duration_prototype_method_names())
 	}
 	if error_prototype_is_reference(base) {
-		append_missing_property_name(mut keys, 'toString')
+		append_missing_property_names(mut keys, ['constructor', 'message', 'name', 'toString'])
 	}
 	if disposable_stack_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, ['adopt', 'defer', 'move', 'use', 'disposed'])
@@ -77,6 +91,11 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 	if lazy_visible_own_property_key(base, species_key) {
 		append_missing_property_name(mut keys, species_key)
 	}
+	to_string_tag_key := property_key(symbol_to_string_tag_value())
+	if array_buffer_prototype_is_reference(base) || shared_array_buffer_prototype_is_reference(base)
+		|| data_view_prototype_is_reference(base) {
+		append_missing_property_name(mut keys, to_string_tag_key)
+	}
 }
 
 fn lazy_visible_own_property_key(base Value, key string) bool {
@@ -87,6 +106,7 @@ fn lazy_visible_own_property_key(base Value, key string) bool {
 fn lazy_virtual_own_property_key(base Value, key string) bool {
 	return typed_array_constructor_virtual_species_key(base, key)
 		|| array_buffer_constructor_virtual_species_key(base, key)
+		|| function_virtual_metadata_key(base, key)
 }
 
 fn append_missing_property_names(mut keys []string, names []string) {

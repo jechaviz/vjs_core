@@ -51,69 +51,6 @@ pub mut:
 	has_defaults   bool
 }
 
-pub fn undefined_value() Value {
-	return Value{
-		kind: .undefined
-	}
-}
-
-pub fn null_value() Value {
-	return Value{
-		kind: .null
-	}
-}
-
-pub fn bool_value(value bool) Value {
-	return Value{
-		kind:    .boolean
-		boolean: value
-	}
-}
-
-pub fn number_value(value f64) Value {
-	return Value{
-		kind:   .number
-		number: value
-	}
-}
-
-pub fn bigint_value(value string) Value {
-	return Value{
-		kind: .bigint
-		text: value
-	}
-}
-
-pub fn string_value(value string) Value {
-	return Value{
-		kind: .str
-		text: value
-	}
-}
-
-pub fn symbol_value(value string) Value {
-	return Value{
-		kind: .symbol
-		text: value
-	}
-}
-
-pub fn regexp_value(pattern string, flags string) Value {
-	return Value{
-		kind:  .regexp
-		text:  pattern
-		flags: flags
-	}
-}
-
-pub fn date_value(ms f64) Value {
-	return Value{
-		kind:   .date
-		number: ms
-		text:   trim_number(ms)
-	}
-}
-
 pub fn object_value(fields map[string]Value) Value {
 	return object_value_with_text(fields, '')
 }

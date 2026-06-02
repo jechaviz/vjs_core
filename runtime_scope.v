@@ -35,6 +35,9 @@ fn (mut runtime Runtime) declare(name string, value Value) {
 	last := runtime.scopes.len - 1
 	runtime.scopes[last].values[name] = bound
 	runtime.scopes[last].consts.delete(name)
+	if last == 0 && is_runtime_global_object(bound) {
+		runtime.track_global_object_alias(name)
+	}
 }
 
 fn (mut runtime Runtime) declare_const(name string, value Value) {

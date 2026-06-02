@@ -26,7 +26,7 @@ fn builtin_typed_array_constructor(name string) Value {
 }
 
 fn typed_array_constructor_hidden(name string) map[string]Value {
-	mut hidden := function_with_metadata(global_native_function(name), name, 3).hidden.clone()
+	mut hidden := map[string]Value{}
 	for key, value in typed_array_constructor_static_hidden(name) {
 		hidden[key] = value
 	}
