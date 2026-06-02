@@ -46,6 +46,11 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		p.advance()
 		return p.parse_import_stmt()
 	}
+	if p.check_name('await') && p.check_next_name('using') {
+		p.advance()
+		p.advance()
+		return p.parse_var_decl_after_keyword('await_using')
+	}
 	if p.match_name('return') {
 		return p.parse_return_stmt()
 	}

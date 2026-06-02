@@ -227,6 +227,9 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			if stmt.mode == 'using' {
 				return runtime.declare_using(stmt.name, value)
 			}
+			if stmt.mode == 'await_using' {
+				return runtime.declare_await_using(stmt.name, value)
+			}
 			runtime.declare_mode(stmt.mode, stmt.name, value)
 			value
 		}
