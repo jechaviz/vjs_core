@@ -352,7 +352,11 @@ fn object_get_prototype_of_values(values []Value) !Value {
 			object_prototype_value(base)
 		}
 		.func {
-			builtin_function_prototype_object()
+			if base.has_proto {
+				object_prototype_value(base)
+			} else {
+				builtin_function_prototype_object()
+			}
 		}
 		.native_func {
 			if is_typed_array_native(base.text) {

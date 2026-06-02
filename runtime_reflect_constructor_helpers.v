@@ -43,7 +43,7 @@ fn (mut runtime Runtime) reflect_apply_new_target_with_prototype(value Value, ta
 }
 
 fn reflect_constructed_value_accepts_new_target(value Value) bool {
-	return value.kind == .object || is_typed_array_value(value)
+	return value.kind == .object || value.kind == .func || is_typed_array_value(value)
 }
 
 fn reflect_same_constructor(left Value, right Value) bool {
@@ -108,8 +108,16 @@ fn (mut runtime Runtime) reflect_typed_array_with_constructor_prototype(value Va
 		fields:       value.fields.clone()
 		hidden:       hidden
 		has_proto:    has_proto
-		proto_fields: if has_proto { inherited_fields(prototype) } else { value.proto_fields.clone() }
-		proto_hidden: if has_proto { inherited_hidden(prototype) } else { value.proto_hidden.clone() }
+		proto_fields: if has_proto {
+			inherited_fields(prototype)
+		} else {
+			value.proto_fields.clone()
+		}
+		proto_hidden: if has_proto {
+			inherited_hidden(prototype)
+		} else {
+			value.proto_hidden.clone()
+		}
 		extensible:   value.extensible
 		sealed:       value.sealed
 		frozen:       value.frozen

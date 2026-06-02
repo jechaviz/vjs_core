@@ -6,6 +6,7 @@ const generator_next_native = '__veloscript_generator_next__'
 const generator_return_native = '__veloscript_generator_return__'
 const generator_throw_native = '__veloscript_generator_throw__'
 const generator_iterator_native = '__veloscript_generator_iterator__'
+const async_generator_function_constructor_native = 'Global.AsyncGeneratorFunction'
 const async_generator_next_native = '__veloscript_async_generator_next__'
 const async_generator_return_native = '__veloscript_async_generator_return__'
 const async_generator_throw_native = '__veloscript_async_generator_throw__'
@@ -143,7 +144,8 @@ fn clone_scope(scope Scope) Scope {
 
 fn (mut runtime Runtime) call_generator_native_function_values(func Value, args []Value) !Value {
 	slot_index := int(func.number)
-	if func.text in [async_generator_next_native, async_generator_return_native, async_generator_throw_native] {
+	if func.text in [async_generator_next_native, async_generator_return_native,
+		async_generator_throw_native] {
 		return runtime.call_async_generator_native_slot(func.text, slot_index, args)
 	}
 	if slot_index < 0 || slot_index >= runtime.generator_slots.len {

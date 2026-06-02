@@ -48,6 +48,15 @@ fn (mut runtime Runtime) call_test262_well_known_intrinsic(args []Expr) !Value {
 		'%ArrayIteratorPrototype%' {
 			object_prototype_value(runtime.array_values_values(array_value([]))!)
 		}
+		'%AsyncGeneratorFunction%' {
+			async_generator_function_constructor_reference()
+		}
+		'%AsyncGeneratorPrototype%' {
+			builtin_async_generator_prototype_object()
+		}
+		'%AsyncIteratorPrototype%' {
+			builtin_async_iterator_prototype_object()
+		}
 		'%WrapForValidIteratorPrototype%' {
 			object_prototype_value(runtime.iterator_object_from_direct_record(IteratorDirectRecord{
 				iterator: object_value({})

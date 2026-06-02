@@ -62,6 +62,11 @@ fn async_generator_receiver_slot(receiver Value) ?int {
 	return int(slot.number)
 }
 
+fn async_generator_function_instanceof(left Value, right Value) bool {
+	return left.kind == .func && is_async_generator_function(left) && right.kind == .native_func
+		&& right.text == async_generator_function_constructor_native
+}
+
 fn async_generator_native_method_name(native_name string) string {
 	return match native_name {
 		async_generator_next_native { 'next' }

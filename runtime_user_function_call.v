@@ -62,7 +62,7 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	}
 	if is_async_generator_function(func) {
 		if is_constructor {
-			return error('async generator function is not a constructor')
+			return runtime.throw_type_error('async generator function is not a constructor')
 		}
 		return runtime.call_async_generator_function_values(func, arg_values, this_value)
 	}

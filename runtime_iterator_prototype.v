@@ -13,7 +13,7 @@ fn builtin_async_iterator_prototype_object() Value {
 	mut hidden := {
 		property_key(symbol_async_iterator_value()): async_iterator_prototype_method(async_iterator_identity_native,
 			'[Symbol.asyncIterator]', 0)
-		property_key(symbol_async_dispose_value()): async_iterator_prototype_method(async_iterator_async_dispose_native,
+		property_key(symbol_async_dispose_value()):  async_iterator_prototype_method(async_iterator_async_dispose_native,
 			'[Symbol.asyncDispose]', 0)
 	}
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
@@ -23,7 +23,7 @@ fn builtin_async_iterator_prototype_object() Value {
 fn builtin_async_generator_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
-		'constructor': async_generator_function_prototype_reference()
+		'constructor': async_generator_function_prototype_identity_reference()
 		'next':        async_generator_prototype_method(async_generator_next_native, 'next', 1)
 		'return':      async_generator_prototype_method(async_generator_return_native, 'return', 1)
 		'throw':       async_generator_prototype_method(async_generator_throw_native, 'throw', 1)
@@ -31,18 +31,45 @@ fn builtin_async_generator_prototype_object() Value {
 	}
 	hidden[descriptor_writable_key('constructor')] = bool_value(false)
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return builtin_object_with_prototype_identity({}, hidden, builtin_async_iterator_prototype_object(),
-		'AsyncGenerator', 'AsyncGenerator.prototype')
+	return builtin_object_with_prototype_identity({}, hidden,
+		builtin_async_iterator_prototype_object(), 'AsyncGenerator', 'AsyncGenerator.prototype')
 }
 
 fn builtin_async_generator_function_prototype_object() Value {
-	return builtin_object_with_prototype_identity({}, {
-		'prototype': builtin_async_generator_prototype_object()
-	}, builtin_function_prototype_object(), 'AsyncGeneratorFunction.prototype',
+	return builtin_object_with_prototype_identity({},
+		async_generator_function_prototype_hidden(async_generator_function_constructor_reference()),
+		builtin_function_prototype_object(), 'AsyncGeneratorFunction.prototype',
 		'AsyncGeneratorFunction.prototype')
 }
 
+fn async_generator_function_prototype_hidden(constructor Value) map[string]Value {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor': constructor
+		'prototype':   builtin_async_generator_prototype_object()
+		tag_key:       string_value('AsyncGeneratorFunction')
+	}
+	hidden[descriptor_writable_key('constructor')] = bool_value(false)
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return hidden
+}
+
+fn async_generator_function_constructor_reference() Value {
+	mut hidden := function_with_metadata(native_function_value(async_generator_function_constructor_native, 0),
+		'AsyncGeneratorFunction', 1).hidden.clone()
+	hidden['prototype'] = async_generator_function_prototype_reference()
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return native_function_value(async_generator_function_constructor_native, 0).with_hidden_static_methods(hidden)
+}
+
 fn async_generator_function_prototype_reference() Value {
+	return builtin_object_with_identity({}, async_generator_function_prototype_hidden(native_function_value(async_generator_function_constructor_native,
+		0)), 'AsyncGeneratorFunction.prototype', 'AsyncGeneratorFunction.prototype')
+}
+
+fn async_generator_function_prototype_identity_reference() Value {
 	return builtin_object_with_identity({}, {}, 'AsyncGeneratorFunction.prototype',
 		'AsyncGeneratorFunction.prototype')
 }

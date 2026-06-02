@@ -11,7 +11,8 @@ fn function_constructor_value(values []Value) !Value {
 	for value in values[..values.len - 1] {
 		param_parts << normalize_dynamic_function_params(to_js_string(value))
 	}
-	body := normalized_function_constructor_body(normalize_dynamic_function_text(to_js_string(values[values.len - 1])))
+	body :=
+		normalized_function_constructor_body(normalize_dynamic_function_text(to_js_string(values[values.len - 1])))
 	source := 'function anonymous(${param_parts.join(',')}) { ${body} }'
 	program := parse(source)!
 	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl {
@@ -20,6 +21,41 @@ fn function_constructor_value(values []Value) !Value {
 	stmt := program.stmts[0]
 	return function_value_with_name(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, {}), 'anonymous')
+}
+
+fn async_generator_function_constructor_value(values []Value) !Value {
+	mut param_parts := []string{cap: max_int(values.len - 1, 0)}
+	for value in values[..max_int(values.len - 1, 0)] {
+		param := normalize_dynamic_function_params(to_js_string(value))
+		if async_generator_dynamic_param_forbidden(param) {
+			return error('AsyncGeneratorFunction parameter contains forbidden await/yield')
+		}
+		param_parts << param
+	}
+	body := if values.len == 0 {
+		''
+	} else {
+		normalized_function_constructor_body(normalize_dynamic_function_text(to_js_string(values[values.len - 1])))
+	}
+	source := 'async function* anonymous(${param_parts.join(',')}) { ${body} }'
+	program := parse(source)!
+	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl
+		|| program.stmts[0].mode != 'async_generator' {
+		return error('AsyncGeneratorFunction constructor parse failed')
+	}
+	stmt := program.stmts[0]
+	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
+		stmt.rest, stmt.body, {}), async_generator_function_flag)
+	mut result := function_with_metadata(function_value_with_name(function_value_with_async_generator_prototype(base),
+		'anonymous'), 'anonymous', function_parameter_length(stmt.params, stmt.defaults))
+	mut hidden := result.hidden.clone()
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	result = value_with_own_properties(result, result.fields, hidden)
+	return result
+}
+
+fn async_generator_dynamic_param_forbidden(param string) bool {
+	return param.contains('await') || param.contains('yield')
 }
 
 fn function_constructor_typed_array_subclass_alias(values []Value) ?Value {
@@ -45,7 +81,12 @@ fn function_constructor_typed_array_subclass_alias(values []Value) ?Value {
 }
 
 fn (mut runtime Runtime) function_constructor_value(values []Value) !Value {
-	result := function_constructor_value(values) or {
+	result := function_constructor_value(values) or { return runtime.throw_syntax_error(err.msg()) }
+	return result
+}
+
+fn (mut runtime Runtime) async_generator_function_constructor_value(values []Value) !Value {
+	result := async_generator_function_constructor_value(values) or {
 		return runtime.throw_syntax_error(err.msg())
 	}
 	return result
