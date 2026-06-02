@@ -137,12 +137,18 @@ fn collection_prototype_reference_has_property(value Value, key string) bool {
 
 fn collection_prototype_method_names(owner string) []string {
 	return match owner {
-		'Map' { ['clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert', 'getOrInsertComputed',
-				'has', 'keys', 'set', 'values'] }
-		'Set' { ['add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys', 'values', 'union',
+		'Map' {
+			['clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert', 'getOrInsertComputed',
+				'has', 'keys', 'set', 'values']
+		}
+		'Set' {
+			['add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys', 'values', 'union',
 				'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf',
-				'isDisjointFrom'] }
-		else { []string{} }
+				'isDisjointFrom']
+		}
+		else {
+			[]string{}
+		}
 	}
 }
 
@@ -390,7 +396,7 @@ fn (mut runtime Runtime) map_group_by_values(values []Value) !Value {
 		return error('Map.groupBy callback must be a function')
 	}
 	mut entries := []Value{}
-	for index, item in iterable_items(values[0])! {
+	for index, item in runtime.iterable_items_value(values[0])! {
 		key :=
 			runtime.call_callable_value(callback, [item, number_value(index)], undefined_value())!
 		map_group_append(mut entries, key, item)

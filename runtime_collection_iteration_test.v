@@ -14,6 +14,13 @@ fn test_runtime_map_group_by_groups_iterables_by_callback_key() {
 	assert result.value.display() == '1-3:2-4:xy:a:bb:function:true'
 }
 
+fn test_runtime_map_group_by_consumes_custom_iterables() {
+	source := 'var iterable = { [Symbol.iterator]: function(){ var i = 0; return { next: function(){ i++; return i > 3 ? {done: true} : {done: false, value: i}; } }; } }; var calls = []; var grouped = Map.groupBy(iterable, function(value, index){ calls.push(index); return value % 2; }); grouped.get(1).join("-") + ":" + grouped.get(0).join("-") + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-3:2:0,1,2'
+}
+
 fn test_runtime_map_group_by_requires_callable_callback() {
 	result := run('Map.groupBy([1], null);', empty_dom(), strict_policy())
 	assert !result.ok
