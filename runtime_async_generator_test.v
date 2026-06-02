@@ -20,3 +20,10 @@ fn test_runtime_async_iterator_prototype_symbol_methods() {
 	assert result.ok
 	assert result.value.display() == 'true:function:[Symbol.asyncDispose]:0:1:undefined'
 }
+
+fn test_runtime_async_generator_return_and_throw_are_promised() {
+	source := 'async function* gen() { yield 1; } var iter = gen(); var out = ""; iter.return(9).then(r => { out += r.value + ":" + r.done; }); iter.throw("x").then(null, e => { out += ":" + e; }); out + ":" + typeof iter.return + ":" + typeof iter.throw;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '9:true:x:function:function'
+}

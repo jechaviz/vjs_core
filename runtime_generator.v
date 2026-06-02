@@ -7,6 +7,8 @@ const generator_return_native = '__veloscript_generator_return__'
 const generator_throw_native = '__veloscript_generator_throw__'
 const generator_iterator_native = '__veloscript_generator_iterator__'
 const async_generator_next_native = '__veloscript_async_generator_next__'
+const async_generator_return_native = '__veloscript_async_generator_return__'
+const async_generator_throw_native = '__veloscript_async_generator_throw__'
 const async_generator_iterator_native = '__veloscript_async_generator_iterator__'
 
 struct GeneratorSlot {
@@ -52,6 +54,8 @@ fn is_generator_native_function(func Value) bool {
 		|| func.text == generator_throw_native
 		|| func.text == generator_iterator_native
 		|| func.text == async_generator_next_native
+		|| func.text == async_generator_return_native
+		|| func.text == async_generator_throw_native
 		|| func.text == async_generator_iterator_native)
 }
 
@@ -98,7 +102,9 @@ fn async_generator_object(slot int) Value {
 
 fn async_generator_object_with_prototype(slot int, prototype Value) Value {
 	mut hidden := {
-		'next': native_function_value(async_generator_next_native, slot)
+		'next':   native_function_value(async_generator_next_native, slot)
+		'return': native_function_value(async_generator_return_native, slot)
+		'throw':  native_function_value(async_generator_throw_native, slot)
 	}
 	hidden[property_key(symbol_async_iterator_value())] =
 		native_function_value(async_generator_iterator_native, slot)
@@ -164,15 +170,15 @@ fn (mut runtime Runtime) call_generator_native_function_values(func Value, args 
 		return async_generator_object(slot_index)
 	}
 	mut slot := runtime.generator_slots[slot_index]
-	result := if func.text == generator_return_native {
+	result := if func.text == generator_return_native || func.text == async_generator_return_native {
 		runtime.return_generator_slot(mut slot, args)!
-	} else if func.text == generator_throw_native {
+	} else if func.text == generator_throw_native || func.text == async_generator_throw_native {
 		runtime.throw_generator_slot(mut slot, args)!
 	} else {
 		runtime.resume_generator_slot(mut slot)!
 	}
 	runtime.generator_slots[slot_index] = slot
-	if func.text == async_generator_next_native {
+	if func.text in [async_generator_next_native, async_generator_return_native, async_generator_throw_native] {
 		if runtime.throwing {
 			thrown := runtime.throw_value
 			runtime.throwing = false
