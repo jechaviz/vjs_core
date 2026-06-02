@@ -100,6 +100,10 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: property_descriptor_configurable(base, key, configurable)
 				}
 			}
+			global_property := global_object_lazy_own_property(base, key)
+			if global_property.exists {
+				return global_property
+			}
 			if temporal_object_is_lazy(base) && temporal_object_has_property(key) {
 				return OwnProperty{
 					exists:       true
@@ -185,7 +189,7 @@ fn own_property(base Value, key string) OwnProperty {
 					return OwnProperty{
 						exists:       true
 						value:        value
-						writable:     true
+						writable:     key != property_key(symbol_to_string_tag_value())
 						configurable: true
 					}
 				}

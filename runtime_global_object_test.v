@@ -34,3 +34,17 @@ fn test_runtime_global_this_stored_in_array_keeps_identity_and_properties() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true:true:2'
 }
+
+fn test_runtime_global_lazy_builtins_delete_without_materializing_all_markers() {
+	source := 'var before = Object.getOwnPropertyNames(globalThis).includes("Array"); delete globalThis.Array; before + ":" + Object.getOwnPropertyNames(globalThis).includes("Array") + ":" + Object.hasOwn(globalThis, "Array") + ":" + typeof globalThis.Array + ":" + typeof Array;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:false:undefined:function'
+}
+
+fn test_runtime_global_lazy_builtin_writes_keep_non_enumerable_shape() {
+	source := 'globalThis.Array = 7; var direct = Object.keys(globalThis).includes("Array") + ":" + Object.getOwnPropertyDescriptor(globalThis, "Array").enumerable + ":" + globalThis.Array; Array = function Foo() {}; direct + ":" + Object.keys(globalThis).includes("Array") + ":" + Object.getOwnPropertyDescriptor(globalThis, "Array").enumerable + ":" + (globalThis.Array === Array);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:false:7:false:false:true'
+}

@@ -8,7 +8,7 @@ const cached_global_binding_marker_value = Value{
 
 fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 	mut values := builtin_global_values(dom)
-	mut hidden := global_binding_marker_hidden(values.keys())
+	mut hidden := map[string]Value{}
 	for alias in ['window', 'globalThis', 'this'] {
 		hidden[alias] = global_binding_marker_value(alias)
 	}
@@ -18,14 +18,6 @@ fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 	values['globalThis'] = global
 	values['this'] = global
 	return values
-}
-
-fn global_binding_marker_hidden(names []string) map[string]Value {
-	mut hidden := map[string]Value{}
-	for name in names {
-		hidden[name] = global_binding_marker_value(name)
-	}
-	return hidden
 }
 
 fn global_binding_marker_value(name string) Value {
@@ -69,6 +61,9 @@ fn (runtime Runtime) global_object_data_property_value(base Value, key string) ?
 		}
 		return runtime.live_identity_value(value)
 	}
+	if global_object_lazy_builtin_property_exists(base, key) {
+		return runtime.global_scope_binding_value(key) or { undefined_value() }
+	}
 	return none
 }
 
@@ -99,6 +94,15 @@ fn (runtime Runtime) global_object_own_property(base Value, key string) ?OwnProp
 		return OwnProperty{
 			exists:       true
 			value:        resolved
+			writable:     property_descriptor_writable(base, key)
+			enumerable:   property_descriptor_enumerable(base, key, false)
+			configurable: property_descriptor_configurable(base, key, true)
+		}
+	}
+	if global_object_lazy_builtin_property_exists(base, key) {
+		return OwnProperty{
+			exists:       true
+			value:        runtime.global_scope_binding_value(key) or { undefined_value() }
 			writable:     property_descriptor_writable(base, key)
 			enumerable:   property_descriptor_enumerable(base, key, false)
 			configurable: property_descriptor_configurable(base, key, true)
@@ -146,6 +150,8 @@ fn (mut runtime Runtime) sync_global_binding_properties(names []string, value Va
 			if !is_global_binding_marker_value(previous) {
 				result.fields[name] = value
 			}
+		} else if is_global_builtin_property_name(name) {
+			result.hidden.delete(lazy_deleted_key(name))
 		} else {
 			result.fields[name] = global_binding_marker_value(name)
 		}

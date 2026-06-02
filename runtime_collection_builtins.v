@@ -19,13 +19,13 @@ fn builtin_set_constructor() Value {
 
 fn builtin_weak_map_constructor() Value {
 	return function_value_with_name(function_value([], []), 'WeakMap').with_hidden_static_methods({
-		'prototype': builtin_weak_map_prototype_object()
+		'prototype': builtin_weak_map_prototype_reference()
 	})
 }
 
 fn builtin_weak_set_constructor() Value {
 	return function_value_with_name(function_value([], []), 'WeakSet').with_hidden_static_methods({
-		'prototype': builtin_weak_set_prototype_object()
+		'prototype': builtin_weak_set_prototype_reference()
 	})
 }
 
@@ -137,8 +137,11 @@ fn collection_prototype_reference_has_property(value Value, key string) bool {
 
 fn collection_prototype_method_names(owner string) []string {
 	return match owner {
-		'Map' { ['clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'keys', 'set', 'values'] }
-		'Set' { ['add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys', 'values', 'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'] }
+		'Map' { ['clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert', 'getOrInsertComputed',
+				'has', 'keys', 'set', 'values'] }
+		'Set' { ['add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys', 'values', 'union',
+				'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf',
+				'isDisjointFrom'] }
 		else { []string{} }
 	}
 }

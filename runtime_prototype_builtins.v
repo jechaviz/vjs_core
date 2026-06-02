@@ -76,6 +76,9 @@ fn object_property_lookup(base Value, key string) Value {
 	if key in base.hidden {
 		return base.hidden[key]
 	}
+	if global_object_lazy_builtin_property_exists(base, key) {
+		return global_binding_marker_value(key)
+	}
 	function_metadata := function_lazy_metadata_property_value(base, key)
 	if function_metadata.kind != .undefined {
 		return function_metadata

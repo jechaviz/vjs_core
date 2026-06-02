@@ -140,7 +140,8 @@ fn value_with_member_property(base Value, prop string, value Value) !Value {
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
 	hidden.delete(lazy_deleted_key(prop))
-	if prop == 'prototype' || is_private_name(prop) {
+	if prop == 'prototype' || is_private_name(prop)
+		|| global_object_assignment_prefers_hidden(base, prop) {
 		hidden[prop] = value
 	} else {
 		fields[prop] = value

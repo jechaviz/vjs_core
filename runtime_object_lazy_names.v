@@ -1,6 +1,7 @@
 module veloscript_core
 
 fn append_lazy_own_property_names(base Value, mut keys []string) {
+	append_global_builtin_property_names(base, mut keys)
 	if function_lazy_metadata_key(base, 'length') {
 		append_missing_property_name(mut keys, 'length')
 	}
@@ -133,6 +134,9 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 	if promise_prototype_is_reference(base) {
 		append_missing_property_name(mut keys, to_string_tag_key)
 	}
+	if weak_collection_prototype_is_reference(base) {
+		append_missing_property_name(mut keys, to_string_tag_key)
+	}
 }
 
 fn lazy_visible_own_property_key(base Value, key string) bool {
@@ -144,6 +148,7 @@ fn lazy_virtual_own_property_key(base Value, key string) bool {
 	return typed_array_constructor_virtual_species_key(base, key)
 		|| array_buffer_constructor_virtual_species_key(base, key)
 		|| function_virtual_metadata_key(base, key)
+		|| global_object_lazy_builtin_property_exists(base, key)
 }
 
 fn append_missing_property_names(mut keys []string, names []string) {

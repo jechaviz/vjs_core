@@ -5,8 +5,16 @@ fn builtin_weak_map_prototype_object() Value {
 		'getOrInsertComputed', 'has', 'set'])
 }
 
+fn builtin_weak_map_prototype_reference() Value {
+	return weak_collection_prototype_reference('WeakMap')
+}
+
 fn builtin_weak_set_prototype_object() Value {
 	return weak_collection_prototype_object('WeakSet', ['add', 'delete', 'has'])
+}
+
+fn builtin_weak_set_prototype_reference() Value {
+	return weak_collection_prototype_reference('WeakSet')
 }
 
 fn weak_collection_prototype_object(name string, _methods []string) Value {
@@ -17,6 +25,19 @@ fn weak_collection_prototype_object(name string, _methods []string) Value {
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_identity({}, hidden, '${name}.prototype', '${name}.prototype')
+}
+
+fn weak_collection_prototype_reference(name string) Value {
+	return Value{
+		kind:   .object
+		text:   '${name}.prototype'
+		hidden: {
+			object_identity_key: Value{
+				kind: .str
+				text: 'object:${name}.prototype'
+			}
+		}
+	}
 }
 
 fn weak_collection_prototype_is_reference(value Value) bool {
@@ -31,7 +52,14 @@ fn weak_collection_prototype_property_value(value Value, key string) Value {
 	if !weak_collection_prototype_is_reference(value) {
 		return undefined_value()
 	}
-	return collection_prototype_member_value(weak_collection_prototype_owner(value), key)
+	owner := weak_collection_prototype_owner(value)
+	if key == 'constructor' {
+		return collection_constructor_property(owner)
+	}
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value(owner)
+	}
+	return collection_prototype_member_value(owner, key)
 }
 
 fn weak_collection_prototype_has_property(value Value, key string) bool {
@@ -40,8 +68,9 @@ fn weak_collection_prototype_has_property(value Value, key string) bool {
 
 fn weak_collection_prototype_method_names(owner string) []string {
 	return match owner {
-		'WeakMap' { ['delete', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'set'] }
-		'WeakSet' { ['add', 'delete', 'has'] }
+		'WeakMap' { ['constructor', 'delete', 'get', 'getOrInsert', 'getOrInsertComputed', 'has',
+				'set'] }
+		'WeakSet' { ['constructor', 'add', 'delete', 'has'] }
 		else { []string{} }
 	}
 }

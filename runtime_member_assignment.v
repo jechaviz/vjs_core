@@ -124,7 +124,7 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 			return
 		}
 	}
-	if is_private_name(property) {
+	if is_private_name(property) || global_object_assignment_prefers_hidden(base, property) {
 		hidden[property] = value
 	} else if property in hidden {
 		hidden[property] = value
@@ -154,7 +154,7 @@ fn (mut runtime Runtime) assign_named_own_member(name string, base Value, proper
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
-	if property in hidden {
+	if property in hidden || global_object_assignment_prefers_hidden(base, property) {
 		hidden[property] = value
 	} else {
 		fields[property] = value
