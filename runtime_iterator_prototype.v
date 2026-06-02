@@ -1,10 +1,37 @@
 module veloscript_core
 
 const iterator_prototype_unbound_slot = -1
+const async_iterator_identity_native = '__veloscript_async_iterator_identity__'
+const async_iterator_async_dispose_native = '__veloscript_async_iterator_async_dispose__'
 
 fn builtin_iterator_prototype_object() Value {
 	return builtin_object_with_identity({}, iterator_unbound_prototype_hidden(), 'Iterator',
 		'Iterator.prototype')
+}
+
+fn builtin_async_iterator_prototype_object() Value {
+	mut hidden := {
+		property_key(symbol_async_iterator_value()): async_iterator_prototype_method(async_iterator_identity_native,
+			'[Symbol.asyncIterator]', 0)
+		property_key(symbol_async_dispose_value()): async_iterator_prototype_method(async_iterator_async_dispose_native,
+			'[Symbol.asyncDispose]', 0)
+	}
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'AsyncIterator', 'AsyncIterator.prototype')
+}
+
+fn builtin_async_generator_prototype_object() Value {
+	return builtin_object_with_prototype_identity({}, {}, builtin_async_iterator_prototype_object(),
+		'AsyncGenerator', 'AsyncGenerator.prototype')
+}
+
+fn async_generator_function_prototype_object() Value {
+	return object_value_with_prototype({}, {}, builtin_async_generator_prototype_object(),
+		'AsyncGenerator')
+}
+
+fn async_iterator_prototype_method(native_name string, name string, length int) Value {
+	return function_with_metadata(native_function_value(native_name, 0), name, length)
 }
 
 fn iterator_unbound_prototype_hidden() map[string]Value {

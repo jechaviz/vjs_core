@@ -3,7 +3,7 @@ module main
 import os
 
 const max_lines = 600
-const expected_test_functions = 1475
+const expected_test_functions = 1476
 const ignored_dirs = ['.tmp', '.git', '.cache', 'build']
 
 fn main() {
@@ -146,6 +146,7 @@ fn expected_test_files() []string {
 		'runtime_annex_b_for_in_test.v',
 		'runtime_annex_b_functions_test.v',
 		'runtime_annex_b_test.v',
+		'runtime_async_generator_test.v',
 		'runtime_array_buffer_dataview_bounds_test.v',
 		'runtime_array_buffer_dataview_float_test.v',
 		'runtime_array_buffer_dataview_int_test.v',
@@ -238,6 +239,8 @@ fn expected_test_files() []string {
 		'runtime_function_bind_test.v',
 		'runtime_function_call_apply_test.v',
 		'runtime_functions_test.v',
+		'runtime_generator_control_test.v',
+		'runtime_generator_delegate_test.v',
 		'runtime_generator_test.v',
 		'runtime_global_object_binding_test.v',
 		'runtime_global_object_functions_test.v',

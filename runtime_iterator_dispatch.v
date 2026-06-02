@@ -23,7 +23,7 @@ fn (mut runtime Runtime) call_iterator_static_values(name string, values []Value
 
 fn is_iterator_native_function(func Value) bool {
 	return func.kind == .native_func
-		&& func.text in [iterator_factory_native, iterator_next_native, iterator_return_native, iterator_identity_native, iterator_dispose_native, iterator_constructor_getter_native, iterator_constructor_setter_native, iterator_to_string_tag_getter_native, iterator_to_string_tag_setter_native, iterator_map_native, iterator_filter_native, iterator_take_native, iterator_drop_native, iterator_flat_map_native, iterator_some_native, iterator_every_native, iterator_find_native, iterator_reduce_native, iterator_for_each_native, iterator_to_array_native]
+		&& func.text in [iterator_factory_native, iterator_next_native, iterator_return_native, iterator_identity_native, iterator_dispose_native, iterator_constructor_getter_native, iterator_constructor_setter_native, iterator_to_string_tag_getter_native, iterator_to_string_tag_setter_native, async_iterator_identity_native, async_iterator_async_dispose_native, iterator_map_native, iterator_filter_native, iterator_take_native, iterator_drop_native, iterator_flat_map_native, iterator_some_native, iterator_every_native, iterator_find_native, iterator_reduce_native, iterator_for_each_native, iterator_to_array_native]
 }
 
 fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args []Value) !Value {
@@ -92,6 +92,12 @@ fn (mut runtime Runtime) call_iterator_native_function_values(func Value, args [
 		}
 		iterator_to_array_native {
 			runtime.call_iterator_to_array(func)
+		}
+		async_iterator_identity_native {
+			undefined_value()
+		}
+		async_iterator_async_dispose_native {
+			runtime.call_async_iterator_async_dispose_with_receiver(undefined_value())
 		}
 		else {
 			error('unsupported iterator native function ${func.text}')

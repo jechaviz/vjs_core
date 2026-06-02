@@ -78,7 +78,7 @@ fn (mut runtime Runtime) call_async_generator_function_values(func Value, arg_va
 		closure:     func.closure.clone()
 		strict_mode: runtime.strict_mode || has_strict_directive(func.body)
 	}
-	return async_generator_object(slot)
+	return async_generator_object_with_prototype(slot, object_property_lookup(func, 'prototype'))
 }
 
 fn generator_object(slot int) Value {
@@ -93,12 +93,22 @@ fn generator_object(slot int) Value {
 }
 
 fn async_generator_object(slot int) Value {
+	return async_generator_object_with_prototype(slot, async_generator_function_prototype_object())
+}
+
+fn async_generator_object_with_prototype(slot int, prototype Value) Value {
 	mut hidden := {
 		'next': native_function_value(async_generator_next_native, slot)
 	}
 	hidden[property_key(symbol_async_iterator_value())] =
 		native_function_value(async_generator_iterator_native, slot)
-	return object_value_with_hidden({}, hidden, 'AsyncGenerator')
+	return object_value_with_prototype({}, hidden, prototype, 'AsyncGenerator')
+}
+
+fn function_value_with_async_generator_prototype(value Value) Value {
+	mut hidden := value.hidden.clone()
+	hidden['prototype'] = async_generator_function_prototype_object()
+	return value_with_own_properties(value, value.fields, hidden)
 }
 
 fn (mut runtime Runtime) generator_scopes(func Value, arg_values []Value, this_value Value) !(Scope, Scope) {
