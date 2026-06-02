@@ -56,6 +56,9 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	if promise_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, promise_prototype_string_property_names())
 	}
+	if regexp_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, regexp_prototype_property_names())
+	}
 	if function_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, function_prototype_method_names())
 	}

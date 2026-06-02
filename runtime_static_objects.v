@@ -93,7 +93,8 @@ fn builtin_atomics_object() Value {
 	mut hidden := map[string]Value{}
 	hidden[tag_key] = string_value('Atomics')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return object_value_with_prototype({}, hidden, builtin_object_prototype_object(), 'Atomics')
+	return object_value_with_shallow_prototype({}, hidden, builtin_object_prototype_reference(),
+		'Atomics')
 }
 
 fn atomics_object_is_lazy(value Value) bool {

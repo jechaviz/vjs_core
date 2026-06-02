@@ -65,6 +65,9 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if promise_prototype_is_reference(base) && promise_prototype_reference_has_property(base, key) {
 		return true
 	}
+	if regexp_prototype_is_reference(base) && regexp_prototype_reference_has_property(base, key) {
+		return true
+	}
 	if number_prototype_is_reference(base) && number_prototype_reference_has_property(base, key) {
 		return true
 	}

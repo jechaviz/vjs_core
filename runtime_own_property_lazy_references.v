@@ -17,6 +17,9 @@ fn lazy_reference_object_property_value(base Value, key string) Value {
 	if promise_prototype_is_reference(base) {
 		return promise_prototype_reference_property_value(base, key)
 	}
+	if regexp_prototype_is_reference(base) {
+		return regexp_prototype_reference_property_value(base, key)
+	}
 	if function_prototype_is_reference(base) {
 		return function_prototype_reference_property_value(base, key)
 	}

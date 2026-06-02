@@ -6,7 +6,7 @@ const regexp_legacy_set_prefix = 'RegExp.legacy.set.'
 fn builtin_regexp_constructor() Value {
 	mut hidden := {
 		'escape':    regexp_escape_static_function()
-		'prototype': builtin_regexp_prototype_object()
+		'prototype': builtin_regexp_prototype_reference()
 	}
 	return global_native_function('RegExp').with_hidden_static_methods(hidden)
 }
@@ -62,6 +62,50 @@ fn builtin_regexp_prototype_object() Value {
 	}, 'RegExp', 'RegExp.prototype')
 }
 
+fn builtin_regexp_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'RegExp', 'RegExp.prototype')
+}
+
+fn regexp_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'RegExp' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:RegExp.prototype'
+}
+
+fn regexp_prototype_method_names() []string {
+	return ['compile', 'exec', 'test', 'toString']
+}
+
+fn regexp_prototype_placeholder_names() []string {
+	return ['flags', 'dotAll', 'global', 'hasIndices', 'ignoreCase', 'multiline', 'source', 'sticky',
+		'unicode', 'unicodeSets']
+}
+
+fn regexp_prototype_property_names() []string {
+	mut names := regexp_prototype_method_names()
+	names << regexp_prototype_placeholder_names()
+	return names
+}
+
+fn regexp_prototype_reference_property_value(value Value, key string) Value {
+	if !regexp_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	if key in regexp_prototype_method_names() {
+		return regexp_prototype_member_value(key)
+	}
+	if key in regexp_prototype_placeholder_names() {
+		return regexp_accessor_placeholder(key)
+	}
+	return undefined_value()
+}
+
+fn regexp_prototype_reference_has_property(value Value, key string) bool {
+	return regexp_prototype_reference_property_value(value, key).kind != .undefined
+}
+
 fn regexp_prototype_member_value(name string) Value {
 	return match name {
 		'compile' { regexp_prototype_native_function('compile', 2) }
@@ -73,8 +117,11 @@ fn regexp_prototype_member_value(name string) Value {
 }
 
 fn (runtime Runtime) current_regexp_prototype_property(name string) Value {
+	if name !in regexp_prototype_method_names() {
+		return undefined_value()
+	}
 	prototype := runtime.current_constructor_prototype('RegExp', builtin_regexp_prototype_object())
-	return prototype.fields[name] or { undefined_value() }
+	return object_property_lookup(prototype, name)
 }
 
 fn regexp_accessor_placeholder(name string) Value {

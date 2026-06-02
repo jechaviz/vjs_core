@@ -58,7 +58,7 @@ fn builtin_typed_array_prototype_object(name string) Value {
 }
 
 fn builtin_typed_array_prototype_reference(name string) Value {
-	return builtin_object_with_identity({}, {}, '${name}.prototype', '${name}.prototype')
+	return typed_array_prototype_reference_cached(name)
 }
 
 fn builtin_typed_array_intrinsic_constructor() Value {

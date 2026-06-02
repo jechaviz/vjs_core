@@ -65,7 +65,8 @@ fn builtin_temporal_object() Value {
 		tag_key: string_value('Temporal')
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return object_value_with_prototype({}, hidden, builtin_object_prototype_object(), 'Temporal')
+	return object_value_with_shallow_prototype({}, hidden, builtin_object_prototype_reference(),
+		'Temporal')
 }
 
 fn temporal_object_is_lazy(value Value) bool {
