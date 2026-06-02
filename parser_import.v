@@ -6,24 +6,26 @@ fn (p Parser) is_import_declaration_start() bool {
 
 fn (mut p Parser) parse_import_stmt() !Stmt {
 	if p.match_kind(.str) {
+		source := p.previous().lit
+		p.consume_import_attributes()!
 		return Stmt{
 			kind: .expr
 			mode: 'import_side_effect'
-			name: p.previous().lit
+			name: source
 		}
 	}
 	if p.match_kind(.lbrace) {
 		specs := p.parse_import_specifier_list()!
-		p.consume_import_from()!
-		return import_stmt(p.previous().lit, specs)
+		source := p.consume_import_from()!
+		return import_stmt(source, specs)
 	}
 	if p.match_kind(.star) {
 		local := p.consume_import_namespace()!
-		p.consume_import_from()!
+		source := p.consume_import_from()!
 		return Stmt{
 			kind:    .expr
 			mode:    'import_namespace'
-			name:    p.previous().lit
+			name:    source
 			imports: [ModuleImportSpec{
 				imported: '*'
 				local:    local
@@ -41,8 +43,8 @@ fn (mut p Parser) parse_import_stmt() !Stmt {
 		if p.match_kind(.comma) {
 			specs << p.parse_import_after_default()!
 		}
-		p.consume_import_from()!
-		return import_stmt(p.previous().lit, specs)
+		source := p.consume_import_from()!
+		return import_stmt(source, specs)
 	}
 	return error('unsupported import statement at ${p.peek().pos}')
 }
@@ -98,9 +100,32 @@ fn (mut p Parser) consume_import_namespace() !string {
 	return p.consume(.name, 'namespace import name')!.lit
 }
 
-fn (mut p Parser) consume_import_from() ! {
+fn (mut p Parser) consume_import_from() !string {
 	if !p.match_name('from') {
 		return error('expected from in import declaration at ${p.peek().pos}')
 	}
-	p.consume(.str, 'import source')!
+	source := p.consume(.str, 'import source')!.lit
+	p.consume_import_attributes()!
+	return source
+}
+
+fn (mut p Parser) consume_import_attributes() ! {
+	if !p.match_name('with') && !p.match_name('assert') {
+		return
+	}
+	p.consume(.lbrace, '{')!
+	for !p.check(.rbrace) && !p.check(.eof) {
+		if p.check(.name) || p.check(.str) {
+			p.advance()
+		} else {
+			return error('expected import attribute key at ${p.peek().pos}')
+		}
+		p.consume(.colon, ':')!
+		p.consume(.str, 'import attribute value')!
+		if p.check(.rbrace) {
+			break
+		}
+		p.consume(.comma, ',')!
+	}
+	p.consume(.rbrace, '}')!
 }

@@ -15,9 +15,9 @@ fn test_runtime_detached_dynamic_import_rejects_missing_module_in_module_mode() 
 }
 
 fn test_runtime_module_named_reexport_reads_dependency_export() {
-	result := run_with_modules('import { renamed } from "bar"; renamed;', {
+	result := run_with_modules('import { renamed } from "bar" with { type: "json" }; renamed;', {
 		'foo': 'export const value = 11;'
-		'bar': 'export { value as renamed } from "foo";'
+		'bar': 'export { value as renamed } from "foo" with { type: "json" };'
 	}, empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '11'
@@ -26,7 +26,7 @@ fn test_runtime_module_named_reexport_reads_dependency_export() {
 fn test_runtime_module_export_star_reads_dependency_exports() {
 	result := run_with_modules('import { value, other } from "bar"; value + ":" + other;', {
 		'foo': 'export const value = 12; export const other = 13;'
-		'bar': 'export * from "foo";'
+		'bar': 'export * from "foo" assert { type: "json" };'
 	}, empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == '12:13'
