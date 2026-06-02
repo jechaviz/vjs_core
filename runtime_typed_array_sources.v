@@ -9,6 +9,10 @@ fn (mut runtime Runtime) typed_array_from_iterable_value(name string, source Val
 		return runtime.typed_array_from_array_like_source(name, source,
 			runtime.typed_array_current_length(source))
 	}
+	if runtime.typed_array_plain_array_source_uses_default_iterator(source) {
+		return runtime.typed_array_from_array_like_source(name, source,
+			array_logical_length(source))
+	}
 	items := runtime.typed_array_source_items_value(source)!
 	if runtime.throwing {
 		return undefined_value()
@@ -70,11 +74,45 @@ fn (mut runtime Runtime) typed_array_source_iterator_method(source Value) !Value
 	return method
 }
 
+fn (runtime Runtime) typed_array_plain_array_source_uses_default_iterator(source Value) bool {
+	if source.kind != .array || source.text == 'Arguments' || is_typed_array_value(source) {
+		return false
+	}
+	iterator_key := property_key(symbol_iterator_value())
+	if iterator_key in source.fields || iterator_key in source.hidden
+		|| accessor_get_key(iterator_key) in source.hidden
+		|| accessor_set_key(iterator_key) in source.hidden {
+		return false
+	}
+	prototype := array_stored_prototype(source) or { return false }
+	if !array_prototype_reference_is_live_default(prototype) {
+		return false
+	}
+	current := runtime.current_constructor_prototype('Array', builtin_array_prototype_reference())
+	if !array_prototype_reference_is_live_default(current)
+		|| lazy_own_property_deleted(current, iterator_key)
+		|| accessor_get_key(iterator_key) in current.hidden
+		|| accessor_set_key(iterator_key) in current.hidden {
+		return false
+	}
+	if value := current.fields[iterator_key] {
+		return is_native_builtin_value(value, 'Array.prototype.values')
+	}
+	if value := current.hidden[iterator_key] {
+		return is_native_builtin_value(value, 'Array.prototype.values')
+	}
+	return typed_array_default_array_iterator_next_is_native(runtime)
+}
+
 fn typed_array_array_source_uses_fast_path(runtime Runtime, source Value, iterator_method Value) bool {
 	if source.kind != .array || is_typed_array_value(source)
 		|| !is_native_builtin_value(iterator_method, 'Array.prototype.values') {
 		return false
 	}
+	return typed_array_default_array_iterator_next_is_native(runtime)
+}
+
+fn typed_array_default_array_iterator_next_is_native(runtime Runtime) bool {
 	prototype :=
 		runtime.live_identity_value(array_iterator_prototype_object(iterator_prototype_hidden(iterator_prototype_unbound_slot)))
 	next := object_property_lookup(prototype, 'next')

@@ -56,6 +56,13 @@ fn test_runtime_typed_array_constructor_accepts_iterable_and_array_like_objects(
 	assert result.value.display() == '1-2:3-4'
 }
 
+fn test_runtime_typed_array_array_source_observes_iterator_overrides() {
+	source := 'var own = [1, 2]; own[Symbol.iterator] = function() { return [9][Symbol.iterator](); }; var ownResult = new Uint8Array(own).join("-"); var original = Array.prototype[Symbol.iterator]; Array.prototype[Symbol.iterator] = function() { return [8][Symbol.iterator](); }; var protoResult = new Uint8Array([1, 2]).join("-"); Array.prototype[Symbol.iterator] = original; ownResult + ":" + protoResult;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '9:8'
+}
+
 fn test_runtime_typed_array_object_argument_uses_iterator_and_array_like_get() {
 	source := 'var proto = Object.getPrototypeOf([].values()); var original = proto.next; var values = [1, 2, 3, 4]; proto.next = function() { var done = values.length === 0; return { value: values.pop(), done: done }; }; var iterated = new Uint8Array([0]).join("-"); proto.next = original; var errors = []; try { new Uint8Array({ length: Symbol("1") }); } catch (e) { errors.push(e.name); } try { new Uint8Array({ length: Math.pow(2, 53) }); } catch (e) { errors.push(e.name); } var abruptLength = {}; Object.defineProperty(abruptLength, "length", { get: function() { throw new RangeError("length"); } }); try { new Uint8Array(abruptLength); } catch (e) { errors.push(e.name); } var abruptIndex = { length: 3 }; Object.defineProperty(abruptIndex, "1", { get: function() { throw new RangeError("index"); } }); try { new Uint8Array(abruptIndex); } catch (e) { errors.push(e.name); } var newTarget = function() {}.bind(null); Object.defineProperty(newTarget, "prototype", { get: function() { throw new RangeError("proto"); } }); try { Reflect.construct(Uint8Array, [{}], newTarget); } catch (e) { errors.push(e.name); } iterated + ":" + errors.join("-");'
 	result := run(source, empty_dom(), strict_policy())

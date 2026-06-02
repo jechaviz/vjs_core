@@ -1,7 +1,7 @@
 module veloscript_core
 
 fn (mut runtime Runtime) reflect_construct_user_function(raw_func Value, arg_values []Value, new_target Value) !Value {
-	func := runtime.registered_function_value(raw_func)
+	func := runtime.function_with_current_live_closure(runtime.registered_function_value(raw_func))
 	this_value := runtime.reflect_object_with_constructor(object_value({}), new_target)!
 	if runtime.throwing {
 		return this_value
@@ -89,6 +89,9 @@ fn (mut runtime Runtime) reflect_construct_user_function(raw_func Value, arg_val
 		}
 		if closure_changed && runtime.closure_alias_sync_required(active_closure, updated_closure) {
 			runtime.sync_function_closure_aliases(func, updated_closure)
+		}
+		if closure_changed {
+			runtime.sync_closure_to_live_bindings(updated_closure)
 		}
 	}
 	runtime.call_depth--
