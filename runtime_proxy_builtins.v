@@ -271,7 +271,7 @@ fn (mut runtime Runtime) proxy_has(base Value, key string) !bool {
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'has')!
 	if is_proxy_trap_callable(trap) {
-		return runtime.call_proxy_trap_value(trap, [target, string_value(key)])!.truthy()
+		return runtime.call_proxy_trap_value(trap, [target, proxy_property_key_value(key)])!.truthy()
 	}
 	return runtime.has_property_runtime(target, key)!
 }
@@ -307,5 +307,9 @@ fn (mut runtime Runtime) proxy_object_keys(base Value) !Value {
 }
 
 fn (mut runtime Runtime) proxy_in_operator(key Value, base Value) !Value {
-	return bool_value(runtime.proxy_has(base, key.display())!)
+	key_text := runtime.property_key_value(key)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return bool_value(runtime.proxy_has(base, key_text)!)
 }

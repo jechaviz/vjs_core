@@ -163,10 +163,14 @@ fn (mut runtime Runtime) reflect_has_values(values []Value) !Value {
 	if values.len < 2 {
 		return bool_value(false)
 	}
-	if values[0].kind == .proxy {
-		return bool_value(runtime.proxy_has(values[0], property_key(values[1]))!)
+	key := runtime.property_key_value(values[1])!
+	if runtime.throwing {
+		return undefined_value()
 	}
-	return bool_value(runtime.has_property_runtime(values[0], property_key(values[1]))!)
+	if values[0].kind == .proxy {
+		return bool_value(runtime.proxy_has(values[0], key)!)
+	}
+	return bool_value(runtime.has_property_runtime(values[0], key)!)
 }
 
 fn (mut runtime Runtime) reflect_get_values(values []Value) !Value {

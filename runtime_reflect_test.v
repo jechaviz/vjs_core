@@ -28,6 +28,13 @@ fn test_runtime_reflect_own_keys_preserves_order_after_delete_and_append() {
 	assert result.value.display() == 'a-c-d:a-c-d'
 }
 
+fn test_runtime_reflect_has_uses_to_property_key() {
+	source := 'var calls = []; var key = { toString: function(){ calls.push("key"); return "ready"; } }; var s = Symbol("s"); var target = {ready: 1}; target[s] = 2; var proxy = new Proxy(target, { has: function(t, k) { calls.push(k === s ? "symbol" : k); return Reflect.has(t, k); } }); Reflect.has(target, key) + ":" + Reflect.has(proxy, s) + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:key,symbol'
+}
+
 fn test_runtime_reflect_apply_supports_native_functions() {
 	result := run('Reflect.apply(Math.max, null, [2, 5, 3]) + ":" + globalThis.Reflect.apply(Number.parseInt, null, ["42px"]);',
 		empty_dom(), strict_policy())

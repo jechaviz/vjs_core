@@ -14,6 +14,13 @@ fn test_runtime_in_operator_checks_objects_and_arrays() {
 	assert result.value.display() == 'true:false:true:true'
 }
 
+fn test_runtime_in_operator_uses_to_property_key_for_symbols_and_proxies() {
+	source := 'var s = Symbol("s"); var target = {ready: 1}; target[s] = 2; var calls = []; var key = { toString: function(){ calls.push("key"); return "ready"; } }; var proxy = new Proxy(target, { has: function(t, k) { calls.push(k === s ? "symbol" : k); return Reflect.has(t, k); } }); (s in target) + ":" + (s in proxy) + ":" + (key in proxy) + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:symbol,key,ready'
+}
+
 fn test_runtime_switch_matches_breaks_and_falls_through() {
 	result := run('var out = ""; var x = 2; switch (x) { case 1: out = "one"; break; case 2: out += "two"; case 3: out += "-three"; break; default: out = "default"; } out;',
 		empty_dom(), strict_policy())
