@@ -136,7 +136,7 @@ fn array_value_preserve_metadata_owned_with_length_number(base Value, items []Va
 	} else {
 		hidden[array_length_storage_key] = number_value(length)
 	}
-	return value_with_own_properties(updated, updated.fields, hidden)
+	return value_with_own_properties_owned(updated, updated.fields, hidden)
 }
 
 fn set_array_logical_length(mut base Value, length int) {

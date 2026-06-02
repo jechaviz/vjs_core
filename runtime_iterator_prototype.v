@@ -75,29 +75,53 @@ fn iterator_prototype_reference_has_property(value Value, key string) bool {
 
 fn iterator_unbound_helper_method(name string) Value {
 	return match name {
-		'drop' { iterator_prototype_method(iterator_drop_native, iterator_prototype_unbound_slot,
-				'drop', 1) }
-		'every' { iterator_prototype_method(iterator_every_native, iterator_prototype_unbound_slot,
-				'every', 1) }
-		'filter' { iterator_prototype_method(iterator_filter_native,
-				iterator_prototype_unbound_slot, 'filter', 1) }
-		'find' { iterator_prototype_method(iterator_find_native, iterator_prototype_unbound_slot,
-				'find', 1) }
-		'flatMap' { iterator_prototype_method(iterator_flat_map_native,
-				iterator_prototype_unbound_slot, 'flatMap', 1) }
-		'forEach' { iterator_prototype_method(iterator_for_each_native,
-				iterator_prototype_unbound_slot, 'forEach', 1) }
-		'map' { iterator_prototype_method(iterator_map_native, iterator_prototype_unbound_slot,
-				'map', 1) }
-		'reduce' { iterator_prototype_method(iterator_reduce_native,
-				iterator_prototype_unbound_slot, 'reduce', 1) }
-		'some' { iterator_prototype_method(iterator_some_native, iterator_prototype_unbound_slot,
-				'some', 1) }
-		'take' { iterator_prototype_method(iterator_take_native, iterator_prototype_unbound_slot,
-				'take', 1) }
-		'toArray' { iterator_prototype_method(iterator_to_array_native,
-				iterator_prototype_unbound_slot, 'toArray', 0) }
-		else { undefined_value() }
+		'drop' {
+			iterator_prototype_method(iterator_drop_native, iterator_prototype_unbound_slot,
+				'drop', 1)
+		}
+		'every' {
+			iterator_prototype_method(iterator_every_native, iterator_prototype_unbound_slot,
+				'every', 1)
+		}
+		'filter' {
+			iterator_prototype_method(iterator_filter_native, iterator_prototype_unbound_slot,
+				'filter', 1)
+		}
+		'find' {
+			iterator_prototype_method(iterator_find_native, iterator_prototype_unbound_slot,
+				'find', 1)
+		}
+		'flatMap' {
+			iterator_prototype_method(iterator_flat_map_native, iterator_prototype_unbound_slot,
+				'flatMap', 1)
+		}
+		'forEach' {
+			iterator_prototype_method(iterator_for_each_native, iterator_prototype_unbound_slot,
+				'forEach', 1)
+		}
+		'map' {
+			iterator_prototype_method(iterator_map_native, iterator_prototype_unbound_slot, 'map',
+				1)
+		}
+		'reduce' {
+			iterator_prototype_method(iterator_reduce_native, iterator_prototype_unbound_slot,
+				'reduce', 1)
+		}
+		'some' {
+			iterator_prototype_method(iterator_some_native, iterator_prototype_unbound_slot,
+				'some', 1)
+		}
+		'take' {
+			iterator_prototype_method(iterator_take_native, iterator_prototype_unbound_slot,
+				'take', 1)
+		}
+		'toArray' {
+			iterator_prototype_method(iterator_to_array_native, iterator_prototype_unbound_slot,
+				'toArray', 0)
+		}
+		else {
+			undefined_value()
+		}
 	}
 }
 
@@ -226,5 +250,5 @@ fn (mut runtime Runtime) call_iterator_to_array_with_receiver(receiver Value) !V
 	if !iterator_receiver_is_object(receiver) {
 		return runtime.throw_type_error('Iterator.prototype.toArray receiver is not an object')
 	}
-	return array_value(runtime.iterator_object_items(receiver)!)
+	return runtime.array_value(runtime.iterator_object_items(receiver)!)
 }

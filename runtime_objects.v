@@ -502,19 +502,19 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return runtime.call_promise_member(target.value, base, args)!
 	}
 	if base.kind == .str {
-		return runtime.call_string_member(target.value, base, args)!
+		return runtime.call_primitive_value_member(target, base, args, optional_method)!
 	}
 	if base.kind == .number {
-		return runtime.call_number_member(target.value, base, args)!
+		return runtime.call_primitive_value_member(target, base, args, optional_method)!
 	}
 	if base.kind == .bigint {
-		return runtime.call_bigint_member(target.value, base, args)!
+		return runtime.call_primitive_value_member(target, base, args, optional_method)!
 	}
 	if base.kind == .boolean {
-		return runtime.call_boolean_member(target.value, base, args)!
+		return runtime.call_primitive_value_member(target, base, args, optional_method)!
 	}
 	if base.kind == .symbol {
-		return call_symbol_member(target.value, base)!
+		return runtime.call_primitive_value_member(target, base, args, optional_method)!
 	}
 	if base.kind == .regexp {
 		return runtime.call_regexp_member(target.value, base, args, target.args[0])!

@@ -64,7 +64,7 @@ fn (mut runtime Runtime) iterator_prototype_setter_ignoring_home(receiver Value,
 	if !iterator_concat_is_object(receiver) {
 		return runtime.throw_type_error('Iterator.prototype setter receiver is not an object')
 	}
-	if same_object_identity(receiver, builtin_iterator_prototype_object()) {
+	if iterator_prototype_is_reference(receiver) {
 		return runtime.throw_type_error('Iterator.prototype setter receiver is Iterator.prototype')
 	}
 	mut fields := receiver.fields.clone()

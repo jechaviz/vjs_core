@@ -263,7 +263,7 @@ fn (mut runtime Runtime) assign_named_array_property(name string, base Value, ke
 	} else {
 		fields[key] = value
 	}
-	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+	runtime.assign_name(name, value_with_own_properties_owned(base, fields, hidden))
 	return value
 }
 
@@ -335,7 +335,7 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 	hidden.delete(array_hole_storage_key(index))
 	if index > items.len {
 		fields[key] = stored
-		with_field := value_with_own_properties(base, fields, hidden)
+		with_field := value_with_own_properties_owned(base, fields, hidden)
 		updated := array_value_after_index_assignment(with_field, items, array_length_after_index_write_number(base,
 			index))
 		runtime.assign_name(name, updated)
@@ -347,7 +347,7 @@ fn (mut runtime Runtime) assign_array_numeric_index(name string, base Value, ind
 	} else {
 		items[index] = stored
 	}
-	with_items := value_with_own_properties(base, fields, hidden)
+	with_items := value_with_own_properties_owned(base, fields, hidden)
 	updated := if is_typed_array_value(base) {
 		array_value_preserve_metadata(base, items)
 	} else if base.text == 'Arguments' {

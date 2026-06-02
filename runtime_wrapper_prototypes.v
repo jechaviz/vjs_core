@@ -72,10 +72,15 @@ fn (mut runtime Runtime) current_primitive_prototype_property_value(value Value,
 	if property.kind != .undefined || has_own_property(prototype, key) {
 		return property
 	}
-	return object_property_lookup(prototype, key)
+	value_from_prototype := object_property_lookup(prototype, key)
+	if value_from_prototype.kind != .undefined || has_property(prototype, key) {
+		return value_from_prototype
+	}
+	return runtime.current_object_prototype_property_value(key, value)!
 }
 
 fn (runtime Runtime) primitive_prototype_has_property(value Value, key string) bool {
 	prototype := runtime.current_primitive_prototype(value) or { return false }
 	return has_own_property(prototype, key) || has_property(prototype, key)
+		|| is_object_prototype_builtin(key)
 }

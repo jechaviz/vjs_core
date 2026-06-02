@@ -55,7 +55,7 @@ fn iterator_inherits_from_builtin_iterator_prototype(iterator Value) bool {
 		if prototype.kind == .null {
 			return false
 		}
-		if same_object_identity(prototype, builtin_iterator_prototype_object()) {
+		if iterator_prototype_is_reference(prototype) {
 			return true
 		}
 		if !iterator_concat_is_object(prototype) {
@@ -71,7 +71,7 @@ fn wrap_for_valid_iterator_prototype_object() Value {
 	hidden['return'] = iterator_prototype_method(iterator_return_native,
 		iterator_prototype_unbound_slot, 'return', 0)
 	hidden[property_key(symbol_to_string_tag_value())] = string_value('Iterator Helper')
-	prototype := object_value_with_prototype({}, hidden, builtin_iterator_prototype_object(),
+	prototype := object_value_with_prototype({}, hidden, builtin_iterator_prototype_reference(),
 		'Array Iterator')
 	mut tagged := prototype.hidden.clone()
 	tagged[object_identity_key] =

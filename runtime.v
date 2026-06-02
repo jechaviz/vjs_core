@@ -113,6 +113,10 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 	if dom.nodes.len > policy.max_dom_nodes {
 		return error('dom exceeds policy max_dom_nodes=${policy.max_dom_nodes}')
 	}
+	mut global_values := builtin_global_scope_values(dom)
+	if policy.test262_harness_accelerators {
+		global_values['assert'] = test262_native_assert_object()
+	}
 	return Runtime{
 		policy:                        policy
 		dom:                           dom
@@ -137,7 +141,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		test262_agent_broadcast_value: undefined_value()
 		scopes:                        [
 			Scope{
-				values: builtin_global_scope_values(dom)
+				values: global_values
 			},
 		]
 	}

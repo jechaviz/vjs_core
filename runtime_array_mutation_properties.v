@@ -339,6 +339,9 @@ fn (mut runtime Runtime) array_mutation_set_array_length(receiver Value, length 
 	if !is_array_length(length) {
 		return runtime.throw_js_error('RangeError', 'Invalid array length')
 	}
+	if length == array_logical_length_number(receiver) {
+		return receiver
+	}
 	return array_value_preserve_metadata_with_length_number(receiver, receiver.items, length)
 }
 
@@ -388,7 +391,7 @@ fn array_mutation_array_host_index(receiver Value, index int, value Value) Value
 		items[index] = value
 	}
 	with_items := array_value_preserve_metadata_owned(receiver, items)
-	with_fields := value_with_own_properties(with_items, fields, hidden)
+	with_fields := value_with_own_properties_owned(with_items, fields, hidden)
 	return array_value_preserve_metadata_owned_with_length_number(with_fields, with_fields.items, array_length_after_index_write_number(receiver,
 		index))
 }

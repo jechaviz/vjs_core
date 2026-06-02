@@ -255,6 +255,10 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 		runtime.last_property_receiver_value = updated
 		return value
 	}
+	lazy_reference_value := lazy_reference_object_property_value(prototype, key)
+	if lazy_reference_value.kind != .undefined {
+		return lazy_reference_value
+	}
 	if function_prototype_is_reference(prototype)
 		&& function_prototype_reference_has_property(prototype, key) {
 		return function_prototype_reference_property_value(prototype, key)

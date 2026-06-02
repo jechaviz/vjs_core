@@ -100,7 +100,8 @@ fn generator_object(slot int) Value {
 	}
 	hidden[property_key(symbol_iterator_value())] =
 		native_function_value(generator_iterator_native, slot)
-	return object_value_with_prototype({}, hidden, builtin_iterator_prototype_object(), 'Generator')
+	return object_value_with_prototype({}, hidden, builtin_iterator_prototype_reference(),
+		'Generator')
 }
 
 fn (mut runtime Runtime) generator_scopes(func Value, arg_values []Value, this_value Value) !(Scope, Scope) {

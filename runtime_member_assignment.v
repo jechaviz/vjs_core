@@ -92,6 +92,9 @@ fn (mut runtime Runtime) value_with_assigned_own_property(base Value, property s
 	if !object_allows_property_write(base, property) {
 		return base
 	}
+	if base.kind == .array && (property == 'length' || is_array_index_property_key(property)) {
+		return value_with_member_property(base, property, value)
+	}
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
@@ -100,7 +103,7 @@ fn (mut runtime Runtime) value_with_assigned_own_property(base Value, property s
 	} else {
 		fields[property] = value
 	}
-	return value_with_own_properties(base, fields, hidden)
+	return value_with_own_properties_owned(base, fields, hidden)
 }
 
 fn (mut runtime Runtime) assign_named_object_member(name string, base Value, property string, value Value) ! {
@@ -119,8 +122,8 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 	if runtime.policy.test262_harness_accelerators && name == 'assert' {
 		if native := test262_native_assert_member(property) {
 			hidden[property] = native
-			runtime.assign_named_object_value(name, base, value_with_own_properties(base, fields,
-				hidden))
+			runtime.assign_named_object_value(name, base, value_with_own_properties_owned(base,
+				fields, hidden))
 			return
 		}
 	}
@@ -131,7 +134,8 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 	} else {
 		fields[property] = value
 	}
-	runtime.assign_named_object_value(name, base, value_with_own_properties(base, fields, hidden))
+	runtime.assign_named_object_value(name, base, value_with_own_properties_owned(base, fields,
+		hidden))
 }
 
 fn (mut runtime Runtime) assign_named_object_value(name string, base Value, value Value) {
@@ -159,7 +163,7 @@ fn (mut runtime Runtime) assign_named_own_member(name string, base Value, proper
 	} else {
 		fields[property] = value
 	}
-	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+	runtime.assign_name(name, value_with_own_properties_owned(base, fields, hidden))
 }
 
 fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, property string, value Value) ! {
@@ -183,7 +187,7 @@ fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, pro
 	} else {
 		fields[property] = value
 	}
-	runtime.assign_name(name, value_with_own_properties(base, fields, hidden))
+	runtime.assign_name(name, value_with_own_properties_owned(base, fields, hidden))
 }
 
 fn (mut runtime Runtime) assign_array_length_member(name string, base Value, value Value) !Value {

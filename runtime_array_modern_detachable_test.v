@@ -25,7 +25,7 @@ fn test_runtime_array_string_and_iterator_prototype_methods_are_detachable() {
 	source := 'var p = Array.prototype; var obj = {0: 1, 1: null, 2: undefined, 3: {toLocaleString: function () { return "L"; }}, length: 4}; var iter = p[Symbol.iterator].call(["x", "y"]); iter.next(); typeof p.toString + ":" + typeof p.toLocaleString + ":" + typeof p[Symbol.iterator] + ":" + p.toString.call(obj) + ":" + p.toLocaleString.call(obj) + ":" + iter.next().value;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'function:function:function:1,,,[object Object]:1,,,L:y'
+	assert result.value.display() == 'function:function:function:[object Object]:1,,,L:y'
 }
 
 fn test_runtime_array_copy_within_nullish_receiver_throws_type_error() {

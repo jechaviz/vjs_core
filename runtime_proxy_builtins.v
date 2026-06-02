@@ -71,11 +71,11 @@ fn proxy_target(base Value) Value {
 
 fn (runtime Runtime) proxy_target_live(base Value) Value {
 	target := proxy_target(base)
-	ref := base.hidden[proxy_target_ref_key] or { return target }
+	ref := base.hidden[proxy_target_ref_key] or { return runtime.live_identity_value(target) }
 	if ref.kind != .str {
-		return target
+		return runtime.live_identity_value(target)
 	}
-	return runtime.lookup(ref.text) or { target }
+	return runtime.lookup(ref.text) or { runtime.live_identity_value(target) }
 }
 
 fn proxy_handler(base Value) Value {

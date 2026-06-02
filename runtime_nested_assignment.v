@@ -120,7 +120,7 @@ fn value_with_member_property(base Value, prop string, value Value) !Value {
 			} else {
 				items[index] = value
 			}
-			with_items := value_with_own_properties(base, fields, hidden)
+			with_items := value_with_own_properties_owned(base, fields, hidden)
 			return array_value_preserve_metadata_with_length(with_items, items, array_length_after_index_write(base,
 				index))
 		}
@@ -132,7 +132,7 @@ fn value_with_member_property(base Value, prop string, value Value) !Value {
 		} else {
 			fields[prop] = value
 		}
-		return value_with_own_properties(base, fields, hidden)
+		return value_with_own_properties_owned(base, fields, hidden)
 	}
 	if base.kind !in [.object, .func, .native_func, .promise] {
 		return error('unsupported assignment target')
@@ -146,5 +146,5 @@ fn value_with_member_property(base Value, prop string, value Value) !Value {
 	} else {
 		fields[prop] = value
 	}
-	return value_with_own_properties(base, fields, hidden)
+	return value_with_own_properties_owned(base, fields, hidden)
 }

@@ -146,6 +146,10 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	} else {
 		false
 	}
+	mut compact_updated_closure := map[string]Value{}
+	if closure_changed {
+		compact_updated_closure = runtime.closure_env_snapshot(updated_closure)
+	}
 	if func.has_func_decls {
 		final_scope_values := runtime.scopes[scope_index].values.clone()
 		runtime.register_named_function_closure_envs(direct_function_declared_names(func.body),
@@ -154,21 +158,22 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	runtime.scopes.delete(runtime.scopes.len - 1)
 	if has_closure {
 		if closure_changed {
-			runtime.update_registered_function_closure(func, updated_closure)
+			runtime.update_registered_function_closure_snapshot(func, compact_updated_closure)
 		}
 		runtime.scopes.delete(runtime.scopes.len - 1)
 		if closure_changed {
 			runtime.last_call_function_updated = true
 			runtime.last_call_function_value = Value{
 				...func
-				closure: updated_closure.clone()
+				closure: compact_updated_closure.clone()
 			}
 		}
-		if closure_changed && runtime.closure_alias_sync_required(active_closure, updated_closure) {
-			runtime.sync_function_closure_aliases(func, updated_closure)
+		if closure_changed
+			&& runtime.closure_alias_sync_required(active_closure, compact_updated_closure) {
+			runtime.sync_function_closure_aliases(func, compact_updated_closure)
 		}
 		if closure_changed {
-			runtime.sync_closure_to_live_bindings(updated_closure)
+			runtime.sync_closure_to_live_bindings(compact_updated_closure)
 		}
 	}
 	runtime.call_depth--

@@ -389,7 +389,7 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 			return runtime.throw_type_error('Iterator constructor requires a distinct newTarget')
 		}
 		result = runtime.object_value_with_identity(object_value_with_prototype({}, {},
-			builtin_iterator_prototype_object(), 'Iterator'))
+			builtin_iterator_prototype_reference(), 'Iterator'))
 	} else if target.text == async_function_constructor_native {
 		result = runtime.async_function_constructor_value(args)!
 	} else if target.text == other_realm_async_function_constructor_native {

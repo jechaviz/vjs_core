@@ -20,6 +20,14 @@ pub fn strict_policy() RuntimePolicy {
 	return RuntimePolicy{}
 }
 
+pub fn test262_policy() RuntimePolicy {
+	return RuntimePolicy{
+		max_source_bytes:             8192
+		max_steps:                    5000000
+		test262_harness_accelerators: true
+	}
+}
+
 pub fn tiny_policy() RuntimePolicy {
 	return RuntimePolicy{
 		max_source_bytes:         2048

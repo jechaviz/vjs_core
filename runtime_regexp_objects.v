@@ -117,7 +117,7 @@ fn regexp_prototype_member_value(name string) Value {
 }
 
 fn (runtime Runtime) current_regexp_prototype_property(name string) Value {
-	if name !in regexp_prototype_method_names() {
+	if name in regexp_prototype_placeholder_names() {
 		return undefined_value()
 	}
 	prototype := runtime.current_constructor_prototype('RegExp', builtin_regexp_prototype_object())

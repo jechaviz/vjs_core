@@ -3,9 +3,8 @@ module veloscript_core
 fn (mut runtime Runtime) bound_value_for_name(name string, value Value) Value {
 	reference := runtime.binding_reference_value(value)
 	bound := runtime.value_with_closure_binding(reference, name, reference)
-	final_bound := runtime.value_with_closure_binding(bound, name, bound)
-	runtime.refresh_bound_root_identity(final_bound)
-	return final_bound
+	runtime.refresh_bound_root_identity(bound)
+	return bound
 }
 
 fn (mut runtime Runtime) refresh_bound_root_identity(value Value) {
@@ -146,7 +145,7 @@ fn (mut runtime Runtime) object_with_closure_binding(value Value, name string, b
 		}
 		hidden[key] = runtime.value_with_closure_binding(item, name, bound)
 	}
-	return value_with_own_properties(value, fields, hidden)
+	return value_with_own_properties_owned(value, fields, hidden)
 }
 
 fn (mut runtime Runtime) array_with_closure_binding(value Value, name string, bound Value) Value {
@@ -199,6 +198,13 @@ fn (mut runtime Runtime) update_registered_function_closure(func Value, closure 
 	id := function_identity(func) or { return }
 	if _ := runtime.function_closure_envs[id] {
 		runtime.function_closure_envs[id] = runtime.closure_env_snapshot(closure)
+	}
+}
+
+fn (mut runtime Runtime) update_registered_function_closure_snapshot(func Value, closure map[string]Value) {
+	id := function_identity(func) or { return }
+	if _ := runtime.function_closure_envs[id] {
+		runtime.function_closure_envs[id] = closure.clone()
 	}
 }
 
@@ -294,6 +300,11 @@ fn (mut runtime Runtime) closure_env_snapshot(values map[string]Value) map[strin
 }
 
 fn (mut runtime Runtime) closure_env_value(value Value) Value {
+	if value.kind != .func {
+		if _ := value_identity(value) {
+			return value
+		}
+	}
 	return match value.kind {
 		.func {
 			function_closure_env_reference(runtime.register_function_identity_value(value))
@@ -314,7 +325,7 @@ fn (mut runtime Runtime) closure_env_value(value Value) Value {
 					runtime.closure_env_value(item)
 				}
 			}
-			value_with_own_properties(value, fields, hidden)
+			value_with_own_properties_owned(value, fields, hidden)
 		}
 		.array {
 			mut items := []Value{cap: value.items.len}
@@ -434,12 +445,21 @@ fn (mut runtime Runtime) sync_function_closure_aliases(func Value, closure map[s
 fn value_with_function_closure(value Value, id string, closure map[string]Value) (Value, bool) {
 	return match value.kind {
 		.func {
+			if !value_contains_function_identity(value, id, 0) {
+				return value, false
+			}
 			value_function_with_function_closure(value, id, closure)
 		}
 		.object {
+			if !value_contains_function_identity(value, id, 0) {
+				return value, false
+			}
 			object_with_function_closure(value, id, closure)
 		}
 		.array {
+			if !value_contains_function_identity(value, id, 0) {
+				return value, false
+			}
 			array_with_function_closure(value, id, closure)
 		}
 		else {
@@ -506,7 +526,7 @@ fn object_with_function_closure(value Value, id string, closure map[string]Value
 	if !changed {
 		return value, false
 	}
-	return value_with_own_properties(value, fields, hidden), true
+	return value_with_own_properties_owned(value, fields, hidden), true
 }
 
 fn array_with_function_closure(value Value, id string, closure map[string]Value) (Value, bool) {
