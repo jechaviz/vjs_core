@@ -109,6 +109,32 @@ fn (mut runtime Runtime) call_string_prototype_value_method(name string, text st
 		'split' {
 			runtime.string_split_values(string_value(text), values)!
 		}
+		'repeat' {
+			count := runtime.string_repeat_value_count(values)!
+			if count < 0 {
+				return error('repeat count must be non-negative')
+			}
+			runtime.guard_string_product_bytes(text.len, count, 'String.prototype.repeat')!
+			string_value(repeat_string(text, count))
+		}
+		'padStart' {
+			target_len := runtime.string_value_integer(values, 0, 0.0)!
+			filler := runtime.string_value_pad_filler(values)!
+			if target_len > string_utf16_len(text) && filler != '' {
+				runtime.guard_string_product_bytes(max_int(1, filler.len), target_len,
+					'String.prototype.padStart')!
+			}
+			string_value(pad_string(text, target_len, filler, true))
+		}
+		'padEnd' {
+			target_len := runtime.string_value_integer(values, 0, 0.0)!
+			filler := runtime.string_value_pad_filler(values)!
+			if target_len > string_utf16_len(text) && filler != '' {
+				runtime.guard_string_product_bytes(max_int(1, filler.len), target_len,
+					'String.prototype.padEnd')!
+			}
+			string_value(pad_string(text, target_len, filler, false))
+		}
 		'match' {
 			runtime.string_match_values(string_value(text), values)!
 		}
@@ -211,6 +237,25 @@ fn (mut runtime Runtime) string_value_index(values []Value, index int, default_v
 	return int(number)
 }
 
+fn (mut runtime Runtime) string_repeat_value_count(values []Value) !int {
+	number := runtime.string_value_offset(values, 0, 0.0, false, false)!
+	if number < 0 {
+		return -1
+	}
+	if !is_finite_number(number) {
+		return error('string length must be finite')
+	}
+	return int(number)
+}
+
+fn (mut runtime Runtime) string_value_integer(values []Value, index int, default_value f64) !int {
+	number := runtime.string_value_offset(values, index, default_value, false, false)!
+	if !is_finite_number(number) {
+		return error('string length must be finite')
+	}
+	return int(number)
+}
+
 fn (mut runtime Runtime) string_value_offset(values []Value, index int, default_value f64, undefined_uses_default bool, nan_uses_default bool) !f64 {
 	if values.len <= index {
 		return default_value
@@ -224,4 +269,14 @@ fn (mut runtime Runtime) string_value_arg(values []Value, index int, default_val
 		return default_value
 	}
 	return runtime.to_js_string_value(values[index])
+}
+
+fn (mut runtime Runtime) string_value_pad_filler(values []Value) !string {
+	if values.len < 2 {
+		return ' '
+	}
+	if values[1].kind == .undefined {
+		return ' '
+	}
+	return runtime.to_js_string_value(values[1])
 }
