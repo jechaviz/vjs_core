@@ -373,8 +373,8 @@ fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, ne
 	if target.kind == .func {
 		return match target.text {
 			'Date' { runtime.reflect_construct_date_values(args) }
-			'Set' { reflect_construct_set_values(args)! }
-			'Map' { reflect_construct_map_values(args)! }
+			'Set' { runtime.reflect_construct_set_values(args)! }
+			'Map' { runtime.reflect_construct_map_values(args)! }
 			'Promise' { runtime.reflect_construct_promise_values(args)! }
 			else { runtime.reflect_construct_user_function(target, args, new_target)! }
 		}
@@ -486,27 +486,28 @@ fn (mut runtime Runtime) reflect_construct_date_values(args []Value) !Value {
 	return date_value(ms)
 }
 
-fn reflect_construct_set_values(args []Value) !Value {
+fn (mut runtime Runtime) reflect_construct_set_values(args []Value) !Value {
 	if args.len == 0 || args[0].kind == .undefined || args[0].kind == .null {
 		return set_value([])
 	}
 	mut items := []Value{}
-	for item in iterable_items(args[0])! {
+	for item in runtime.iterable_items_value(args[0])! {
 		set_insert(mut items, item)
 	}
 	return set_value(items)
 }
 
-fn reflect_construct_map_values(args []Value) !Value {
+fn (mut runtime Runtime) reflect_construct_map_values(args []Value) !Value {
 	if args.len == 0 || args[0].kind == .undefined || args[0].kind == .null {
 		return map_value([])
 	}
 	mut entries := []Value{}
-	for pair in iterable_items(args[0])! {
-		if pair.kind != .array || pair.items.len < 2 {
-			return error('Map constructor entry is not a key/value pair')
+	for entry in runtime.iterable_items_value(args[0])! {
+		pair := runtime.iterable_entry_key_value_pair(entry, 'Map constructor')!
+		if runtime.throwing {
+			return undefined_value()
 		}
-		map_upsert(mut entries, pair.items[0], pair.items[1])
+		map_upsert(mut entries, pair.key, pair.value)
 	}
 	return map_value(entries)
 }

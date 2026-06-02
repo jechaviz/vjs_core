@@ -91,6 +91,13 @@ fn test_runtime_reflect_construct_supports_existing_native_constructors() {
 	assert result.value.display() == '2:bad:true'
 }
 
+fn test_runtime_reflect_construct_collections_consume_custom_iterables() {
+	source := 'var setIterable = { [Symbol.iterator]: function(){ var i = 0; return { next: function(){ i++; return i > 3 ? {done: true} : {done: false, value: i % 2}; } }; } }; var mapIterable = { [Symbol.iterator]: function(){ var i = 0; return { next: function(){ i++; return i > 2 ? {done: true} : {done: false, value: {0: "k" + i, 1: i}}; } }; } }; var s = Reflect.construct(Set, [setIterable]); var m = Reflect.construct(Map, [mapIterable]); Array.from(s).join("-") + ":" + m.get("k1") + ":" + m.get("k2") + ":" + m.size;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1-0:1:2:2'
+}
+
 fn test_runtime_reflect_construct_error_messages_use_to_string() {
 	source := 'var calls = 0; var message = { toString: function() { calls++; return "ok"; } }; var e = Reflect.construct(Error, [message]); var a = Reflect.construct(AggregateError, [[], message]); var caught = ""; try { Reflect.construct(Error, [Symbol("x")]); } catch (err) { caught = err.name; } e.message + ":" + a.message + ":" + calls + ":" + caught;'
 	result := run(source, empty_dom(), strict_policy())
