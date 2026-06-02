@@ -321,7 +321,7 @@ fn (mut runtime Runtime) new_set_values(values []Value, constructor Value) !Valu
 		return set_value_with_constructor([], constructor)
 	}
 	mut items := []Value{}
-	for item in iterable_items(source)! {
+	for item in runtime.iterable_items_value(source)! {
 		set_insert(mut items, item)
 	}
 	return set_value_with_constructor(items, constructor)
@@ -336,7 +336,7 @@ fn (mut runtime Runtime) new_map(args []Expr) !Value {
 		return map_value([])
 	}
 	mut entries := []Value{}
-	for pair in iterable_items(source)! {
+	for pair in runtime.iterable_items_value(source)! {
 		if pair.kind != .array || pair.items.len < 2 {
 			return error('Map constructor entry is not a key/value pair')
 		}
@@ -354,7 +354,7 @@ fn (mut runtime Runtime) new_weak_set(args []Expr) !Value {
 		return weak_set_value([])
 	}
 	mut items := []Value{}
-	for item in iterable_items(source)! {
+	for item in runtime.iterable_items_value(source)! {
 		validate_weak_key('WeakSet', item)!
 		set_insert(mut items, item)
 	}
@@ -370,7 +370,7 @@ fn (mut runtime Runtime) new_weak_map(args []Expr) !Value {
 		return weak_map_value([])
 	}
 	mut entries := []Value{}
-	for pair in iterable_items(source)! {
+	for pair in runtime.iterable_items_value(source)! {
 		if pair.kind != .array || pair.items.len < 2 {
 			return error('WeakMap constructor entry is not a key/value pair')
 		}

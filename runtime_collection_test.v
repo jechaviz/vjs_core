@@ -28,6 +28,13 @@ fn test_runtime_map_constructor_pairs_and_object_entries() {
 	assert result.value.display() == '2:3:2'
 }
 
+fn test_runtime_collection_constructors_consume_custom_iterables() {
+	source := 'var setIterable = { [Symbol.iterator]: function(){ var i = 0; return { next: function(){ i++; return i > 3 ? {done: true} : {done: false, value: i % 2}; } }; } }; var mapIterable = { [Symbol.iterator]: function(){ var i = 0; return { next: function(){ i++; return i > 2 ? {done: true} : {done: false, value: ["k" + i, i]}; } }; } }; var s = new Set(setIterable); var m = new Map(mapIterable); Array.from(s).join("-") + ":" + m.get("k1") + ":" + m.get("k2") + ":" + m.size;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-0:1:2:2'
+}
+
 fn test_runtime_map_iteration_returns_pairs() {
 	result := run('var m = new Map([["a", 1], ["b", 2]]); Array.from(m).map(pair => pair[0] + pair[1]).join("-");',
 		empty_dom(), strict_policy())
