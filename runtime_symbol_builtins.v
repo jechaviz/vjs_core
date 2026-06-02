@@ -2,7 +2,7 @@ module veloscript_core
 
 fn symbol_member_value(name string, base Value) Value {
 	return match name {
-		'description' { string_value(symbol_description_text(base)) }
+		'description' { symbol_description_value(base) }
 		else { undefined_value() }
 	}
 }
@@ -40,6 +40,10 @@ fn symbol_to_string_text(value Value) string {
 }
 
 fn symbol_description_text(value Value) string {
+	description := symbol_user_description(value)
+	if description.found {
+		return description.text
+	}
 	if value.text == symbol_iterator_key {
 		return 'Symbol.iterator'
 	}
@@ -85,11 +89,45 @@ fn symbol_description_text(value Value) string {
 	if value.text.starts_with('registry:') {
 		return value.text.all_after('registry:')
 	}
-	if value.text.starts_with('user:') {
-		parts := value.text.split_nth(':', 3)
-		if parts.len == 3 {
-			return parts[2]
+	return value.text
+}
+
+fn symbol_description_value(value Value) Value {
+	description := symbol_user_description(value)
+	if description.found {
+		if description.has_description {
+			return string_value(description.text)
+		}
+		return undefined_value()
+	}
+	return string_value(symbol_description_text(value))
+}
+
+struct SymbolUserDescription {
+	found           bool
+	has_description bool
+	text            string
+}
+
+fn symbol_user_description(value Value) SymbolUserDescription {
+	if !value.text.starts_with('user:') {
+		return SymbolUserDescription{}
+	}
+	parts := value.text.split_nth(':', 4)
+	if parts.len == 4 {
+		return SymbolUserDescription{
+			found:           true
+			has_description: parts[2] == symbol_user_description_some_marker
+			text:            parts[3]
 		}
 	}
-	return value.text
+	legacy_parts := value.text.split_nth(':', 3)
+	if legacy_parts.len == 3 {
+		return SymbolUserDescription{
+			found:           true
+			has_description: true
+			text:            legacy_parts[2]
+		}
+	}
+	return SymbolUserDescription{}
 }

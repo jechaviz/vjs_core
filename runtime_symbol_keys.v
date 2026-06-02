@@ -16,6 +16,8 @@ const symbol_unscopables_key = 'unscopables'
 const symbol_dispose_key = 'dispose'
 const symbol_async_dispose_key = 'asyncDispose'
 const symbol_property_prefix = '__veloscript_symbol__:'
+const symbol_user_description_none_marker = 'none'
+const symbol_user_description_some_marker = 'some'
 
 fn symbol_iterator_value() Value {
 	return symbol_value(symbol_iterator_key)
@@ -77,18 +79,43 @@ fn symbol_async_dispose_value() Value {
 	return symbol_value(symbol_async_dispose_key)
 }
 
-fn (mut runtime Runtime) symbol_constructor_values(values []Value) Value {
-	description := if values.len > 0 { values[0].display() } else { '' }
-	runtime.symbol_counter++
-	return symbol_value('user:${runtime.symbol_counter}:${description}')
+fn (mut runtime Runtime) symbol_constructor_values(values []Value) !Value {
+	if values.len == 0 || values[0].kind == .undefined {
+		return runtime.symbol_constructor_description_value('', false)
+	}
+	description := runtime.to_js_string_value(values[0])!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return runtime.symbol_constructor_description_value(description, true)
 }
 
-fn call_symbol_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) symbol_constructor_description_value(description string, has_description bool) Value {
+	runtime.symbol_counter++
+	marker := if has_description {
+		symbol_user_description_some_marker
+	} else {
+		symbol_user_description_none_marker
+	}
+	return symbol_value('user:${runtime.symbol_counter}:${marker}:${description}')
+}
+
+fn (mut runtime Runtime) call_symbol_static_values(name string, values []Value) !Value {
 	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return match name {
-		'for' { symbol_value('registry:${value.display()}') }
-		'keyFor' { symbol_registry_key(value) }
-		else { error('unsupported Symbol.${name}') }
+		'for' {
+			key := runtime.to_js_string_value(value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			symbol_value('registry:${key}')
+		}
+		'keyFor' {
+			symbol_registry_key(value)
+		}
+		else {
+			error('unsupported Symbol.${name}')
+		}
 	}
 }
 

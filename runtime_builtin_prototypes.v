@@ -431,7 +431,7 @@ fn builtin_symbol_prototype_object() Value {
 
 fn symbol_prototype_member_value(name string, receiver Value) Value {
 	return match name {
-		'description' { string_value(symbol_description_text(receiver)) }
+		'description' { symbol_description_value(receiver) }
 		'toString' { symbol_prototype_native_function('toString', 0) }
 		'valueOf' { symbol_prototype_native_function('valueOf', 0) }
 		else { undefined_value() }

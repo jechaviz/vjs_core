@@ -102,7 +102,7 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		return runtime.call_string_static_values(name.all_after('String.'), args)
 	}
 	if name.starts_with('Symbol.') {
-		return call_symbol_static_values(name.all_after('Symbol.'), args)
+		return runtime.call_symbol_static_values(name.all_after('Symbol.'), args)
 	}
 	if is_temporal_duration_static_native(name) {
 		return runtime.call_temporal_duration_static_values(name.all_after('${temporal_duration_name}.'),

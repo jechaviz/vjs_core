@@ -13,3 +13,10 @@ fn test_runtime_symbol_description_to_string_and_value_of() {
 	assert result.ok
 	assert result.value.display() == 'local:Symbol(local):Symbol(shared):shared:true:Symbol.iterator'
 }
+
+fn test_runtime_symbol_constructor_and_for_use_to_string() {
+	source := 'var calls = []; var desc = { toString: function(){ calls.push("desc"); return "local"; } }; var key = { toString: function(){ calls.push("key"); return "shared"; } }; var local = Symbol(desc); var shared = Symbol.for(key); var implicit = Symbol.for(); var noDesc = Symbol(undefined); var emptyDesc = Symbol(""); var symbolDesc = ""; try { Symbol(Symbol("x")); } catch (e) { symbolDesc = e.name; } var symbolKey = ""; try { Symbol.for(Symbol("x")); } catch (e) { symbolKey = e.name; } [local.description, Symbol.keyFor(shared), Symbol.keyFor(implicit), calls.join(","), symbolDesc, symbolKey, noDesc.description, noDesc.toString(), emptyDesc.description, emptyDesc.toString()].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'local:shared:undefined:desc,key:TypeError:TypeError::Symbol()::Symbol()'
+}
