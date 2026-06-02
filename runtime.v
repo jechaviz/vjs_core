@@ -15,7 +15,7 @@ mut:
 	is_closure            bool
 	is_with               bool
 	with_object           Value
-	disposables           []Value
+	disposable_start      int
 }
 
 pub struct Runtime {
@@ -92,6 +92,7 @@ mut:
 	proxy_revoked_ids              map[string]bool
 	eval_var_bindings              map[string]bool
 	global_object_aliases          []string
+	using_disposables              []Value
 	call_depth                     int
 	async_depth                    int
 	async_generator_depth          int
@@ -226,9 +227,6 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			value := runtime.eval_expr(stmt.value)!
 			if stmt.mode == 'using' {
 				return runtime.declare_using(stmt.name, value)
-			}
-			if stmt.mode == 'await_using' {
-				return runtime.declare_await_using(stmt.name, value)
 			}
 			runtime.declare_mode(stmt.mode, stmt.name, value)
 			value

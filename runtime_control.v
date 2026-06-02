@@ -4,7 +4,8 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 	needs_scope := block_needs_scope(body)
 	if needs_scope {
 		runtime.scopes << Scope{
-			is_block: true
+			is_block:         true
+			disposable_start: runtime.using_disposables.len
 		}
 		for name in lexical_declared_names(body) {
 			runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
@@ -52,8 +53,8 @@ fn block_needs_scope(body []Stmt) bool {
 		if stmt.kind == .func_decl || stmt.kind == .class_decl || stmt.kind == .destructuring_decl {
 			return true
 		}
-		if stmt.kind == .var_decl && (stmt.mode == 'let' || stmt.mode == 'const'
-			|| stmt.mode == 'using' || stmt.mode == 'await_using') {
+		if stmt.kind == .var_decl
+			&& (stmt.mode == 'let' || stmt.mode == 'const' || stmt.mode == 'using') {
 			return true
 		}
 	}
@@ -119,8 +120,9 @@ fn (mut runtime Runtime) eval_with(stmt Stmt) !Value {
 		return runtime.throw_type_error('with target is not object coercible')
 	}
 	runtime.scopes << Scope{
-		is_with:     true
-		with_object: runtime.object_constructor_value(object)
+		is_with:          true
+		with_object:      runtime.object_constructor_value(object)
+		disposable_start: runtime.using_disposables.len
 	}
 	result := runtime.eval_block(stmt.body) or {
 		runtime.scopes.delete(runtime.scopes.len - 1)
@@ -134,15 +136,18 @@ fn (mut runtime Runtime) eval_for(stmt Stmt) !Value {
 	lexical_names := lexical_declared_names(stmt.init)
 	if lexical_names.len > 0 {
 		runtime.scopes << Scope{
-			is_block: true
+			is_block:         true
+			disposable_start: runtime.using_disposables.len
 		}
 		for name in lexical_names {
 			runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
 		}
 		result := runtime.eval_for_body(stmt) or {
+			runtime.dispose_scope_resources(runtime.scopes.len - 1)!
 			runtime.scopes.delete(runtime.scopes.len - 1)
 			return err
 		}
+		runtime.dispose_scope_resources(runtime.scopes.len - 1)!
 		runtime.scopes.delete(runtime.scopes.len - 1)
 		return result
 	}
@@ -181,15 +186,18 @@ fn (mut runtime Runtime) eval_for_each(stmt Stmt) !Value {
 	lexical_names := lexical_declared_names([stmt])
 	if lexical_names.len > 0 {
 		runtime.scopes << Scope{
-			is_block: true
+			is_block:         true
+			disposable_start: runtime.using_disposables.len
 		}
 		for name in lexical_names {
 			runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
 		}
 		result := runtime.eval_for_each_body(stmt) or {
+			runtime.dispose_scope_resources(runtime.scopes.len - 1)!
 			runtime.scopes.delete(runtime.scopes.len - 1)
 			return err
 		}
+		runtime.dispose_scope_resources(runtime.scopes.len - 1)!
 		runtime.scopes.delete(runtime.scopes.len - 1)
 		return result
 	}
@@ -465,7 +473,8 @@ fn (mut runtime Runtime) eval_try(stmt Stmt) !Value {
 		runtime.throwing = false
 		runtime.throw_value = undefined_value()
 		runtime.scopes << Scope{
-			is_block: true
+			is_block:         true
+			disposable_start: runtime.using_disposables.len
 		}
 		if stmt.target.kind != .empty {
 			for name in binding_pattern_bound_names(stmt.target) {
@@ -478,6 +487,7 @@ fn (mut runtime Runtime) eval_try(stmt Stmt) !Value {
 			runtime.scopes[catch_scope].annex_b_catch_var[stmt.name] = true
 		}
 		last = runtime.eval_block(stmt.else_body)!
+		runtime.dispose_scope_resources(runtime.scopes.len - 1)!
 		runtime.scopes.delete(runtime.scopes.len - 1)
 	}
 	if stmt.post.len > 0 {

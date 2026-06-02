@@ -94,10 +94,11 @@ fn (mut runtime Runtime) apply_class_static_blocks(class_name string, ctor Value
 		return ctor
 	}
 	runtime.scopes << Scope{
-		values: {
+		values:           {
 			'this':     ctor
 			class_name: ctor
 		}
+		disposable_start: runtime.using_disposables.len
 	}
 	runtime.eval_block(body) or {
 		runtime.scopes.delete(runtime.scopes.len - 1)

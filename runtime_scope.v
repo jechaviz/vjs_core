@@ -29,7 +29,9 @@ fn (runtime Runtime) binding_is_const(name string) bool {
 
 fn (mut runtime Runtime) declare(name string, value Value) {
 	if runtime.scopes.len == 0 {
-		runtime.scopes << Scope{}
+		runtime.scopes << Scope{
+			disposable_start: runtime.using_disposables.len
+		}
 	}
 	bound := runtime.bound_value_for_name(name, value)
 	last := runtime.scopes.len - 1

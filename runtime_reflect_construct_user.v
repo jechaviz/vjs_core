@@ -36,12 +36,14 @@ fn (mut runtime Runtime) reflect_construct_user_function(raw_func Value, arg_val
 	}
 	if has_closure {
 		runtime.scopes << Scope{
-			values:     active_closure.clone()
-			is_closure: true
+			values:           active_closure.clone()
+			is_closure:       true
+			disposable_start: runtime.using_disposables.len
 		}
 	}
 	runtime.scopes << Scope{
-		values: values
+		values:           values
+		disposable_start: runtime.using_disposables.len
 	}
 	if func.has_defaults {
 		runtime.apply_default_params(func, arg_values.len)!

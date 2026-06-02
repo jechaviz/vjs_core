@@ -49,20 +49,6 @@ fn test_runtime_using_declaration_nullish_and_non_disposable() {
 	assert result.value.display() == 'ok:TypeError'
 }
 
-fn test_runtime_await_using_declaration_uses_async_dispose() {
-	source := 'var out = ""; async function f(){ await using item = { [Symbol.asyncDispose](){ out += "a"; return Promise.resolve(); } }; return "r"; } f().then(v => { out = v + ":" + out; }); out;'
-	result := run(source, empty_dom(), strict_policy())
-	assert result.ok, result.error
-	assert result.value.display() == 'r:a'
-}
-
-fn test_runtime_await_using_declaration_falls_back_to_sync_dispose() {
-	source := 'var out = ""; async function f(){ await using item = { [Symbol.dispose](){ out += "s"; } }; return "r"; } f().then(v => { out = v + ":" + out; }); out;'
-	result := run(source, empty_dom(), strict_policy())
-	assert result.ok, result.error
-	assert result.value.display() == 'r:s'
-}
-
 fn test_runtime_disposable_stack_self_use_is_not_recursive() {
 	result := run('var stack = new DisposableStack(); stack.use(stack); stack.dispose(); stack.disposed;',
 		empty_dom(), strict_policy())
