@@ -144,7 +144,7 @@ fn own_property(base Value, key string) OwnProperty {
 				}
 			}
 			if data_view_prototype_is_reference(base) {
-				if key in data_view_accessor_names() {
+				if is_data_view_accessor_name(key) {
 					return OwnProperty{
 						exists:       true
 						get:          data_view_prototype_getter(key)
@@ -203,7 +203,7 @@ fn own_property(base Value, key string) OwnProperty {
 				}
 			}
 			if array_buffer_prototype_is_reference(base) {
-				if key in array_buffer_prototype_accessor_names() {
+				if is_array_buffer_prototype_accessor_name(key) {
 					return OwnProperty{
 						exists:       true
 						get:          array_buffer_prototype_getter(key)
@@ -223,7 +223,7 @@ fn own_property(base Value, key string) OwnProperty {
 				}
 			}
 			if shared_array_buffer_prototype_is_reference(base) {
-				if key in shared_array_buffer_prototype_accessor_names() {
+				if is_shared_array_buffer_prototype_accessor_name(key) {
 					return OwnProperty{
 						exists:       true
 						get:          shared_array_buffer_prototype_getter(key)

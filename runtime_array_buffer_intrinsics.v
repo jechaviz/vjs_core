@@ -119,6 +119,18 @@ fn array_buffer_prototype_accessor_names() []string {
 	return ['byteLength', 'detached', 'immutable', 'maxByteLength', 'resizable']
 }
 
+fn is_array_buffer_prototype_accessor_name(name string) bool {
+	return match name {
+		'byteLength', 'detached', 'immutable', 'maxByteLength', 'resizable' { true }
+		else { false }
+	}
+}
+
+fn is_array_buffer_prototype_accessor_get_key(key string) bool {
+	return key.starts_with(accessor_get_prefix)
+		&& is_array_buffer_prototype_accessor_name(accessor_visible_key(key))
+}
+
 fn array_buffer_prototype_method_length(name string) int {
 	return match name {
 		'resize' { 1 }
@@ -137,7 +149,7 @@ fn array_buffer_prototype_reference_property_value(value Value, key string) Valu
 	if key in array_buffer_prototype_method_names() {
 		return array_buffer_prototype_method(key, array_buffer_prototype_method_length(key))
 	}
-	if key in array_buffer_prototype_accessor_names().map(accessor_get_key(it)) {
+	if is_array_buffer_prototype_accessor_get_key(key) {
 		return array_buffer_prototype_getter(accessor_visible_key(key))
 	}
 	if key == property_key(symbol_to_string_tag_value()) {
@@ -147,7 +159,7 @@ fn array_buffer_prototype_reference_property_value(value Value, key string) Valu
 }
 
 fn array_buffer_prototype_reference_has_property(value Value, key string) bool {
-	return key in array_buffer_prototype_accessor_names()
+	return is_array_buffer_prototype_accessor_name(key)
 		|| array_buffer_prototype_reference_property_value(value, key).kind != .undefined
 }
 
@@ -157,6 +169,18 @@ fn shared_array_buffer_prototype_method_names() []string {
 
 fn shared_array_buffer_prototype_accessor_names() []string {
 	return ['byteLength', 'growable', 'maxByteLength']
+}
+
+fn is_shared_array_buffer_prototype_accessor_name(name string) bool {
+	return match name {
+		'byteLength', 'growable', 'maxByteLength' { true }
+		else { false }
+	}
+}
+
+fn is_shared_array_buffer_prototype_accessor_get_key(key string) bool {
+	return key.starts_with(accessor_get_prefix)
+		&& is_shared_array_buffer_prototype_accessor_name(accessor_visible_key(key))
 }
 
 fn shared_array_buffer_prototype_method_length(name string) int {
@@ -174,7 +198,7 @@ fn shared_array_buffer_prototype_reference_property_value(value Value, key strin
 		return shared_array_buffer_prototype_method(key,
 			shared_array_buffer_prototype_method_length(key))
 	}
-	if key in shared_array_buffer_prototype_accessor_names().map(accessor_get_key(it)) {
+	if is_shared_array_buffer_prototype_accessor_get_key(key) {
 		return shared_array_buffer_prototype_getter(accessor_visible_key(key))
 	}
 	if key == property_key(symbol_to_string_tag_value()) {
@@ -184,7 +208,7 @@ fn shared_array_buffer_prototype_reference_property_value(value Value, key strin
 }
 
 fn shared_array_buffer_prototype_reference_has_property(value Value, key string) bool {
-	return key in shared_array_buffer_prototype_accessor_names()
+	return is_shared_array_buffer_prototype_accessor_name(key)
 		|| shared_array_buffer_prototype_reference_property_value(value, key).kind != .undefined
 }
 
@@ -296,6 +320,18 @@ fn data_view_accessor_names() []string {
 	return ['buffer', 'byteLength', 'byteOffset']
 }
 
+fn is_data_view_accessor_name(name string) bool {
+	return match name {
+		'buffer', 'byteLength', 'byteOffset' { true }
+		else { false }
+	}
+}
+
+fn is_data_view_accessor_get_key(key string) bool {
+	return key.starts_with(accessor_get_prefix)
+		&& is_data_view_accessor_name(accessor_visible_key(key))
+}
+
 fn data_view_getter_method_names() []string {
 	return ['getBigInt64', 'getBigUint64', 'getFloat16', 'getFloat32', 'getFloat64', 'getInt8',
 		'getInt16', 'getInt32', 'getUint8', 'getUint16', 'getUint32']
@@ -330,7 +366,7 @@ fn data_view_prototype_reference_property_value(value Value, key string) Value {
 	if key in data_view_method_names() {
 		return data_view_prototype_method(key, data_view_method_length(key))
 	}
-	if key in data_view_accessor_names().map(accessor_get_key(it)) {
+	if is_data_view_accessor_get_key(key) {
 		return data_view_prototype_getter(accessor_visible_key(key))
 	}
 	if key == property_key(symbol_to_string_tag_value()) {

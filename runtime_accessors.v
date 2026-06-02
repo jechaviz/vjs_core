@@ -304,7 +304,7 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 		runtime.last_property_receiver_value = updated
 		return value
 	}
-	if data_view_prototype_is_reference(prototype) && key in data_view_accessor_names() {
+	if data_view_prototype_is_reference(prototype) && is_data_view_accessor_name(key) {
 		reference_getter := data_view_prototype_getter(key)
 		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
 			receiver)!
@@ -321,7 +321,7 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 		return value
 	}
 	if array_buffer_prototype_is_reference(prototype)
-		&& key in array_buffer_prototype_accessor_names() {
+		&& is_array_buffer_prototype_accessor_name(key) {
 		reference_getter := array_buffer_prototype_getter(key)
 		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
 			receiver)!
@@ -330,7 +330,7 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 		return value
 	}
 	if shared_array_buffer_prototype_is_reference(prototype)
-		&& key in shared_array_buffer_prototype_accessor_names() {
+		&& is_shared_array_buffer_prototype_accessor_name(key) {
 		reference_getter := shared_array_buffer_prototype_getter(key)
 		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
 			receiver)!
