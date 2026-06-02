@@ -301,13 +301,13 @@ fn is_supported_regexp_flag(flag u8) bool {
 }
 
 fn regexp_canonical_flags(flags string) string {
-	mut out := ''
+	mut out := strings.new_builder(8)
 	for flag in 'dgimsuvy' {
 		if flags.contains(flag.ascii_str()) {
-			out += flag.ascii_str()
+			out.write_u8(flag)
 		}
 	}
-	return out
+	return out.str()
 }
 
 fn regexp_compiled_flags(flags string) !string {

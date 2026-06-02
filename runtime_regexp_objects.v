@@ -1,5 +1,7 @@
 module veloscript_core
 
+import strings
+
 const regexp_legacy_get_prefix = 'RegExp.legacy.get.'
 const regexp_legacy_set_prefix = 'RegExp.legacy.set.'
 
@@ -173,22 +175,23 @@ fn (mut runtime Runtime) call_regexp_legacy_accessor(func Value, receiver Value,
 }
 
 fn regexp_escape_pattern(text string) string {
-	mut out := ''
 	units := utf16_code_units(text)
+	mut out := strings.new_builder(runtime_saturating_product(units.len, 6,
+		runtime_join_builder_max_capacity))
 	mut index := 0
 	mut point_index := 0
 	for index < units.len {
 		code_point, width := regexp_escape_code_point_at(units, index)
 		code_units := units[index..index + width]
 		if point_index == 0 && is_regexp_escape_alnum(code_point) {
-			out += regexp_hex_escape(code_point)
+			out.write_string(regexp_hex_escape(code_point))
 		} else {
-			out += regexp_escape_code_point(code_point, code_units)
+			out.write_string(regexp_escape_code_point(code_point, code_units))
 		}
 		index += width
 		point_index++
 	}
-	return out
+	return out.str()
 }
 
 fn regexp_escape_code_point_at(units []f64, index int) (int, int) {
@@ -268,11 +271,12 @@ fn regexp_hex_escape(ch int) string {
 }
 
 fn regexp_unicode_escape_units(units []f64) string {
-	mut out := ''
+	mut out := strings.new_builder(runtime_saturating_product(units.len, 6,
+		runtime_join_builder_max_capacity))
 	for unit in units {
-		out += regexp_unicode_escape(int(unit))
+		out.write_string(regexp_unicode_escape(int(unit)))
 	}
-	return out
+	return out.str()
 }
 
 fn regexp_unicode_escape(ch int) string {

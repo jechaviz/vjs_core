@@ -1,5 +1,7 @@
 module veloscript_core
 
+import strings
+
 struct RegExpCustomExec {
 	handled bool
 	value   Value
@@ -86,11 +88,12 @@ fn regexp_high_decimal_backref_shape(pattern string) ?int {
 }
 
 fn regexp_dot_capture_prefix(count int) string {
-	mut out := ''
+	mut out := strings.new_builder(runtime_saturating_product(count, 3,
+		runtime_join_builder_max_capacity))
 	for _ in 0 .. count {
-		out += '(.)'
+		out.write_string('(.)')
 	}
-	return out
+	return out.str()
 }
 
 fn regexp_annex_b_quantifiable_assertion_exec_value(pattern string, text string) ?Value {
