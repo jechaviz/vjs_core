@@ -139,27 +139,43 @@ fn json_encode(value Value, in_array bool, context JsonStringifyContext, depth i
 }
 
 fn json_array(value Value, context JsonStringifyContext, depth int) !string {
-	mut parts := []string{cap: value.items.len}
-	for item in value.items {
+	mut out := strings.new_builder(2 + value.items.len * 4)
+	out.write_u8(`[`)
+	for index, item in value.items {
 		encoded := json_encode(item, true, context, depth + 1)!
 		if context.gap == '' {
-			parts << encoded
+			if index > 0 {
+				out.write_u8(`,`)
+			}
+			out.write_string(encoded)
 		} else {
-			parts << json_indent(context, depth + 1) + encoded
+			if index == 0 {
+				out.write_u8(`\n`)
+			} else {
+				out.write_string(',\n')
+			}
+			out.write_string(json_indent(context, depth + 1))
+			out.write_string(encoded)
 		}
 	}
 	if context.gap == '' {
-		return '[' + parts.join(',') + ']'
+		out.write_u8(`]`)
+		return out.str()
 	}
-	if parts.len == 0 {
+	if value.items.len == 0 {
 		return '[]'
 	}
-	return '[\n' + parts.join(',\n') + '\n' + json_indent(context, depth) + ']'
+	out.write_u8(`\n`)
+	out.write_string(json_indent(context, depth))
+	out.write_u8(`]`)
+	return out.str()
 }
 
 fn json_object(value Value, context JsonStringifyContext, depth int) !string {
 	keys := json_object_keys(value, context)
-	mut parts := []string{}
+	mut out := strings.new_builder(2 + keys.len * 8)
+	out.write_u8(`{`)
+	mut wrote := false
 	for key in keys {
 		item := value.fields[key]
 		if item.kind == .undefined || item.kind == .func || item.kind == .native_func
@@ -167,19 +183,38 @@ fn json_object(value Value, context JsonStringifyContext, depth int) !string {
 			continue
 		}
 		encoded := json_encode(item, false, context, depth + 1)!
+		quoted_key := json_quote(key)
 		if context.gap == '' {
-			parts << '${json_quote(key)}:${encoded}'
+			if wrote {
+				out.write_u8(`,`)
+			}
+			out.write_string(quoted_key)
+			out.write_u8(`:`)
+			out.write_string(encoded)
 		} else {
-			parts << '${json_indent(context, depth + 1)}${json_quote(key)}: ${encoded}'
+			if !wrote {
+				out.write_u8(`\n`)
+			} else {
+				out.write_string(',\n')
+			}
+			out.write_string(json_indent(context, depth + 1))
+			out.write_string(quoted_key)
+			out.write_string(': ')
+			out.write_string(encoded)
 		}
+		wrote = true
 	}
 	if context.gap == '' {
-		return '{' + parts.join(',') + '}'
+		out.write_u8(`}`)
+		return out.str()
 	}
-	if parts.len == 0 {
+	if !wrote {
 		return '{}'
 	}
-	return '{\n' + parts.join(',\n') + '\n' + json_indent(context, depth) + '}'
+	out.write_u8(`\n`)
+	out.write_string(json_indent(context, depth))
+	out.write_u8(`}`)
+	return out.str()
 }
 
 fn json_object_keys(value Value, context JsonStringifyContext) []string {
