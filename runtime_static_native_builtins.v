@@ -48,7 +48,7 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		return call_error_static_values(name.all_after('Error.'), args)
 	}
 	if name.starts_with('JSON.') {
-		return call_json_static_values(name.all_after('JSON.'), args)
+		return runtime.call_json_static_values(name.all_after('JSON.'), args)
 	}
 	if name.starts_with('Iterator.') {
 		return runtime.call_iterator_static_values(name.all_after('Iterator.'), args)

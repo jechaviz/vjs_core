@@ -3,7 +3,13 @@ module veloscript_core
 struct JsonParser {
 	text string
 mut:
-	index int
+	index       int
+	last_source string
+}
+
+struct JsonParsedValue {
+	value  Value
+	source string
 }
 
 struct JsonStringifyContext {
@@ -15,18 +21,13 @@ struct JsonStringifyContext {
 const json_raw_brand_key = '__veloscript_json_raw__'
 
 fn (mut runtime Runtime) call_json_static(name string, args []Expr) !Value {
-	return call_json_static_values(name, runtime.eval_argument_values(args)!)
+	return runtime.call_json_static_values(name, runtime.eval_argument_values(args)!)
 }
 
-fn call_json_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_json_static_values(name string, values []Value) !Value {
 	match name {
 		'parse' {
-			if values.len == 0 {
-				return error('JSON.parse requires an argument')
-			}
-			return parse_json_value(values[0].display()) or {
-				return error('JSON.parse ${err.msg()}')
-			}
+			return runtime.json_parse_values(values)
 		}
 		'stringify' {
 			if values.len == 0 {
@@ -70,15 +71,23 @@ fn is_json_raw_value(value Value) bool {
 }
 
 fn parse_json_value(source string) !Value {
+	return parse_json_value_with_source(source)!.value
+}
+
+fn parse_json_value_with_source(source string) !JsonParsedValue {
 	mut parser := JsonParser{
 		text: source
 	}
 	value := parser.parse_value()!
+	parsed_source := parser.last_source
 	parser.skip_ws()
 	if !parser.done() {
 		return error('unexpected JSON token at ${parser.index}')
 	}
-	return value
+	return JsonParsedValue{
+		value:  value
+		source: parsed_source
+	}
 }
 
 fn (mut parser JsonParser) parse_value() !Value {
@@ -86,35 +95,34 @@ fn (mut parser JsonParser) parse_value() !Value {
 	if parser.done() {
 		return error('unexpected end of JSON input')
 	}
+	start := parser.index
 	ch := parser.text[parser.index]
-	if ch == `"` {
-		return string_value(parser.parse_string()!)
+	value := if ch == `"` {
+		string_value(parser.parse_string()!)
+	} else if ch == `{` {
+		parser.parse_object()!
+	} else if ch == `[` {
+		parser.parse_array()!
+	} else if parser.match_literal('true') {
+		bool_value(true)
+	} else if parser.match_literal('false') {
+		bool_value(false)
+	} else if parser.match_literal('null') {
+		null_value()
+	} else if ch == `-` || (ch >= `0` && ch <= `9`) {
+		parser.parse_number()!
+	} else {
+		return error('unsupported JSON value at ${parser.index}')
 	}
-	if ch == `{` {
-		return parser.parse_object()
-	}
-	if ch == `[` {
-		return parser.parse_array()
-	}
-	if parser.match_literal('true') {
-		return bool_value(true)
-	}
-	if parser.match_literal('false') {
-		return bool_value(false)
-	}
-	if parser.match_literal('null') {
-		return null_value()
-	}
-	if ch == `-` || (ch >= `0` && ch <= `9`) {
-		return parser.parse_number()
-	}
-	return error('unsupported JSON value at ${parser.index}')
+	parser.last_source = parser.text[start..parser.index]
+	return value
 }
 
 fn (mut parser JsonParser) parse_object() !Value {
 	parser.index++
 	parser.skip_ws()
 	mut fields := map[string]Value{}
+	mut hidden := map[string]Value{}
 	if parser.consume_if(`}`) {
 		return object_value(fields)
 	}
@@ -127,31 +135,38 @@ fn (mut parser JsonParser) parse_object() !Value {
 		parser.skip_ws()
 		parser.consume(`:`)!
 		fields[key] = parser.parse_value()!
+		hidden[json_parse_source_key(key)] = string_value(parser.last_source)
 		parser.skip_ws()
 		if parser.consume_if(`}`) {
 			break
 		}
 		parser.consume(`,`)!
 	}
-	return object_value(fields)
+	return object_value_with_hidden(fields, hidden, '')
 }
 
 fn (mut parser JsonParser) parse_array() !Value {
 	parser.index++
 	parser.skip_ws()
 	mut items := []Value{}
+	mut hidden := map[string]Value{}
 	if parser.consume_if(`]`) {
 		return array_value(items)
 	}
 	for {
 		items << parser.parse_value()!
+		hidden[json_parse_source_key((items.len - 1).str())] = string_value(parser.last_source)
 		parser.skip_ws()
 		if parser.consume_if(`]`) {
 			break
 		}
 		parser.consume(`,`)!
 	}
-	return array_value(items)
+	mut value := array_value(items)
+	for key, source in hidden {
+		value.hidden[key] = source
+	}
+	return value
 }
 
 fn (mut parser JsonParser) parse_string() !string {
