@@ -96,7 +96,7 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		return runtime.call_regexp_static_values(name.all_after('RegExp.'), args)
 	}
 	if name.starts_with('String.') {
-		return call_string_static_values(name.all_after('String.'), args)
+		return runtime.call_string_static_values(name.all_after('String.'), args)
 	}
 	if name.starts_with('Symbol.') {
 		return call_symbol_static_values(name.all_after('Symbol.'), args)

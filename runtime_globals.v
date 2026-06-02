@@ -260,10 +260,10 @@ fn call_number_static_values(name string, values []Value) !Value {
 }
 
 fn (mut runtime Runtime) call_string_static(name string, args []Expr) !Value {
-	return call_string_static_values(name, runtime.eval_argument_values(args)!)
+	return runtime.call_string_static_values(name, runtime.eval_argument_values(args)!)
 }
 
-fn call_string_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_string_static_values(name string, values []Value) !Value {
 	match name {
 		'fromCharCode' {
 			return string_value(string_from_char_codes(values))
@@ -272,7 +272,7 @@ fn call_string_static_values(name string, values []Value) !Value {
 			return string_value(string_from_code_points(values)!)
 		}
 		'raw' {
-			return string_raw_values(values)
+			return runtime.string_raw_values(values)
 		}
 		else {
 			return error('unsupported String.${name}')
