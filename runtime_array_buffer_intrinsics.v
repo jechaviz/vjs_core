@@ -69,9 +69,8 @@ fn builtin_array_buffer_prototype_object() Value {
 }
 
 fn builtin_array_buffer_prototype_reference() Value {
-	return builtin_object_with_identity({}, {
-		'constructor': global_native_function('ArrayBuffer')
-	}, 'ArrayBuffer.prototype', 'ArrayBuffer.prototype')
+	return array_buffer_prototype_reference_literal('ArrayBuffer.prototype',
+		'object:ArrayBuffer.prototype')
 }
 
 fn builtin_shared_array_buffer_prototype_object() Value {
@@ -91,9 +90,8 @@ fn builtin_shared_array_buffer_prototype_object() Value {
 }
 
 fn builtin_shared_array_buffer_prototype_reference() Value {
-	return builtin_object_with_identity({}, {
-		'constructor': global_native_function('SharedArrayBuffer')
-	}, 'SharedArrayBuffer.prototype', 'SharedArrayBuffer.prototype')
+	return array_buffer_prototype_reference_literal('SharedArrayBuffer.prototype',
+		'object:SharedArrayBuffer.prototype')
 }
 
 fn array_buffer_prototype_is_reference(value Value) bool {
@@ -263,7 +261,21 @@ fn builtin_data_view_prototype_object() Value {
 }
 
 fn builtin_data_view_prototype_reference() Value {
-	return builtin_object_with_identity({}, {}, 'DataView.prototype', 'DataView.prototype')
+	return array_buffer_prototype_reference_literal('DataView.prototype',
+		'object:DataView.prototype')
+}
+
+fn array_buffer_prototype_reference_literal(text string, id string) Value {
+	return Value{
+		kind:   .object
+		text:   text
+		hidden: {
+			object_identity_key: Value{
+				kind: .str
+				text: id
+			}
+		}
+	}
 }
 
 fn data_view_prototype_is_reference(value Value) bool {

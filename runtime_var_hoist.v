@@ -1,9 +1,7 @@
 module veloscript_core
 
 fn (mut runtime Runtime) predeclare_var_declarations(body []Stmt) {
-	for name in var_declared_names(body) {
-		runtime.declare_var_if_missing(name, undefined_value())
-	}
+	runtime.declare_undefined_var_names_if_missing(var_declared_names(body))
 }
 
 fn var_declared_names(body []Stmt) []string {

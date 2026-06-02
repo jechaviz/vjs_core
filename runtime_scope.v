@@ -85,6 +85,36 @@ fn (mut runtime Runtime) declare_var_if_missing(name string, value Value) {
 	}
 }
 
+fn (mut runtime Runtime) declare_undefined_var_names_if_missing(names []string) {
+	if names.len == 0 {
+		return
+	}
+	value := undefined_value()
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if runtime.scopes[offset].is_block {
+			continue
+		}
+		mut declared := []string{}
+		for name in names {
+			if _ := runtime.scopes[offset].values[name] {
+				continue
+			}
+			runtime.scopes[offset].values[name] = value
+			runtime.scopes[offset].consts.delete(name)
+			declared << name
+		}
+		if offset == 0 {
+			runtime.sync_global_binding_properties(declared, value)
+		}
+		return
+	}
+	for name in names {
+		if !runtime.has_binding(name) {
+			runtime.declare(name, value)
+		}
+	}
+}
+
 fn (mut runtime Runtime) declare_annex_b_function_var(name string, value Value) {
 	bound := runtime.bound_value_for_name(name, value)
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {

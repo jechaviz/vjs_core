@@ -119,27 +119,36 @@ fn (mut runtime Runtime) sync_global_defined_property(target Value, key_value Va
 }
 
 fn (mut runtime Runtime) sync_global_binding_property(name string, value Value) {
+	runtime.sync_global_binding_properties([name], value)
+}
+
+fn (mut runtime Runtime) sync_global_binding_properties(names []string, value Value) {
 	if runtime.scopes.len == 0 {
 		return
 	}
-	if is_runtime_global_object(value) {
-		runtime.track_global_object_alias(name)
+	if names.len == 0 {
+		return
 	}
 	base := runtime.scopes[0].values['this'] or { return }
 	if !is_runtime_global_object(base) {
 		return
 	}
 	mut result := base
-	if previous := base.hidden[name] {
-		if !is_global_binding_marker_value(previous) {
-			result.hidden[name] = value
+	for name in names {
+		if is_runtime_global_object(value) {
+			runtime.track_global_object_alias(name)
 		}
-	} else if previous := base.fields[name] {
-		if !is_global_binding_marker_value(previous) {
-			result.fields[name] = value
+		if previous := base.hidden[name] {
+			if !is_global_binding_marker_value(previous) {
+				result.hidden[name] = value
+			}
+		} else if previous := base.fields[name] {
+			if !is_global_binding_marker_value(previous) {
+				result.fields[name] = value
+			}
+		} else {
+			result.fields[name] = global_binding_marker_value(name)
 		}
-	} else {
-		result.fields[name] = global_binding_marker_value(name)
 	}
 	runtime.replace_global_object_aliases(result)
 }

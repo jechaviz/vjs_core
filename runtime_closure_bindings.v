@@ -35,6 +35,9 @@ fn (mut runtime Runtime) binding_reference_value(value Value) Value {
 }
 
 fn (mut runtime Runtime) value_with_closure_binding(value Value, name string, bound Value) Value {
+	if !value_needs_closure_binding(value) {
+		return value
+	}
 	return match value.kind {
 		.func {
 			runtime.function_with_closure_binding(value, name, bound)
@@ -52,6 +55,48 @@ fn (mut runtime Runtime) value_with_closure_binding(value Value, name string, bo
 			value
 		}
 	}
+}
+
+fn value_needs_closure_binding(value Value) bool {
+	return match value.kind {
+		.func {
+			true
+		}
+		.object {
+			value_map_needs_closure_binding(value.fields, false)
+				|| value_map_needs_closure_binding(value.hidden, true)
+				|| value_map_needs_closure_binding(value.methods, false)
+		}
+		.array, .set, .map {
+			value_items_need_closure_binding(value.items)
+				|| value_map_needs_closure_binding(value.fields, false)
+				|| value_map_needs_closure_binding(value.hidden, true)
+		}
+		else {
+			false
+		}
+	}
+}
+
+fn value_items_need_closure_binding(items []Value) bool {
+	for item in items {
+		if value_needs_closure_binding(item) {
+			return true
+		}
+	}
+	return false
+}
+
+fn value_map_needs_closure_binding(values map[string]Value, skip_internal bool) bool {
+	for key, item in values {
+		if skip_internal && is_internal_storage_key(key) {
+			continue
+		}
+		if value_needs_closure_binding(item) {
+			return true
+		}
+	}
+	return false
 }
 
 fn (mut runtime Runtime) function_with_closure_binding(value Value, name string, bound Value) Value {
