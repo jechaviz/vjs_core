@@ -62,7 +62,7 @@ fn builtin_typed_array_prototype_reference(name string) Value {
 }
 
 fn builtin_typed_array_intrinsic_constructor() Value {
-	return global_native_function('TypedArray').with_hidden_static_methods(typed_array_intrinsic_constructor_hidden(builtin_typed_array_intrinsic_prototype_object()))
+	return global_native_function('TypedArray').with_hidden_static_methods(typed_array_intrinsic_constructor_hidden(builtin_typed_array_intrinsic_prototype_reference()))
 }
 
 fn typed_array_value(name string, items []Value) Value {
@@ -466,8 +466,8 @@ fn (mut runtime Runtime) call_typed_array_member(target Expr, base Value, args [
 		'set' { runtime.typed_array_set(target, base, args) }
 		'setFromBase64' { runtime.typed_array_set_from_base64(target, base, args) }
 		'setFromHex' { runtime.typed_array_set_from_hex(target, base, args) }
-		'toBase64' { typed_array_to_base64(base) }
-		'toHex' { typed_array_to_hex(base) }
+		'toBase64' { runtime.typed_array_to_base64(base, args) }
+		'toHex' { runtime.typed_array_to_hex(base) }
 		'every' { runtime.typed_array_every(base, args) }
 		'forEach' { runtime.typed_array_for_each(base, args) }
 		'some' { runtime.typed_array_some(base, args) }
@@ -522,30 +522,54 @@ fn (mut runtime Runtime) typed_array_entries(base Value) !Value {
 	return runtime.iterator_object_from_source_with_kind(base, 'entry', true)
 }
 
-fn typed_array_to_hex(base Value) !Value {
+fn (mut runtime Runtime) typed_array_to_hex(base Value) !Value {
 	if base.text != 'Uint8Array' {
-		return error('unsupported ${base.text}.prototype.toHex')
+		return runtime.throw_type_error('Uint8Array.prototype.toHex receiver is not a Uint8Array')
+	}
+	runtime.typed_array_validate_read_target(base, 'Uint8Array.prototype.toHex')!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	return uint8_array_to_hex_value(base)
 }
 
-fn typed_array_to_base64(base Value) !Value {
+fn (mut runtime Runtime) typed_array_to_base64(base Value, args []Expr) !Value {
 	if base.text != 'Uint8Array' {
-		return error('unsupported ${base.text}.prototype.toBase64')
+		return runtime.throw_type_error('Uint8Array.prototype.toBase64 receiver is not a Uint8Array')
 	}
-	return uint8_array_to_base64_value(base)
+	runtime.typed_array_validate_read_target(base, 'Uint8Array.prototype.toBase64')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	options_value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }
+	if runtime.throwing {
+		return undefined_value()
+	}
+	options := runtime.uint8_base64_encode_options(options_value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return uint8_array_to_base64_value(base, options)
 }
 
 fn (mut runtime Runtime) typed_array_set_from_hex(target Expr, base Value, args []Expr) !Value {
 	if base.text != 'Uint8Array' {
-		return error('unsupported ${base.text}.prototype.setFromHex')
+		return runtime.throw_type_error('Uint8Array.prototype.setFromHex receiver is not a Uint8Array')
+	}
+	runtime.typed_array_validate_write_target(base, 'Uint8Array.prototype.setFromHex')!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	return runtime.uint8_array_set_from_hex(target, base, args)
 }
 
 fn (mut runtime Runtime) typed_array_set_from_base64(target Expr, base Value, args []Expr) !Value {
 	if base.text != 'Uint8Array' {
-		return error('unsupported ${base.text}.prototype.setFromBase64')
+		return runtime.throw_type_error('Uint8Array.prototype.setFromBase64 receiver is not a Uint8Array')
+	}
+	runtime.typed_array_validate_write_target(base, 'Uint8Array.prototype.setFromBase64')!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	return runtime.uint8_array_set_from_base64(target, base, args)
 }

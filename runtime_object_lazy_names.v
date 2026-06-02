@@ -51,6 +51,10 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	if typed_array_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, typed_array_prototype_reference_property_names())
 	}
+	if typed_array_intrinsic_prototype_is_reference(base) {
+		append_missing_property_names(mut keys,
+			typed_array_intrinsic_prototype_reference_property_names())
+	}
 	if iterator_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, iterator_prototype_string_property_names())
 	}
@@ -128,6 +132,12 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 		append_missing_property_names(mut keys, [
 			property_key(symbol_iterator_value()),
 			property_key(symbol_dispose_value()),
+			to_string_tag_key,
+		])
+	}
+	if typed_array_intrinsic_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, [
+			property_key(symbol_iterator_value()),
 			to_string_tag_key,
 		])
 	}

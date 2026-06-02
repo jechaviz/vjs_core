@@ -45,33 +45,45 @@ fn (runtime Runtime) global_scope_binding_value(name string) ?Value {
 	return runtime.scopes[0].values[name] or { none }
 }
 
+fn (runtime Runtime) live_global_object_value(base Value) Value {
+	if is_compact_global_object_reference(base) {
+		live := runtime.global_this_value()
+		if same_object_identity(base, live) && !is_compact_global_object_reference(live) {
+			return live
+		}
+	}
+	return base
+}
+
 fn (runtime Runtime) global_object_data_property_value(base Value, key string) ?Value {
-	if !is_runtime_global_object(base) {
+	live := runtime.live_global_object_value(base)
+	if !is_runtime_global_object(live) {
 		return none
 	}
-	if value := base.fields[key] {
+	if value := live.fields[key] {
 		if is_global_binding_marker_value(value) {
 			return runtime.global_scope_binding_value(key) or { undefined_value() }
 		}
 		return runtime.live_identity_value(value)
 	}
-	if value := base.hidden[key] {
+	if value := live.hidden[key] {
 		if is_global_binding_marker_value(value) {
 			return runtime.global_scope_binding_value(key) or { undefined_value() }
 		}
 		return runtime.live_identity_value(value)
 	}
-	if global_object_lazy_builtin_property_exists(base, key) {
+	if global_object_lazy_builtin_property_exists(live, key) {
 		return runtime.global_scope_binding_value(key) or { undefined_value() }
 	}
 	return none
 }
 
 fn (runtime Runtime) global_object_own_property(base Value, key string) ?OwnProperty {
-	if !is_runtime_global_object(base) {
+	live := runtime.live_global_object_value(base)
+	if !is_runtime_global_object(live) {
 		return none
 	}
-	if value := base.fields[key] {
+	if value := live.fields[key] {
 		resolved := if is_global_binding_marker_value(value) {
 			runtime.global_scope_binding_value(key) or { undefined_value() }
 		} else {
@@ -80,12 +92,12 @@ fn (runtime Runtime) global_object_own_property(base Value, key string) ?OwnProp
 		return OwnProperty{
 			exists:       true
 			value:        resolved
-			writable:     property_descriptor_writable(base, key)
+			writable:     property_descriptor_writable(live, key)
 			enumerable:   true
-			configurable: property_descriptor_configurable(base, key, true)
+			configurable: property_descriptor_configurable(live, key, true)
 		}
 	}
-	if value := base.hidden[key] {
+	if value := live.hidden[key] {
 		resolved := if is_global_binding_marker_value(value) {
 			runtime.global_scope_binding_value(key) or { undefined_value() }
 		} else {
@@ -94,25 +106,26 @@ fn (runtime Runtime) global_object_own_property(base Value, key string) ?OwnProp
 		return OwnProperty{
 			exists:       true
 			value:        resolved
-			writable:     property_descriptor_writable(base, key)
-			enumerable:   property_descriptor_enumerable(base, key, false)
-			configurable: property_descriptor_configurable(base, key, true)
+			writable:     property_descriptor_writable(live, key)
+			enumerable:   property_descriptor_enumerable(live, key, false)
+			configurable: property_descriptor_configurable(live, key, true)
 		}
 	}
-	if global_object_lazy_builtin_property_exists(base, key) {
+	if global_object_lazy_builtin_property_exists(live, key) {
 		return OwnProperty{
 			exists:       true
 			value:        runtime.global_scope_binding_value(key) or { undefined_value() }
-			writable:     property_descriptor_writable(base, key)
-			enumerable:   property_descriptor_enumerable(base, key, false)
-			configurable: property_descriptor_configurable(base, key, true)
+			writable:     property_descriptor_writable(live, key)
+			enumerable:   property_descriptor_enumerable(live, key, false)
+			configurable: property_descriptor_configurable(live, key, true)
 		}
 	}
 	return none
 }
 
 fn (mut runtime Runtime) sync_global_defined_property(target Value, key_value Value, descriptor Value, result Value) {
-	if runtime.scopes.len == 0 || !is_runtime_global_object(target) {
+	live_target := runtime.live_global_object_value(target)
+	if runtime.scopes.len == 0 || !is_runtime_global_object(live_target) {
 		return
 	}
 	runtime.replace_global_object_aliases(result)
@@ -133,15 +146,19 @@ fn (mut runtime Runtime) sync_global_binding_properties(names []string, value Va
 	if names.len == 0 {
 		return
 	}
+	if is_runtime_global_object(value) {
+		for name in names {
+			runtime.track_global_object_alias(name)
+		}
+		runtime.replace_global_object_aliases(runtime.live_global_object_value(value))
+		return
+	}
 	base := runtime.scopes[0].values['this'] or { return }
 	if !is_runtime_global_object(base) {
 		return
 	}
 	mut result := base
 	for name in names {
-		if is_runtime_global_object(value) {
-			runtime.track_global_object_alias(name)
-		}
 		if previous := base.hidden[name] {
 			if !is_global_binding_marker_value(previous) {
 				result.hidden[name] = value
@@ -163,16 +180,17 @@ fn (mut runtime Runtime) replace_global_object_aliases(result Value) {
 	if runtime.scopes.len == 0 || !is_runtime_global_object(result) {
 		return
 	}
+	reference := global_object_reference_value(result)
 	runtime.scopes[0].values['this'] = result
-	runtime.scopes[0].values['globalThis'] = result
-	runtime.scopes[0].values['window'] = result
+	runtime.scopes[0].values['globalThis'] = reference
+	runtime.scopes[0].values['window'] = reference
 	for name in runtime.global_object_aliases {
 		if name in ['this', 'globalThis', 'window'] {
 			continue
 		}
 		if value := runtime.scopes[0].values[name] {
 			if is_runtime_global_object(value) {
-				runtime.scopes[0].values[name] = result
+				runtime.scopes[0].values[name] = reference
 			}
 		}
 	}

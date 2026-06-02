@@ -26,6 +26,10 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		runtime.ops << dom_op(.set_title, '', 'title', value.display(), 0)
 		return handled_member_assign(value)
 	}
+	if base_expr.kind == .identifier && is_runtime_global_object(base) {
+		runtime.assign_global_object_member(base_expr.value, base, target.value, value)!
+		return handled_member_assign(value)
+	}
 	if base_expr.kind == .identifier
 		&& (base.kind == .object || base.kind == .func || base.kind == .native_func) {
 		runtime.assign_named_object_member(base_expr.value, base, target.value, value)!
@@ -60,6 +64,35 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		return handled_member_assign(value)
 	}
 	return unhandled_member_assign()
+}
+
+fn (mut runtime Runtime) assign_global_object_member(name string, base Value, property string, value Value) ! {
+	target := runtime.live_global_object_value(base)
+	if accessor_set_key(property) in target.hidden || accessor_get_key(property) in target.hidden {
+		if runtime.object_set_property_value(target, property, value)! {
+			return
+		}
+	}
+	if !object_allows_property_write(target, property) {
+		return
+	}
+	mut fields := target.fields.clone()
+	mut hidden := target.hidden.clone()
+	hidden.delete(lazy_deleted_key(property))
+	if is_private_name(property) || global_object_assignment_prefers_hidden(target, property)
+		|| property in hidden {
+		hidden[property] = value
+	} else {
+		fields[property] = value
+	}
+	updated := value_with_own_properties_owned(target, fields, hidden)
+	if runtime.scopes.len > 0 {
+		if _ := runtime.scopes[0].values[property] {
+			runtime.scopes[0].values[property] = value
+		}
+	}
+	runtime.track_global_object_alias(name)
+	runtime.replace_global_object_aliases(updated)
 }
 
 fn (mut runtime Runtime) assign_nested_index_member(target Expr, value Value) !MemberAssignResult {
@@ -107,63 +140,67 @@ fn (mut runtime Runtime) value_with_assigned_own_property(base Value, property s
 }
 
 fn (mut runtime Runtime) assign_named_object_member(name string, base Value, property string, value Value) ! {
-	if runtime.object_set_property_value(base, property, value)! {
+	target := runtime.live_global_object_value(base)
+	if runtime.object_set_property_value(target, property, value)! {
 		return
 	}
-	if runtime.assign_typed_array_prototype_property(name, base, property, value)! {
+	if runtime.assign_typed_array_prototype_property(name, target, property, value)! {
 		return
 	}
-	if !object_allows_property_write(base, property) {
+	if !object_allows_property_write(target, property) {
 		return
 	}
-	mut fields := base.fields.clone()
-	mut hidden := base.hidden.clone()
+	mut fields := target.fields.clone()
+	mut hidden := target.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
 	if runtime.policy.test262_harness_accelerators && name == 'assert' {
 		if native := test262_native_assert_member(property) {
 			hidden[property] = native
-			runtime.assign_named_object_value(name, base, value_with_own_properties_owned(base,
+			runtime.assign_named_object_value(name, target, value_with_own_properties_owned(target,
 				fields, hidden))
 			return
 		}
 	}
-	if is_private_name(property) || global_object_assignment_prefers_hidden(base, property) {
+	if is_private_name(property) || global_object_assignment_prefers_hidden(target, property) {
 		hidden[property] = value
 	} else if property in hidden {
 		hidden[property] = value
 	} else {
 		fields[property] = value
 	}
-	runtime.assign_named_object_value(name, base, value_with_own_properties_owned(base, fields,
+	runtime.assign_named_object_value(name, target, value_with_own_properties_owned(target, fields,
 		hidden))
 }
 
 fn (mut runtime Runtime) assign_named_object_value(name string, base Value, value Value) {
-	runtime.assign_name(name, value)
 	if is_runtime_global_object(base) {
+		runtime.track_global_object_alias(name)
 		runtime.replace_global_object_aliases(value)
+		return
 	}
+	runtime.assign_name(name, value)
 }
 
 fn (mut runtime Runtime) assign_named_own_member(name string, base Value, property string, value Value) ! {
-	if runtime.object_set_property_value(base, property, value)! {
+	target := runtime.live_global_object_value(base)
+	if runtime.object_set_property_value(target, property, value)! {
 		return
 	}
-	if runtime.assign_typed_array_prototype_property(name, base, property, value)! {
+	if runtime.assign_typed_array_prototype_property(name, target, property, value)! {
 		return
 	}
-	if !object_allows_property_write(base, property) {
+	if !object_allows_property_write(target, property) {
 		return
 	}
-	mut fields := base.fields.clone()
-	mut hidden := base.hidden.clone()
+	mut fields := target.fields.clone()
+	mut hidden := target.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
-	if property in hidden || global_object_assignment_prefers_hidden(base, property) {
+	if property in hidden || global_object_assignment_prefers_hidden(target, property) {
 		hidden[property] = value
 	} else {
 		fields[property] = value
 	}
-	runtime.assign_name(name, value_with_own_properties_owned(base, fields, hidden))
+	runtime.assign_name(name, value_with_own_properties_owned(target, fields, hidden))
 }
 
 fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, property string, value Value) ! {

@@ -32,8 +32,9 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 			return runtime.new_array_buffer_like_values(native_super.text, arg_values)
 		}
 		if is_typed_array_native(native_super.text) {
-			return runtime.typed_array_constructor_values(native_super.text.all_after('Global.'),
+			base := runtime.typed_array_constructor_values(native_super.text.all_after('Global.'),
 				arg_values)!
+			return runtime.reflect_apply_new_target(base, native_super, func)!
 		}
 	}
 	if !is_constructor && func.body.len == 0 {

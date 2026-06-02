@@ -42,6 +42,48 @@ fn test_runtime_uint8_array_base64_static_and_member_helpers() {
 	assert result.value.display() == 'AQID:1-2-3:4:2:ChQ=:function'
 }
 
+fn test_runtime_uint8_array_base64_options_support_url_alphabet_and_padding() {
+	source := 'var from = Uint8Array.fromBase64("-_8", { alphabet: "base64url" }).toHex(); var encoded = new Uint8Array([251, 255]).toBase64({ alphabet: "base64url", omitPadding: true }); from + ":" + encoded;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'fbff:-_8'
+}
+
+fn test_runtime_uint8_array_set_from_hex_stops_at_target_capacity() {
+	source := 'var target = new Uint8Array(1); var report = target.setFromHex("0102zz"); report.read + ":" + report.written + ":" + target.toHex();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:1:01'
+}
+
+fn test_runtime_uint8_array_set_from_base64_uses_capacity_backpressure() {
+	source := 'var full = new Uint8Array(3); var fullReport = full.setFromBase64("AQID!!!!"); var small = new Uint8Array(2); var smallReport = small.setFromBase64("AQID"); fullReport.read + ":" + fullReport.written + ":" + full.join("-") + "|" + smallReport.read + ":" + smallReport.written + ":" + small.join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4:3:1-2-3|0:0:0-0'
+}
+
+fn test_runtime_uint8_array_base64_last_chunk_handling() {
+	source := 'var loose = Uint8Array.fromBase64("AQI").join("-"); var stopped = Uint8Array.fromBase64("AQI", { lastChunkHandling: "stop-before-partial" }).length; var strict = ""; try { Uint8Array.fromBase64("AQI", { lastChunkHandling: "strict" }); } catch (e) { strict = e.name; } loose + ":" + stopped + ":" + strict;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1-2:0:SyntaxError'
+}
+
+fn test_runtime_uint8_array_base64_and_hex_type_errors_are_catchable() {
+	source := 'var names = []; for (var call of [function() { Uint8Array.fromBase64(1); }, function() { Uint8Array.fromHex(1); }, function() { new Uint8Array([1]).toBase64(1); }]) { try { call(); } catch (e) { names.push(e.name); } } names.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError,TypeError,TypeError'
+}
+
+fn test_runtime_uint8_array_subclass_inherits_species_and_new_target() {
+	source := 'class MyArray extends Uint8Array { constructor(...args) { super(...args); this.ready = true; } } var sample = new MyArray(2); (sample instanceof MyArray) + ":" + (sample.constructor === MyArray) + ":" + (MyArray[Symbol.species] === MyArray) + ":" + sample.ready;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:true'
+}
+
 fn test_runtime_uint8_array_base64_and_hex_reject_invalid_input() {
 	mut rejected_base64 := false
 	uint8_array_from_base64_value('!!!!') or {

@@ -36,21 +36,13 @@ fn (mut runtime Runtime) call_typed_array_static_values_with_this(name string, v
 			if owner != 'Uint8Array' {
 				return error('unsupported ${owner}.${method}')
 			}
-			mut text := ''
-			if values.len > 0 {
-				text = to_js_string(values[0])
-			}
-			uint8_array_from_hex_value(text)!
+			runtime.uint8_array_from_hex_static(values)!
 		}
 		'fromBase64' {
 			if owner != 'Uint8Array' {
 				return error('unsupported ${owner}.${method}')
 			}
-			mut text := ''
-			if values.len > 0 {
-				text = to_js_string(values[0])
-			}
-			uint8_array_from_base64_value(text)!
+			runtime.uint8_array_from_base64_static(values)!
 		}
 		else {
 			error('unsupported ${owner}.${method}')

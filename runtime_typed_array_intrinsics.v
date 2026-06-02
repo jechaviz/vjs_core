@@ -88,6 +88,72 @@ fn typed_array_to_string_tag_getter() Value {
 		'get [Symbol.toStringTag]', 0)
 }
 
+fn typed_array_intrinsic_prototype_reference_property_value(key string) Value {
+	if key == 'constructor' {
+		return typed_array_intrinsic_constructor_reference()
+	}
+	if key in ['buffer', 'byteLength', 'byteOffset'] {
+		return typed_array_prototype_getter(key)
+	}
+	if key == accessor_get_key(property_key(symbol_to_string_tag_value())) {
+		return typed_array_to_string_tag_getter()
+	}
+	if key == property_key(symbol_iterator_value()) {
+		return typed_array_prototype_method('values', 0)
+	}
+	return typed_array_prototype_member_value(key)
+}
+
+fn typed_array_intrinsic_prototype_reference_has_property(key string) bool {
+	if key in ['constructor', 'buffer', 'byteLength', 'byteOffset',
+		property_key(symbol_to_string_tag_value()), property_key(symbol_iterator_value())] {
+		return true
+	}
+	if _ := typed_array_prototype_method_length(key) {
+		return true
+	}
+	return false
+}
+
+fn typed_array_intrinsic_prototype_reference_property_names() []string {
+	return [
+		'constructor',
+		'buffer',
+		'byteLength',
+		'byteOffset',
+		'at',
+		'copyWithin',
+		'entries',
+		'every',
+		'fill',
+		'filter',
+		'find',
+		'findIndex',
+		'findLast',
+		'findLastIndex',
+		'forEach',
+		'includes',
+		'indexOf',
+		'join',
+		'keys',
+		'lastIndexOf',
+		'map',
+		'reduce',
+		'reduceRight',
+		'reverse',
+		'set',
+		'slice',
+		'some',
+		'sort',
+		'subarray',
+		'toLocaleString',
+		'toReversed',
+		'toSorted',
+		'values',
+		'with',
+	]
+}
+
 fn typed_array_prototype_member_value(name string) Value {
 	if length := typed_array_prototype_method_length(name) {
 		return typed_array_prototype_method(name, length)

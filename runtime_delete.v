@@ -46,7 +46,11 @@ fn (mut runtime Runtime) delete_named_property(name string, key string) !Value {
 	}
 	outcome := runtime.delete_value_member_property(base, key)!
 	if outcome.updated {
-		runtime.assign_name(name, outcome.value)
+		if is_runtime_global_object(outcome.value) {
+			runtime.replace_global_object_aliases(outcome.value)
+		} else {
+			runtime.assign_name(name, outcome.value)
+		}
 	}
 	return runtime.delete_boolean_result(outcome.ok)
 }
@@ -101,27 +105,28 @@ fn (mut runtime Runtime) delete_value_member_property(base Value, key string) !D
 			}
 		}
 	}
-	if base.kind !in [.object, .array, .func, .native_func, .regexp] {
+	target := runtime.live_global_object_value(base)
+	if target.kind !in [.object, .array, .func, .native_func, .regexp] {
 		return DeleteMemberOutcome{
 			ok:    true
-			value: base
+			value: target
 		}
 	}
-	property := own_property(base, key)
+	property := runtime.global_object_own_property(target, key) or { own_property(target, key) }
 	if property.exists && !property.configurable {
 		return DeleteMemberOutcome{
-			value: base
+			value: target
 		}
 	}
 	if !property.exists {
 		return DeleteMemberOutcome{
 			ok:    true
-			value: base
+			value: target
 		}
 	}
 	return DeleteMemberOutcome{
 		ok:      true
-		value:   value_with_deleted_property(base, key)
+		value:   value_with_deleted_property(target, key)
 		updated: true
 	}
 }

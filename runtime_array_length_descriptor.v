@@ -9,7 +9,7 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 	if values.len < 3 {
 		return error('Object.defineProperty requires target, key, and descriptor')
 	}
-	target := values[0]
+	target := runtime.live_global_object_value(values[0])
 	key := property_key(values[1])
 	descriptor := values[2]
 	if descriptor.kind != .object {
@@ -28,6 +28,7 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 		}
 	}
 	mut live_values := values.clone()
+	live_values[0] = target
 	live_values[2] = live_descriptor
 	mut value := object_define_property_values(live_values) or {
 		if throw_on_failure {

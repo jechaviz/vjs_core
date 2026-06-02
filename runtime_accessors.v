@@ -61,6 +61,15 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if lazy_reference_value.kind != .undefined {
 		return lazy_reference_value
 	}
+	if typed_array_intrinsic_prototype_is_reference(base) {
+		value := typed_array_intrinsic_prototype_reference_property_value(key)
+		if value.kind != .undefined {
+			return value
+		}
+		if key == property_key(symbol_to_string_tag_value()) {
+			return undefined_value()
+		}
+	}
 	if prototype := runtime.live_stored_prototype(base) {
 		value := runtime.prototype_own_property_value(prototype, key, base)!
 		if value.kind != .undefined || has_own_property(prototype, key) {
@@ -154,6 +163,15 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	lazy_reference_value := lazy_reference_object_property_value(base, key)
 	if lazy_reference_value.kind != .undefined {
 		return lazy_reference_value
+	}
+	if typed_array_intrinsic_prototype_is_reference(base) {
+		value := typed_array_intrinsic_prototype_reference_property_value(key)
+		if value.kind != .undefined {
+			return value
+		}
+		if key == property_key(symbol_to_string_tag_value()) {
+			return undefined_value()
+		}
 	}
 	if prototype := runtime.live_stored_prototype(base) {
 		value := runtime.prototype_own_property_value(prototype, key, receiver)!

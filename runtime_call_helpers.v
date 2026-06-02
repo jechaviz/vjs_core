@@ -60,8 +60,10 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		return result
 	}
 	if is_typed_array_native(parent.text) {
-		result := runtime.typed_array_constructor_values(parent.text.all_after('Global.'),
+		constructor := runtime.lookup(new_target_binding_name) or { parent }
+		base := runtime.typed_array_constructor_values(parent.text.all_after('Global.'),
 			runtime.eval_argument_values(args)!)!
+		result := runtime.reflect_apply_new_target(base, parent, constructor)!
 		if !runtime.throwing {
 			runtime.assign_name('this', result)
 		}

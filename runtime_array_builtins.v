@@ -28,7 +28,7 @@ fn is_array_length(value f64) bool {
 
 fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {
 	if is_typed_array_value(base)
-		&& target.value in ['slice', 'subarray', 'set', 'setFromBase64', 'setFromHex', 'toBase64', 'toHex', 'at', 'join', 'toLocaleString', 'toReversed', 'toSorted', 'with', 'fill', 'copyWithin', 'reverse', 'sort', 'map', 'filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'reduce', 'reduceRight', 'includes', 'indexOf', 'lastIndexOf', 'keys', 'values', 'entries'] {
+		&& target.value in ['slice', 'subarray', 'set', 'setFromBase64', 'setFromHex', 'toBase64', 'toHex', 'at', 'join', 'toLocaleString', 'toReversed', 'toSorted', 'with', 'fill', 'copyWithin', 'reverse', 'sort', 'map', 'filter', 'every', 'forEach', 'some', 'find', 'findIndex', 'findLast', 'findLastIndex', 'reduce', 'reduceRight', 'includes', 'indexOf', 'lastIndexOf', 'keys', 'values', 'entries'] {
 		return runtime.call_typed_array_member(target, base, args)!
 	}
 	if stored_own_property_exists(base, target.value) {
@@ -232,7 +232,8 @@ fn array_member_needs_lookup(base Value, name string) bool {
 	if !array_direct_builtin_member_name(name) {
 		return true
 	}
-	if name in base.proto_fields || name in base.proto_hidden || accessor_get_key(name) in base.proto_hidden {
+	if name in base.proto_fields || name in base.proto_hidden
+		|| accessor_get_key(name) in base.proto_hidden {
 		return true
 	}
 	prototype := array_stored_prototype(base) or { return false }
@@ -240,9 +241,9 @@ fn array_member_needs_lookup(base Value, name string) bool {
 }
 
 fn array_direct_builtin_member_name(name string) bool {
-	return name in ['push', 'pop', 'shift', 'unshift', 'concat', 'reverse', 'fill', 'sort', 'toSorted',
-		'join', 'at', 'slice', 'splice', 'map', 'flatMap', 'filter', 'forEach', 'some', 'every',
-		'find', 'findIndex', 'findLast', 'findLastIndex', 'flat', 'reduce', 'reduceRight',
+	return name in ['push', 'pop', 'shift', 'unshift', 'concat', 'reverse', 'fill', 'sort',
+		'toSorted', 'join', 'at', 'slice', 'splice', 'map', 'flatMap', 'filter', 'forEach', 'some',
+		'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flat', 'reduce', 'reduceRight',
 		'toReversed', 'toSpliced', 'with', 'includes', 'indexOf', 'lastIndexOf', 'copyWithin',
 		'keys', 'values', 'entries']
 }

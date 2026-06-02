@@ -477,6 +477,10 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 				static_methods[name] = promise_constructor_static_property_value(name)
 			}
 		}
+		if parent.kind == .native_func && is_typed_array_native(parent.text) {
+			static_methods[accessor_get_key(property_key(symbol_species_value()))] =
+				typed_array_species_getter()
+		}
 		for name, value in parent.fields {
 			static_fields[name] = value
 		}
