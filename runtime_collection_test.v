@@ -35,6 +35,20 @@ fn test_runtime_collection_constructors_consume_custom_iterables() {
 	assert result.value.display() == '1-0:1:2:2'
 }
 
+fn test_runtime_map_constructor_reads_array_like_entry_pairs() {
+	source := 'var pair = {0: "a", 1: 7}; var missing = ["b"]; var m = new Map([pair, missing]); m.get("a") + ":" + m.has("b") + ":" + m.get("b") + ":" + m.size;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '7:true:undefined:2'
+}
+
+fn test_runtime_weak_map_constructor_reads_array_like_entry_pairs() {
+	source := 'var key = {}; var pair = {0: key, 1: 9}; var wm = new WeakMap([pair]); wm.get(key);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '9'
+}
+
 fn test_runtime_map_iteration_returns_pairs() {
 	result := run('var m = new Map([["a", 1], ["b", 2]]); Array.from(m).map(pair => pair[0] + pair[1]).join("-");',
 		empty_dom(), strict_policy())

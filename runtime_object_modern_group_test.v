@@ -14,6 +14,13 @@ fn test_runtime_object_from_entries_uses_to_property_key() {
 	assert result.value.display() == '2:3:name-b:true:key'
 }
 
+fn test_runtime_object_from_entries_uses_undefined_for_missing_pair_values() {
+	result := run('var obj = Object.fromEntries([["a"]]); Object.prototype.hasOwnProperty.call(obj, "a") + ":" + obj.a;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:undefined'
+}
+
 fn test_runtime_object_keys_values_entries_coerce_primitives_seed() {
 	result := run('Object.keys(42).length + ":" + Object.values(true).length + ":" + Object.entries(false).length + ":" + Object.keys(BigInt(1)).length + ":" + Object.keys(Symbol("x")).length;',
 		empty_dom(), strict_policy())

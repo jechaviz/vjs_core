@@ -336,11 +336,12 @@ fn (mut runtime Runtime) new_map(args []Expr) !Value {
 		return map_value([])
 	}
 	mut entries := []Value{}
-	for pair in runtime.iterable_items_value(source)! {
-		if pair.kind != .array || pair.items.len < 2 {
-			return error('Map constructor entry is not a key/value pair')
+	for entry in runtime.iterable_items_value(source)! {
+		pair := runtime.iterable_entry_key_value_pair(entry, 'Map constructor')!
+		if runtime.throwing {
+			return undefined_value()
 		}
-		map_upsert(mut entries, pair.items[0], pair.items[1])
+		map_upsert(mut entries, pair.key, pair.value)
 	}
 	return map_value(entries)
 }
@@ -370,12 +371,13 @@ fn (mut runtime Runtime) new_weak_map(args []Expr) !Value {
 		return weak_map_value([])
 	}
 	mut entries := []Value{}
-	for pair in runtime.iterable_items_value(source)! {
-		if pair.kind != .array || pair.items.len < 2 {
-			return error('WeakMap constructor entry is not a key/value pair')
+	for entry in runtime.iterable_items_value(source)! {
+		pair := runtime.iterable_entry_key_value_pair(entry, 'WeakMap constructor')!
+		if runtime.throwing {
+			return undefined_value()
 		}
-		validate_weak_key('WeakMap', pair.items[0])!
-		map_upsert(mut entries, pair.items[0], pair.items[1])
+		validate_weak_key('WeakMap', pair.key)!
+		map_upsert(mut entries, pair.key, pair.value)
 	}
 	return weak_map_value(entries)
 }
