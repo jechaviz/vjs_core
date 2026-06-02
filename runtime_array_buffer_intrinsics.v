@@ -115,6 +115,18 @@ fn array_buffer_prototype_method_names() []string {
 		'transferToFixedLength']
 }
 
+fn is_array_buffer_prototype_method_name(name string) bool {
+	return match name {
+		'resize', 'slice', 'sliceToImmutable', 'transfer', 'transferToImmutable',
+		'transferToFixedLength' {
+			true
+		}
+		else {
+			false
+		}
+	}
+}
+
 fn array_buffer_prototype_accessor_names() []string {
 	return ['byteLength', 'detached', 'immutable', 'maxByteLength', 'resizable']
 }
@@ -146,7 +158,7 @@ fn array_buffer_prototype_reference_property_value(value Value, key string) Valu
 	if key == 'constructor' {
 		return global_native_function('ArrayBuffer')
 	}
-	if key in array_buffer_prototype_method_names() {
+	if is_array_buffer_prototype_method_name(key) {
 		return array_buffer_prototype_method(key, array_buffer_prototype_method_length(key))
 	}
 	if is_array_buffer_prototype_accessor_get_key(key) {
@@ -165,6 +177,10 @@ fn array_buffer_prototype_reference_has_property(value Value, key string) bool {
 
 fn shared_array_buffer_prototype_method_names() []string {
 	return ['grow', 'slice']
+}
+
+fn is_shared_array_buffer_prototype_method_name(name string) bool {
+	return name == 'grow' || name == 'slice'
 }
 
 fn shared_array_buffer_prototype_accessor_names() []string {
@@ -194,7 +210,7 @@ fn shared_array_buffer_prototype_reference_property_value(value Value, key strin
 	if key == 'constructor' {
 		return global_native_function('SharedArrayBuffer')
 	}
-	if key in shared_array_buffer_prototype_method_names() {
+	if is_shared_array_buffer_prototype_method_name(key) {
 		return shared_array_buffer_prototype_method(key,
 			shared_array_buffer_prototype_method_length(key))
 	}
@@ -316,6 +332,10 @@ fn data_view_method_names() []string {
 	return names
 }
 
+fn is_data_view_method_name(name string) bool {
+	return is_data_view_getter_method_name(name) || is_data_view_setter_method_name(name)
+}
+
 fn data_view_accessor_names() []string {
 	return ['buffer', 'byteLength', 'byteOffset']
 }
@@ -337,9 +357,33 @@ fn data_view_getter_method_names() []string {
 		'getInt16', 'getInt32', 'getUint8', 'getUint16', 'getUint32']
 }
 
+fn is_data_view_getter_method_name(name string) bool {
+	return match name {
+		'getBigInt64', 'getBigUint64', 'getFloat16', 'getFloat32', 'getFloat64', 'getInt8',
+		'getInt16', 'getInt32', 'getUint8', 'getUint16', 'getUint32' {
+			true
+		}
+		else {
+			false
+		}
+	}
+}
+
 fn data_view_setter_method_names() []string {
 	return ['setBigInt64', 'setBigUint64', 'setFloat16', 'setFloat32', 'setFloat64', 'setInt8',
 		'setInt16', 'setInt32', 'setUint8', 'setUint16', 'setUint32']
+}
+
+fn is_data_view_setter_method_name(name string) bool {
+	return match name {
+		'setBigInt64', 'setBigUint64', 'setFloat16', 'setFloat32', 'setFloat64', 'setInt8',
+		'setInt16', 'setInt32', 'setUint8', 'setUint16', 'setUint32' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn data_view_method_length(name string) int {
@@ -363,7 +407,7 @@ fn data_view_prototype_reference_property_value(value Value, key string) Value {
 	if key == 'constructor' {
 		return global_native_function('DataView')
 	}
-	if key in data_view_method_names() {
+	if is_data_view_method_name(key) {
 		return data_view_prototype_method(key, data_view_method_length(key))
 	}
 	if is_data_view_accessor_get_key(key) {
