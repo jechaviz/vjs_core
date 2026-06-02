@@ -1,5 +1,7 @@
 module veloscript_core
 
+import strings
+
 struct JsonParser {
 	text string
 mut:
@@ -171,21 +173,32 @@ fn (mut parser JsonParser) parse_array() !Value {
 
 fn (mut parser JsonParser) parse_string() !string {
 	parser.consume(`"`)!
-	mut out := ''
+	start := parser.index
+	mut segment_start := start
+	mut out := strings.new_builder(parser.text.len - start)
 	for !parser.done() {
 		ch := parser.text[parser.index]
-		parser.index++
 		if ch == `"` {
-			return out
+			if out.len == 0 {
+				value := parser.text[start..parser.index]
+				parser.index++
+				return value
+			}
+			out.write_string(parser.text[segment_start..parser.index])
+			parser.index++
+			return out.str()
 		}
 		if ch == `\\` {
-			out += parser.parse_string_escape()!
+			out.write_string(parser.text[segment_start..parser.index])
+			parser.index++
+			out.write_string(parser.parse_string_escape()!)
+			segment_start = parser.index
 			continue
 		}
 		if ch < 0x20 {
-			return error('unescaped JSON control character at ${parser.index - 1}')
+			return error('unescaped JSON control character at ${parser.index}')
 		}
-		out += ch.ascii_str()
+		parser.index++
 	}
 	return error('unterminated JSON string')
 }
