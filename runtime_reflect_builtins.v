@@ -240,6 +240,11 @@ fn (mut runtime Runtime) reflect_get_own_property_descriptor_values(values []Val
 		property := runtime.typed_array_own_property(values[0], property_key(values[1]))!
 		return own_property_descriptor_value(property)
 	}
+	if values.len >= 2 {
+		if property := runtime.global_object_own_property(values[0], property_key(values[1])) {
+			return own_property_descriptor_value(property)
+		}
+	}
 	return object_get_own_property_descriptor_values(values)
 }
 

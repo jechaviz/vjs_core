@@ -28,7 +28,6 @@ fn array_constructor_static_method_names() []string {
 	return ['from', 'fromAsync', 'isArray', 'of']
 }
 
-
 fn builtin_json_object() Value {
 	return object_value_with_hidden({}, {
 		'isRawJSON': static_native_function('JSON', 'isRawJSON')
@@ -54,7 +53,7 @@ fn reflect_object_property_value(key string) Value {
 }
 
 fn reflect_object_has_property(key string) bool {
-	return reflect_object_property_value(key).kind != .undefined
+	return key in reflect_static_method_names()
 }
 
 fn reflect_static_method_names() []string {
@@ -77,25 +76,51 @@ fn reflect_static_method_names() []string {
 
 fn builtin_atomics_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
-	mut hidden := {
-		'add':             static_native_function('Atomics', 'add')
-		'and':             static_native_function('Atomics', 'and')
-		'compareExchange': static_native_function('Atomics', 'compareExchange')
-		'exchange':        static_native_function('Atomics', 'exchange')
-		'isLockFree':      static_native_function('Atomics', 'isLockFree')
-		'load':            static_native_function('Atomics', 'load')
-		'notify':          static_native_function('Atomics', 'notify')
-		'or':              static_native_function('Atomics', 'or')
-		'pause':           static_native_function('Atomics', 'pause')
-		'store':           static_native_function('Atomics', 'store')
-		'sub':             static_native_function('Atomics', 'sub')
-		'wait':            static_native_function('Atomics', 'wait')
-		'waitAsync':       static_native_function('Atomics', 'waitAsync')
-		'xor':             static_native_function('Atomics', 'xor')
-	}
+	mut hidden := map[string]Value{}
 	hidden[tag_key] = string_value('Atomics')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return object_value_with_prototype({}, hidden, builtin_object_prototype_object(), 'Atomics')
+}
+
+fn atomics_object_is_lazy(value Value) bool {
+	return value.kind == .object && value.text == 'Atomics'
+}
+
+fn atomics_object_property_value(key string) Value {
+	if key in atomics_static_method_names() {
+		return static_native_function('Atomics', key)
+	}
+	return undefined_value()
+}
+
+fn atomics_object_has_property(key string) bool {
+	return key in atomics_static_method_names()
+}
+
+fn atomics_static_method_names() []string {
+	return [
+		'add',
+		'and',
+		'compareExchange',
+		'exchange',
+		'isLockFree',
+		'load',
+		'notify',
+		'or',
+		'pause',
+		'store',
+		'sub',
+		'wait',
+		'waitAsync',
+		'xor',
+	]
+}
+
+fn lazy_static_object_has_own_property(base Value, key string) bool {
+	return (math_object_is_lazy(base) && math_object_has_property(key))
+		|| (reflect_object_is_lazy(base) && reflect_object_has_property(key))
+		|| (atomics_object_is_lazy(base) && atomics_object_has_property(key))
+		|| (test262_object_is_lazy(base) && test262_object_has_property(key))
 }
 
 fn builtin_date_constructor() Value {
@@ -251,7 +276,7 @@ fn math_object_property_value(key string) Value {
 }
 
 fn math_object_has_property(key string) bool {
-	return math_object_property_value(key).kind != .undefined
+	return key in math_static_method_names()
 }
 
 fn math_static_method_names() []string {

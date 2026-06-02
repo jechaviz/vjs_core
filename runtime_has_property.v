@@ -29,6 +29,9 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if reflect_object_is_lazy(base) && reflect_object_has_property(key) {
 		return true
 	}
+	if atomics_object_is_lazy(base) && atomics_object_has_property(key) {
+		return true
+	}
 	if promise_constructor_is_lazy(base) && promise_constructor_static_has_property(key) {
 		return true
 	}

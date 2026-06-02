@@ -465,6 +465,9 @@ fn has_own_property(base Value, key string) bool {
 			if key in base.fields {
 				return true
 			}
+			if lazy_static_object_has_own_property(base, key) {
+				return true
+			}
 			if accessor_get_key(key) in base.hidden {
 				return true
 			}

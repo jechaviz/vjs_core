@@ -1,14 +1,38 @@
 module veloscript_core
 
+const global_binding_marker_prefix = '__veloscript_global_binding__:'
+
 fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 	mut values := builtin_global_values(dom)
-	mut hidden := values.clone()
+	mut hidden := global_binding_marker_hidden(values.keys())
+	for alias in ['window', 'globalThis', 'this'] {
+		hidden[alias] = global_binding_marker_value(alias)
+	}
 	hidden[object_identity_key] = string_value('object:global')
 	global := object_value_with_hidden({}, hidden, 'Window')
 	values['window'] = global
 	values['globalThis'] = global
 	values['this'] = global
 	return values
+}
+
+fn global_binding_marker_hidden(names []string) map[string]Value {
+	mut hidden := map[string]Value{}
+	for name in names {
+		hidden[name] = global_binding_marker_value(name)
+	}
+	return hidden
+}
+
+fn global_binding_marker_value(name string) Value {
+	return Value{
+		kind: .object
+		text: global_binding_marker_prefix + name
+	}
+}
+
+fn is_global_binding_marker_value(value Value) bool {
+	return value.kind == .object && value.text.starts_with(global_binding_marker_prefix)
 }
 
 fn (runtime Runtime) global_this_value() Value {
@@ -18,6 +42,59 @@ fn (runtime Runtime) global_this_value() Value {
 		}
 	}
 	return object_value({})
+}
+
+fn (runtime Runtime) global_scope_binding_value(name string) ?Value {
+	if runtime.scopes.len == 0 {
+		return none
+	}
+	return runtime.scopes[0].values[name] or { none }
+}
+
+fn (runtime Runtime) global_object_data_property_value(base Value, key string) ?Value {
+	if !is_runtime_global_object(base) {
+		return none
+	}
+	if value := base.fields[key] {
+		return runtime.live_identity_value(value)
+	}
+	if value := base.hidden[key] {
+		if is_global_binding_marker_value(value) {
+			return runtime.global_scope_binding_value(key) or { undefined_value() }
+		}
+		return runtime.live_identity_value(value)
+	}
+	return none
+}
+
+fn (runtime Runtime) global_object_own_property(base Value, key string) ?OwnProperty {
+	if !is_runtime_global_object(base) {
+		return none
+	}
+	if value := base.fields[key] {
+		return OwnProperty{
+			exists:       true
+			value:        runtime.live_identity_value(value)
+			writable:     property_descriptor_writable(base, key)
+			enumerable:   true
+			configurable: property_descriptor_configurable(base, key, true)
+		}
+	}
+	if value := base.hidden[key] {
+		resolved := if is_global_binding_marker_value(value) {
+			runtime.global_scope_binding_value(key) or { undefined_value() }
+		} else {
+			runtime.live_identity_value(value)
+		}
+		return OwnProperty{
+			exists:       true
+			value:        resolved
+			writable:     property_descriptor_writable(base, key)
+			enumerable:   property_descriptor_enumerable(base, key, false)
+			configurable: property_descriptor_configurable(base, key, true)
+		}
+	}
+	return none
 }
 
 fn (mut runtime Runtime) sync_global_defined_property(target Value, key_value Value, descriptor Value, result Value) {
@@ -42,15 +119,13 @@ fn (mut runtime Runtime) sync_global_binding_property(name string, value Value) 
 	if !is_runtime_global_object(base) {
 		return
 	}
+	mut result := base
 	if _ := base.hidden[name] {
-		mut hidden := base.hidden.clone()
-		hidden[name] = value
-		runtime.replace_global_object_aliases(value_with_own_properties(base, base.fields, hidden))
+		result.hidden[name] = value
 	} else {
-		mut fields := base.fields.clone()
-		fields[name] = value
-		runtime.replace_global_object_aliases(value_with_own_fields_shared_hidden(base, fields))
+		result.fields[name] = value
 	}
+	runtime.replace_global_object_aliases(result)
 }
 
 fn (mut runtime Runtime) replace_global_object_aliases(result Value) {
@@ -212,7 +287,7 @@ fn test262_object_property_value(key string) Value {
 }
 
 fn test262_object_has_property(key string) bool {
-	return test262_object_property_value(key).kind != .undefined
+	return key in test262_object_lazy_property_names()
 }
 
 fn test262_object_lazy_property_names() []string {

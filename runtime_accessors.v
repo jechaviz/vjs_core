@@ -35,6 +35,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 			return runtime.object_get_property_value(live, key)
 		}
 	}
+	if value := runtime.global_object_data_property_value(base, key) {
+		return value
+	}
 	if value := own_data_property_value(base, key) {
 		return runtime.live_identity_value(value)
 	}
@@ -122,6 +125,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key string, receiver Value) !Value {
 	if base.kind == .proxy {
 		return runtime.proxy_get(base, key)
+	}
+	if value := runtime.global_object_data_property_value(base, key) {
+		return value
 	}
 	if value := own_data_property_value(base, key) {
 		return runtime.live_identity_value(value)

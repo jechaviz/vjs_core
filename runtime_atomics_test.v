@@ -95,10 +95,10 @@ fn test_runtime_atomics_bitwise_dynamic_constructor_updates_shared_views() {
 }
 
 fn test_runtime_atomics_bitwise_static_surface_and_detached_calls_seed() {
-	result := run('var a = new Int32Array([12]); var and = Atomics.and; var or = globalThis.Atomics.or; var xor = window.Atomics.xor; var descriptor = Object.getOwnPropertyDescriptor(Atomics, "and"); and(a, 0, 10) + ":" + a[0] + ":" + or(a, 0, 2) + ":" + a[0] + ":" + xor(a, 0, 15) + ":" + a[0] + ":" + typeof Atomics.and + ":" + Object.keys(Atomics).length + ":" + Object.getOwnPropertyNames(Atomics).includes("xor") + ":" + descriptor.enumerable;',
+	result := run('var a = new Int32Array([12]); var and = Atomics.and; var or = globalThis.Atomics.or; var xor = window.Atomics.xor; var descriptor = Object.getOwnPropertyDescriptor(Atomics, "and"); and(a, 0, 10) + ":" + a[0] + ":" + or(a, 0, 2) + ":" + a[0] + ":" + xor(a, 0, 15) + ":" + a[0] + ":" + typeof Atomics.and + ":" + Object.keys(Atomics).length + ":" + Object.getOwnPropertyNames(Atomics).includes("xor") + ":" + Object.hasOwn(Atomics, "and") + ":" + descriptor.enumerable;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '12:8:8:10:10:5:function:0:true:false'
+	assert result.value.display() == '12:8:8:10:10:5:function:0:true:true:false'
 }
 
 fn test_runtime_atomics_preserves_synthetic_buffer_identity() {

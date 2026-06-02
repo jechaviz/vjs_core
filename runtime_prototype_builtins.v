@@ -92,6 +92,12 @@ fn object_property_lookup(base Value, key string) Value {
 			return reflect_property
 		}
 	}
+	if atomics_object_is_lazy(base) {
+		atomics_property := atomics_object_property_value(key)
+		if atomics_property.kind != .undefined {
+			return atomics_property
+		}
+	}
 	if promise_constructor_is_lazy(base) {
 		promise_property := promise_constructor_static_property_value(key)
 		if promise_property.kind != .undefined {
@@ -283,6 +289,9 @@ fn has_property(base Value, key string) bool {
 		return true
 	}
 	if reflect_object_is_lazy(base) && reflect_object_has_property(key) {
+		return true
+	}
+	if atomics_object_is_lazy(base) && atomics_object_has_property(key) {
 		return true
 	}
 	if promise_constructor_is_lazy(base) && promise_constructor_static_has_property(key) {

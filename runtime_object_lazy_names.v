@@ -13,6 +13,9 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	if reflect_object_is_lazy(base) {
 		append_missing_property_names(mut keys, reflect_static_method_names())
 	}
+	if atomics_object_is_lazy(base) {
+		append_missing_property_names(mut keys, atomics_static_method_names())
+	}
 	if test262_object_is_lazy(base) {
 		append_missing_property_names(mut keys, test262_object_lazy_property_names())
 	}
