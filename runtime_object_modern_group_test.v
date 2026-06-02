@@ -28,6 +28,13 @@ fn test_runtime_object_group_by_groups_iterables_with_callback_index() {
 	assert result.value.display() == '1-3:2-4:aa:b:xy:a:bb:function'
 }
 
+fn test_runtime_object_group_by_uses_to_property_key() {
+	source := 'var calls = []; var s = Symbol("s"); var grouped = Object.groupBy(["a", "b", "c"], function(value, index) { if (index === 0) return s; return { toString: function(){ calls.push(value); return value === "b" ? "name" : "tail"; } }; }); var symbols = Object.getOwnPropertySymbols(grouped); (Object.getPrototypeOf(grouped) === null) + ":" + grouped[s].join("") + ":" + grouped.name.join("") + ":" + grouped.tail.join("") + ":" + Object.keys(grouped).join("-") + ":" + (symbols[0] === s) + ":" + calls.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:a:b:c:name-tail:true:b,c'
+}
+
 fn test_runtime_object_group_by_requires_callable_callback() {
 	result := run('Object.groupBy([1], null);', empty_dom(), strict_policy())
 	assert !result.ok
