@@ -14,7 +14,7 @@ fn array_constructor_is_lazy(value Value) bool {
 }
 
 fn array_constructor_static_property_value(key string) Value {
-	if key in array_constructor_static_method_names() {
+	if array_constructor_static_method_name(key) {
 		return static_native_function('Array', key)
 	}
 	return undefined_value()
@@ -37,14 +37,14 @@ fn json_object_is_lazy(value Value) bool {
 }
 
 fn json_object_property_value(key string) Value {
-	if key in json_static_method_names() {
+	if json_static_method_name(key) {
 		return static_native_function('JSON', key)
 	}
 	return undefined_value()
 }
 
 fn json_object_has_property(key string) bool {
-	return key in json_static_method_names()
+	return json_static_method_name(key)
 }
 
 fn json_static_method_names() []string {
@@ -60,14 +60,14 @@ fn reflect_object_is_lazy(value Value) bool {
 }
 
 fn reflect_object_property_value(key string) Value {
-	if key in reflect_static_method_names() {
+	if reflect_static_method_name(key) {
 		return static_native_function('Reflect', key)
 	}
 	return undefined_value()
 }
 
 fn reflect_object_has_property(key string) bool {
-	return key in reflect_static_method_names()
+	return reflect_static_method_name(key)
 }
 
 fn reflect_static_method_names() []string {
@@ -102,14 +102,14 @@ fn atomics_object_is_lazy(value Value) bool {
 }
 
 fn atomics_object_property_value(key string) Value {
-	if key in atomics_static_method_names() {
+	if atomics_static_method_name(key) {
 		return static_native_function('Atomics', key)
 	}
 	return undefined_value()
 }
 
 fn atomics_object_has_property(key string) bool {
-	return key in atomics_static_method_names()
+	return atomics_static_method_name(key)
 }
 
 fn atomics_static_method_names() []string {
@@ -159,14 +159,14 @@ fn object_constructor_is_lazy(value Value) bool {
 }
 
 fn object_constructor_static_property_value(key string) Value {
-	if key in object_constructor_static_method_names() {
+	if object_constructor_static_method_name(key) {
 		return static_native_function('Object', key)
 	}
 	return undefined_value()
 }
 
 fn object_constructor_static_has_property(key string) bool {
-	return key in object_constructor_static_method_names()
+	return object_constructor_static_method_name(key)
 }
 
 fn object_constructor_static_method_names() []string {
@@ -232,7 +232,7 @@ fn symbol_constructor_is_lazy(value Value) bool {
 }
 
 fn symbol_constructor_static_property_value(key string) Value {
-	if key in symbol_constructor_static_method_names() {
+	if symbol_constructor_static_method_name(key) {
 		return static_native_function('Symbol', key)
 	}
 	return undefined_value()
@@ -259,14 +259,14 @@ fn promise_constructor_is_lazy(value Value) bool {
 }
 
 fn promise_constructor_static_property_value(key string) Value {
-	if key in promise_constructor_static_method_names() {
+	if promise_constructor_static_method_name(key) {
 		return static_native_function('Promise', key)
 	}
 	return undefined_value()
 }
 
 fn promise_constructor_static_has_property(key string) bool {
-	return promise_constructor_static_property_value(key).kind != .undefined
+	return promise_constructor_static_method_name(key)
 }
 
 fn promise_constructor_static_method_names() []string {
@@ -307,7 +307,7 @@ fn promise_prototype_reference_property_value(value Value, key string) Value {
 	if key == 'constructor' {
 		return builtin_promise_constructor()
 	}
-	if key in promise_prototype_method_names() {
+	if promise_prototype_method_name(key) {
 		return promise_prototype_member_value(key)
 	}
 	if key == property_key(symbol_to_string_tag_value()) {
@@ -348,14 +348,14 @@ fn math_object_is_lazy(value Value) bool {
 }
 
 fn math_object_property_value(key string) Value {
-	if key in math_static_method_names() {
+	if math_static_method_name(key) {
 		return static_native_function('Math', key)
 	}
 	return undefined_value()
 }
 
 fn math_object_has_property(key string) bool {
-	return key in math_static_method_names()
+	return math_static_method_name(key)
 }
 
 fn math_static_method_names() []string {
@@ -418,7 +418,7 @@ fn number_constructor_is_lazy(value Value) bool {
 }
 
 fn number_constructor_static_property_value(key string) Value {
-	if key in number_constructor_static_method_names() {
+	if number_constructor_static_method_name(key) {
 		return static_native_function('Number', key)
 	}
 	return undefined_value()
