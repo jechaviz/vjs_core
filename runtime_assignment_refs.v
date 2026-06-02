@@ -9,6 +9,43 @@ struct AssignmentRef {
 	value    Value
 }
 
+fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
+	if target.kind == .object || target.kind == .array {
+		runtime.bind_pattern(target, value, false)!
+		return value
+	}
+	member_result := runtime.assign_direct_member(target, value)!
+	if member_result.handled {
+		return member_result.value
+	}
+	nested_index_result := runtime.assign_nested_index_member(target, value)!
+	if nested_index_result.handled {
+		return nested_index_result.value
+	}
+	if target.kind == .index && target.args.len == 2 && target.args[0].kind == .identifier {
+		return runtime.assign_index(target.args[0].value, target.args[1], value)!
+	}
+	if runtime.can_assign_nested_member(target) {
+		return runtime.assign_nested_member(target, value)!
+	}
+	if target.kind == .identifier {
+		return runtime.assign_identifier(target.value, value)!
+	}
+	return error('unsupported assignment target')
+}
+
+fn (mut runtime Runtime) assign_expr(target Expr, value_expr Expr) !Value {
+	value := runtime.eval_expr(value_expr)!
+	result := runtime.assign(target, value)!
+	runtime.record_member_assignment_ref(target, value_expr)!
+	return result
+}
+
+fn (mut runtime Runtime) assign_index(name string, key_expr Expr, value Value) !Value {
+	key := runtime.eval_expr(key_expr)!
+	return runtime.assign_index_value(name, key, value)
+}
+
 fn (mut runtime Runtime) compound_assign(target Expr, op string, value_expr Expr) !Value {
 	reference := runtime.assignment_ref(target)!
 	if runtime.throwing {
