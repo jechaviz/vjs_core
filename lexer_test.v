@@ -195,6 +195,13 @@ fn test_lexer_reads_regexp_literals_without_breaking_division() {
 	assert flags == 'i'
 }
 
+fn test_lexer_regexp_context_keeps_division_distinct() {
+	tokens := lex('return /x/.test(s); a = /y/; a / b;') or { panic(err.msg()) }
+	assert tokens[1].kind == .regexp
+	assert tokens[10].kind == .regexp
+	assert tokens[13].kind == .slash
+}
+
 fn test_lexer_blocks_unknown_characters() {
 	lex('a @ b') or {
 		assert err.msg().contains('unsupported character')

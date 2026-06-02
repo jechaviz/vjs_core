@@ -103,7 +103,7 @@ fn template_slash_starts_regexp(bytes []u8) bool {
 		}
 		index--
 	}
-	return bytes[index] in [`(`, `{`, `[`, `,`, `:`, `?`, `=`, `!`, `&`, `|`, `;`]
+	return lexer_template_prefix_allows_regexp(bytes[index])
 }
 
 fn copy_regexp_template_expression(source string, start int, mut bytes []u8) !int {
@@ -175,16 +175,9 @@ fn can_start_regexp(tokens []Token) bool {
 	}
 	previous := tokens[tokens.len - 1]
 	if previous.kind == .name {
-		return previous.lit in ['return', 'throw', 'case', 'delete', 'typeof', 'void', 'in',
-			'instanceof', 'else', 'do', 'yield', 'await']
+		return lexer_name_allows_regexp(previous.lit)
 	}
-	return previous.kind in [.lparen, .lbrace, .lbracket, .comma, .colon, .question, .semicolon,
-		.assign, .plus_assign, .minus_assign, .star_assign, .star_star_assign, .slash_assign,
-		.and_assign, .or_assign, .nullish_assign, .amp_assign, .pipe_assign, .caret_assign,
-		.shift_left_assign, .shift_right_assign, .shift_right_unsigned_assign, .bang, .plus, .minus,
-		.star, .star_star, .slash, .percent, .amp, .pipe, .caret, .tilde, .shift_left, .shift_right,
-		.shift_right_unsigned, .lt, .lte, .gte, .gt, .eq, .strict_eq, .neq, .strict_neq, .and_and,
-		.or_or, .arrow, .question_question]
+	return lexer_kind_allows_regexp(previous.kind)
 }
 
 fn is_name_start(ch u8) bool {

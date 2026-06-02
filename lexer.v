@@ -121,7 +121,7 @@ pub fn lex(source string) ![]Token {
 }
 
 fn is_numeric_prefix(ch u8) bool {
-	return ch in [`b`, `B`, `o`, `O`, `x`, `X`]
+	return ch == `b` || ch == `B` || ch == `o` || ch == `O` || ch == `x` || ch == `X`
 }
 
 fn read_prefixed_number(source string, start int) !int {
