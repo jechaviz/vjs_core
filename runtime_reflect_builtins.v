@@ -407,7 +407,9 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		result = runtime.suppressed_error_object_value_from_values(args)!
 	} else if is_disposable_stack_constructor(name) {
 		result = runtime.disposable_stack_construct_value(name)
-	} else if is_global_object_array_constructor(name) || is_error_constructor(name) {
+	} else if is_error_constructor(name) {
+		result = runtime.call_runtime_coercive_global_builtin_values(name, args)!
+	} else if is_global_object_array_constructor(name) {
 		result = call_global_builtin_values(name, args)!
 	} else if is_typed_array_native(target.text) {
 		result = runtime.typed_array_constructor_values(name, args)!

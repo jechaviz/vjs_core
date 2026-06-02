@@ -77,6 +77,13 @@ fn test_runtime_reflect_construct_supports_existing_native_constructors() {
 	assert result.value.display() == '2:bad:true'
 }
 
+fn test_runtime_reflect_construct_error_messages_use_to_string() {
+	source := 'var calls = 0; var message = { toString: function() { calls++; return "ok"; } }; var e = Reflect.construct(Error, [message]); var a = Reflect.construct(AggregateError, [[], message]); var caught = ""; try { Reflect.construct(Error, [Symbol("x")]); } catch (err) { caught = err.name; } e.message + ":" + a.message + ":" + calls + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ok:ok:2:TypeError'
+}
+
 fn test_runtime_reflect_construct_requires_array_arguments_list() {
 	result := run('function Box() {} Reflect.construct(Box, "bad");', empty_dom(), strict_policy())
 	assert !result.ok
