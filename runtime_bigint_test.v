@@ -22,10 +22,10 @@ fn test_runtime_bigint_decimal_division_preserves_large_values() {
 }
 
 fn test_runtime_bigint_to_string_preserves_large_decimal_and_radix_values() {
-	source := 'var q = (BigInt(2049_187_497_660) * 100_000_000_000n) / 36n; q.toString() + ":" + BigInt("9223372036854775808").toString(16);'
+	source := 'var q = (BigInt(2049_187_497_660) * 100_000_000_000n) / 36n; q.toString() + ":" + BigInt("9223372036854775808").toString(16) + ":" + BigInt(-255).toString(36);'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == '5692187493500000000000:8000000000000000'
+	assert result.value.display() == '5692187493500000000000:8000000000000000:-73'
 }
 
 fn test_runtime_bigint_relational_preserves_large_decimal_order() {

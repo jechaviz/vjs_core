@@ -1,5 +1,7 @@
 module veloscript_core
 
+import strings
+
 fn builtin_bigint_object() Value {
 	return global_native_function('BigInt').with_hidden_static_methods({
 		'asIntN':    static_native_function('BigInt', 'asIntN')
@@ -303,19 +305,23 @@ fn bigint_to_radix_text(value Value, radix int) string {
 	}
 	digits := '0123456789abcdefghijklmnopqrstuvwxyz'
 	mut remaining := parts.digits
-	mut out := ''
+	mut reversed := []u8{cap: parts.digits.len}
 	for remaining != '0' {
 		quotient, remainder := bigint_decimal_div_mod_text(remaining, radix.str()) or {
 			return value.display()
 		}
 		digit := remainder.int()
-		out = digits[digit].ascii_str() + out
+		reversed << digits[digit]
 		remaining = bigint_decimal_strip_leading_zeros(quotient)
 	}
+	mut out := strings.new_builder(reversed.len + if parts.negative { 1 } else { 0 })
 	if parts.negative {
-		return '-' + out
+		out.write_u8(`-`)
 	}
-	return out
+	for index := reversed.len; index > 0; index-- {
+		out.write_u8(reversed[index - 1])
+	}
+	return out.str()
 }
 
 fn bigint_as_uint_n(values []Value) !Value {
