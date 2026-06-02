@@ -21,6 +21,34 @@ fn test_runtime_disposable_stack_use_symbol_dispose() {
 	assert result.value.display() == 'true:x'
 }
 
+fn test_runtime_using_declaration_disposes_block_lifo() {
+	source := 'var out = ""; { using first = { [Symbol.dispose](){ out += "a"; } }; using second = { [Symbol.dispose](){ out += "b"; } }; out += "body"; } out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'bodyba'
+}
+
+fn test_runtime_using_declaration_disposes_on_function_return() {
+	source := 'var out = ""; function f(){ using item = { [Symbol.dispose](){ out += "d"; } }; return "r"; } f() + ":" + out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'r:d'
+}
+
+fn test_runtime_using_declaration_top_level_and_block_scope() {
+	source := 'var out = ""; using top = { [Symbol.dispose](){ out += "t"; } }; { using inner = null; out += typeof inner; } try { inner; } catch (e) { out += ":" + e.name; } out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'object:ReferenceError'
+}
+
+fn test_runtime_using_declaration_nullish_and_non_disposable() {
+	source := 'var ok = ""; { using a = null; using b = undefined; ok = "ok"; } var caught = ""; try { { using bad = {}; } } catch (e) { caught = e.name; } ok + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ok:TypeError'
+}
+
 fn test_runtime_disposable_stack_self_use_is_not_recursive() {
 	result := run('var stack = new DisposableStack(); stack.use(stack); stack.dispose(); stack.disposed;',
 		empty_dom(), strict_policy())

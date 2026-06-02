@@ -21,13 +21,17 @@ fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 		return err
 	}
 	if needs_scope {
+		runtime.dispose_scope_resources(runtime.scopes.len - 1)!
 		runtime.scopes.delete(runtime.scopes.len - 1)
 	}
 	return result
 }
 
 fn (mut runtime Runtime) eval_function_body(body []Stmt) !Value {
-	return runtime.eval_stmt_list(body)
+	scope_index := runtime.scopes.len - 1
+	result := runtime.eval_stmt_list(body)!
+	runtime.dispose_scope_resources(scope_index)!
+	return result
 }
 
 fn (mut runtime Runtime) eval_stmt_list(body []Stmt) !Value {
@@ -48,7 +52,8 @@ fn block_needs_scope(body []Stmt) bool {
 		if stmt.kind == .func_decl || stmt.kind == .class_decl || stmt.kind == .destructuring_decl {
 			return true
 		}
-		if stmt.kind == .var_decl && (stmt.mode == 'let' || stmt.mode == 'const') {
+		if stmt.kind == .var_decl
+			&& (stmt.mode == 'let' || stmt.mode == 'const' || stmt.mode == 'using') {
 			return true
 		}
 	}

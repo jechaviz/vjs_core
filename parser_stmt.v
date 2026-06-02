@@ -103,7 +103,7 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		p.advance()
 		return p.parse_stmt()
 	}
-	if p.check_name('const') || p.check_name('let') || p.check_name('var') {
+	if p.check_name('const') || p.check_name('let') || p.check_name('var') || p.check_name('using') {
 		mode := p.advance().lit
 		return p.parse_var_decl_after_keyword(mode)
 	}

@@ -15,6 +15,7 @@ mut:
 	is_closure            bool
 	is_with               bool
 	with_object           Value
+	disposables           []Value
 }
 
 pub struct Runtime {
@@ -193,17 +194,25 @@ fn (mut runtime Runtime) eval_program(program Program) !Value {
 		runtime.tick()!
 		last = runtime.eval_stmt(stmt)!
 		if runtime.returning {
+			runtime.dispose_scope_resources(0)!
 			return error('return outside function')
 		}
 		if runtime.breaking {
+			runtime.dispose_scope_resources(0)!
 			return error('break outside loop')
 		}
 		if runtime.continuing {
+			runtime.dispose_scope_resources(0)!
 			return error('continue outside loop')
 		}
 		if runtime.throwing {
+			runtime.dispose_scope_resources(0)!
 			return error('uncaught ${runtime.throw_value.display()}')
 		}
+	}
+	runtime.dispose_scope_resources(0)!
+	if runtime.throwing {
+		return error('uncaught ${runtime.throw_value.display()}')
 	}
 	return last
 }
@@ -215,6 +224,9 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 		}
 		.var_decl {
 			value := runtime.eval_expr(stmt.value)!
+			if stmt.mode == 'using' {
+				return runtime.declare_using(stmt.name, value)
+			}
 			runtime.declare_mode(stmt.mode, stmt.name, value)
 			value
 		}
