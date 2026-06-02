@@ -14,6 +14,13 @@ fn test_runtime_string_split_limit_uses_to_uint32() {
 	assert result.value.display() == 'a-b:0:a-b:1:TypeError:TypeError'
 }
 
+fn test_runtime_string_split_fast_scan_preserves_edge_parts() {
+	source := '"a,".split(",").join("|") + ":" + "abc".split("z").join("|") + ":" + "".split(",").length + ":" + "".split("").length + ":" + "aaaa".split("aa").length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'a|:abc:1:0:3'
+}
+
 fn test_runtime_string_symbol_methods_call_custom_matchers() {
 	source := 'var x = $262.IsHTMLDDA; var gets = 0; Object.defineProperty(x, Symbol.match, {get: function(){ gets += 1; return x; }}); var m = "".match(x); Object.defineProperty(x, Symbol.split, {get: function(){ gets += 1; return x; }}); var s = "".split(x); Object.defineProperty(x, Symbol.replace, {get: function(){ gets += 1; return x; }}); var r = "".replace(x, ""); Object.defineProperty(x, Symbol.search, {get: function(){ gets += 1; return x; }}); var q = "".search(x); (m === null) + ":" + (s === null) + ":" + (r === null) + ":" + (q === null) + ":" + gets;'
 	result := run(source, empty_dom(), strict_policy())

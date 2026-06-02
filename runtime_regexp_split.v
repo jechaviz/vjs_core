@@ -29,7 +29,7 @@ fn (mut runtime Runtime) call_regexp_split(base Value, args []Expr, receiver Exp
 		return undefined_value()
 	}
 	if limit == 0 {
-		return array_value([])
+		return array_value_owned([])
 	}
-	return array_value(split_string_parts(text, separator, limit).map(string_value(it)))
+	return array_value_owned(split_string_values(text, separator, limit))
 }
