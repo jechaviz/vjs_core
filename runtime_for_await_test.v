@@ -13,3 +13,10 @@ fn test_runtime_for_await_of_rejection_is_catchable() {
 	assert result.ok
 	assert result.value.display() == 'bad:ok'
 }
+
+fn test_runtime_for_await_of_consumes_custom_iterables() {
+	source := 'async function f() { var out = ""; var iterable = { [Symbol.iterator]: function(){ var i = 0; return { next: function(){ i++; return i > 2 ? {done: true} : {done: false, value: Promise.resolve(i)}; } }; } }; for await (let x of iterable) { out += x; } return out; } var seen = ""; f().then(v => { seen = v; }); seen;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '12'
+}

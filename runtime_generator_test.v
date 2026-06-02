@@ -27,3 +27,10 @@ fn test_runtime_generator_delegates_yield_star_arrays_and_strings() {
 	assert result.ok
 	assert result.value.display() == '0-1-2-a-b-3:true'
 }
+
+fn test_runtime_generator_yield_star_consumes_custom_iterables() {
+	source := 'function* gen() { var iterable = { [Symbol.iterator]: function(){ var i = 0; return { next: function(){ i++; return i > 2 ? {done: true} : {done: false, value: i}; } }; } }; yield* iterable; } var it = gen(); it.next().value + ":" + it.next().value + ":" + it.next().done;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:2:true'
+}

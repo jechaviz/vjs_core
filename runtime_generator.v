@@ -292,7 +292,7 @@ fn (mut runtime Runtime) start_generator_delegate(mut slot GeneratorSlot, source
 			return
 		}
 	}
-	slot.delegate = iterable_items(source)!
+	slot.delegate = runtime.iterable_items_value(source)!
 }
 
 fn (mut runtime Runtime) generator_delegate_next(mut slot GeneratorSlot) !Value {
@@ -305,6 +305,11 @@ fn (mut runtime Runtime) generator_delegate_next(mut slot GeneratorSlot) !Value 
 	result, updated_iterator := runtime.call_callable_value_with_this_result(next, [],
 		slot.delegate_iterator)!
 	slot.delegate_iterator = updated_iterator
+	runtime.sync_last_call_function_closure_to_live_bindings()
+	if runtime.last_call_function_updated {
+		slot.delegate_iterator = runtime.generator_iterator_with_updated_next(slot.delegate_iterator,
+			runtime.last_call_function_value)
+	}
 	if runtime.throwing {
 		slot.delegate_active = false
 		return undefined_value()
@@ -320,6 +325,18 @@ fn (mut runtime Runtime) generator_delegate_next(mut slot GeneratorSlot) !Value 
 		return undefined_value()
 	}
 	return object_property_lookup(result, 'value')
+}
+
+fn (mut runtime Runtime) generator_iterator_with_updated_next(iterator Value, next Value) Value {
+	mut fields := iterator.fields.clone()
+	mut hidden := iterator.hidden.clone()
+	if _ := hidden['next'] {
+		hidden['next'] = next
+	} else {
+		fields['next'] = next
+	}
+	updated := value_with_own_properties(iterator, fields, hidden)
+	return runtime.object_value_preserve_identity(iterator, updated)
 }
 
 fn (mut runtime Runtime) return_generator_slot(mut slot GeneratorSlot, args []Value) !Value {
@@ -422,7 +439,7 @@ fn (mut runtime Runtime) collect_generator_yields(body []Stmt) ![]Value {
 
 fn (mut runtime Runtime) collect_generator_yield(stmt Stmt) !Value {
 	if stmt.mode == 'delegate' {
-		values := iterable_items(runtime.eval_expr(stmt.value)!)!
+		values := runtime.iterable_items_value(runtime.eval_expr(stmt.value)!)!
 		runtime.generator_collected << values
 		return if values.len > 0 { values[values.len - 1] } else { undefined_value() }
 	}

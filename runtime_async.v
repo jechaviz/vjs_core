@@ -50,7 +50,7 @@ fn (mut runtime Runtime) await_value(value Value) !Value {
 }
 
 fn (mut runtime Runtime) await_iteration_values(iterable Value) ![]Value {
-	items := iterable_items(iterable)!
+	items := runtime.iterable_items_value(iterable)!
 	mut values := []Value{cap: items.len}
 	for item in items {
 		values << runtime.await_value(item)!
