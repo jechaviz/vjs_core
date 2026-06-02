@@ -7,6 +7,13 @@ fn test_runtime_number_prototype_methods_are_exposed_and_detachable() {
 	assert result.value.display() == 'object:function:0:f:f:1f:31:15:1.3:1.0e+1:12.3'
 }
 
+fn test_runtime_number_prototype_arguments_use_to_number() {
+	source := 'var calls = 0; var radix = { valueOf: function() { calls++; return 16; } }; var digits = { valueOf: function() { calls++; return 2; } }; var precision = { valueOf: function() { calls++; return 3; } }; var p = Number.prototype; var symbol = ""; try { (10).toString(Symbol("r")); } catch (e) { symbol = e.name; } var bigint = ""; try { (1).toFixed(2n); } catch (e) { bigint = e.name; } (255).toString(radix) + ":" + p.toString.call(256, radix) + ":" + (1.234).toFixed(digits) + ":" + (10).toExponential(digits) + ":" + (12.34).toPrecision(precision) + ":" + calls + ":" + symbol + ":" + bigint;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ff:100:1.23:1.00e+1:12.3:5:TypeError:TypeError'
+}
+
 fn test_runtime_boolean_prototype_methods_are_exposed_and_detachable() {
 	source := 'var b = Boolean.prototype; var boxed = new Boolean(1); typeof Boolean.prototype + ":" + typeof b.toString + ":" + true.toString() + ":" + boxed.valueOf() + ":" + b.toString.call(false) + ":" + b.valueOf.call(boxed);'
 	result := run(source, empty_dom(), strict_policy())

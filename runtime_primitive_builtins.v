@@ -7,6 +7,9 @@ fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr
 	return match name {
 		'toString' {
 			radix := runtime.number_radix_arg(args)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			string_value(number_to_radix_text(base, radix))
 		}
 		'toLocaleString' {
@@ -17,14 +20,23 @@ fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr
 		}
 		'toFixed' {
 			digits := runtime.number_format_digits(args, 0)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			string_value(number_to_fixed_text(base, digits)!)
 		}
 		'toExponential' {
 			digits := runtime.number_format_digits(args, -1)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			string_value(number_to_exponential_text(base, digits)!)
 		}
 		'toPrecision' {
 			precision := runtime.number_precision_arg(args)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			if precision < 0 {
 				string_value(base.display())
 			} else {
@@ -56,6 +68,9 @@ fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiv
 	return match name {
 		'toString' {
 			radix := runtime.number_radix_value(values)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			string_value(number_to_radix_text(number, radix))
 		}
 		'toLocaleString' {
@@ -66,14 +81,23 @@ fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiv
 		}
 		'toFixed' {
 			digits := runtime.number_format_digits_value(values, 0)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			string_value(number_to_fixed_text(number, digits)!)
 		}
 		'toExponential' {
 			digits := runtime.number_format_digits_value(values, -1)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			string_value(number_to_exponential_text(number, digits)!)
 		}
 		'toPrecision' {
 			precision := runtime.number_precision_value(values)!
+			if runtime.throwing {
+				return undefined_value()
+			}
 			if precision < 0 {
 				string_value(number.display())
 			} else {
@@ -125,25 +149,21 @@ fn (mut runtime Runtime) number_radix_value(values []Value) !int {
 	if values.len == 0 || values[0].kind == .undefined {
 		return 10
 	}
-	radix := int(to_number(values[0]))
-	if radix < 2 || radix > 36 {
-		return error('Number.prototype.toString radix out of range')
-	}
-	return radix
+	return runtime.number_radix_from_value(values[0])
 }
 
 fn (mut runtime Runtime) number_format_digits_value(values []Value, fallback int) !int {
 	if values.len == 0 || values[0].kind == .undefined {
 		return fallback
 	}
-	return int(to_number(values[0]))
+	return runtime.number_integer_from_value(values[0], fallback)
 }
 
 fn (mut runtime Runtime) number_precision_value(values []Value) !int {
 	if values.len == 0 || values[0].kind == .undefined {
 		return -1
 	}
-	return int(to_number(values[0]))
+	return runtime.number_integer_from_value(values[0], -1)
 }
 
 fn number_to_radix_text(value Value, radix int) string {
@@ -179,7 +199,15 @@ fn (mut runtime Runtime) number_radix_arg(args []Expr) !int {
 	if value.kind == .undefined {
 		return 10
 	}
-	radix := int(to_number(value))
+	return runtime.number_radix_from_value(value)
+}
+
+fn (mut runtime Runtime) number_radix_from_value(value Value) !int {
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return 10
+	}
+	radix := int(number)
 	if radix < 2 || radix > 36 {
 		return error('Number.prototype.toString radix out of range')
 	}
@@ -194,7 +222,7 @@ fn (mut runtime Runtime) number_format_digits(args []Expr, fallback int) !int {
 	if value.kind == .undefined {
 		return fallback
 	}
-	return int(to_number(value))
+	return runtime.number_integer_from_value(value, fallback)
 }
 
 fn (mut runtime Runtime) number_precision_arg(args []Expr) !int {
@@ -205,7 +233,15 @@ fn (mut runtime Runtime) number_precision_arg(args []Expr) !int {
 	if value.kind == .undefined {
 		return -1
 	}
-	return int(to_number(value))
+	return runtime.number_integer_from_value(value, -1)
+}
+
+fn (mut runtime Runtime) number_integer_from_value(value Value, fallback int) !int {
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return fallback
+	}
+	return int(number)
 }
 
 fn number_to_fixed_text(value Value, digits int) !string {
