@@ -243,19 +243,41 @@ fn (mut runtime Runtime) call_number_static(name string, args []Expr) !Value {
 			else {}
 		}
 	}
-	return call_number_static_values(name, runtime.eval_argument_values(args)!)
+	return runtime.call_number_static_values(name, runtime.eval_argument_values(args)!)
 }
 
-fn call_number_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_number_static_values(name string, values []Value) !Value {
 	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return match name {
-		'isNaN' { bool_value(value.kind == .number && is_nan_number(value.number)) }
-		'isFinite' { bool_value(value.kind == .number && is_finite_number(value.number)) }
-		'isInteger' { bool_value(value.kind == .number && is_integer_number(value.number)) }
-		'isSafeInteger' { bool_value(value.kind == .number && is_safe_integer_number(value.number)) }
-		'parseInt' { number_value(parse_int_value(value.display(), parse_int_radix_arg(values))) }
-		'parseFloat' { number_value(parse_float_value(value.display())) }
-		else { error('unsupported Number.${name}') }
+		'isNaN' {
+			bool_value(value.kind == .number && is_nan_number(value.number))
+		}
+		'isFinite' {
+			bool_value(value.kind == .number && is_finite_number(value.number))
+		}
+		'isInteger' {
+			bool_value(value.kind == .number && is_integer_number(value.number))
+		}
+		'isSafeInteger' {
+			bool_value(value.kind == .number && is_safe_integer_number(value.number))
+		}
+		'parseInt' {
+			text := runtime.to_js_string_value(value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			number_value(parse_int_value(text, parse_int_radix_arg(values)))
+		}
+		'parseFloat' {
+			text := runtime.to_js_string_value(value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			number_value(parse_float_value(text))
+		}
+		else {
+			error('unsupported Number.${name}')
+		}
 	}
 }
 

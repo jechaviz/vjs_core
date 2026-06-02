@@ -57,7 +57,7 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		return runtime.call_math_values(name.all_after('Math.'), args)
 	}
 	if name.starts_with('Number.') {
-		return call_number_static_values(name.all_after('Number.'), args)
+		return runtime.call_number_static_values(name.all_after('Number.'), args)
 	}
 	if name.starts_with('BigInt.') {
 		return call_bigint_static_values(name.all_after('BigInt.'), args)
