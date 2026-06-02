@@ -1,5 +1,12 @@
 module veloscript_core
 
+fn test_runtime_function_constructor_uses_runtime_to_string() {
+	source := 'var calls = []; var param = { toString: function(){ calls.push("param"); return "x"; } }; var body = { toString: function(){ calls.push("body"); return "return x + 1;"; } }; var symbol = ""; try { Function(Symbol("x"), ""); } catch (e) { symbol = e.name; } var fn = Function(param, body); calls.join(",") + ":" + fn(4) + ":" + symbol;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'param,body:5:TypeError'
+}
+
 fn test_runtime_for_loop_updates_state() {
 	result := run('var sum = 0; for (var i = 0; i < 4; i = i + 1) { sum = sum + i; } sum;',
 		empty_dom(), strict_policy())

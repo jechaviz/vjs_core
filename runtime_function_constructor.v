@@ -1,19 +1,24 @@
 module veloscript_core
 
+import strings
+
 fn function_constructor_value(values []Value) !Value {
-	if values.len == 0 {
+	return function_constructor_from_texts(dynamic_function_texts(values))!
+}
+
+fn function_constructor_from_texts(texts []string) !Value {
+	if texts.len == 0 {
 		return function_value_with_name(function_value([], []), 'anonymous')
 	}
-	if alias := function_constructor_typed_array_subclass_alias(values) {
-		return alias
+	if texts.len == 1 {
+		if alias := function_constructor_typed_array_subclass_alias_body(texts[0]) {
+			return alias
+		}
 	}
-	mut param_parts := []string{cap: max_int(values.len - 1, 0)}
-	for value in values[..values.len - 1] {
-		param_parts << normalize_dynamic_function_params(to_js_string(value))
-	}
+	params := dynamic_function_params_source(texts[..texts.len - 1], false)!
 	body :=
-		normalized_function_constructor_body(normalize_dynamic_function_text(to_js_string(values[values.len - 1])))
-	source := 'function anonymous(${param_parts.join(',')}) { ${body} }'
+		normalized_function_constructor_body(normalize_dynamic_function_text(texts[texts.len - 1]))
+	source := 'function anonymous(${params}) { ${body} }'
 	program := parse(source)!
 	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl {
 		return error('Function constructor parse failed')
@@ -21,6 +26,71 @@ fn function_constructor_value(values []Value) !Value {
 	stmt := program.stmts[0]
 	return function_value_with_name(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, {}), 'anonymous')
+}
+
+fn dynamic_function_texts(values []Value) []string {
+	mut texts := []string{cap: values.len}
+	for value in values {
+		texts << to_js_string(value)
+	}
+	return texts
+}
+
+fn dynamic_function_params_source(texts []string, forbid_async_generator bool) !string {
+	mut out := strings.new_builder(texts.len * 4)
+	for index, text in texts {
+		param := normalize_dynamic_function_params(text)
+		if forbid_async_generator && async_generator_dynamic_param_forbidden(param) {
+			return error('AsyncGeneratorFunction parameter contains forbidden await/yield')
+		}
+		if index > 0 {
+			out.write_u8(`,`)
+		}
+		out.write_string(param)
+	}
+	return out.str()
+}
+
+fn function_constructor_typed_array_subclass_alias_body(body_text string) ?Value {
+	body := normalize_dynamic_function_text(body_text).trim_space()
+	if !body.starts_with('return class ') || !body.contains(' extends ') {
+		return none
+	}
+	after_extends := body.all_after(' extends ')
+	end := after_extends.index('{') or { after_extends.len }
+	base := after_extends[..end].trim_space()
+	if !is_typed_array_constructor(base) {
+		return none
+	}
+	alias := function_value_with_name(function_value_with_closure([], [], '', [], {
+		class_native_super_key: builtin_typed_array_constructor(base)
+	}), 'anonymous')
+	return alias.with_hidden_static_methods({
+		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(base))
+	})
+}
+
+fn (mut runtime Runtime) dynamic_function_texts(values []Value) ![]string {
+	mut texts := []string{cap: values.len}
+	for value in values {
+		text := runtime.to_js_string_value(value)!
+		if runtime.throwing {
+			return []string{}
+		}
+		texts << text
+	}
+	return texts
+}
+
+fn (mut runtime Runtime) function_constructor_value(values []Value) !Value {
+	texts := runtime.dynamic_function_texts(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	result := function_constructor_from_texts(texts) or {
+		return runtime.throw_syntax_error(err.msg())
+	}
+	return result
 }
 
 fn async_generator_function_constructor_value(values []Value) !Value {
@@ -34,16 +104,22 @@ fn async_function_constructor_value(values []Value) !Value {
 }
 
 fn async_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
-	mut param_parts := []string{cap: max_int(values.len - 1, 0)}
-	for value in values[..max_int(values.len - 1, 0)] {
-		param_parts << normalize_dynamic_function_params(to_js_string(value))
+	return async_function_constructor_from_texts_with_realm(dynamic_function_texts(values), realm,
+		closure)!
+}
+
+fn async_function_constructor_from_texts_with_realm(texts []string, realm string, closure map[string]Value) !Value {
+	params := if texts.len > 0 {
+		dynamic_function_params_source(texts[..texts.len - 1], false)!
+	} else {
+		''
 	}
-	body := if values.len == 0 {
+	body := if texts.len == 0 {
 		''
 	} else {
-		normalized_function_constructor_body(normalize_dynamic_function_text(to_js_string(values[values.len - 1])))
+		normalized_function_constructor_body(normalize_dynamic_function_text(texts[texts.len - 1]))
 	}
-	source := 'async function anonymous(${param_parts.join(',')}) { ${body} }'
+	source := 'async function anonymous(${params}) { ${body} }'
 	program := parse(source)!
 	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl
 		|| program.stmts[0].mode != 'async' {
@@ -59,20 +135,22 @@ fn async_function_constructor_value_with_realm(values []Value, realm string, clo
 }
 
 fn async_generator_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
-	mut param_parts := []string{cap: max_int(values.len - 1, 0)}
-	for value in values[..max_int(values.len - 1, 0)] {
-		param := normalize_dynamic_function_params(to_js_string(value))
-		if async_generator_dynamic_param_forbidden(param) {
-			return error('AsyncGeneratorFunction parameter contains forbidden await/yield')
-		}
-		param_parts << param
+	return async_generator_function_constructor_from_texts_with_realm(dynamic_function_texts(values),
+		realm, closure)!
+}
+
+fn async_generator_function_constructor_from_texts_with_realm(texts []string, realm string, closure map[string]Value) !Value {
+	params := if texts.len > 0 {
+		dynamic_function_params_source(texts[..texts.len - 1], true)!
+	} else {
+		''
 	}
-	body := if values.len == 0 {
+	body := if texts.len == 0 {
 		''
 	} else {
-		normalized_function_constructor_body(normalize_dynamic_function_text(to_js_string(values[values.len - 1])))
+		normalized_function_constructor_body(normalize_dynamic_function_text(texts[texts.len - 1]))
 	}
-	source := 'async function* anonymous(${param_parts.join(',')}) { ${body} }'
+	source := 'async function* anonymous(${params}) { ${body} }'
 	program := parse(source)!
 	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl
 		|| program.stmts[0].mode != 'async_generator' {
@@ -94,56 +172,43 @@ fn async_generator_dynamic_param_forbidden(param string) bool {
 	return param.contains('await') || param.contains('yield')
 }
 
-fn function_constructor_typed_array_subclass_alias(values []Value) ?Value {
-	if values.len != 1 {
-		return none
-	}
-	body := normalize_dynamic_function_text(to_js_string(values[0])).trim_space()
-	if !body.starts_with('return class ') || !body.contains(' extends ') {
-		return none
-	}
-	after_extends := body.all_after(' extends ')
-	end := after_extends.index('{') or { after_extends.len }
-	base := after_extends[..end].trim_space()
-	if !is_typed_array_constructor(base) {
-		return none
-	}
-	alias := function_value_with_name(function_value_with_closure([], [], '', [], {
-		class_native_super_key: builtin_typed_array_constructor(base)
-	}), 'anonymous')
-	return alias.with_hidden_static_methods({
-		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(base))
-	})
-}
-
-fn (mut runtime Runtime) function_constructor_value(values []Value) !Value {
-	result := function_constructor_value(values) or { return runtime.throw_syntax_error(err.msg()) }
-	return result
-}
-
 fn (mut runtime Runtime) async_generator_function_constructor_value(values []Value) !Value {
-	result := async_generator_function_constructor_value(values) or {
-		return runtime.throw_syntax_error(err.msg())
+	texts := runtime.dynamic_function_texts(values)!
+	if runtime.throwing {
+		return undefined_value()
 	}
+	result := async_generator_function_constructor_from_texts_with_realm(texts, default_realm_name,
+		map[string]Value{}) or { return runtime.throw_syntax_error(err.msg()) }
 	return result
 }
 
 fn (mut runtime Runtime) async_function_constructor_value(values []Value) !Value {
-	result := async_function_constructor_value(values) or {
-		return runtime.throw_syntax_error(err.msg())
+	texts := runtime.dynamic_function_texts(values)!
+	if runtime.throwing {
+		return undefined_value()
 	}
+	result := async_function_constructor_from_texts_with_realm(texts, default_realm_name,
+		map[string]Value{}) or { return runtime.throw_syntax_error(err.msg()) }
 	return result
 }
 
 fn (mut runtime Runtime) async_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
-	result := async_function_constructor_value_with_realm(values, realm, closure) or {
+	texts := runtime.dynamic_function_texts(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	result := async_function_constructor_from_texts_with_realm(texts, realm, closure) or {
 		return runtime.throw_syntax_error(err.msg())
 	}
 	return result
 }
 
 fn (mut runtime Runtime) async_generator_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
-	result := async_generator_function_constructor_value_with_realm(values, realm, closure) or {
+	texts := runtime.dynamic_function_texts(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	result := async_generator_function_constructor_from_texts_with_realm(texts, realm, closure) or {
 		return runtime.throw_syntax_error(err.msg())
 	}
 	return result

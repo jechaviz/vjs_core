@@ -50,3 +50,10 @@ fn test_runtime_test262_well_known_intrinsic_async_generator_function() {
 	assert result.ok
 	assert result.value.display() == 'true:AsyncGeneratorFunction:1'
 }
+
+fn test_runtime_async_generator_function_constructor_uses_runtime_to_string() {
+	source := 'var AGF = Object.getPrototypeOf(async function* () {}).constructor; var calls = []; var param = { toString: function(){ calls.push("param"); return "x"; } }; var body = { toString: function(){ calls.push("body"); return "yield x + 1;"; } }; var symbol = ""; try { AGF(Symbol("x"), ""); } catch (e) { symbol = e.name; } var fn = AGF(param, body); var out = ""; fn(4).next().then(function(r){ out = r.value + ":" + r.done; }); calls.join(",") + ":" + out + ":" + symbol;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'param,body:5:false:TypeError'
+}

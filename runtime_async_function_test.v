@@ -27,3 +27,10 @@ fn test_runtime_async_function_reflect_construct_uses_new_target_realm() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_async_function_constructor_uses_runtime_to_string() {
+	source := 'var AF = Object.getPrototypeOf(async function () {}).constructor; var calls = []; var param = { toString: function(){ calls.push("param"); return "x"; } }; var body = { toString: function(){ calls.push("body"); return "return x + 1;"; } }; var symbol = ""; try { AF(Symbol("x"), ""); } catch (e) { symbol = e.name; } var fn = AF(param, body); var out = ""; fn(4).then(function(v){ out = v; }); calls.join(",") + ":" + out + ":" + symbol;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'param,body:5:TypeError'
+}
