@@ -1,16 +1,5 @@
 module veloscript_core
 
-struct OwnProperty {
-	exists       bool
-	value        Value
-	get          Value
-	set          Value
-	writable     bool
-	enumerable   bool
-	configurable bool
-	accessor     bool
-}
-
 fn (mut runtime Runtime) object_has_own_static(args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
 	if values.len >= 1 && values[0].kind == .proxy {
@@ -73,14 +62,6 @@ fn (mut runtime Runtime) object_define_properties(args []Expr) !Value {
 	return result
 }
 
-fn descriptor_value(descriptor Value, key string) Value {
-	return descriptor.fields[key] or { descriptor.hidden[key] or { undefined_value() } }
-}
-
-fn object_own_property_descriptor_flags(base Value) (bool, bool) {
-	return !base.frozen, !(base.sealed || base.frozen)
-}
-
 fn own_property(base Value, key string) OwnProperty {
 	match base.kind {
 		.object, .promise {
@@ -134,38 +115,9 @@ fn own_property(base Value, key string) OwnProperty {
 					}
 				}
 			}
-			if math_object_is_lazy(base) {
-				value := math_object_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
-			}
-			if reflect_object_is_lazy(base) {
-				value := reflect_object_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
-			}
-			if test262_object_is_lazy(base) {
-				value := test262_object_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
+			lazy_static_property := lazy_static_object_own_property(base, key)
+			if lazy_static_property.exists {
+				return lazy_static_property
 			}
 			if string_prototype_is_reference(base) {
 				value := string_prototype_reference_property_value(key)
