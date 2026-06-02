@@ -475,19 +475,16 @@ fn is_true_literal_expr(expr Expr) bool {
 
 fn test262_agent_int_after(text string, needle string) ?int {
 	start := text.index(needle) or { return none }
-	mut rest := text[start + needle.len..]
-	for rest.starts_with(' ') {
-		rest = rest[1..]
+	mut cursor := start + needle.len
+	for cursor < text.len && text[cursor] == ` ` {
+		cursor++
 	}
-	mut digits := ''
-	for ch in rest {
-		if ch < `0` || ch > `9` {
-			break
-		}
-		digits += ch.ascii_str()
+	digit_start := cursor
+	for cursor < text.len && text[cursor] >= `0` && text[cursor] <= `9` {
+		cursor++
 	}
-	if digits == '' {
+	if cursor == digit_start {
 		return none
 	}
-	return digits.int()
+	return text[digit_start..cursor].int()
 }
