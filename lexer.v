@@ -1,7 +1,7 @@
 module veloscript_core
 
 pub fn lex(source string) ![]Token {
-	mut out := []Token{}
+	mut out := []Token{cap: lexer_token_capacity(source.len)}
 	mut i := 0
 	for i < source.len {
 		ch := source[i]
@@ -68,177 +68,10 @@ pub fn lex(source string) ![]Token {
 			out << token(.number, source[start..i], start)
 			continue
 		}
-		if i + 2 < source.len && source[i..i + 3] == '===' {
-			out << token(.strict_eq, '===', i)
-			i += 3
+		if op := lexer_compound_operator(source, i) {
+			out << token(op.kind, op.lit, i)
+			i += op.width
 			continue
-		}
-		if i + 2 < source.len && source[i..i + 3] == '!==' {
-			out << token(.strict_neq, '!==', i)
-			i += 3
-			continue
-		}
-		if i + 2 < source.len && source[i..i + 3] == '...' {
-			out << token(.ellipsis, '...', i)
-			i += 3
-			continue
-		}
-		if i + 3 < source.len && source[i..i + 4] == '>>>=' {
-			out << token(.shift_right_unsigned_assign, '>>>=', i)
-			i += 4
-			continue
-		}
-		if i + 2 < source.len {
-			three := source[i..i + 3]
-			match three {
-				'&&=' {
-					out << token(.and_assign, '&&=', i)
-					i += 3
-					continue
-				}
-				'||=' {
-					out << token(.or_assign, '||=', i)
-					i += 3
-					continue
-				}
-				'??=' {
-					out << token(.nullish_assign, '??=', i)
-					i += 3
-					continue
-				}
-				'<<=' {
-					out << token(.shift_left_assign, '<<=', i)
-					i += 3
-					continue
-				}
-				'>>=' {
-					out << token(.shift_right_assign, '>>=', i)
-					i += 3
-					continue
-				}
-				'>>>' {
-					out << token(.shift_right_unsigned, '>>>', i)
-					i += 3
-					continue
-				}
-				'**=' {
-					out << token(.star_star_assign, '**=', i)
-					i += 3
-					continue
-				}
-				else {}
-			}
-		}
-		if i + 1 < source.len {
-			two := source[i..i + 2]
-			match two {
-				'=>' {
-					out << token(.arrow, '=>', i)
-					i += 2
-					continue
-				}
-				'==' {
-					out << token(.eq, '==', i)
-					i += 2
-					continue
-				}
-				'!=' {
-					out << token(.neq, '!=', i)
-					i += 2
-					continue
-				}
-				'<=' {
-					out << token(.lte, '<=', i)
-					i += 2
-					continue
-				}
-				'>=' {
-					out << token(.gte, '>=', i)
-					i += 2
-					continue
-				}
-				'<<' {
-					out << token(.shift_left, '<<', i)
-					i += 2
-					continue
-				}
-				'>>' {
-					out << token(.shift_right, '>>', i)
-					i += 2
-					continue
-				}
-				'&&' {
-					out << token(.and_and, '&&', i)
-					i += 2
-					continue
-				}
-				'||' {
-					out << token(.or_or, '||', i)
-					i += 2
-					continue
-				}
-				'??' {
-					out << token(.question_question, '??', i)
-					i += 2
-					continue
-				}
-				'?.' {
-					out << token(.question_dot, '?.', i)
-					i += 2
-					continue
-				}
-				'++' {
-					out << token(.plus_plus, '++', i)
-					i += 2
-					continue
-				}
-				'--' {
-					out << token(.minus_minus, '--', i)
-					i += 2
-					continue
-				}
-				'**' {
-					out << token(.star_star, '**', i)
-					i += 2
-					continue
-				}
-				'+=' {
-					out << token(.plus_assign, '+=', i)
-					i += 2
-					continue
-				}
-				'-=' {
-					out << token(.minus_assign, '-=', i)
-					i += 2
-					continue
-				}
-				'*=' {
-					out << token(.star_assign, '*=', i)
-					i += 2
-					continue
-				}
-				'/=' {
-					out << token(.slash_assign, '/=', i)
-					i += 2
-					continue
-				}
-				'&=' {
-					out << token(.amp_assign, '&=', i)
-					i += 2
-					continue
-				}
-				'|=' {
-					out << token(.pipe_assign, '|=', i)
-					i += 2
-					continue
-				}
-				'^=' {
-					out << token(.caret_assign, '^=', i)
-					i += 2
-					continue
-				}
-				else {}
-			}
 		}
 		if ch == `"` || ch == `'` {
 			lit, next := read_string(source, i)!

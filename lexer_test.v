@@ -46,6 +46,22 @@ fn test_lexer_reads_exponentiation_tokens() {
 	assert tokens[5].kind == .star_star_assign
 }
 
+fn test_lexer_reads_compound_operator_table() {
+	source := 'a === b !== c ... d >>>= e &&= f ||= g ??= h <<= i >>= j >>> k **= l => m == n != o <= p >= q << r >> s && t || u ?? v ?.w ++x --y ** z += aa -= bb *= cc /= dd &= ee |= ff ^= gg'
+	tokens := lex(source) or { panic(err.msg()) }
+	mut kinds := []TokenKind{}
+	for item in tokens {
+		if item.kind != .name && item.kind != .eof {
+			kinds << item.kind
+		}
+	}
+	assert kinds == [.strict_eq, .strict_neq, .ellipsis, .shift_right_unsigned_assign, .and_assign,
+		.or_assign, .nullish_assign, .shift_left_assign, .shift_right_assign, .shift_right_unsigned,
+		.star_star_assign, .arrow, .eq, .neq, .lte, .gte, .shift_left, .shift_right, .and_and,
+		.or_or, .question_question, .question_dot, .plus_plus, .minus_minus, .star_star, .plus_assign,
+		.minus_assign, .star_assign, .slash_assign, .amp_assign, .pipe_assign, .caret_assign]
+}
+
 fn test_lexer_reads_numeric_separator_tokens() {
 	tokens := lex('var n = 1_000.5_25;') or { panic(err.msg()) }
 	assert tokens[3].kind == .number
