@@ -27,3 +27,10 @@ fn test_runtime_async_generator_next_rejects_invalid_receiver() {
 	assert result.ok
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_async_generator_return_rejects_completed_broken_promise() {
+	source := 'var unblock; var blocking = new Promise(resolve => { unblock = resolve; }); var unblocked = false; async function* gen() { await blocking; unblocked = true; } var it = gen(); var broken = Promise.resolve(42); Object.defineProperty(broken, "constructor", { get: function() { throw new Error("broken promise"); } }); var out = ""; it.next().then(function() { it.return(broken).then(function() { out = "fulfilled"; }, function(err) { out = unblocked + ":" + err.message; }); }); unblock(); out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:broken promise'
+}

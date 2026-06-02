@@ -36,6 +36,9 @@ fn (mut runtime Runtime) await_value(value Value) !Value {
 	}
 	slot := runtime.promise_slot(value)!
 	if !slot.settled {
+		if runtime.async_generator_depth > 0 {
+			return undefined_value()
+		}
 		return error('await pending promise is not supported by deterministic async seed')
 	}
 	if slot.rejected {

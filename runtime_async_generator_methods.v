@@ -127,13 +127,49 @@ fn (mut runtime Runtime) drain_async_generator_queue(slot_index int) ! {
 }
 
 fn (mut runtime Runtime) run_async_generator_request(mut slot GeneratorSlot, request AsyncGeneratorRequest) !Value {
+	runtime.async_generator_depth++
+	result := runtime.run_async_generator_request_inner(mut slot, request) or {
+		runtime.async_generator_depth--
+		return err
+	}
+	runtime.async_generator_depth--
+	return result
+}
+
+fn (mut runtime Runtime) run_async_generator_request_inner(mut slot GeneratorSlot, request AsyncGeneratorRequest) !Value {
 	if request.native_name == async_generator_return_native {
+		if slot.done {
+			return runtime.async_generator_completed_return_result(request.args)!
+		}
 		return runtime.return_generator_slot(mut slot, request.args)!
 	}
 	if request.native_name == async_generator_throw_native {
 		return runtime.throw_generator_slot(mut slot, request.args)!
 	}
 	return runtime.resume_generator_slot(mut slot)!
+}
+
+fn (mut runtime Runtime) async_generator_completed_return_result(args []Value) !Value {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	resolved := runtime.promise_resolve_value_with_constructor(value, runtime.lookup('Promise') or {
+		builtin_promise_constructor()
+	})!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if resolved.kind != .promise {
+		return iterator_result(resolved, true)
+	}
+	slot := runtime.promise_slot(resolved)!
+	if !slot.settled {
+		return iterator_result(undefined_value(), true)
+	}
+	if slot.rejected {
+		runtime.throwing = true
+		runtime.throw_value = slot.value
+		return undefined_value()
+	}
+	return iterator_result(slot.value, true)
 }
 
 fn (mut runtime Runtime) settle_async_generator_request(request AsyncGeneratorRequest, result Value) ! {

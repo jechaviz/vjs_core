@@ -92,6 +92,7 @@ mut:
 	eval_var_bindings              map[string]bool
 	call_depth                     int
 	async_depth                    int
+	async_generator_depth          int
 	loop_depth                     int
 	switch_depth                   int
 	strict_mode                    bool
