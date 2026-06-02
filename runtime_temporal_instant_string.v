@@ -1,6 +1,7 @@
 module veloscript_core
 
 import math
+import strings
 
 const temporal_instant_string_precision_auto = -1
 const temporal_instant_string_precision_minute = -2
@@ -300,16 +301,27 @@ fn temporal_instant_date_time_parts_from_epoch(epoch string) TemporalInstantDate
 }
 
 fn temporal_instant_format_date_time(parts TemporalInstantDateTimeParts, options TemporalInstantStringOptions) string {
-	mut text := '${temporal_instant_format_year(parts.date.year)}-${pad_int(parts.date.month, 2)}-${pad_int(parts.date.day, 2)}T${pad_int(parts.hour, 2)}:${pad_int(parts.minute, 2)}'
+	mut out := strings.new_builder(32)
+	out.write_string(temporal_instant_format_year(parts.date.year))
+	out.write_u8(`-`)
+	out.write_string(pad_int(parts.date.month, 2))
+	out.write_u8(`-`)
+	out.write_string(pad_int(parts.date.day, 2))
+	out.write_u8(`T`)
+	out.write_string(pad_int(parts.hour, 2))
+	out.write_u8(`:`)
+	out.write_string(pad_int(parts.minute, 2))
 	if options.precision == temporal_instant_string_precision_minute {
-		return text
+		return out.str()
 	}
-	text += ':${pad_int(parts.second, 2)}'
+	out.write_u8(`:`)
+	out.write_string(pad_int(parts.second, 2))
 	fraction := temporal_instant_format_fraction(parts.nanosecond, options.precision)
 	if fraction != '' {
-		text += '.' + fraction
+		out.write_u8(`.`)
+		out.write_string(fraction)
 	}
-	return text
+	return out.str()
 }
 
 fn temporal_instant_format_year(year int) string {
