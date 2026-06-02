@@ -40,30 +40,21 @@ fn builtin_set_prototype_object() Value {
 		'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'])
 }
 
-fn collection_prototype_object(name string, methods []string) Value {
-	mut hidden := map[string]Value{}
-	for method in methods {
-		hidden[method] = collection_prototype_native_function(name, method,
-			collection_method_length(method))
-	}
-	hidden[accessor_get_key('size')] = collection_prototype_native_function(name, 'get.size', 0)
-	iterator_key := property_key(symbol_iterator_value())
-	if name == 'Set' {
-		values_method := hidden['values'] or {
-			collection_prototype_native_function(name, 'values', collection_method_length('values'))
-		}
-		hidden['keys'] = values_method
-		hidden[iterator_key] = values_method
-	} else {
-		hidden[iterator_key] = hidden['entries'] or {
-			collection_prototype_native_function(name, 'entries', 0)
-		}
-	}
-	hidden['constructor'] = collection_constructor_property(name)
+fn collection_prototype_object(name string, _methods []string) Value {
 	tag_key := property_key(symbol_to_string_tag_value())
-	hidden[tag_key] = string_value(name)
+	mut hidden := {
+		tag_key: string_value(name)
+	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_identity({}, hidden, '${name}.prototype', '${name}.prototype')
+}
+
+fn collection_prototype_is_reference(value Value) bool {
+	return value.kind == .object && value.text in ['Map.prototype', 'Set.prototype']
+}
+
+fn collection_prototype_owner(value Value) string {
+	return value.text.all_before('.prototype')
 }
 
 fn collection_method_length(method string) int {
@@ -100,6 +91,17 @@ fn collection_prototype_member_value(owner string, method string) Value {
 	if method == 'constructor' {
 		return collection_constructor_property(owner)
 	}
+	if method == accessor_get_key('size') {
+		return collection_prototype_native_function(owner, 'get.size', 0)
+	}
+	if method == property_key(symbol_iterator_value()) {
+		return if owner == 'Set' {
+			collection_prototype_native_function(owner, 'values',
+				collection_method_length('values'))
+		} else {
+			collection_prototype_native_function(owner, 'entries', 0)
+		}
+	}
 	if owner == 'Set' && method == 'keys' {
 		return collection_prototype_native_function(owner, 'values',
 			collection_method_length('values'))
@@ -120,6 +122,25 @@ fn collection_prototype_member_value(owner string, method string) Value {
 		return collection_prototype_native_function(owner, method, collection_method_length(method))
 	}
 	return undefined_value()
+}
+
+fn collection_prototype_reference_property_value(value Value, key string) Value {
+	if !collection_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	return collection_prototype_member_value(collection_prototype_owner(value), key)
+}
+
+fn collection_prototype_reference_has_property(value Value, key string) bool {
+	return collection_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn collection_prototype_method_names(owner string) []string {
+	return match owner {
+		'Map' { ['clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'keys', 'set', 'values'] }
+		'Set' { ['add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys', 'values', 'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'] }
+		else { []string{} }
+	}
 }
 
 fn collection_instance_member_value(base Value, method string) Value {

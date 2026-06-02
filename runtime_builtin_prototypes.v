@@ -79,6 +79,39 @@ fn builtin_array_prototype_object() Value {
 	}
 }
 
+fn builtin_array_prototype_reference() Value {
+	object_prototype := builtin_object_prototype_reference()
+	return Value{
+		kind:         .array
+		text:         'Array'
+		hidden:       {
+			array_prototype_identity_key: string_value('Array.prototype')
+			'constructor':                global_native_function('Array')
+			object_prototype_storage_key: object_prototype
+		}
+		has_proto:    true
+		proto_hidden: inherited_hidden(object_prototype)
+		items:        []Value{}
+	}
+}
+
+fn array_prototype_reference_property_value(key string) Value {
+	if key == 'constructor' {
+		return global_native_function('Array')
+	}
+	if key == property_key(symbol_iterator_value()) {
+		return array_prototype_native_function('values', 0)
+	}
+	if key == property_key(symbol_unscopables_value()) {
+		return array_unscopables_object()
+	}
+	return array_prototype_member_value(key)
+}
+
+fn array_prototype_reference_has_property(key string) bool {
+	return array_prototype_reference_property_value(key).kind != .undefined
+}
+
 fn array_unscopables_object() Value {
 	mut fields := map[string]Value{}
 	for name in ['copyWithin', 'entries', 'fill', 'find', 'findIndex', 'flat', 'flatMap', 'includes',
@@ -152,6 +185,43 @@ fn builtin_object_prototype_reference() Value {
 	return builtin_object_with_identity({}, {}, 'Object', 'Object.prototype')
 }
 
+fn object_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Object' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Object.prototype'
+}
+
+fn object_prototype_reference_property_value(value Value, key string) Value {
+	if !object_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	if key == 'constructor' {
+		return global_native_function('Object')
+	}
+	if key in object_prototype_method_names() {
+		return object_prototype_native_function(key, object_prototype_method_length(key))
+	}
+	return undefined_value()
+}
+
+fn object_prototype_reference_has_property(value Value, key string) bool {
+	return object_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn object_prototype_method_names() []string {
+	return ['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString',
+		'toString', 'valueOf']
+}
+
+fn object_prototype_method_length(name string) int {
+	return match name {
+		'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable' { 1 }
+		else { 0 }
+	}
+}
+
 fn object_prototype_native_function(name string, length int) Value {
 	return function_with_metadata(native_function_value('Object.prototype.${name}', 0), name,
 		length)
@@ -165,6 +235,31 @@ fn builtin_date_prototype_object() Value {
 			date_prototype_method_length(method))
 	}
 	return builtin_object_with_identity({}, hidden, 'Date', 'Date.prototype')
+}
+
+fn builtin_date_prototype_reference() Value {
+	return builtin_object_with_identity({}, {
+		'constructor': global_native_function('Date')
+	}, 'Date', 'Date.prototype')
+}
+
+fn date_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Date' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Date.prototype'
+}
+
+fn date_prototype_reference_property_value(key string) Value {
+	if key == 'constructor' {
+		return global_native_function('Date')
+	}
+	return date_prototype_member_value(key)
+}
+
+fn date_prototype_reference_has_property(key string) bool {
+	return date_prototype_reference_property_value(key).kind != .undefined
 }
 
 fn date_prototype_member_value(name string) Value {
@@ -232,6 +327,33 @@ fn builtin_number_prototype_object() Value {
 		'toString':       number_prototype_native_function('toString', 1)
 		'valueOf':        number_prototype_native_function('valueOf', 0)
 	}, 'Number', 'Number.prototype')
+}
+
+fn builtin_number_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'Number', 'Number.prototype')
+}
+
+fn number_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Number' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Number.prototype'
+}
+
+fn number_prototype_reference_property_value(value Value, key string) Value {
+	if !number_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	return number_prototype_member_value(key)
+}
+
+fn number_prototype_reference_has_property(value Value, key string) bool {
+	return number_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn number_prototype_method_names() []string {
+	return ['toExponential', 'toFixed', 'toLocaleString', 'toPrecision', 'toString', 'valueOf']
 }
 
 fn number_prototype_member_value(name string) Value {
@@ -306,6 +428,29 @@ fn builtin_string_prototype_object() Value {
 	hidden[property_key(symbol_iterator_value())] =
 		string_prototype_native_function('Symbol.iterator', 0)
 	return builtin_object_with_identity({}, hidden, 'String', 'String.prototype')
+}
+
+fn builtin_string_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'String', 'String.prototype')
+}
+
+fn string_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'String' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:String.prototype'
+}
+
+fn string_prototype_reference_property_value(key string) Value {
+	if key == property_key(symbol_iterator_value()) {
+		return string_prototype_native_function('Symbol.iterator', 0)
+	}
+	return string_prototype_member_value(key)
+}
+
+fn string_prototype_reference_has_property(key string) bool {
+	return string_prototype_reference_property_value(key).kind != .undefined
 }
 
 fn string_prototype_member_value(name string) Value {

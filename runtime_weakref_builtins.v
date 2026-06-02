@@ -33,29 +33,75 @@ fn weak_ref_constructor_value(name string, prototype Value) Value {
 }
 
 fn builtin_weak_ref_prototype_object() Value {
-	return weak_ref_prototype_object('WeakRef', {
-		'deref': function_with_metadata(native_function_value('WeakRef.prototype.deref', 0),
-			'deref', 0)
-	})
+	return weak_ref_prototype_object('WeakRef')
 }
 
 fn builtin_finalization_registry_prototype_object() Value {
-	return weak_ref_prototype_object('FinalizationRegistry', {
-		'register':   function_with_metadata(native_function_value('FinalizationRegistry.prototype.register',
-			0), 'register', 2)
-		'unregister': function_with_metadata(native_function_value('FinalizationRegistry.prototype.unregister',
-			0), 'unregister', 1)
-	})
+	return weak_ref_prototype_object('FinalizationRegistry')
 }
 
-fn weak_ref_prototype_object(name string, methods map[string]Value) Value {
-	mut hidden := methods.clone()
-	hidden['constructor'] = collection_constructor_property(name)
+fn weak_ref_prototype_object(name string) Value {
+	mut hidden := {
+		'constructor': collection_constructor_property(name)
+	}
 	tag_key := property_key(symbol_to_string_tag_value())
 	hidden[tag_key] = string_value(name)
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_reference(),
 		'${name}.prototype', '${name}.prototype')
+}
+
+fn weak_ref_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text !in ['WeakRef.prototype', 'FinalizationRegistry.prototype'] {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:${value.text}'
+}
+
+fn weak_ref_prototype_owner(value Value) string {
+	return value.text.all_before('.prototype')
+}
+
+fn weak_ref_prototype_property_value(value Value, key string) Value {
+	if !weak_ref_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	owner := weak_ref_prototype_owner(value)
+	if key == 'constructor' {
+		return collection_constructor_property(owner)
+	}
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value(owner)
+	}
+	if key in weak_ref_prototype_method_names(owner) {
+		return function_with_metadata(native_function_value('${owner}.prototype.${key}', 0),
+			key, weak_ref_prototype_method_length(owner, key))
+	}
+	return undefined_value()
+}
+
+fn weak_ref_prototype_has_property(value Value, key string) bool {
+	return weak_ref_prototype_property_value(value, key).kind != .undefined
+}
+
+fn weak_ref_prototype_method_names(owner string) []string {
+	return match owner {
+		'WeakRef' { ['deref'] }
+		'FinalizationRegistry' { ['register', 'unregister'] }
+		else { []string{} }
+	}
+}
+
+fn weak_ref_prototype_method_length(owner string, key string) int {
+	return match owner {
+		'FinalizationRegistry' {
+			if key == 'register' { 2 } else { 1 }
+		}
+		else {
+			0
+		}
+	}
 }
 
 fn is_weak_ref_prototype_native(name string) bool {
@@ -123,13 +169,13 @@ fn (mut runtime Runtime) new_finalization_registry_values(values []Value) !Value
 }
 
 fn weak_ref_value(target Value) Value {
-	return object_value_with_prototype({}, {
+	return object_value_with_shallow_prototype({}, {
 		weak_ref_target_key: target
 	}, builtin_weak_ref_prototype_object(), 'WeakRef')
 }
 
 fn finalization_registry_value(callback Value, entries []Value) Value {
-	return object_value_with_prototype({}, {
+	return object_value_with_shallow_prototype({}, {
 		finalization_registry_callback_key: callback
 	}, builtin_finalization_registry_prototype_object(), 'FinalizationRegistry').with_items(entries)
 }

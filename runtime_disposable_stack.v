@@ -15,15 +15,32 @@ fn is_disposable_stack_constructor(name string) bool {
 fn builtin_disposable_stack_constructor(name string) Value {
 	mut constructor := disposable_stack_builtin_function(global_native_function(name), name, 0)
 	mut hidden := constructor.hidden.clone()
-	hidden['prototype'] = builtin_disposable_stack_prototype_object(name)
+	hidden['prototype'] = builtin_disposable_stack_prototype_reference(name)
 	hidden[descriptor_writable_key('prototype')] = bool_value(false)
 	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
 	return constructor.with_hidden_static_methods(hidden)
 }
 
-fn builtin_disposable_stack_prototype_object(name string) Value {
-	mut hidden := map[string]Value{}
-	hidden['constructor'] = global_native_function(name)
+fn builtin_disposable_stack_prototype_reference(name string) Value {
+	return builtin_object_with_prototype_identity({}, disposable_stack_prototype_reference_hidden(name),
+		builtin_object_prototype_reference(), name, '${name}.prototype')
+}
+
+fn disposable_stack_prototype_reference_hidden(name string) map[string]Value {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor': global_native_function(name)
+		tag_key:       string_value(name)
+	}
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return hidden
+}
+
+fn disposable_stack_prototype_hidden(name string) map[string]Value {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor': global_native_function(name)
+	}
 	hidden[accessor_get_key('disposed')] = disposable_stack_accessor_getter(name)
 	hidden['adopt'] = disposable_stack_prototype_native_function(name, 'adopt', 2)
 	hidden['defer'] = disposable_stack_prototype_native_function(name, 'defer', 1)
@@ -38,10 +55,14 @@ fn builtin_disposable_stack_prototype_object(name string) Value {
 		hidden['dispose'] = dispose
 		hidden[property_key(symbol_dispose_value())] = dispose
 	}
-	tag_key := property_key(symbol_to_string_tag_value())
 	hidden[tag_key] = string_value(name)
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+	return hidden
+}
+
+fn builtin_disposable_stack_prototype_object(name string) Value {
+	hidden := disposable_stack_prototype_hidden(name)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_reference(),
 		name, '${name}.prototype')
 }
 
@@ -67,6 +88,56 @@ fn disposable_stack_accessor_getter(owner string) Value {
 fn is_disposable_stack_prototype_native(name string) bool {
 	return name.starts_with('DisposableStack.prototype.')
 		|| name.starts_with('AsyncDisposableStack.prototype.')
+}
+
+fn disposable_stack_prototype_is_reference(value Value) bool {
+	if value.kind != .object || !is_disposable_stack_constructor(value.text) {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:${value.text}.prototype'
+}
+
+fn disposable_stack_prototype_reference_property_value(value Value, key string) Value {
+	name := value.text
+	if key == 'constructor' {
+		return global_native_function(name)
+	}
+	if key == accessor_get_key('disposed') {
+		return disposable_stack_accessor_getter(name)
+	}
+	if key in ['adopt', 'defer', 'move', 'use'] {
+		return disposable_stack_prototype_native_function(name, key,
+			disposable_stack_method_length(key))
+	}
+	if name == 'AsyncDisposableStack' && key == 'disposeAsync' {
+		return disposable_stack_prototype_native_function(name, 'disposeAsync', 0)
+	}
+	if name == 'AsyncDisposableStack' && key == property_key(symbol_async_dispose_value()) {
+		return disposable_stack_prototype_native_function(name, 'disposeAsync', 0)
+	}
+	if name == 'DisposableStack' && key == 'dispose' {
+		return disposable_stack_prototype_native_function(name, 'dispose', 0)
+	}
+	if name == 'DisposableStack' && key == property_key(symbol_dispose_value()) {
+		return disposable_stack_prototype_native_function(name, 'dispose', 0)
+	}
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value(name)
+	}
+	return undefined_value()
+}
+
+fn disposable_stack_prototype_reference_has_property(value Value, key string) bool {
+	return disposable_stack_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn disposable_stack_method_length(name string) int {
+	return match name {
+		'adopt' { 2 }
+		'defer', 'use' { 1 }
+		else { 0 }
+	}
 }
 
 fn disposable_stack_native_owner(name string) string {

@@ -14,6 +14,56 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if has_own_property(base, key) {
 		return true
 	}
+	if is_typed_array_native(base.text) && typed_array_constructor_static_has_property(base, key) {
+		return true
+	}
+	if math_object_is_lazy(base) && math_object_has_property(key) {
+		return true
+	}
+	if reflect_object_is_lazy(base) && reflect_object_has_property(key) {
+		return true
+	}
+	if promise_constructor_is_lazy(base) && promise_constructor_static_has_property(key) {
+		return true
+	}
+	if array_constructor_is_lazy(base) && array_constructor_static_has_property(key) {
+		return true
+	}
+	if test262_object_is_lazy(base) && test262_object_has_property(key) {
+		return true
+	}
+	if number_constructor_is_lazy(base) && number_constructor_static_has_property(key) {
+		return true
+	}
+	if regexp_constructor_is_lazy(base) && regexp_constructor_has_property(key) {
+		return true
+	}
+	if symbol_constructor_is_lazy(base) && symbol_constructor_static_has_property(key) {
+		return true
+	}
+	if string_prototype_is_reference(base) && string_prototype_reference_has_property(key) {
+		return true
+	}
+	if number_prototype_is_reference(base) && number_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if object_prototype_is_reference(base) && object_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if weak_collection_prototype_is_reference(base)
+		&& weak_collection_prototype_has_property(base, key) {
+		return true
+	}
+	if weak_ref_prototype_is_reference(base) && weak_ref_prototype_has_property(base, key) {
+		return true
+	}
+	if data_view_prototype_is_reference(base)
+		&& data_view_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if error_prototype_is_reference(base) && error_prototype_reference_has_property(base, key) {
+		return true
+	}
 	if prototype := runtime.live_stored_prototype(base) {
 		return runtime.has_property_runtime(prototype, key)!
 	}

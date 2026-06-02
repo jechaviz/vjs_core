@@ -42,16 +42,16 @@ fn builtin_suppressed_error_constructor() Value {
 }
 
 fn error_constructor_with_parent(constructor Value) Value {
-	parent := builtin_error_constructor()
+	parent := global_native_function('Error')
+	mut hidden := constructor.hidden.clone()
+	hidden[object_prototype_storage_key] = parent
 	return Value{
 		kind:         constructor.kind
 		text:         constructor.text
 		number:       constructor.number
 		fields:       constructor.fields.clone()
-		hidden:       constructor.hidden.clone()
+		hidden:       hidden
 		has_proto:    true
-		proto_fields: inherited_fields(parent)
-		proto_hidden: inherited_hidden(parent)
 	}
 }
 
@@ -123,17 +123,35 @@ fn error_object_value_with_message_text(name string, text string, options Value)
 }
 
 fn error_prototype_value(name string) Value {
-	return builtin_object_with_identity({}, {
+	hidden := {
 		'constructor': global_native_function(name)
 		'message':     string_value('')
 		'name':        string_value(name)
-		'toString':    error_prototype_native_function('toString', 0)
-	}, name, '${name}.prototype')
+	}
+	return builtin_object_with_identity({}, hidden, name, '${name}.prototype')
+}
+
+fn error_prototype_is_reference(value Value) bool {
+	if value.kind != .object || !is_error_constructor(value.text) {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:${value.text}.prototype'
+}
+
+fn error_prototype_reference_property_value(value Value, key string) Value {
+	if !error_prototype_is_reference(value) || key != 'toString' {
+		return undefined_value()
+	}
+	return error_prototype_native_function('toString', 0)
+}
+
+fn error_prototype_reference_has_property(value Value, key string) bool {
+	return error_prototype_reference_property_value(value, key).kind != .undefined
 }
 
 fn error_prototype_native_function(name string, length int) Value {
-	return function_with_metadata(native_function_value('Error.prototype.${name}', 0), name,
-		length)
+	return function_with_metadata(native_function_value('Error.prototype.${name}', 0), name, length)
 }
 
 fn is_error_prototype_native(name string) bool {
@@ -151,7 +169,7 @@ fn (mut runtime Runtime) call_error_prototype_native_values(name string, receive
 }
 
 fn aggregate_error_prototype_object() Value {
-	return builtin_object_with_prototype_identity({}, {
+	return builtin_object_with_shallow_prototype_identity({}, {
 		'constructor': global_native_function('AggregateError')
 		'message':     string_value('')
 		'name':        string_value('AggregateError')
@@ -159,7 +177,7 @@ fn aggregate_error_prototype_object() Value {
 }
 
 fn suppressed_error_prototype_object() Value {
-	return builtin_object_with_prototype_identity({}, {
+	return builtin_object_with_shallow_prototype_identity({}, {
 		'constructor': global_native_function('SuppressedError')
 		'message':     string_value('')
 		'name':        string_value('SuppressedError')

@@ -142,20 +142,26 @@ fn builtin_data_view_prototype_object() Value {
 	mut hidden := {
 		'constructor': global_native_function('DataView')
 	}
-	for method in data_view_method_names() {
-		hidden[method] = data_view_prototype_method(method, data_view_method_length(method))
-	}
-	for getter in ['buffer', 'byteLength', 'byteOffset'] {
-		hidden[accessor_get_key(getter)] = data_view_prototype_getter(getter)
-	}
 	hidden[property_key(symbol_to_string_tag_value())] = string_value('DataView')
 	return builtin_object_with_identity({}, hidden, 'DataView.prototype', 'DataView.prototype')
+}
+
+fn data_view_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'DataView.prototype' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:DataView.prototype'
 }
 
 fn data_view_method_names() []string {
 	mut names := data_view_getter_method_names()
 	names << data_view_setter_method_names()
 	return names
+}
+
+fn data_view_accessor_names() []string {
+	return ['buffer', 'byteLength', 'byteOffset']
 }
 
 fn data_view_getter_method_names() []string {
@@ -180,6 +186,29 @@ fn data_view_prototype_method(name string, length int) Value {
 fn data_view_prototype_getter(name string) Value {
 	return function_with_metadata(native_function_value('${data_view_prototype_prefix}get.${name}',
 		0), 'get ${name}', 0)
+}
+
+fn data_view_prototype_reference_property_value(value Value, key string) Value {
+	if !data_view_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	if key == 'constructor' {
+		return global_native_function('DataView')
+	}
+	if key in data_view_method_names() {
+		return data_view_prototype_method(key, data_view_method_length(key))
+	}
+	if key in data_view_accessor_names().map(accessor_get_key(it)) {
+		return data_view_prototype_getter(accessor_visible_key(key))
+	}
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value('DataView')
+	}
+	return undefined_value()
+}
+
+fn data_view_prototype_reference_has_property(value Value, key string) bool {
+	return data_view_prototype_reference_property_value(value, key).kind != .undefined
 }
 
 fn is_data_view_prototype_native(name string) bool {

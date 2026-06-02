@@ -34,9 +34,10 @@ fn (mut runtime Runtime) scoped_named_generator_function_value(name string, para
 }
 
 fn (mut runtime Runtime) scoped_async_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return runtime.function_value_with_identity(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+	value := function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
 		defaults, rest, body, runtime.capture_function_closure(params, defaults, rest, body)),
-		runtime.strict_mode), async_function_flag))
+		runtime.strict_mode), async_function_flag)
+	return runtime.function_value_with_identity(function_value_with_async_prototype(value))
 }
 
 fn (mut runtime Runtime) scoped_named_async_function_value(name string, params []string, defaults []Expr, rest string, body []Stmt) Value {
@@ -48,7 +49,7 @@ fn (mut runtime Runtime) scoped_async_arrow_function_value(params []string, defa
 	value := function_value_with_arrow_this(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
 		defaults, rest, body, runtime.capture_function_closure(params, defaults, rest, body)),
 		runtime.strict_mode), async_function_flag), runtime.current_this_value())
-	return runtime.function_value_with_identity(value)
+	return runtime.function_value_with_identity(function_value_with_async_prototype(value))
 }
 
 fn (mut runtime Runtime) scoped_async_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
@@ -67,11 +68,18 @@ fn function_expression_name_binding(value Value, name string) Value {
 	if name == '' {
 		return value
 	}
-	named := function_value_with_name(value, name)
+	named := function_value_with_name_property(value, name)
 	mut closure := named.closure.clone()
 	closure[name] = named
 	return Value{
 		...named
 		closure: closure
 	}
+}
+
+fn function_value_with_name_property(value Value, name string) Value {
+	mut named := function_value_with_name(value, name)
+	mut hidden := named.hidden.clone()
+	hidden['name'] = string_value(name)
+	return value_with_own_properties(named, named.fields, hidden)
 }

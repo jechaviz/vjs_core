@@ -18,7 +18,7 @@ fn (mut runtime Runtime) object_value_with_identity(value Value) Value {
 	runtime.object_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[object_identity_key] = string_value(id)
-	result := value_with_own_properties(value, value.fields, hidden)
+	result := value_with_own_properties_owned(value, value.fields, hidden)
 	runtime.object_current_by_id[id] = result
 	return result
 }
@@ -27,7 +27,7 @@ fn (mut runtime Runtime) object_value_preserve_identity(base Value, value Value)
 	id := object_identity(base) or { return runtime.object_value_with_identity(value) }
 	mut hidden := value.hidden.clone()
 	hidden[object_identity_key] = string_value(id)
-	result := value_with_own_properties(value, value.fields, hidden)
+	result := value_with_own_properties_owned(value, value.fields, hidden)
 	runtime.object_current_by_id[id] = result
 	runtime.sync_identity_aliases(base, result)
 	runtime.track_object_identity_tree(result)
@@ -81,6 +81,9 @@ fn (mut runtime Runtime) track_object_identity_tree_value(value Value, mut seen 
 }
 
 fn (mut runtime Runtime) track_object_identity_current(id string, value Value, depth int) {
+	if depth > 0 && object_identity_payload_size(value) == 0 {
+		return
+	}
 	if depth > 0 && runtime.tracked_identity_child_is_empty_alias(id, value) {
 		return
 	}
@@ -163,12 +166,32 @@ fn same_object_identity(left Value, right Value) bool {
 fn builtin_object_with_identity(fields map[string]Value, hidden map[string]Value, text string, id string) Value {
 	mut tagged := hidden.clone()
 	tagged[object_identity_key] = string_value('object:${id}')
-	return object_value_with_hidden(fields, tagged, text)
+	return Value{
+		kind:   .object
+		text:   text
+		fields: fields.clone()
+		hidden: tagged
+	}
 }
 
 fn builtin_object_with_prototype_identity(fields map[string]Value, hidden map[string]Value, prototype Value, text string, id string) Value {
 	mut tagged := object_value_with_prototype(fields, hidden, prototype, text)
 	mut tagged_hidden := tagged.hidden.clone()
 	tagged_hidden[object_identity_key] = string_value('object:${id}')
-	return value_with_own_properties(tagged, tagged.fields, tagged_hidden)
+	return value_with_own_properties_owned(tagged, tagged.fields, tagged_hidden)
+}
+
+fn builtin_object_with_shallow_prototype_identity(fields map[string]Value, hidden map[string]Value, prototype Value, text string, id string) Value {
+	mut tagged_hidden := hidden.clone()
+	if is_object_like_prototype(prototype) {
+		tagged_hidden[object_prototype_storage_key] = prototype
+	}
+	tagged_hidden[object_identity_key] = string_value('object:${id}')
+	return Value{
+		kind:      .object
+		text:      text
+		fields:    fields.clone()
+		hidden:    tagged_hidden
+		has_proto: is_object_like_prototype(prototype)
+	}
 }

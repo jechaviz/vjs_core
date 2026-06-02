@@ -13,7 +13,7 @@ fn builtin_abstract_module_source_constructor() Value {
 	prototype_hidden[accessor_get_key(tag_key)] = function_with_metadata(native_function_value(abstract_module_source_tag_getter_native, 0),
 		'get [Symbol.toStringTag]', 0)
 	prototype := object_value_with_prototype({}, prototype_hidden,
-		builtin_object_prototype_object(), 'AbstractModuleSource.prototype')
+		builtin_object_prototype_reference(), 'AbstractModuleSource.prototype')
 	mut hidden := constructor.hidden.clone()
 	hidden['prototype'] = prototype
 	hidden[descriptor_writable_key('prototype')] = bool_value(false)

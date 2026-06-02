@@ -41,14 +41,16 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 				runtime.eval_argument_values(args)!, base)
 		}
 	}
-	method := object_property_lookup(base, target.value)
-	if method.kind == .func {
-		return runtime.call_user_function(method, args, base, false)
-	}
-	if method.kind == .native_func && !is_array_prototype_native(method.text)
-		&& !array_member_prefers_builtin(target.value, method) {
-		return runtime.call_native_function_values_with_this(method,
-			runtime.eval_argument_values(args)!, base)
+	if array_member_needs_lookup(base, target.value) {
+		method := object_property_lookup(base, target.value)
+		if method.kind == .func {
+			return runtime.call_user_function(method, args, base, false)
+		}
+		if method.kind == .native_func && !is_array_prototype_native(method.text)
+			&& !array_member_prefers_builtin(target.value, method) {
+			return runtime.call_native_function_values_with_this(method,
+				runtime.eval_argument_values(args)!, base)
+		}
 	}
 	match target.value {
 		'push' {
@@ -224,6 +226,25 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 fn array_member_prefers_builtin(name string, method Value) bool {
 	return is_object_prototype_native(method.text)
 		&& name in ['push', 'pop', 'shift', 'unshift', 'concat', 'reverse', 'fill', 'sort', 'toSorted', 'join', 'at', 'slice', 'splice', 'map', 'flatMap', 'filter', 'forEach', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flat', 'reduce', 'reduceRight', 'toReversed', 'toSpliced', 'with', 'includes', 'indexOf', 'lastIndexOf', 'copyWithin', 'keys', 'values', 'entries']
+}
+
+fn array_member_needs_lookup(base Value, name string) bool {
+	if !array_direct_builtin_member_name(name) {
+		return true
+	}
+	if name in base.proto_fields || name in base.proto_hidden || accessor_get_key(name) in base.proto_hidden {
+		return true
+	}
+	prototype := array_stored_prototype(base) or { return false }
+	return !array_prototype_reference_is_live_default(prototype)
+}
+
+fn array_direct_builtin_member_name(name string) bool {
+	return name in ['push', 'pop', 'shift', 'unshift', 'concat', 'reverse', 'fill', 'sort', 'toSorted',
+		'join', 'at', 'slice', 'splice', 'map', 'flatMap', 'filter', 'forEach', 'some', 'every',
+		'find', 'findIndex', 'findLast', 'findLastIndex', 'flat', 'reduce', 'reduceRight',
+		'toReversed', 'toSpliced', 'with', 'includes', 'indexOf', 'lastIndexOf', 'copyWithin',
+		'keys', 'values', 'entries']
 }
 
 fn array_iterator_source_ref(target Expr) string {

@@ -19,11 +19,18 @@ fn (runtime Runtime) array_mutation_accessor_value(receiver Value, key string, s
 				}
 			}
 		}
-		object_prototype := runtime.current_constructor_prototype('Object',
-			builtin_object_prototype_object())
-		if value := object_prototype.hidden[storage_key] {
-			return value
+		if object_prototype := runtime.current_constructor_prototype_existing('Object') {
+			if value := object_prototype.hidden[storage_key] {
+				return value
+			}
 		}
+		if prototype := array_stored_prototype(receiver) {
+			if array_prototype_reference_is_live_default(prototype) {
+				return undefined_value()
+			}
+			return object_property_lookup(prototype, storage_key)
+		}
+		return undefined_value()
 	}
 	return object_property_lookup(receiver, storage_key)
 }

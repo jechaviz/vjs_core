@@ -39,14 +39,15 @@ fn (mut runtime Runtime) sync_global_binding_property(name string, value Value) 
 	if !is_runtime_global_object(base) {
 		return
 	}
-	mut fields := base.fields.clone()
-	mut hidden := base.hidden.clone()
-	if _ := hidden[name] {
+	if _ := base.hidden[name] {
+		mut hidden := base.hidden.clone()
 		hidden[name] = value
+		runtime.replace_global_object_aliases(value_with_own_properties(base, base.fields, hidden))
 	} else {
+		mut fields := base.fields.clone()
 		fields[name] = value
+		runtime.replace_global_object_aliases(value_with_own_fields_shared_hidden(base, fields))
 	}
-	runtime.replace_global_object_aliases(value_with_own_properties(base, fields, hidden))
 }
 
 fn (mut runtime Runtime) replace_global_object_aliases(result Value) {
@@ -183,12 +184,30 @@ fn builtin_document_object(dom DomSnapshot) Value {
 fn builtin_262_object() Value {
 	return object_value_with_hidden({}, {
 		'IsHTMLDDA':            native_function_value('Test262.IsHTMLDDA', 0)
-		'AbstractModuleSource': builtin_abstract_module_source_constructor()
-		'agent':                builtin_262_agent_object()
 		'createRealm':          native_function_value('Test262.createRealm', 0)
 		'detachArrayBuffer':    native_function_value('Test262.detachArrayBuffer', 0)
 		'evalScript':           function_with_metadata(native_function_value('Test262.evalScript',
 			0), 'evalScript', 1)
-		'nativeAssert':         test262_native_assert_object()
 	}, '$262')
+}
+
+fn test262_object_is_lazy(value Value) bool {
+	return value.kind == .object && value.text == '$262'
+}
+
+fn test262_object_property_value(key string) Value {
+	return match key {
+		'AbstractModuleSource' { builtin_abstract_module_source_constructor() }
+		'agent' { builtin_262_agent_object() }
+		'nativeAssert' { test262_native_assert_object() }
+		else { undefined_value() }
+	}
+}
+
+fn test262_object_has_property(key string) bool {
+	return test262_object_property_value(key).kind != .undefined
+}
+
+fn test262_object_lazy_property_names() []string {
+	return ['AbstractModuleSource', 'agent', 'nativeAssert']
 }

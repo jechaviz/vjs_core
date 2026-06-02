@@ -466,6 +466,11 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		for name, method in parent.hidden {
 			static_methods[name] = method
 		}
+		if promise_constructor_is_lazy(parent) {
+			for name in promise_constructor_static_method_names() {
+				static_methods[name] = promise_constructor_static_property_value(name)
+			}
+		}
 		for name, value in parent.fields {
 			static_fields[name] = value
 		}

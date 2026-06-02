@@ -28,6 +28,36 @@ fn async_generator_function_constructor_value(values []Value) !Value {
 		map[string]Value{})
 }
 
+fn async_function_constructor_value(values []Value) !Value {
+	return async_function_constructor_value_with_realm(values, default_realm_name,
+		map[string]Value{})
+}
+
+fn async_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
+	mut param_parts := []string{cap: max_int(values.len - 1, 0)}
+	for value in values[..max_int(values.len - 1, 0)] {
+		param_parts << normalize_dynamic_function_params(to_js_string(value))
+	}
+	body := if values.len == 0 {
+		''
+	} else {
+		normalized_function_constructor_body(normalize_dynamic_function_text(to_js_string(values[values.len - 1])))
+	}
+	source := 'async function anonymous(${param_parts.join(',')}) { ${body} }'
+	program := parse(source)!
+	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl
+		|| program.stmts[0].mode != 'async' {
+		return error('AsyncFunction constructor parse failed')
+	}
+	stmt := program.stmts[0]
+	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
+		stmt.rest, stmt.body, closure), async_function_flag)
+	mut result := function_with_metadata(function_value_with_name(function_value_with_async_prototype_for_realm(base,
+		realm), 'anonymous'), 'anonymous', function_parameter_length(stmt.params, stmt.defaults))
+	result = value_with_realm(result, realm)
+	return result
+}
+
 fn async_generator_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
 	mut param_parts := []string{cap: max_int(values.len - 1, 0)}
 	for value in values[..max_int(values.len - 1, 0)] {
@@ -93,6 +123,20 @@ fn (mut runtime Runtime) function_constructor_value(values []Value) !Value {
 
 fn (mut runtime Runtime) async_generator_function_constructor_value(values []Value) !Value {
 	result := async_generator_function_constructor_value(values) or {
+		return runtime.throw_syntax_error(err.msg())
+	}
+	return result
+}
+
+fn (mut runtime Runtime) async_function_constructor_value(values []Value) !Value {
+	result := async_function_constructor_value(values) or {
+		return runtime.throw_syntax_error(err.msg())
+	}
+	return result
+}
+
+fn (mut runtime Runtime) async_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
+	result := async_function_constructor_value_with_realm(values, realm, closure) or {
 		return runtime.throw_syntax_error(err.msg())
 	}
 	return result

@@ -24,7 +24,9 @@ fn (mut runtime Runtime) object_get_prototype_of_values(values []Value) !Value {
 			builtin_function_prototype_object()
 		}
 		.native_func {
-			if is_typed_array_native(base.text) {
+			if base.has_proto {
+				object_prototype_value(base)
+			} else if is_typed_array_native(base.text) {
 				builtin_typed_array_intrinsic_constructor()
 			} else if is_error_constructor_native_with_error_parent(base.text) {
 				builtin_error_constructor()
@@ -74,6 +76,54 @@ fn object_property_lookup(base Value, key string) Value {
 	if key in base.hidden {
 		return base.hidden[key]
 	}
+	if math_object_is_lazy(base) {
+		math_property := math_object_property_value(key)
+		if math_property.kind != .undefined {
+			return math_property
+		}
+	}
+	if reflect_object_is_lazy(base) {
+		reflect_property := reflect_object_property_value(key)
+		if reflect_property.kind != .undefined {
+			return reflect_property
+		}
+	}
+	if promise_constructor_is_lazy(base) {
+		promise_property := promise_constructor_static_property_value(key)
+		if promise_property.kind != .undefined {
+			return promise_property
+		}
+	}
+	if array_constructor_is_lazy(base) {
+		array_property := array_constructor_static_property_value(key)
+		if array_property.kind != .undefined {
+			return array_property
+		}
+	}
+	if test262_object_is_lazy(base) {
+		test262_property := test262_object_property_value(key)
+		if test262_property.kind != .undefined {
+			return test262_property
+		}
+	}
+	if number_constructor_is_lazy(base) {
+		number_property := number_constructor_static_property_value(key)
+		if number_property.kind != .undefined {
+			return number_property
+		}
+	}
+	if regexp_constructor_is_lazy(base) {
+		regexp_property := regexp_constructor_property_value(key)
+		if regexp_property.kind != .undefined {
+			return regexp_property
+		}
+	}
+	if symbol_constructor_is_lazy(base) {
+		symbol_property := symbol_constructor_static_property_value(key)
+		if symbol_property.kind != .undefined {
+			return symbol_property
+		}
+	}
 	if value := string_object_virtual_property(base, key) {
 		return value
 	}
@@ -108,6 +158,90 @@ fn object_property_lookup(base Value, key string) Value {
 			return typed_array_property
 		}
 	}
+	if is_typed_array_native(base.text) {
+		typed_array_static := typed_array_constructor_static_property_value(base, key)
+		if typed_array_static.kind != .undefined {
+			return typed_array_static
+		}
+	}
+	if typed_array_prototype_is_reference(base) {
+		typed_array_property := typed_array_prototype_reference_property_value(base, key)
+		if typed_array_property.kind != .undefined {
+			return typed_array_property
+		}
+	}
+	if weak_collection_prototype_is_reference(base) {
+		weak_property := weak_collection_prototype_property_value(base, key)
+		if weak_property.kind != .undefined {
+			return weak_property
+		}
+	}
+	if weak_ref_prototype_is_reference(base) {
+		weak_ref_property := weak_ref_prototype_property_value(base, key)
+		if weak_ref_property.kind != .undefined {
+			return weak_ref_property
+		}
+	}
+	if data_view_prototype_is_reference(base) {
+		data_view_property := data_view_prototype_reference_property_value(base, key)
+		if data_view_property.kind != .undefined {
+			return data_view_property
+		}
+	}
+	if error_prototype_is_reference(base) {
+		error_property := error_prototype_reference_property_value(base, key)
+		if error_property.kind != .undefined {
+			return error_property
+		}
+	}
+	if disposable_stack_prototype_is_reference(base) {
+		disposable_property := disposable_stack_prototype_reference_property_value(base, key)
+		if disposable_property.kind != .undefined {
+			return disposable_property
+		}
+	}
+	if temporal_duration_prototype_is_reference(base) {
+		temporal_property := temporal_duration_prototype_reference_property_value(key)
+		if temporal_property.kind != .undefined {
+			return temporal_property
+		}
+	}
+	if string_prototype_is_reference(base) {
+		string_property := string_prototype_reference_property_value(key)
+		if string_property.kind != .undefined {
+			return string_property
+		}
+	}
+	if number_prototype_is_reference(base) {
+		number_property := number_prototype_reference_property_value(base, key)
+		if number_property.kind != .undefined {
+			return number_property
+		}
+	}
+	if object_prototype_is_reference(base) {
+		object_property := object_prototype_reference_property_value(base, key)
+		if object_property.kind != .undefined {
+			return object_property
+		}
+	}
+	if date_prototype_is_reference(base) {
+		date_property := date_prototype_reference_property_value(key)
+		if date_property.kind != .undefined {
+			return date_property
+		}
+	}
+	if base.kind == .array && array_prototype_reference_is_live_default(base) {
+		array_property := array_prototype_reference_property_value(key)
+		if array_property.kind != .undefined {
+			return array_property
+		}
+	}
+	if proto := base.hidden[object_prototype_storage_key] {
+		value := object_property_lookup(proto, key)
+		if value.kind != .undefined || has_property(proto, key) {
+			return value
+		}
+	}
 	return undefined_value()
 }
 
@@ -128,6 +262,30 @@ fn has_property(base Value, key string) bool {
 	if has_own_property(base, key) {
 		return true
 	}
+	if math_object_is_lazy(base) && math_object_has_property(key) {
+		return true
+	}
+	if reflect_object_is_lazy(base) && reflect_object_has_property(key) {
+		return true
+	}
+	if promise_constructor_is_lazy(base) && promise_constructor_static_has_property(key) {
+		return true
+	}
+	if array_constructor_is_lazy(base) && array_constructor_static_has_property(key) {
+		return true
+	}
+	if test262_object_is_lazy(base) && test262_object_has_property(key) {
+		return true
+	}
+	if number_constructor_is_lazy(base) && number_constructor_static_has_property(key) {
+		return true
+	}
+	if regexp_constructor_is_lazy(base) && regexp_constructor_has_property(key) {
+		return true
+	}
+	if symbol_constructor_is_lazy(base) && symbol_constructor_static_has_property(key) {
+		return true
+	}
 	if is_typed_array_value(base) {
 		if proto := base.hidden[object_prototype_storage_key] {
 			return has_property(proto, key)
@@ -139,7 +297,57 @@ fn has_property(base Value, key string) bool {
 			return true
 		}
 	}
+	if is_typed_array_native(base.text) && typed_array_constructor_static_has_property(base, key) {
+		return true
+	}
+	if typed_array_prototype_is_reference(base)
+		&& typed_array_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if weak_collection_prototype_is_reference(base)
+		&& weak_collection_prototype_has_property(base, key) {
+		return true
+	}
+	if weak_ref_prototype_is_reference(base) && weak_ref_prototype_has_property(base, key) {
+		return true
+	}
+	if data_view_prototype_is_reference(base)
+		&& data_view_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if error_prototype_is_reference(base) && error_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if disposable_stack_prototype_is_reference(base)
+		&& disposable_stack_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if temporal_duration_prototype_is_reference(base)
+		&& temporal_duration_prototype_reference_has_property(key) {
+		return true
+	}
+	if string_prototype_is_reference(base) && string_prototype_reference_has_property(key) {
+		return true
+	}
+	if number_prototype_is_reference(base) && number_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if object_prototype_is_reference(base) && object_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if date_prototype_is_reference(base) && date_prototype_reference_has_property(key) {
+		return true
+	}
+	if base.kind == .array && array_prototype_reference_is_live_default(base)
+		&& array_prototype_reference_has_property(key) {
+		return true
+	}
 	if base.kind in [.object, .array, .func, .native_func, .date] {
+		if proto := base.hidden[object_prototype_storage_key] {
+			if has_property(proto, key) {
+				return true
+			}
+		}
 		if key in base.proto_fields {
 			return true
 		}
@@ -157,6 +365,18 @@ fn has_property(base Value, key string) bool {
 }
 
 fn object_prototype_value(base Value) Value {
+	if object_prototype_is_reference(base) {
+		return null_value()
+	}
+	if typed_array_prototype_is_reference(base) {
+		return builtin_typed_array_intrinsic_prototype_reference()
+	}
+	if error_prototype_is_reference(base) {
+		if base.text == 'Error' {
+			return builtin_object_prototype_reference()
+		}
+		return error_prototype_value('Error')
+	}
 	if !base.has_proto {
 		return null_value()
 	}

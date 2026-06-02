@@ -9,17 +9,41 @@ fn builtin_weak_set_prototype_object() Value {
 	return weak_collection_prototype_object('WeakSet', ['add', 'delete', 'has'])
 }
 
-fn weak_collection_prototype_object(name string, methods []string) Value {
-	mut hidden := map[string]Value{}
-	for method in methods {
-		hidden[method] = collection_prototype_native_function(name, method,
-			collection_method_length(method))
-	}
-	hidden['constructor'] = collection_constructor_property(name)
+fn weak_collection_prototype_object(name string, _methods []string) Value {
 	tag_key := property_key(symbol_to_string_tag_value())
-	hidden[tag_key] = string_value(name)
+	mut hidden := {
+		'constructor': collection_constructor_property(name)
+		tag_key:       string_value(name)
+	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_identity({}, hidden, '${name}.prototype', '${name}.prototype')
+}
+
+fn weak_collection_prototype_is_reference(value Value) bool {
+	return value.kind == .object && value.text in ['WeakMap.prototype', 'WeakSet.prototype']
+}
+
+fn weak_collection_prototype_owner(value Value) string {
+	return value.text.all_before('.prototype')
+}
+
+fn weak_collection_prototype_property_value(value Value, key string) Value {
+	if !weak_collection_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	return collection_prototype_member_value(weak_collection_prototype_owner(value), key)
+}
+
+fn weak_collection_prototype_has_property(value Value, key string) bool {
+	return weak_collection_prototype_property_value(value, key).kind != .undefined
+}
+
+fn weak_collection_prototype_method_names(owner string) []string {
+	return match owner {
+		'WeakMap' { ['delete', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'set'] }
+		'WeakSet' { ['add', 'delete', 'has'] }
+		else { []string{} }
+	}
 }
 
 fn weak_key_can_be_held(key Value) bool {

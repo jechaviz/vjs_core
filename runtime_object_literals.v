@@ -37,14 +37,16 @@ fn (mut runtime Runtime) object(expr Expr) !Value {
 		hidden[property_order_storage_key] = string_value(property_order.join('|'))
 	}
 	base := if prototype.kind == .undefined {
-		object_value_with_prototype(fields, hidden,
-			runtime.current_constructor_prototype('Object', builtin_object_prototype_object()), '')
+		object_value_with_shallow_prototype(fields, hidden,
+			runtime.current_constructor_prototype_existing('Object') or {
+				builtin_object_prototype_reference()
+			}, '')
 	} else if prototype.kind == .null {
 		mut null_hidden := hidden.clone()
 		null_hidden[null_prototype_object_key] = bool_value(true)
 		object_value_with_hidden(fields, null_hidden, '')
 	} else {
-		object_value_with_prototype(fields, hidden, prototype, '')
+		object_value_with_shallow_prototype(fields, hidden, prototype, '')
 	}
 	return runtime.object_value_with_identity(base)
 }

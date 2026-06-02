@@ -2,6 +2,18 @@ module veloscript_core
 
 const temporal_duration_native_name = 'Global.Temporal.Duration'
 const temporal_duration_name = 'Temporal.Duration'
+const temporal_global_getter_prefix = 'Global.Temporal.get.'
+const temporal_global_names = [
+	'Duration',
+	'Instant',
+	'Now',
+	'PlainDate',
+	'PlainDateTime',
+	'PlainMonthDay',
+	'PlainTime',
+	'PlainYearMonth',
+	'ZonedDateTime',
+]
 const temporal_duration_fields = [
 	'years',
 	'months',
@@ -50,23 +62,54 @@ struct TemporalDurationFraction {
 fn builtin_temporal_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
-		'Duration':       builtin_temporal_duration_constructor()
-		'Instant':        builtin_temporal_instant_constructor()
-		'Now':            builtin_temporal_now_object()
-		'PlainDate':      builtin_temporal_plain_date_constructor()
-		'PlainDateTime':  builtin_temporal_plain_date_time_constructor()
-		'PlainMonthDay':  builtin_temporal_plain_month_day_constructor()
-		'PlainTime':      builtin_temporal_plain_time_constructor()
-		'PlainYearMonth': builtin_temporal_plain_year_month_constructor()
-		'ZonedDateTime':  builtin_temporal_zoned_date_time_constructor()
-		tag_key:          string_value('Temporal')
+		tag_key: string_value('Temporal')
+	}
+	for name in temporal_global_names {
+		hidden[accessor_get_key(name)] = temporal_global_getter(name)
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return object_value_with_prototype({}, hidden, builtin_object_prototype_object(), 'Temporal')
 }
 
+fn temporal_global_getter(name string) Value {
+	return function_with_metadata(native_function_value('${temporal_global_getter_prefix}${name}',
+		0), 'get ${name}', 0)
+}
+
+fn is_temporal_global_getter_native(name string) bool {
+	return name.starts_with(temporal_global_getter_prefix)
+}
+
+fn temporal_global_property_value(name string) Value {
+	return match name.all_after(temporal_global_getter_prefix) {
+		'Duration' { builtin_temporal_duration_constructor() }
+		'Instant' { builtin_temporal_instant_constructor() }
+		'Now' { builtin_temporal_now_object() }
+		'PlainDate' { builtin_temporal_plain_date_constructor() }
+		'PlainDateTime' { builtin_temporal_plain_date_time_constructor() }
+		'PlainMonthDay' { builtin_temporal_plain_month_day_constructor() }
+		'PlainTime' { builtin_temporal_plain_time_constructor() }
+		'PlainYearMonth' { builtin_temporal_plain_year_month_constructor() }
+		'ZonedDateTime' { builtin_temporal_zoned_date_time_constructor() }
+		else { undefined_value() }
+	}
+}
+
+fn (mut runtime Runtime) call_temporal_global_getter(name string, receiver Value) Value {
+	value := temporal_global_property_value(name)
+	property := name.all_after(temporal_global_getter_prefix)
+	if receiver.kind == .object && receiver.text == 'Temporal' && value.kind != .undefined {
+		mut hidden := receiver.hidden.clone()
+		hidden.delete(accessor_get_key(property))
+		hidden[property] = value
+		runtime.last_call_this_updated = true
+		runtime.last_call_this_value = value_with_own_properties(receiver, receiver.fields, hidden)
+	}
+	return value
+}
+
 fn builtin_temporal_duration_constructor() Value {
-	prototype := builtin_temporal_duration_prototype_object()
+	prototype := builtin_temporal_duration_prototype_reference()
 	mut hidden := function_with_metadata(native_function_value(temporal_duration_native_name, 0),
 		'Duration', 0).hidden.clone()
 	hidden['compare'] = static_native_function(temporal_duration_name, 'compare')
@@ -80,30 +123,63 @@ fn builtin_temporal_duration_constructor() Value {
 }
 
 fn builtin_temporal_duration_prototype_object() Value {
-	tag_key := property_key(symbol_to_string_tag_value())
-	mut hidden := {
-		'abs':            temporal_duration_prototype_function('abs', 0)
-		'add':            temporal_duration_prototype_function('add', 1)
-		'constructor':    global_native_function('Temporal.Duration')
-		'negated':        temporal_duration_prototype_function('negated', 0)
-		'round':          temporal_duration_prototype_function('round', 1)
-		'subtract':       temporal_duration_prototype_function('subtract', 1)
-		'total':          temporal_duration_prototype_function('total', 1)
-		'toJSON':         temporal_duration_prototype_function('toJSON', 0)
-		'toLocaleString': temporal_duration_prototype_function('toLocaleString', 0)
-		'toString':       temporal_duration_prototype_function('toString', 0)
-		'valueOf':        temporal_duration_prototype_function('valueOf', 0)
-		'with':           temporal_duration_prototype_function('with', 1)
-		tag_key:          string_value(temporal_duration_name)
-	}
-	hidden[accessor_get_key('sign')] = temporal_duration_prototype_getter('sign')
-	hidden[accessor_get_key('blank')] = temporal_duration_prototype_getter('blank')
-	for field in temporal_duration_fields {
-		hidden[accessor_get_key(field)] = temporal_duration_prototype_getter(field)
-	}
-	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	mut hidden := temporal_duration_prototype_hidden(true)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'Temporal.Duration.prototype', 'Temporal.Duration.prototype')
+}
+
+fn builtin_temporal_duration_prototype_reference() Value {
+	mut hidden := temporal_duration_prototype_hidden(false)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_reference(),
+		'Temporal.Duration.prototype', 'Temporal.Duration.prototype')
+}
+
+fn temporal_duration_prototype_hidden(include_methods bool) map[string]Value {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor': global_native_function('Temporal.Duration')
+		tag_key:       string_value(temporal_duration_name)
+	}
+	if include_methods {
+		for name in temporal_duration_prototype_method_names() {
+			hidden[name] = temporal_duration_prototype_function(name,
+				temporal_duration_prototype_method_length(name))
+		}
+	}
+	if include_methods {
+		for field in temporal_duration_prototype_accessor_names() {
+			hidden[accessor_get_key(field)] = temporal_duration_prototype_getter(field)
+		}
+	}
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return hidden
+}
+
+fn temporal_duration_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Temporal.Duration.prototype' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Temporal.Duration.prototype'
+}
+
+fn temporal_duration_prototype_reference_property_value(key string) Value {
+	if key == 'constructor' {
+		return global_native_function('Temporal.Duration')
+	}
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value(temporal_duration_name)
+	}
+	if key in temporal_duration_prototype_method_names() {
+		return temporal_duration_prototype_function(key,
+			temporal_duration_prototype_method_length(key))
+	}
+	return undefined_value()
+}
+
+fn temporal_duration_prototype_reference_has_property(key string) bool {
+	return temporal_duration_prototype_reference_property_value(key).kind != .undefined
+		|| key in temporal_duration_prototype_accessor_names()
 }
 
 fn is_temporal_native_constructor(name string) bool {
@@ -127,6 +203,35 @@ fn temporal_duration_static_length(method string) int {
 	return match method {
 		'compare' { 2 }
 		'from' { 1 }
+		else { 0 }
+	}
+}
+
+fn temporal_duration_prototype_method_names() []string {
+	return [
+		'abs',
+		'add',
+		'negated',
+		'round',
+		'subtract',
+		'total',
+		'toJSON',
+		'toLocaleString',
+		'toString',
+		'valueOf',
+		'with',
+	]
+}
+
+fn temporal_duration_prototype_accessor_names() []string {
+	mut names := ['sign', 'blank']
+	names << temporal_duration_fields
+	return names
+}
+
+fn temporal_duration_prototype_method_length(name string) int {
+	return match name {
+		'add', 'round', 'subtract', 'total', 'with' { 1 }
 		else { 0 }
 	}
 }
@@ -285,14 +390,14 @@ fn temporal_duration_fields_map(parts TemporalDurationParts) map[string]Value {
 
 fn (runtime Runtime) current_temporal_duration_prototype() Value {
 	temporal := runtime.lookup('Temporal') or {
-		return builtin_temporal_duration_prototype_object()
+		return builtin_temporal_duration_prototype_reference()
 	}
 	constructor := object_property_lookup(temporal, 'Duration')
 	prototype := runtime.live_identity_value(object_property_lookup(constructor, 'prototype'))
 	if is_object_like_prototype(prototype) {
 		return prototype
 	}
-	return builtin_temporal_duration_prototype_object()
+	return builtin_temporal_duration_prototype_reference()
 }
 
 fn (mut runtime Runtime) call_temporal_duration_static_values(name string, args []Value) !Value {

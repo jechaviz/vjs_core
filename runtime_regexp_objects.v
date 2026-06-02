@@ -8,15 +8,35 @@ fn builtin_regexp_constructor() Value {
 		'escape':    regexp_escape_static_function()
 		'prototype': builtin_regexp_prototype_object()
 	}
-	for key in regexp_legacy_accessor_names() {
-		hidden[accessor_get_key(key)] =
-			regexp_legacy_accessor_function(regexp_legacy_get_prefix, key)
-		if key == 'input' || key == '$_' {
-			hidden[accessor_set_key(key)] =
-				regexp_legacy_accessor_function(regexp_legacy_set_prefix, key)
+	return global_native_function('RegExp').with_hidden_static_methods(hidden)
+}
+
+fn regexp_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.RegExp'
+}
+
+fn regexp_constructor_property_value(key string) Value {
+	if key == 'escape' {
+		return regexp_escape_static_function()
+	}
+	if key.starts_with(accessor_get_prefix) {
+		visible := accessor_visible_key(key)
+		if visible in regexp_legacy_accessor_names() {
+			return regexp_legacy_accessor_function(regexp_legacy_get_prefix, visible)
 		}
 	}
-	return global_native_function('RegExp').with_hidden_static_methods(hidden)
+	if key.starts_with(accessor_set_prefix) {
+		visible := accessor_visible_key(key)
+		if visible == 'input' || visible == '$_' {
+			return regexp_legacy_accessor_function(regexp_legacy_set_prefix, visible)
+		}
+	}
+	return undefined_value()
+}
+
+fn regexp_constructor_has_property(key string) bool {
+	return key == 'escape' || key in regexp_legacy_accessor_names()
+		|| regexp_constructor_property_value(key).kind != .undefined
 }
 
 fn regexp_escape_static_function() Value {

@@ -38,6 +38,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if value := own_data_property_value(base, key) {
 		return runtime.live_identity_value(value)
 	}
+	if typed_array_constructor_species_key(base, key) {
+		return base
+	}
 	if getter := own_accessor_getter_value(base, key) {
 		if is_callable(getter) {
 			value, updated := runtime.call_callable_value_with_this_result(getter, [], base)!
@@ -119,6 +122,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	}
 	if value := own_data_property_value(base, key) {
 		return runtime.live_identity_value(value)
+	}
+	if typed_array_constructor_species_key(base, key) {
+		return receiver
 	}
 	if getter := own_accessor_getter_value(base, key) {
 		if is_callable(getter) {
@@ -204,7 +210,12 @@ fn (mut runtime Runtime) current_function_prototype_property_value(key string, r
 }
 
 fn (mut runtime Runtime) current_object_prototype_property_value(key string, receiver Value) !Value {
-	prototype := runtime.current_constructor_prototype('Object', builtin_object_prototype_object())
+	if !is_object_prototype_builtin(key) {
+		return undefined_value()
+	}
+	prototype := runtime.current_constructor_prototype_existing('Object') or {
+		builtin_object_prototype_reference()
+	}
 	return runtime.prototype_own_property_value(prototype, key, receiver)!
 }
 
@@ -220,6 +231,31 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 	}
 	if is_callable(getter) {
 		value, updated := runtime.call_callable_value_with_this_result(getter, [], receiver)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
+	}
+	if temporal_duration_prototype_is_reference(prototype)
+		&& key in temporal_duration_prototype_accessor_names() {
+		reference_getter := temporal_duration_prototype_getter(key)
+		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
+			receiver)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
+	}
+	if data_view_prototype_is_reference(prototype) && key in data_view_accessor_names() {
+		reference_getter := data_view_prototype_getter(key)
+		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
+			receiver)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
+	}
+	if disposable_stack_prototype_is_reference(prototype) && key == 'disposed' {
+		reference_getter := disposable_stack_accessor_getter(prototype.text)
+		value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
+			receiver)!
 		runtime.last_property_receiver_updated = true
 		runtime.last_property_receiver_value = updated
 		return value

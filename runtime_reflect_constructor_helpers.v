@@ -115,6 +115,9 @@ fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, 
 }
 
 fn reflect_constructed_fallback_prototype_name(value Value) string {
+	if is_async_function(value) {
+		return 'AsyncFunction'
+	}
 	if is_async_generator_function(value) {
 		return 'AsyncGeneratorFunction'
 	}

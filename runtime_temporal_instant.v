@@ -6,7 +6,7 @@ const temporal_instant_slot_epoch_nanoseconds = '[[Temporal.Instant.epochNanosec
 const temporal_instant_limit_nanoseconds_text = '8640000000000000000000'
 
 fn builtin_temporal_instant_constructor() Value {
-	prototype := builtin_temporal_instant_prototype_object()
+	prototype := builtin_temporal_instant_prototype_reference()
 	mut hidden := function_with_metadata(native_function_value(temporal_instant_native_name, 0),
 		'Instant', 1).hidden.clone()
 	hidden['compare'] = static_native_function(temporal_instant_name, 'compare')
@@ -24,6 +24,18 @@ fn builtin_temporal_instant_constructor() Value {
 }
 
 fn builtin_temporal_instant_prototype_object() Value {
+	return builtin_object_with_prototype_identity({}, temporal_instant_prototype_hidden(),
+		builtin_object_prototype_object(), 'Temporal.Instant.prototype',
+		'Temporal.Instant.prototype')
+}
+
+fn builtin_temporal_instant_prototype_reference() Value {
+	return builtin_object_with_prototype_identity({}, temporal_instant_prototype_hidden(),
+		builtin_object_prototype_reference(), 'Temporal.Instant.prototype',
+		'Temporal.Instant.prototype')
+}
+
+fn temporal_instant_prototype_hidden() map[string]Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
 		'constructor': global_native_function('Temporal.Instant')
@@ -45,8 +57,7 @@ fn builtin_temporal_instant_prototype_object() Value {
 	hidden[accessor_get_key('epochNanoseconds')] =
 		temporal_instant_prototype_getter('epochNanoseconds')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
-		'Temporal.Instant.prototype', 'Temporal.Instant.prototype')
+	return hidden
 }
 
 fn temporal_instant_prototype_getter(name string) Value {
@@ -108,7 +119,7 @@ fn (mut runtime Runtime) temporal_instant_object(epoch_nanoseconds Value, protot
 
 fn (mut runtime Runtime) current_temporal_instant_prototype() Value {
 	return runtime.current_temporal_named_prototype('Instant',
-		builtin_temporal_instant_prototype_object())
+		builtin_temporal_instant_prototype_reference())
 }
 
 fn (mut runtime Runtime) call_temporal_instant_prototype_native_values(func Value, receiver Value, args []Value) !Value {

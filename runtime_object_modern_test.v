@@ -11,14 +11,14 @@ fn test_runtime_object_literal_getter_and_setter_accessors() {
 	source := 'var seen = 0; var obj = { get value() { return 4; }, set value(v) { seen = v; } }; var before = obj.value; obj.value = 9; var desc = Object.getOwnPropertyDescriptor(obj, "value"); before + ":" + seen + ":" + typeof desc.get + ":" + typeof desc.set + ":" + desc.enumerable;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '4:9:function:function:false'
+	assert result.value.display() == '4:9:function:function:true'
 }
 
 fn test_runtime_object_literal_computed_getter_and_setter_accessors() {
 	source := 'var seen = 0; var key = Symbol.species; var obj = { get [key]() { return 7; }, set [key](v) { seen = v; } }; var before = obj[key]; obj[key] = 11; var desc = Object.getOwnPropertyDescriptor(obj, key); before + ":" + seen + ":" + typeof desc.get + ":" + typeof desc.set + ":" + desc.enumerable;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '7:11:function:function:false'
+	assert result.value.display() == '7:11:function:function:true'
 }
 
 fn test_runtime_object_literal_numeric_property_names() {

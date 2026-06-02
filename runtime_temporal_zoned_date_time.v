@@ -6,7 +6,7 @@ const temporal_zoned_date_time_native_name = 'Global.Temporal.ZonedDateTime'
 const temporal_zoned_date_time_name = 'Temporal.ZonedDateTime'
 
 fn builtin_temporal_zoned_date_time_constructor() Value {
-	prototype := builtin_temporal_zoned_date_time_prototype_object()
+	prototype := builtin_temporal_zoned_date_time_prototype_reference()
 	mut hidden := function_with_metadata(native_function_value(temporal_zoned_date_time_native_name, 0),
 		'ZonedDateTime', 2).hidden.clone()
 	hidden['compare'] = static_native_function(temporal_zoned_date_time_name, 'compare')
@@ -40,6 +40,18 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_static_values(name string
 }
 
 fn builtin_temporal_zoned_date_time_prototype_object() Value {
+	return builtin_object_with_prototype_identity({}, temporal_zoned_date_time_prototype_hidden(),
+		builtin_object_prototype_object(), 'Temporal.ZonedDateTime.prototype',
+		'Temporal.ZonedDateTime.prototype')
+}
+
+fn builtin_temporal_zoned_date_time_prototype_reference() Value {
+	return builtin_object_with_prototype_identity({}, temporal_zoned_date_time_prototype_hidden(),
+		builtin_object_prototype_reference(), 'Temporal.ZonedDateTime.prototype',
+		'Temporal.ZonedDateTime.prototype')
+}
+
+fn temporal_zoned_date_time_prototype_hidden() map[string]Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
 		'constructor': global_native_function('Temporal.ZonedDateTime')
@@ -63,8 +75,7 @@ fn builtin_temporal_zoned_date_time_prototype_object() Value {
 	hidden[accessor_get_key('calendarId')] = temporal_zoned_date_time_prototype_getter('calendarId')
 	hidden[accessor_get_key('timeZoneId')] = temporal_zoned_date_time_prototype_getter('timeZoneId')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
-		'Temporal.ZonedDateTime.prototype', 'Temporal.ZonedDateTime.prototype')
+	return hidden
 }
 
 fn temporal_zoned_date_time_prototype_method(name string, length int) Value {
@@ -247,18 +258,18 @@ fn (mut runtime Runtime) temporal_zoned_date_time_object(epoch_nanoseconds Value
 
 fn (mut runtime Runtime) current_temporal_zoned_date_time_prototype() Value {
 	temporal := runtime.lookup('Temporal') or {
-		return builtin_temporal_zoned_date_time_prototype_object()
+		return builtin_temporal_zoned_date_time_prototype_reference()
 	}
 	constructor := runtime.object_get_property_value(temporal, 'ZonedDateTime') or {
-		return builtin_temporal_zoned_date_time_prototype_object()
+		return builtin_temporal_zoned_date_time_prototype_reference()
 	}
 	prototype := runtime.object_get_property_value(constructor, 'prototype') or {
-		return builtin_temporal_zoned_date_time_prototype_object()
+		return builtin_temporal_zoned_date_time_prototype_reference()
 	}
 	if is_object_like_prototype(prototype) {
 		return prototype
 	}
-	return builtin_temporal_zoned_date_time_prototype_object()
+	return builtin_temporal_zoned_date_time_prototype_reference()
 }
 
 fn (mut runtime Runtime) call_temporal_zoned_date_time_prototype_native_values(func Value, receiver Value, _args []Value) !Value {

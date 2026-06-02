@@ -13,7 +13,7 @@ struct TemporalPlainDateParts {
 }
 
 fn builtin_temporal_plain_date_constructor() Value {
-	prototype := builtin_temporal_plain_date_prototype_object()
+	prototype := builtin_temporal_plain_date_prototype_reference()
 	mut hidden := function_with_metadata(native_function_value(temporal_plain_date_native_name, 0),
 		'PlainDate', 3).hidden.clone()
 	hidden['from'] = static_native_function(temporal_plain_date_name, 'from')
@@ -26,6 +26,18 @@ fn builtin_temporal_plain_date_constructor() Value {
 }
 
 fn builtin_temporal_plain_date_prototype_object() Value {
+	return builtin_object_with_prototype_identity({}, temporal_plain_date_prototype_hidden(),
+		builtin_object_prototype_object(), 'Temporal.PlainDate.prototype',
+		'Temporal.PlainDate.prototype')
+}
+
+fn builtin_temporal_plain_date_prototype_reference() Value {
+	return builtin_object_with_prototype_identity({}, temporal_plain_date_prototype_hidden(),
+		builtin_object_prototype_reference(), 'Temporal.PlainDate.prototype',
+		'Temporal.PlainDate.prototype')
+}
+
+fn temporal_plain_date_prototype_hidden() map[string]Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
 		'constructor': global_native_function('Temporal.PlainDate')
@@ -36,8 +48,7 @@ fn builtin_temporal_plain_date_prototype_object() Value {
 		hidden[accessor_get_key(field)] = temporal_plain_date_prototype_getter(field)
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
-		'Temporal.PlainDate.prototype', 'Temporal.PlainDate.prototype')
+	return hidden
 }
 
 fn temporal_plain_date_accessor_names() []string {
@@ -370,18 +381,18 @@ fn (mut runtime Runtime) temporal_plain_date_object(parts TemporalPlainDateParts
 
 fn (mut runtime Runtime) current_temporal_plain_date_prototype() Value {
 	temporal := runtime.lookup('Temporal') or {
-		return builtin_temporal_plain_date_prototype_object()
+		return builtin_temporal_plain_date_prototype_reference()
 	}
 	constructor := runtime.object_get_property_value(temporal, 'PlainDate') or {
-		return builtin_temporal_plain_date_prototype_object()
+		return builtin_temporal_plain_date_prototype_reference()
 	}
 	prototype := runtime.object_get_property_value(constructor, 'prototype') or {
-		return builtin_temporal_plain_date_prototype_object()
+		return builtin_temporal_plain_date_prototype_reference()
 	}
 	if is_object_like_prototype(prototype) {
 		return prototype
 	}
-	return builtin_temporal_plain_date_prototype_object()
+	return builtin_temporal_plain_date_prototype_reference()
 }
 
 fn (mut runtime Runtime) call_temporal_plain_date_prototype_native_values(func Value, receiver Value, _args []Value) !Value {

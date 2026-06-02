@@ -19,7 +19,7 @@ struct TemporalPlainTimeParts {
 }
 
 fn builtin_temporal_plain_time_constructor() Value {
-	prototype := builtin_temporal_plain_time_prototype_object()
+	prototype := builtin_temporal_plain_time_prototype_reference()
 	mut hidden := function_with_metadata(native_function_value(temporal_plain_time_native_name, 0),
 		'PlainTime', 0).hidden.clone()
 	hidden['prototype'] = prototype
@@ -31,6 +31,18 @@ fn builtin_temporal_plain_time_constructor() Value {
 }
 
 fn builtin_temporal_plain_time_prototype_object() Value {
+	return builtin_object_with_prototype_identity({}, temporal_plain_time_prototype_hidden(),
+		builtin_object_prototype_object(), 'Temporal.PlainTime.prototype',
+		'Temporal.PlainTime.prototype')
+}
+
+fn builtin_temporal_plain_time_prototype_reference() Value {
+	return builtin_object_with_prototype_identity({}, temporal_plain_time_prototype_hidden(),
+		builtin_object_prototype_reference(), 'Temporal.PlainTime.prototype',
+		'Temporal.PlainTime.prototype')
+}
+
+fn temporal_plain_time_prototype_hidden() map[string]Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
 		'constructor': global_native_function('Temporal.PlainTime')
@@ -40,8 +52,7 @@ fn builtin_temporal_plain_time_prototype_object() Value {
 		hidden[accessor_get_key(field)] = temporal_plain_time_prototype_getter(field)
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
-		'Temporal.PlainTime.prototype', 'Temporal.PlainTime.prototype')
+	return hidden
 }
 
 fn temporal_plain_time_prototype_getter(name string) Value {
@@ -108,7 +119,7 @@ fn (mut runtime Runtime) temporal_plain_time_object(parts TemporalPlainTimeParts
 
 fn (mut runtime Runtime) current_temporal_plain_time_prototype() Value {
 	return runtime.current_temporal_named_prototype('PlainTime',
-		builtin_temporal_plain_time_prototype_object())
+		builtin_temporal_plain_time_prototype_reference())
 }
 
 fn (mut runtime Runtime) call_temporal_plain_time_prototype_native_values(func Value, receiver Value, _args []Value) !Value {

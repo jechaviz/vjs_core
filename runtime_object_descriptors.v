@@ -114,8 +114,207 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: property_descriptor_configurable(base, key, configurable)
 				}
 			}
+			if temporal_duration_prototype_is_reference(base) {
+				if key in temporal_duration_prototype_accessor_names() {
+					return OwnProperty{
+						exists:       true
+						get:          temporal_duration_prototype_getter(key)
+						set:          undefined_value()
+						configurable: true
+						accessor:     true
+					}
+				}
+				value := temporal_duration_prototype_reference_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if math_object_is_lazy(base) {
+				value := math_object_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if reflect_object_is_lazy(base) {
+				value := reflect_object_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if test262_object_is_lazy(base) {
+				value := test262_object_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if string_prototype_is_reference(base) {
+				value := string_prototype_reference_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if number_prototype_is_reference(base) {
+				value := number_prototype_reference_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if object_prototype_is_reference(base) {
+				value := object_prototype_reference_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if typed_array_prototype_is_reference(base) {
+				if key in ['buffer', 'byteLength', 'byteOffset'] {
+					return OwnProperty{
+						exists:       true
+						get:          typed_array_prototype_getter(key)
+						set:          undefined_value()
+						configurable: true
+						accessor:     true
+					}
+				}
+				value := typed_array_prototype_reference_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if weak_collection_prototype_is_reference(base) {
+				value := weak_collection_prototype_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if weak_ref_prototype_is_reference(base) {
+				value := weak_ref_prototype_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if data_view_prototype_is_reference(base) {
+				if key in data_view_accessor_names() {
+					return OwnProperty{
+						exists:       true
+						get:          data_view_prototype_getter(key)
+						set:          undefined_value()
+						configurable: true
+						accessor:     true
+					}
+				}
+				value := data_view_prototype_reference_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if error_prototype_is_reference(base) {
+				value := error_prototype_reference_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if disposable_stack_prototype_is_reference(base) {
+				if key == 'disposed' {
+					return OwnProperty{
+						exists:       true
+						get:          disposable_stack_accessor_getter(base.text)
+						set:          undefined_value()
+						configurable: true
+						accessor:     true
+					}
+				}
+				value := disposable_stack_prototype_reference_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
 		}
 		.func, .native_func {
+			if typed_array_constructor_species_key(base, key) {
+				return OwnProperty{
+					exists:       true
+					get:          typed_array_species_getter()
+					set:          undefined_value()
+					configurable: true
+					accessor:     true
+				}
+			}
+			if is_typed_array_native(base.text) {
+				value := typed_array_constructor_static_property_value(base, key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
 			getter := base.hidden[accessor_get_key(key)] or { undefined_value() }
 			setter := base.hidden[accessor_set_key(key)] or { undefined_value() }
 			if getter.kind != .undefined || setter.kind != .undefined {
@@ -145,6 +344,74 @@ fn own_property(base Value, key string) OwnProperty {
 					writable:     function_metadata_writable(base, key)
 						&& property_descriptor_writable(base, key)
 					configurable: property_descriptor_configurable(base, key, true)
+				}
+			}
+			if promise_constructor_is_lazy(base) {
+				value := promise_constructor_static_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if array_constructor_is_lazy(base) {
+				value := array_constructor_static_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if number_constructor_is_lazy(base) {
+				value := number_constructor_static_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if regexp_constructor_is_lazy(base) {
+				if key in regexp_legacy_accessor_names() {
+					return OwnProperty{
+						exists:       true
+						get:          regexp_legacy_accessor_function(regexp_legacy_get_prefix, key)
+						set:          if key == 'input' || key == '$_' {
+							regexp_legacy_accessor_function(regexp_legacy_set_prefix, key)
+						} else {
+							undefined_value()
+						}
+						configurable: true
+						accessor:     true
+					}
+				}
+				value := regexp_constructor_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
+			if symbol_constructor_is_lazy(base) {
+				value := symbol_constructor_static_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
 				}
 			}
 		}
@@ -199,6 +466,17 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: property_descriptor_configurable(base, key, true)
 				}
 			}
+			if promise_constructor_is_lazy(base) {
+				value := promise_constructor_static_property_value(key)
+				if value.kind != .undefined {
+					return OwnProperty{
+						exists:       true
+						value:        value
+						writable:     true
+						configurable: true
+					}
+				}
+			}
 		}
 		.str {
 			if key == 'length' {
@@ -247,6 +525,7 @@ fn own_property_names(base Value) ![]string {
 					keys << key
 				}
 			}
+			append_lazy_own_property_names(base, mut keys)
 			keys = ordered_property_keys(base, sorted_property_keys(keys))
 		}
 		.array, .str {

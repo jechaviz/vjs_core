@@ -21,7 +21,7 @@ fn is_bigint_typed_array_constructor(name string) bool {
 
 fn builtin_typed_array_constructor(name string) Value {
 	mut hidden := typed_array_constructor_hidden(name)
-	hidden['prototype'] = builtin_typed_array_prototype_object(name)
+	hidden['prototype'] = builtin_typed_array_prototype_reference(name)
 	return typed_array_constructor_with_intrinsic_parent(name, hidden)
 }
 
@@ -30,19 +30,11 @@ fn typed_array_constructor_hidden(name string) map[string]Value {
 	for key, value in typed_array_constructor_static_hidden(name) {
 		hidden[key] = value
 	}
-	hidden[accessor_get_key(property_key(symbol_species_value()))] = typed_array_species_getter()
 	return hidden
 }
 
-fn typed_array_constructor_static_hidden(name string) map[string]Value {
-	mut hidden := {
-		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
-	}
-	if name == 'Uint8Array' {
-		hidden['fromBase64'] = static_native_function(name, 'fromBase64')
-		hidden['fromHex'] = static_native_function(name, 'fromHex')
-	}
-	return hidden
+fn typed_array_constructor_static_hidden(_name string) map[string]Value {
+	return {}
 }
 
 fn builtin_typed_array_constructor_reference(name string) Value {
@@ -50,25 +42,23 @@ fn builtin_typed_array_constructor_reference(name string) Value {
 }
 
 fn typed_array_constructor_with_intrinsic_parent(name string, hidden map[string]Value) Value {
-	parent := typed_array_intrinsic_constructor_reference()
-	mut own_hidden := hidden.clone()
-	own_hidden[object_prototype_storage_key] = parent
 	return Value{
-		kind:         .native_func
-		text:         'Global.${name}'
-		hidden:       own_hidden
-		has_proto:    true
-		proto_fields: inherited_fields(parent)
-		proto_hidden: inherited_hidden(parent)
+		kind:   .native_func
+		text:   'Global.${name}'
+		hidden: hidden.clone()
 	}
 }
 
 fn builtin_typed_array_prototype_object(name string) Value {
 	return builtin_object_with_prototype_identity({}, {
 		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
-		'constructor':       builtin_typed_array_constructor_reference(name)
+		'constructor':       global_native_function(name)
 	}, builtin_typed_array_intrinsic_prototype_reference(), '${name}.prototype',
 		'${name}.prototype')
+}
+
+fn builtin_typed_array_prototype_reference(name string) Value {
+	return builtin_object_with_identity({}, {}, '${name}.prototype', '${name}.prototype')
 }
 
 fn builtin_typed_array_intrinsic_constructor() Value {

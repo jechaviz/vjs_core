@@ -4,14 +4,30 @@ import math
 
 fn builtin_array_object() Value {
 	mut hidden := function_with_metadata(global_native_function('Array'), 'Array', 1).hidden.clone()
-	hidden['from'] = static_native_function('Array', 'from')
-	hidden['fromAsync'] = static_native_function('Array', 'fromAsync')
-	hidden['isArray'] = static_native_function('Array', 'isArray')
-	hidden['of'] = static_native_function('Array', 'of')
-	hidden['prototype'] = builtin_array_prototype_object()
+	hidden['prototype'] = builtin_array_prototype_reference()
 	hidden[accessor_get_key(property_key(symbol_species_value()))] = array_species_getter()
 	return global_native_function('Array').with_hidden_static_methods(hidden)
 }
+
+fn array_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.Array'
+}
+
+fn array_constructor_static_property_value(key string) Value {
+	if key in array_constructor_static_method_names() {
+		return static_native_function('Array', key)
+	}
+	return undefined_value()
+}
+
+fn array_constructor_static_has_property(key string) bool {
+	return array_constructor_static_property_value(key).kind != .undefined
+}
+
+fn array_constructor_static_method_names() []string {
+	return ['from', 'fromAsync', 'isArray', 'of']
+}
+
 
 fn builtin_json_object() Value {
 	return object_value_with_hidden({}, {
@@ -23,21 +39,40 @@ fn builtin_json_object() Value {
 }
 
 fn builtin_reflect_object() Value {
-	return object_value_with_hidden({}, {
-		'apply':                    static_native_function('Reflect', 'apply')
-		'construct':                static_native_function('Reflect', 'construct')
-		'defineProperty':           static_native_function('Reflect', 'defineProperty')
-		'deleteProperty':           static_native_function('Reflect', 'deleteProperty')
-		'get':                      static_native_function('Reflect', 'get')
-		'getOwnPropertyDescriptor': static_native_function('Reflect', 'getOwnPropertyDescriptor')
-		'getPrototypeOf':           static_native_function('Reflect', 'getPrototypeOf')
-		'has':                      static_native_function('Reflect', 'has')
-		'isExtensible':             static_native_function('Reflect', 'isExtensible')
-		'ownKeys':                  static_native_function('Reflect', 'ownKeys')
-		'preventExtensions':        static_native_function('Reflect', 'preventExtensions')
-		'set':                      static_native_function('Reflect', 'set')
-		'setPrototypeOf':           static_native_function('Reflect', 'setPrototypeOf')
-	}, 'Reflect')
+	return object_value_with_hidden({}, {}, 'Reflect')
+}
+
+fn reflect_object_is_lazy(value Value) bool {
+	return value.kind == .object && value.text == 'Reflect'
+}
+
+fn reflect_object_property_value(key string) Value {
+	if key in reflect_static_method_names() {
+		return static_native_function('Reflect', key)
+	}
+	return undefined_value()
+}
+
+fn reflect_object_has_property(key string) bool {
+	return reflect_object_property_value(key).kind != .undefined
+}
+
+fn reflect_static_method_names() []string {
+	return [
+		'apply',
+		'construct',
+		'defineProperty',
+		'deleteProperty',
+		'get',
+		'getOwnPropertyDescriptor',
+		'getPrototypeOf',
+		'has',
+		'isExtensible',
+		'ownKeys',
+		'preventExtensions',
+		'set',
+		'setPrototypeOf',
+	]
 }
 
 fn builtin_atomics_object() Value {
@@ -68,7 +103,7 @@ fn builtin_date_constructor() Value {
 		'now':       static_native_function('Date', 'now')
 		'parse':     static_native_function('Date', 'parse')
 		'UTC':       static_native_function('Date', 'UTC')
-		'prototype': builtin_date_prototype_object()
+		'prototype': builtin_date_prototype_reference()
 	})
 }
 
@@ -97,7 +132,7 @@ fn builtin_object_object() Value {
 		'seal':                      static_native_function('Object', 'seal')
 		'setPrototypeOf':            static_native_function('Object', 'setPrototypeOf')
 		'values':                    static_native_function('Object', 'values')
-		'prototype':                 builtin_object_prototype_object()
+		'prototype':                 builtin_object_prototype_reference()
 	})
 }
 
@@ -106,7 +141,7 @@ fn builtin_string_object() Value {
 		'fromCharCode':  static_native_function('String', 'fromCharCode')
 		'fromCodePoint': static_native_function('String', 'fromCodePoint')
 		'raw':           static_native_function('String', 'raw')
-		'prototype':     builtin_string_prototype_object()
+		'prototype':     builtin_string_prototype_reference()
 	})
 }
 
@@ -115,7 +150,6 @@ fn builtin_symbol_object() Value {
 		'asyncIterator':      symbol_async_iterator_value()
 		'asyncDispose':       symbol_async_dispose_value()
 		'dispose':            symbol_dispose_value()
-		'for':                static_native_function('Symbol', 'for')
 		'hasInstance':        symbol_has_instance_value()
 		'isConcatSpreadable': symbol_is_concat_spreadable_value()
 		'iterator':           symbol_iterator_value()
@@ -125,7 +159,6 @@ fn builtin_symbol_object() Value {
 		'search':             symbol_search_value()
 		'split':              symbol_split_value()
 		'species':            symbol_species_value()
-		'keyFor':             static_native_function('Symbol', 'keyFor')
 		'prototype':          builtin_symbol_prototype_object()
 		'toPrimitive':        symbol_to_primitive_value()
 		'toStringTag':        symbol_to_string_tag_value()
@@ -133,20 +166,50 @@ fn builtin_symbol_object() Value {
 	})
 }
 
+fn symbol_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.Symbol'
+}
+
+fn symbol_constructor_static_property_value(key string) Value {
+	if key in symbol_constructor_static_method_names() {
+		return static_native_function('Symbol', key)
+	}
+	return undefined_value()
+}
+
+fn symbol_constructor_static_has_property(key string) bool {
+	return symbol_constructor_static_property_value(key).kind != .undefined
+}
+
+fn symbol_constructor_static_method_names() []string {
+	return ['for', 'keyFor']
+}
+
 fn builtin_promise_constructor() Value {
 	mut hidden := {
-		'all':           static_native_function('Promise', 'all')
-		'allSettled':    static_native_function('Promise', 'allSettled')
-		'any':           static_native_function('Promise', 'any')
-		'prototype':     builtin_promise_prototype_object()
-		'race':          static_native_function('Promise', 'race')
-		'reject':        static_native_function('Promise', 'reject')
-		'resolve':       static_native_function('Promise', 'resolve')
-		'try':           static_native_function('Promise', 'try')
-		'withResolvers': static_native_function('Promise', 'withResolvers')
+		'prototype': builtin_promise_prototype_object()
 	}
 	hidden[accessor_get_key(property_key(symbol_species_value()))] = promise_species_getter()
 	return function_value_with_name(function_value([], []), 'Promise').with_hidden_static_methods(hidden)
+}
+
+fn promise_constructor_is_lazy(value Value) bool {
+	return value.kind == .func && value.text == 'Promise'
+}
+
+fn promise_constructor_static_property_value(key string) Value {
+	if key in promise_constructor_static_method_names() {
+		return static_native_function('Promise', key)
+	}
+	return undefined_value()
+}
+
+fn promise_constructor_static_has_property(key string) bool {
+	return promise_constructor_static_property_value(key).kind != .undefined
+}
+
+fn promise_constructor_static_method_names() []string {
+	return ['all', 'allSettled', 'any', 'race', 'reject', 'resolve', 'try', 'withResolvers']
 }
 
 fn promise_constructor_reference() Value {
@@ -160,55 +223,75 @@ fn builtin_promise_prototype_object() Value {
 		'finally':                                  promise_prototype_native_function('finally', 1)
 		'then':                                     promise_prototype_native_function('then', 2)
 		property_key(symbol_to_string_tag_value()): string_value('Promise')
-	}, builtin_object_prototype_object(), 'Promise.prototype', 'Promise.prototype')
+	}, builtin_object_prototype_reference(), 'Promise.prototype', 'Promise.prototype')
 }
 
 fn builtin_math_object() Value {
 	return object_value_with_hidden({}, {
-		'E':        number_value(math.e)
-		'LN2':      number_value(math.ln2)
-		'LN10':     number_value(math.ln10)
-		'LOG2E':    number_value(math.log2_e)
-		'LOG10E':   number_value(math.log10_e)
-		'PI':       number_value(math.pi)
-		'SQRT1_2':  number_value(1.0 / math.sqrt2)
-		'SQRT2':    number_value(math.sqrt2)
-		'abs':      static_native_function('Math', 'abs')
-		'acos':     static_native_function('Math', 'acos')
-		'acosh':    static_native_function('Math', 'acosh')
-		'asin':     static_native_function('Math', 'asin')
-		'asinh':    static_native_function('Math', 'asinh')
-		'atan':     static_native_function('Math', 'atan')
-		'atan2':    static_native_function('Math', 'atan2')
-		'atanh':    static_native_function('Math', 'atanh')
-		'ceil':     static_native_function('Math', 'ceil')
-		'cbrt':     static_native_function('Math', 'cbrt')
-		'clz32':    static_native_function('Math', 'clz32')
-		'cos':      static_native_function('Math', 'cos')
-		'cosh':     static_native_function('Math', 'cosh')
-		'exp':      static_native_function('Math', 'exp')
-		'expm1':    static_native_function('Math', 'expm1')
-		'floor':    static_native_function('Math', 'floor')
-		'f16round': static_native_function('Math', 'f16round')
-		'fround':   static_native_function('Math', 'fround')
-		'hypot':    static_native_function('Math', 'hypot')
-		'imul':     static_native_function('Math', 'imul')
-		'log':      static_native_function('Math', 'log')
-		'log1p':    static_native_function('Math', 'log1p')
-		'log2':     static_native_function('Math', 'log2')
-		'log10':    static_native_function('Math', 'log10')
-		'max':      static_native_function('Math', 'max')
-		'min':      static_native_function('Math', 'min')
-		'pow':      static_native_function('Math', 'pow')
-		'round':    static_native_function('Math', 'round')
-		'sign':     static_native_function('Math', 'sign')
-		'sin':      static_native_function('Math', 'sin')
-		'sinh':     static_native_function('Math', 'sinh')
-		'sqrt':     static_native_function('Math', 'sqrt')
-		'tan':      static_native_function('Math', 'tan')
-		'tanh':     static_native_function('Math', 'tanh')
-		'trunc':    static_native_function('Math', 'trunc')
+		'E':       number_value(math.e)
+		'LN2':     number_value(math.ln2)
+		'LN10':    number_value(math.ln10)
+		'LOG2E':   number_value(math.log2_e)
+		'LOG10E':  number_value(math.log10_e)
+		'PI':      number_value(math.pi)
+		'SQRT1_2': number_value(1.0 / math.sqrt2)
+		'SQRT2':   number_value(math.sqrt2)
 	}, 'Math')
+}
+
+fn math_object_is_lazy(value Value) bool {
+	return value.kind == .object && value.text == 'Math'
+}
+
+fn math_object_property_value(key string) Value {
+	if key in math_static_method_names() {
+		return static_native_function('Math', key)
+	}
+	return undefined_value()
+}
+
+fn math_object_has_property(key string) bool {
+	return math_object_property_value(key).kind != .undefined
+}
+
+fn math_static_method_names() []string {
+	return [
+		'abs',
+		'acos',
+		'acosh',
+		'asin',
+		'asinh',
+		'atan',
+		'atan2',
+		'atanh',
+		'ceil',
+		'cbrt',
+		'clz32',
+		'cos',
+		'cosh',
+		'exp',
+		'expm1',
+		'floor',
+		'f16round',
+		'fround',
+		'hypot',
+		'imul',
+		'log',
+		'log1p',
+		'log2',
+		'log10',
+		'max',
+		'min',
+		'pow',
+		'round',
+		'sign',
+		'sin',
+		'sinh',
+		'sqrt',
+		'tan',
+		'tanh',
+		'trunc',
+	]
 }
 
 fn builtin_number_object() Value {
@@ -221,14 +304,27 @@ fn builtin_number_object() Value {
 		'NEGATIVE_INFINITY': negative_infinity_value()
 		'NaN':               nan_value()
 		'POSITIVE_INFINITY': positive_infinity_value()
-		'isFinite':          static_native_function('Number', 'isFinite')
-		'isInteger':         static_native_function('Number', 'isInteger')
-		'isNaN':             static_native_function('Number', 'isNaN')
-		'isSafeInteger':     static_native_function('Number', 'isSafeInteger')
-		'parseFloat':        static_native_function('Number', 'parseFloat')
-		'parseInt':          static_native_function('Number', 'parseInt')
-		'prototype':         builtin_number_prototype_object()
+		'prototype':         builtin_number_prototype_reference()
 	})
+}
+
+fn number_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.Number'
+}
+
+fn number_constructor_static_property_value(key string) Value {
+	if key in number_constructor_static_method_names() {
+		return static_native_function('Number', key)
+	}
+	return undefined_value()
+}
+
+fn number_constructor_static_has_property(key string) bool {
+	return number_constructor_static_property_value(key).kind != .undefined
+}
+
+fn number_constructor_static_method_names() []string {
+	return ['isFinite', 'isInteger', 'isNaN', 'isSafeInteger', 'parseFloat', 'parseInt']
 }
 
 fn builtin_boolean_object() Value {

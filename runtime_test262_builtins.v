@@ -51,6 +51,9 @@ fn (mut runtime Runtime) call_test262_well_known_intrinsic(args []Expr) !Value {
 		'%AsyncGeneratorFunction%' {
 			async_generator_function_constructor_reference()
 		}
+		'%AsyncFunction%' {
+			async_function_constructor_reference()
+		}
 		'%AsyncGeneratorPrototype%' {
 			builtin_async_generator_prototype_object()
 		}

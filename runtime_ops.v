@@ -450,7 +450,12 @@ fn instanceof_match(left Value, right Value) bool {
 		&& right.text == 'Global.Function' {
 		return true
 	}
-	if async_generator_function_instanceof(left, right) { return true }
+	if async_function_instanceof(left, right) {
+		return true
+	}
+	if async_generator_function_instanceof(left, right) {
+		return true
+	}
 	if left.kind in [.func, .native_func] && right.kind == .func && right.text == 'Function' {
 		return true
 	}

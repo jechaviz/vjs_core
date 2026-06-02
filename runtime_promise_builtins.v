@@ -228,6 +228,12 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.Function' {
 		return runtime.function_constructor_value(args)
 	}
+	if func.text == async_function_constructor_native {
+		return runtime.async_function_constructor_value(args)
+	}
+	if func.text == other_realm_async_function_constructor_native {
+		return runtime.other_realm_async_function_constructor_value(func, args)
+	}
 	if func.text == async_generator_function_constructor_native {
 		return runtime.async_generator_function_constructor_value(args)
 	}
@@ -257,6 +263,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	}
 	if func.text == 'Global.Iterator' {
 		return runtime.throw_type_error('Iterator constructor requires a distinct newTarget')
+	}
+	if is_temporal_global_getter_native(func.text) {
+		return temporal_global_property_value(func.text)
 	}
 	if is_temporal_native_constructor(func.text) {
 		return runtime.throw_type_error('Temporal.${temporal_constructor_name(func.text)} constructor requires new')

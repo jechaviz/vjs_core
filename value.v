@@ -147,6 +147,20 @@ pub fn object_value_with_prototype(fields map[string]Value, hidden map[string]Va
 	}
 }
 
+pub fn object_value_with_shallow_prototype(fields map[string]Value, hidden map[string]Value, prototype Value, text string) Value {
+	mut own_hidden := hidden.clone()
+	if is_object_like_prototype(prototype) {
+		own_hidden[object_prototype_storage_key] = prototype
+	}
+	return Value{
+		kind:      .object
+		text:      text
+		fields:    fields.clone()
+		hidden:    own_hidden
+		has_proto: is_object_like_prototype(prototype)
+	}
+}
+
 pub fn array_value(items []Value) Value {
 	prototype := builtin_array_prototype_object()
 	return Value{
@@ -336,7 +350,7 @@ pub fn function_value_with_methods(base Value, methods map[string]Value) Value {
 pub fn function_value_with_name(base Value, name string) Value {
 	return Value{
 		...base
-		text:           name
+		text: name
 	}
 }
 
@@ -409,6 +423,66 @@ pub fn value_with_own_properties(base Value, fields map[string]Value, hidden map
 		rest:           base.rest
 		body:           base.body.clone()
 		methods:        base.methods.clone()
+		selector:       base.selector
+		flags:          base.flags
+		uses_arguments: base.uses_arguments
+		has_func_decls: base.has_func_decls
+		body_strict:    base.body_strict
+		has_defaults:   base.has_defaults
+	}
+}
+
+pub fn value_with_own_fields_shared_hidden(base Value, fields map[string]Value) Value {
+	return Value{
+		kind:           base.kind
+		text:           base.text
+		number:         base.number
+		boolean:        base.boolean
+		fields:         fields
+		hidden:         base.hidden
+		has_proto:      base.has_proto
+		proto_fields:   base.proto_fields
+		proto_hidden:   base.proto_hidden
+		extensible:     base.extensible
+		sealed:         base.sealed
+		frozen:         base.frozen
+		items:          base.items
+		closure:        base.closure
+		params:         base.params
+		defaults:       base.defaults
+		rest:           base.rest
+		body:           base.body
+		methods:        base.methods
+		selector:       base.selector
+		flags:          base.flags
+		uses_arguments: base.uses_arguments
+		has_func_decls: base.has_func_decls
+		body_strict:    base.body_strict
+		has_defaults:   base.has_defaults
+	}
+}
+
+pub fn value_with_own_properties_owned(base Value, fields map[string]Value, hidden map[string]Value) Value {
+	return Value{
+		kind:           base.kind
+		text:           base.text
+		number:         base.number
+		boolean:        base.boolean
+		fields:         fields
+		hidden:         hidden
+		has_proto:      base.has_proto
+		proto_fields:   base.proto_fields
+		proto_hidden:   base.proto_hidden
+		extensible:     base.extensible
+		sealed:         base.sealed
+		frozen:         base.frozen
+		items:          base.items
+		closure:        base.closure
+		params:         base.params
+		defaults:       base.defaults
+		rest:           base.rest
+		body:           base.body
+		methods:        base.methods
 		selector:       base.selector
 		flags:          base.flags
 		uses_arguments: base.uses_arguments

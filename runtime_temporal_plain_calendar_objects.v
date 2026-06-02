@@ -8,7 +8,7 @@ const temporal_plain_year_month_native_name = 'Global.Temporal.PlainYearMonth'
 const temporal_plain_year_month_name = 'Temporal.PlainYearMonth'
 
 fn builtin_temporal_plain_date_time_constructor() Value {
-	prototype := builtin_temporal_plain_date_time_prototype_object()
+	prototype := builtin_temporal_plain_date_time_prototype_reference()
 	mut hidden := temporal_calendar_carrier_constructor_hidden(temporal_plain_date_time_native_name,
 		'PlainDateTime', 9, prototype)
 	hidden['compare'] = static_native_function(temporal_plain_date_time_name, 'compare')
@@ -18,12 +18,12 @@ fn builtin_temporal_plain_date_time_constructor() Value {
 
 fn builtin_temporal_plain_month_day_constructor() Value {
 	return temporal_calendar_carrier_constructor(temporal_plain_month_day_native_name,
-		'PlainMonthDay', 2, builtin_temporal_plain_month_day_prototype_object())
+		'PlainMonthDay', 2, builtin_temporal_plain_month_day_prototype_reference())
 }
 
 fn builtin_temporal_plain_year_month_constructor() Value {
 	return temporal_calendar_carrier_constructor(temporal_plain_year_month_native_name,
-		'PlainYearMonth', 2, builtin_temporal_plain_year_month_prototype_object())
+		'PlainYearMonth', 2, builtin_temporal_plain_year_month_prototype_reference())
 }
 
 fn temporal_calendar_carrier_constructor(native_name string, display_name string, length int, prototype Value) Value {
@@ -45,20 +45,35 @@ fn temporal_calendar_carrier_constructor_hidden(native_name string, display_name
 
 fn builtin_temporal_plain_date_time_prototype_object() Value {
 	return temporal_calendar_carrier_prototype('Temporal.PlainDateTime',
-		temporal_plain_date_time_name)
+		temporal_plain_date_time_name, builtin_object_prototype_object())
+}
+
+fn builtin_temporal_plain_date_time_prototype_reference() Value {
+	return temporal_calendar_carrier_prototype('Temporal.PlainDateTime',
+		temporal_plain_date_time_name, builtin_object_prototype_reference())
 }
 
 fn builtin_temporal_plain_month_day_prototype_object() Value {
 	return temporal_calendar_carrier_prototype('Temporal.PlainMonthDay',
-		temporal_plain_month_day_name)
+		temporal_plain_month_day_name, builtin_object_prototype_object())
+}
+
+fn builtin_temporal_plain_month_day_prototype_reference() Value {
+	return temporal_calendar_carrier_prototype('Temporal.PlainMonthDay',
+		temporal_plain_month_day_name, builtin_object_prototype_reference())
 }
 
 fn builtin_temporal_plain_year_month_prototype_object() Value {
 	return temporal_calendar_carrier_prototype('Temporal.PlainYearMonth',
-		temporal_plain_year_month_name)
+		temporal_plain_year_month_name, builtin_object_prototype_object())
 }
 
-fn temporal_calendar_carrier_prototype(constructor_name string, tag string) Value {
+fn builtin_temporal_plain_year_month_prototype_reference() Value {
+	return temporal_calendar_carrier_prototype('Temporal.PlainYearMonth',
+		temporal_plain_year_month_name, builtin_object_prototype_reference())
+}
+
+fn temporal_calendar_carrier_prototype(constructor_name string, tag string, object_prototype Value) Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
 		'constructor': global_native_function(constructor_name)
@@ -74,8 +89,8 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string) Valu
 		}
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
-		'${tag}.prototype', '${tag}.prototype')
+	return builtin_object_with_prototype_identity({}, hidden, object_prototype, '${tag}.prototype',
+		'${tag}.prototype')
 }
 
 fn temporal_plain_date_time_accessor_names() []string {
@@ -231,18 +246,18 @@ fn (mut runtime Runtime) current_temporal_calendar_carrier_prototype(name string
 	return match name {
 		temporal_plain_date_time_name {
 			runtime.current_temporal_named_prototype('PlainDateTime',
-				builtin_temporal_plain_date_time_prototype_object())
+				builtin_temporal_plain_date_time_prototype_reference())
 		}
 		temporal_plain_month_day_name {
 			runtime.current_temporal_named_prototype('PlainMonthDay',
-				builtin_temporal_plain_month_day_prototype_object())
+				builtin_temporal_plain_month_day_prototype_reference())
 		}
 		temporal_plain_year_month_name {
 			runtime.current_temporal_named_prototype('PlainYearMonth',
-				builtin_temporal_plain_year_month_prototype_object())
+				builtin_temporal_plain_year_month_prototype_reference())
 		}
 		else {
-			builtin_object_prototype_object()
+			builtin_object_prototype_reference()
 		}
 	}
 }

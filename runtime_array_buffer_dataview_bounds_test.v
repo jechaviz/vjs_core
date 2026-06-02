@@ -24,12 +24,12 @@ fn test_runtime_data_view_exposes_source_buffer() {
 fn test_runtime_data_view_constructor_rejects_out_of_range_view() {
 	result := run('new DataView(new ArrayBuffer(4), 3, 2);', empty_dom(), strict_policy())
 	assert !result.ok
-	assert result.error == 'DataView offset out of range'
+	assert result.error == 'uncaught RangeError: DataView offset out of range'
 }
 
 fn test_runtime_data_view_constructor_rejects_detached_array_buffer() {
 	result := run('var b = new ArrayBuffer(2); b.transfer(); new DataView(b);', empty_dom(),
 		strict_policy())
 	assert !result.ok
-	assert result.error == 'ArrayBuffer is detached'
+	assert result.error == 'uncaught TypeError: ArrayBuffer is detached'
 }

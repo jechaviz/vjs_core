@@ -1,0 +1,85 @@
+module veloscript_core
+
+fn append_lazy_own_property_names(base Value, mut keys []string) {
+	if math_object_is_lazy(base) {
+		append_missing_property_names(mut keys, math_static_method_names())
+	}
+	if reflect_object_is_lazy(base) {
+		append_missing_property_names(mut keys, reflect_static_method_names())
+	}
+	if test262_object_is_lazy(base) {
+		append_missing_property_names(mut keys, test262_object_lazy_property_names())
+	}
+	if promise_constructor_is_lazy(base) {
+		append_missing_property_names(mut keys, promise_constructor_static_method_names())
+	}
+	if array_constructor_is_lazy(base) {
+		append_missing_property_names(mut keys, array_constructor_static_method_names())
+	}
+	if number_constructor_is_lazy(base) {
+		append_missing_property_names(mut keys, number_constructor_static_method_names())
+	}
+	if regexp_constructor_is_lazy(base) {
+		append_missing_property_name(mut keys, 'escape')
+		append_missing_property_names(mut keys, regexp_legacy_accessor_names())
+	}
+	if symbol_constructor_is_lazy(base) {
+		append_missing_property_names(mut keys, symbol_constructor_static_method_names())
+	}
+	if is_typed_array_native(base.text) {
+		append_missing_property_names(mut keys, typed_array_constructor_static_property_names(base))
+	}
+	if typed_array_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, typed_array_prototype_reference_property_names())
+	}
+	if string_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, string_prototype_method_names())
+	}
+	if number_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, number_prototype_method_names())
+	}
+	if object_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, object_prototype_method_names())
+		append_missing_property_name(mut keys, 'constructor')
+	}
+	if weak_collection_prototype_is_reference(base) {
+		append_missing_property_names(mut keys,
+			weak_collection_prototype_method_names(weak_collection_prototype_owner(base)))
+	}
+	if weak_ref_prototype_is_reference(base) {
+		append_missing_property_names(mut keys,
+			weak_ref_prototype_method_names(weak_ref_prototype_owner(base)))
+	}
+	if data_view_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, data_view_accessor_names())
+		append_missing_property_names(mut keys, data_view_method_names())
+	}
+	if temporal_duration_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, temporal_duration_prototype_accessor_names())
+		append_missing_property_names(mut keys, temporal_duration_prototype_method_names())
+	}
+	if error_prototype_is_reference(base) {
+		append_missing_property_name(mut keys, 'toString')
+	}
+	if disposable_stack_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, ['adopt', 'defer', 'move', 'use', 'disposed'])
+		dispose_name := if base.text == 'AsyncDisposableStack' {
+			'disposeAsync'
+		} else {
+			'dispose'
+		}
+		append_missing_property_name(mut keys, dispose_name)
+	}
+}
+
+fn append_missing_property_names(mut keys []string, names []string) {
+	for key in names {
+		append_missing_property_name(mut keys, key)
+	}
+}
+
+fn append_missing_property_name(mut keys []string, key string) {
+	if key !in keys {
+		keys << key
+	}
+}

@@ -58,15 +58,14 @@ fn data_view_value_with_buffer_auto(bytes []Value, byte_offset int, buffer Value
 		data_view_byte_length_key: number_value(bytes.len)
 		data_view_byte_offset_key: number_value(byte_offset)
 		data_view_auto_length_key: bool_value(auto_length)
+		object_prototype_storage_key: prototype
 	}
 	return Value{
-		kind:         .object
-		text:         'DataView'
-		hidden:       hidden
-		has_proto:    true
-		proto_fields: inherited_fields(prototype)
-		proto_hidden: inherited_hidden(prototype)
-		items:        bytes.clone()
+		kind:      .object
+		text:      'DataView'
+		hidden:    hidden
+		has_proto: true
+		items:     bytes.clone()
 	}
 }
 
