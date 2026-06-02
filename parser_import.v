@@ -1,7 +1,18 @@
 module veloscript_core
 
 fn (p Parser) is_import_declaration_start() bool {
-	return p.peek_next().kind in [.str, .lbrace, .star, .name]
+	return import_declaration_next_kind(p.peek_next().kind)
+}
+
+fn import_declaration_next_kind(kind TokenKind) bool {
+	match kind {
+		.str, .lbrace, .star, .name {
+			return true
+		}
+		else {
+			return false
+		}
+	}
 }
 
 fn (mut p Parser) parse_import_stmt() !Stmt {
