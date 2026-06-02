@@ -1,10 +1,13 @@
 module veloscript_core
 
+import strings
+
 fn (runtime Runtime) array_typed_to_locale_string_can_use_default_path(receiver Value) bool {
 	if !is_typed_array_value(receiver) {
 		return false
 	}
-	object_prototype := runtime.current_constructor_prototype('Object', builtin_object_prototype_object())
+	object_prototype := runtime.current_constructor_prototype('Object',
+		builtin_object_prototype_object())
 	if !is_native_builtin_value(object_property_lookup(object_prototype, 'toLocaleString'),
 		'Object.prototype.toLocaleString') {
 		return false
@@ -38,19 +41,23 @@ fn is_native_builtin_value(value Value, name string) bool {
 }
 
 fn (mut runtime Runtime) array_typed_to_locale_string_default_value(receiver Value, length int) !Value {
-	mut out := ''
+	mut out := strings.new_builder(runtime_join_builder_capacity(length, 1,
+		runtime.active_string_budget_limit()))
+	mut total_len := 0
 	for index in 0 .. length {
 		if index > 0 {
-			runtime.guard_string_bytes(out.len + 1, 'Array.prototype.toLocaleString')!
-			out += ','
+			total_len = runtime.guard_string_append_bytes(total_len, 1,
+				'Array.prototype.toLocaleString')!
+			out.write_u8(`,`)
 		}
 		item := runtime.typed_array_current_index_value(receiver, index)!
 		if runtime.throwing {
 			return undefined_value()
 		}
 		part := if item.is_nullish() { '' } else { to_js_string(item) }
-		runtime.guard_string_bytes(out.len + part.len, 'Array.prototype.toLocaleString')!
-		out += part
+		total_len = runtime.guard_string_append_bytes(total_len, part.len,
+			'Array.prototype.toLocaleString')!
+		out.write_string(part)
 	}
-	return string_value(out)
+	return string_value(out.str())
 }

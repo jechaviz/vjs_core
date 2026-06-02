@@ -1,6 +1,7 @@
 module veloscript_core
 
 import math
+import strings
 
 struct ArrayFlatMapSparseOutcome {
 	handled bool
@@ -306,8 +307,7 @@ fn (mut runtime Runtime) array_slice_values(receiver Value, values []Value) !Val
 			if runtime.throwing {
 				return undefined_value()
 			}
-			result = runtime.array_create_data_property_or_throw(result, trim_number(offset),
-				item)!
+			result = runtime.array_create_data_property_or_throw(result, trim_number(offset), item)!
 			if runtime.throwing {
 				return undefined_value()
 			}
@@ -520,11 +520,14 @@ fn (mut runtime Runtime) array_to_locale_string_values(receiver Value) !Value {
 	if runtime.array_typed_to_locale_string_can_use_default_path(object_receiver) {
 		return runtime.array_typed_to_locale_string_default_value(object_receiver, length)
 	}
-	mut out := ''
+	mut out := strings.new_builder(runtime_join_builder_capacity(length, 1,
+		runtime.active_string_budget_limit()))
+	mut total_len := 0
 	for index in 0 .. length {
 		if index > 0 {
-			runtime.guard_string_bytes(out.len + 1, 'Array.prototype.toLocaleString')!
-			out += ','
+			total_len = runtime.guard_string_append_bytes(total_len, 1,
+				'Array.prototype.toLocaleString')!
+			out.write_u8(`,`)
 		}
 		current_receiver := runtime.array_callback_live_receiver(object_receiver, receiver_ref)
 		item := runtime.array_like_index_value(current_receiver, index)!
@@ -535,10 +538,11 @@ fn (mut runtime Runtime) array_to_locale_string_values(receiver Value) !Value {
 		if runtime.throwing {
 			return undefined_value()
 		}
-		runtime.guard_string_bytes(out.len + part.len, 'Array.prototype.toLocaleString')!
-		out += part
+		total_len = runtime.guard_string_append_bytes(total_len, part.len,
+			'Array.prototype.toLocaleString')!
+		out.write_string(part)
 	}
-	return string_value(out)
+	return string_value(out.str())
 }
 
 fn (mut runtime Runtime) array_to_locale_string_item_value(item Value) !string {

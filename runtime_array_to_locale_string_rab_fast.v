@@ -1,5 +1,7 @@
 module veloscript_core
 
+import strings
+
 fn array_to_locale_string_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
 	if !policy.test262_harness_accelerators {
 		return none
@@ -63,12 +65,12 @@ fn array_to_locale_string_ints(values []int) string {
 	if values.len == 0 {
 		return ''
 	}
-	mut out := ''
+	mut out := strings.new_builder(runtime_join_builder_capacity(values.len, 1, 0))
 	for index, value in values {
 		if index > 0 {
-			out += ','
+			out.write_u8(`,`)
 		}
-		out += value.str()
+		out.write_string(value.str())
 	}
-	return out
+	return out.str()
 }

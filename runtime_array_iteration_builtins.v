@@ -1,6 +1,7 @@
 module veloscript_core
 
 import math
+import strings
 
 fn (mut runtime Runtime) array_includes(base Value, args []Expr) !Value {
 	return runtime.array_includes_values(base, runtime.eval_argument_values(args)!)
@@ -176,11 +177,14 @@ fn (mut runtime Runtime) array_join_values(receiver Value, values []Value) !Valu
 		return string_value('')
 	}
 	length := int(length_number)
-	mut out := ''
+	mut out := strings.new_builder(runtime_join_builder_capacity(length, separator.len,
+		runtime.active_string_budget_limit()))
+	mut total_len := 0
 	for index in 0 .. length {
 		if index > 0 {
-			runtime.guard_string_bytes(out.len + separator.len, 'Array.prototype.join')!
-			out += separator
+			total_len = runtime.guard_string_append_bytes(total_len, separator.len,
+				'Array.prototype.join')!
+			out.write_string(separator)
 		}
 		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
 		item := runtime.array_like_index_value(current_receiver, index)!
@@ -191,10 +195,10 @@ fn (mut runtime Runtime) array_join_values(receiver Value, values []Value) !Valu
 		if runtime.throwing {
 			return undefined_value()
 		}
-		runtime.guard_string_bytes(out.len + part.len, 'Array.prototype.join')!
-		out += part
+		total_len = runtime.guard_string_append_bytes(total_len, part.len, 'Array.prototype.join')!
+		out.write_string(part)
 	}
-	return string_value(out)
+	return string_value(out.str())
 }
 
 fn (mut runtime Runtime) array_like_items_value(receiver Value) ![]Value {
