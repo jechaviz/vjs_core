@@ -15,6 +15,8 @@ const symbol_to_string_tag_key = 'toStringTag'
 const symbol_unscopables_key = 'unscopables'
 const symbol_dispose_key = 'dispose'
 const symbol_async_dispose_key = 'asyncDispose'
+const symbol_registry_prefix = 'registry:'
+const symbol_user_prefix = 'user:'
 const symbol_property_prefix = '__veloscript_symbol__:'
 const symbol_user_description_none_marker = 'none'
 const symbol_user_description_some_marker = 'some'
@@ -108,7 +110,7 @@ fn (mut runtime Runtime) call_symbol_static_values(name string, values []Value) 
 			if runtime.throwing {
 				return undefined_value()
 			}
-			symbol_value('registry:${key}')
+			symbol_value('${symbol_registry_prefix}${key}')
 		}
 		'keyFor' {
 			symbol_registry_key(value)
@@ -120,8 +122,8 @@ fn (mut runtime Runtime) call_symbol_static_values(name string, values []Value) 
 }
 
 fn symbol_registry_key(value Value) Value {
-	if value.kind == .symbol && value.text.starts_with('registry:') {
-		return string_value(value.text.all_after('registry:'))
+	if value.kind == .symbol && value.text.starts_with(symbol_registry_prefix) {
+		return string_value(value.text[symbol_registry_prefix.len..])
 	}
 	return undefined_value()
 }
@@ -158,5 +160,5 @@ fn is_symbol_property_key(key string) bool {
 }
 
 fn symbol_from_property_key(key string) Value {
-	return symbol_value(key.all_after(symbol_property_prefix))
+	return symbol_value(key[symbol_property_prefix.len..])
 }

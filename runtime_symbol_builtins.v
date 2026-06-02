@@ -86,8 +86,8 @@ fn symbol_description_text(value Value) string {
 	if value.text == symbol_async_dispose_key {
 		return 'Symbol.asyncDispose'
 	}
-	if value.text.starts_with('registry:') {
-		return value.text.all_after('registry:')
+	if value.text.starts_with(symbol_registry_prefix) {
+		return value.text[symbol_registry_prefix.len..]
 	}
 	return value.text
 }
@@ -110,24 +110,31 @@ struct SymbolUserDescription {
 }
 
 fn symbol_user_description(value Value) SymbolUserDescription {
-	if !value.text.starts_with('user:') {
+	if !value.text.starts_with(symbol_user_prefix) {
 		return SymbolUserDescription{}
 	}
-	parts := value.text.split_nth(':', 4)
-	if parts.len == 4 {
-		return SymbolUserDescription{
-			found:           true
-			has_description: parts[2] == symbol_user_description_some_marker
-			text:            parts[3]
-		}
+	id_end := value.text.index_after(':', symbol_user_prefix.len) or {
+		return SymbolUserDescription{}
 	}
-	legacy_parts := value.text.split_nth(':', 3)
-	if legacy_parts.len == 3 {
+	marker_end := value.text.index_after(':', id_end + 1) or {
 		return SymbolUserDescription{
 			found:           true
 			has_description: true
-			text:            legacy_parts[2]
+			text:            value.text[id_end + 1..]
 		}
 	}
-	return SymbolUserDescription{}
+	marker := value.text[id_end + 1..marker_end]
+	if marker == symbol_user_description_some_marker
+		|| marker == symbol_user_description_none_marker {
+		return SymbolUserDescription{
+			found:           true
+			has_description: marker == symbol_user_description_some_marker
+			text:            value.text[marker_end + 1..]
+		}
+	}
+	return SymbolUserDescription{
+		found:           true
+		has_description: true
+		text:            value.text[id_end + 1..]
+	}
 }
