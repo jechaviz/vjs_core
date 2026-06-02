@@ -409,6 +409,17 @@ fn parse_int_radix_arg(values []Value) Value {
 	return values[1]
 }
 
+fn (mut runtime Runtime) parse_int_radix_argument(values []Value) !Value {
+	if values.len < 2 {
+		return undefined_value()
+	}
+	number := runtime.to_number_value(values[1])!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return number_value(number)
+}
+
 fn parse_int_radix(value Value) int {
 	if value.kind == .undefined {
 		return 0

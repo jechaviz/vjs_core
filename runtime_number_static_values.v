@@ -43,7 +43,11 @@ fn (mut runtime Runtime) call_number_static_values(name string, values []Value) 
 			if runtime.throwing {
 				return undefined_value()
 			}
-			number_value(parse_int_value(text, parse_int_radix_arg(values)))
+			radix := runtime.parse_int_radix_argument(values)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			number_value(parse_int_value(text, radix))
 		}
 		'parseFloat' {
 			text := runtime.to_js_string_value(value)!
