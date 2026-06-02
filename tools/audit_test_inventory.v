@@ -3,7 +3,7 @@ module main
 import os
 
 const max_lines = 600
-const expected_test_functions = 1477
+const expected_test_functions = 1481
 const ignored_dirs = ['.tmp', '.git', '.cache', 'build']
 
 fn main() {
@@ -146,6 +146,7 @@ fn expected_test_files() []string {
 		'runtime_annex_b_for_in_test.v',
 		'runtime_annex_b_functions_test.v',
 		'runtime_annex_b_test.v',
+		'runtime_async_generator_prototype_test.v',
 		'runtime_async_generator_test.v',
 		'runtime_array_buffer_dataview_bounds_test.v',
 		'runtime_array_buffer_dataview_float_test.v',

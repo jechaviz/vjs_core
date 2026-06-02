@@ -337,21 +337,8 @@ pub fn function_value_with_methods(base Value, methods map[string]Value) Value {
 
 pub fn function_value_with_name(base Value, name string) Value {
 	return Value{
-		kind:           base.kind
+		...base
 		text:           name
-		fields:         base.fields.clone()
-		hidden:         base.hidden.clone()
-		params:         base.params.clone()
-		defaults:       base.defaults.clone()
-		rest:           base.rest
-		body:           base.body.clone()
-		closure:        base.closure
-		methods:        base.methods.clone()
-		flags:          base.flags
-		uses_arguments: base.uses_arguments
-		has_func_decls: base.has_func_decls
-		body_strict:    base.body_strict
-		has_defaults:   base.has_defaults
 	}
 }
 

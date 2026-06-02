@@ -21,13 +21,39 @@ fn builtin_async_iterator_prototype_object() Value {
 }
 
 fn builtin_async_generator_prototype_object() Value {
-	return builtin_object_with_prototype_identity({}, {}, builtin_async_iterator_prototype_object(),
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor': async_generator_function_prototype_reference()
+		'next':        async_generator_prototype_method(async_generator_next_native, 'next', 1)
+		'return':      async_generator_prototype_method(async_generator_return_native, 'return', 1)
+		'throw':       async_generator_prototype_method(async_generator_throw_native, 'throw', 1)
+		tag_key:       string_value('AsyncGenerator')
+	}
+	hidden[descriptor_writable_key('constructor')] = bool_value(false)
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_async_iterator_prototype_object(),
 		'AsyncGenerator', 'AsyncGenerator.prototype')
+}
+
+fn builtin_async_generator_function_prototype_object() Value {
+	return builtin_object_with_prototype_identity({}, {
+		'prototype': builtin_async_generator_prototype_object()
+	}, builtin_function_prototype_object(), 'AsyncGeneratorFunction.prototype',
+		'AsyncGeneratorFunction.prototype')
+}
+
+fn async_generator_function_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'AsyncGeneratorFunction.prototype',
+		'AsyncGeneratorFunction.prototype')
 }
 
 fn async_generator_function_prototype_object() Value {
 	return object_value_with_prototype({}, {}, builtin_async_generator_prototype_object(),
 		'AsyncGenerator')
+}
+
+fn async_generator_prototype_method(native_name string, name string, length int) Value {
+	return function_with_metadata(native_function_value(native_name, -1), name, length)
 }
 
 fn async_iterator_prototype_method(native_name string, name string, length int) Value {

@@ -18,6 +18,9 @@ fn (mut runtime Runtime) object_get_prototype_of_values(values []Value) !Value {
 			object_prototype_value(base)
 		}
 		.func {
+			if base.has_proto {
+				return object_prototype_value(base)
+			}
 			builtin_function_prototype_object()
 		}
 		.native_func {
