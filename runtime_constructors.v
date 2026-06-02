@@ -191,6 +191,7 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.SuppressedError' || name == 'Global.RegExp' || name == 'Global.Proxy'
 		|| name == 'Global.Iterator' || name == 'OtherRealm.RegExp' || name == 'Velo.RegExpSubclass'
 		|| name == 'Global.Function' || name == async_generator_function_constructor_native
+		|| name == other_realm_async_generator_function_constructor_native
 		|| name == 'OtherRealm.Function' || is_typed_array_native(name)
 		|| is_array_buffer_native(name) || name == 'Global.DisposableStack'
 		|| name == 'Global.AsyncDisposableStack' || is_weak_ref_native_constructor(name)

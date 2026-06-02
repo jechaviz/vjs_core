@@ -7,11 +7,13 @@ const generator_return_native = '__veloscript_generator_return__'
 const generator_throw_native = '__veloscript_generator_throw__'
 const generator_iterator_native = '__veloscript_generator_iterator__'
 const async_generator_function_constructor_native = 'Global.AsyncGeneratorFunction'
+const other_realm_async_generator_function_constructor_native = 'OtherRealm.AsyncGeneratorFunction'
 const async_generator_next_native = '__veloscript_async_generator_next__'
 const async_generator_return_native = '__veloscript_async_generator_return__'
 const async_generator_throw_native = '__veloscript_async_generator_throw__'
 const async_generator_iterator_native = '__veloscript_async_generator_iterator__'
 const async_generator_slot_key = '__veloscript_async_generator_slot__'
+const realm_global_binding_key = '__veloscript_realm_global__'
 
 struct GeneratorSlot {
 mut:
@@ -485,6 +487,11 @@ fn (mut runtime Runtime) yield_generator_value(mut slot GeneratorSlot, has_closu
 fn (mut runtime Runtime) persist_generator_scopes(mut slot GeneratorSlot) {
 	body_index := runtime.scopes.len - 1
 	param_index := runtime.scopes.len - 2
+	closure_index := runtime.scopes.len - 3
+	if closure_index >= 0 && runtime.scopes[closure_index].is_closure {
+		slot.closure = runtime.scopes[closure_index].values.clone()
+		runtime.sync_realm_global_closure(slot.closure)
+	}
 	slot.param_scope = clone_scope(runtime.scopes[param_index])
 	slot.body_scope = clone_scope(runtime.scopes[body_index])
 }

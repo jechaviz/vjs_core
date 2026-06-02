@@ -145,10 +145,17 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	if func.text == async_iterator_async_dispose_native {
 		return runtime.call_async_iterator_async_dispose_with_receiver(this_arg)
 	}
+	if func.text == 'OtherRealm.eval' {
+		if args.len == 0 || args[0].kind != .str {
+			return if args.len == 0 { undefined_value() } else { args[0] }
+		}
+		return runtime.other_realm_eval_source_text(args[0].text, this_arg)
+	}
 	if func.text == generator_iterator_native || func.text == async_generator_iterator_native {
 		return this_arg
 	}
-	if func.text in [async_generator_next_native, async_generator_return_native, async_generator_throw_native] {
+	if func.text in [async_generator_next_native, async_generator_return_native,
+		async_generator_throw_native] {
 		return runtime.call_async_generator_native_with_receiver(func, this_arg, args)
 	}
 	if is_generator_native_function(func) {

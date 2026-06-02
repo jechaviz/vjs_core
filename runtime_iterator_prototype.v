@@ -79,6 +79,21 @@ fn async_generator_function_prototype_object() Value {
 		'AsyncGenerator')
 }
 
+fn async_generator_function_instance_prototype_for_realm(realm string) Value {
+	if realm == other_realm_name {
+		return object_value_with_prototype({}, {}, other_realm_async_generator_prototype_object(),
+			'AsyncGenerator')
+	}
+	return async_generator_function_prototype_object()
+}
+
+fn async_generator_function_intrinsic_prototype_for_realm(realm string) Value {
+	if realm == other_realm_name {
+		return other_realm_async_generator_function_prototype_object()
+	}
+	return builtin_async_generator_function_prototype_object()
+}
+
 fn async_generator_prototype_method(native_name string, name string, length int) Value {
 	return function_with_metadata(native_function_value(native_name, -1), name, length)
 }

@@ -24,6 +24,11 @@ fn function_constructor_value(values []Value) !Value {
 }
 
 fn async_generator_function_constructor_value(values []Value) !Value {
+	return async_generator_function_constructor_value_with_realm(values, default_realm_name,
+		map[string]Value{})
+}
+
+fn async_generator_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
 	mut param_parts := []string{cap: max_int(values.len - 1, 0)}
 	for value in values[..max_int(values.len - 1, 0)] {
 		param := normalize_dynamic_function_params(to_js_string(value))
@@ -45,9 +50,10 @@ fn async_generator_function_constructor_value(values []Value) !Value {
 	}
 	stmt := program.stmts[0]
 	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
-		stmt.rest, stmt.body, {}), async_generator_function_flag)
-	mut result := function_with_metadata(function_value_with_name(function_value_with_async_generator_prototype(base),
-		'anonymous'), 'anonymous', function_parameter_length(stmt.params, stmt.defaults))
+		stmt.rest, stmt.body, closure), async_generator_function_flag)
+	mut result := function_with_metadata(function_value_with_name(function_value_with_async_generator_prototype_for_realm(base,
+		realm), 'anonymous'), 'anonymous', function_parameter_length(stmt.params, stmt.defaults))
+	result = value_with_realm(result, realm)
 	mut hidden := result.hidden.clone()
 	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
 	result = value_with_own_properties(result, result.fields, hidden)
@@ -87,6 +93,13 @@ fn (mut runtime Runtime) function_constructor_value(values []Value) !Value {
 
 fn (mut runtime Runtime) async_generator_function_constructor_value(values []Value) !Value {
 	result := async_generator_function_constructor_value(values) or {
+		return runtime.throw_syntax_error(err.msg())
+	}
+	return result
+}
+
+fn (mut runtime Runtime) async_generator_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
+	result := async_generator_function_constructor_value_with_realm(values, realm, closure) or {
 		return runtime.throw_syntax_error(err.msg())
 	}
 	return result

@@ -231,6 +231,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == async_generator_function_constructor_native {
 		return runtime.async_generator_function_constructor_value(args)
 	}
+	if func.text == other_realm_async_generator_function_constructor_native {
+		return runtime.other_realm_async_generator_function_constructor_value(func, args)
+	}
 	if func.text == 'Global.Array' {
 		return runtime.array_constructor_values(args)
 	}
@@ -239,6 +242,12 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	}
 	if func.text == 'OtherRealm.Function' {
 		return runtime.other_realm_function_value(args)
+	}
+	if func.text == 'OtherRealm.eval' {
+		if args.len == 0 || args[0].kind != .str {
+			return if args.len == 0 { undefined_value() } else { args[0] }
+		}
+		return runtime.other_realm_eval_source_text(args[0].text, undefined_value())
 	}
 	if func.text == 'Global.eval' {
 		if args.len == 0 || args[0].kind != .str {
@@ -301,7 +310,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.call_test262_immutable_factory(func, args)!
 	}
 	if func.text == 'Test262.createRealm' {
-		return test262_create_realm_object()
+		return runtime.test262_create_realm_object()
 	}
 	if func.text == 'Global.import' {
 		source := if args.len > 0 { args[0].display() } else { '' }

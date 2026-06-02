@@ -55,7 +55,8 @@ fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target
 	for method_name, method in reflect_constructor_methods(new_target) {
 		fields[method_name] = method
 	}
-	prototype := runtime.reflect_new_target_prototype(new_target, value.text)!
+	prototype := runtime.reflect_new_target_prototype(new_target,
+		reflect_constructed_fallback_prototype_name(value))!
 	if runtime.throwing {
 		return prototype
 	}
@@ -71,6 +72,23 @@ fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, 
 	mut hidden := value.hidden.clone()
 	if has_proto {
 		hidden[object_prototype_storage_key] = prototype
+	}
+	if value.kind == .func {
+		return Value{
+			...value
+			hidden:       hidden
+			has_proto:    has_proto
+			proto_fields: if has_proto {
+				inherited_fields(prototype)
+			} else {
+				value.proto_fields.clone()
+			}
+			proto_hidden: if has_proto {
+				inherited_hidden(prototype)
+			} else {
+				value.proto_hidden.clone()
+			}
+		}
 	}
 	result := Value{
 		kind:         .object
@@ -94,6 +112,13 @@ fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, 
 		items:        value.items.clone()
 	}
 	return runtime.object_value_with_identity(result)
+}
+
+fn reflect_constructed_fallback_prototype_name(value Value) string {
+	if is_async_generator_function(value) {
+		return 'AsyncGeneratorFunction'
+	}
+	return value.text
 }
 
 fn (mut runtime Runtime) reflect_typed_array_with_constructor_prototype(value Value, _new_target Value, prototype Value) Value {

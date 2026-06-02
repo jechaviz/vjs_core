@@ -17,10 +17,14 @@ fn async_generator_object_with_prototype(slot int, prototype Value) Value {
 }
 
 fn function_value_with_async_generator_prototype(value Value) Value {
+	return function_value_with_async_generator_prototype_for_realm(value, default_realm_name)
+}
+
+fn function_value_with_async_generator_prototype_for_realm(value Value, realm string) Value {
 	mut hidden := value.hidden.clone()
-	hidden['prototype'] = async_generator_function_prototype_object()
+	hidden['prototype'] = async_generator_function_instance_prototype_for_realm(realm)
 	return function_value_with_internal_prototype(value_with_own_properties(value, value.fields,
-		hidden), builtin_async_generator_function_prototype_object())
+		hidden), async_generator_function_intrinsic_prototype_for_realm(realm))
 }
 
 fn function_value_with_internal_prototype(value Value, prototype Value) Value {
@@ -64,7 +68,7 @@ fn async_generator_receiver_slot(receiver Value) ?int {
 
 fn async_generator_function_instanceof(left Value, right Value) bool {
 	return left.kind == .func && is_async_generator_function(left) && right.kind == .native_func
-		&& right.text == async_generator_function_constructor_native
+		&& right.text in [async_generator_function_constructor_native, other_realm_async_generator_function_constructor_native]
 }
 
 fn async_generator_native_method_name(native_name string) string {

@@ -66,6 +66,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'Iterator' {
 		return builtin_iterator_prototype_object()
 	}
+	if constructor_name == 'AsyncGeneratorFunction' && realm == other_realm_name {
+		return other_realm_async_generator_function_prototype_object()
+	}
+	if constructor_name == 'AsyncGeneratorFunction' {
+		return builtin_async_generator_function_prototype_object()
+	}
 	if constructor_name == temporal_duration_name {
 		return builtin_temporal_duration_prototype_object()
 	}

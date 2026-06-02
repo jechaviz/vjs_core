@@ -61,6 +61,12 @@ fn test262_create_realm_object() Value {
 	})
 }
 
+fn (mut runtime Runtime) test262_create_realm_object() Value {
+	return object_value({
+		'global': runtime.object_value_with_identity(object_value(test262_create_realm_globals()))
+	})
+}
+
 fn test262_create_realm_globals() map[string]Value {
 	mut globals := {
 		'AggregateError':       other_realm_aggregate_error_constructor()
@@ -69,6 +75,7 @@ fn test262_create_realm_globals() map[string]Value {
 		'AsyncDisposableStack': other_realm_disposable_stack_constructor('AsyncDisposableStack')
 		'DataView':             other_realm_data_view_constructor()
 		'DisposableStack':      other_realm_disposable_stack_constructor('DisposableStack')
+		'eval':                 native_function_value('OtherRealm.eval', 0)
 		'Function':             other_realm_function_constructor()
 		'FinalizationRegistry': other_realm_weak_ref_constructor('FinalizationRegistry')
 		'Iterator':             other_realm_iterator_constructor()
@@ -84,6 +91,144 @@ fn test262_create_realm_globals() map[string]Value {
 		globals[name] = other_realm_typed_array_constructor(name)
 	}
 	return globals
+}
+
+fn other_realm_async_generator_function_constructor() Value {
+	return other_realm_async_generator_function_constructor_with_global(undefined_value())
+}
+
+fn other_realm_async_generator_function_constructor_with_global(global Value) Value {
+	mut hidden := function_with_metadata(native_function_value(other_realm_async_generator_function_constructor_native, 0),
+		'AsyncGeneratorFunction', 1).hidden.clone()
+	hidden['prototype'] = other_realm_async_generator_function_prototype_reference()
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	if global.kind != .undefined {
+		hidden[realm_global_binding_key] = global
+	}
+	return value_with_realm(native_function_value(other_realm_async_generator_function_constructor_native,
+		0).with_hidden_static_methods(hidden), other_realm_name)
+}
+
+fn other_realm_async_generator_function_prototype_object() Value {
+	return other_realm_async_generator_function_prototype_object_with_global(undefined_value())
+}
+
+fn other_realm_async_generator_function_prototype_object_with_global(global Value) Value {
+	return builtin_object_with_prototype_identity({},
+		async_generator_function_prototype_hidden(other_realm_async_generator_function_constructor_reference_with_global(global)),
+		builtin_function_prototype_object(), 'AsyncGeneratorFunction.prototype',
+		'other.AsyncGeneratorFunction.prototype')
+}
+
+fn other_realm_async_generator_function_constructor_reference_with_global(global Value) Value {
+	mut hidden := function_with_metadata(native_function_value(other_realm_async_generator_function_constructor_native, 0),
+		'AsyncGeneratorFunction', 1).hidden.clone()
+	hidden['prototype'] = other_realm_async_generator_function_prototype_reference()
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	if global.kind != .undefined {
+		hidden[realm_global_binding_key] = global
+	}
+	return value_with_realm(native_function_value(other_realm_async_generator_function_constructor_native,
+		0).with_hidden_static_methods(hidden), other_realm_name)
+}
+
+fn other_realm_async_generator_function_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'AsyncGeneratorFunction.prototype',
+		'other.AsyncGeneratorFunction.prototype')
+}
+
+fn other_realm_async_generator_prototype_object() Value {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
+		'constructor': builtin_object_with_identity({}, {}, 'AsyncGeneratorFunction.prototype',
+			'other.AsyncGeneratorFunction.prototype')
+		'next':        async_generator_prototype_method(async_generator_next_native, 'next', 1)
+		'return':      async_generator_prototype_method(async_generator_return_native, 'return', 1)
+		'throw':       async_generator_prototype_method(async_generator_throw_native, 'throw', 1)
+		tag_key:       string_value('AsyncGenerator')
+	}
+	hidden[descriptor_writable_key('constructor')] = bool_value(false)
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_object_with_prototype_identity({}, hidden,
+		builtin_async_iterator_prototype_object(), 'AsyncGenerator',
+		'other.AsyncGenerator.prototype')
+}
+
+fn (mut runtime Runtime) other_realm_async_generator_function_constructor_value(func Value, args []Value) !Value {
+	global := func.hidden[realm_global_binding_key] or { undefined_value() }
+	closure := if global.kind == .undefined {
+		map[string]Value{}
+	} else {
+		runtime.realm_global_closure(global)
+	}
+	return runtime.async_generator_function_constructor_value_with_realm(args, other_realm_name,
+		closure)
+}
+
+fn (mut runtime Runtime) other_realm_eval_source_text(source string, global Value) !Value {
+	result := runtime.eval_source_text(source)!
+	if is_async_generator_function(result) {
+		return runtime.other_realm_async_generator_function_value(result, global)
+	}
+	return value_with_realm(result, other_realm_name)
+}
+
+fn (mut runtime Runtime) other_realm_async_generator_function_value(func Value, global Value) Value {
+	closure := runtime.realm_global_closure(global)
+	mut result := function_value_with_async_generator_prototype_for_realm(Value{
+		...func
+		closure: closure
+	}, other_realm_name)
+	result = function_value_with_internal_prototype(result,
+		other_realm_async_generator_function_prototype_object_with_global(global))
+	result = value_with_realm(result, other_realm_name)
+	mut prototype := object_property_lookup(result, 'prototype')
+	mut prototype_hidden := prototype.hidden.clone()
+	prototype_hidden['constructor'] =
+		other_realm_async_generator_function_constructor_with_global(global)
+	prototype = value_with_own_properties(prototype, prototype.fields, prototype_hidden)
+	mut hidden := result.hidden.clone()
+	hidden['prototype'] = prototype
+	return runtime.function_value_with_identity(value_with_own_properties(result, result.fields,
+		hidden))
+}
+
+fn (mut runtime Runtime) realm_global_closure(global Value) map[string]Value {
+	live := runtime.live_identity_value(global)
+	mut closure := map[string]Value{}
+	for key, value in live.fields {
+		closure[key] = value
+	}
+	for key, value in live.hidden {
+		if !is_internal_storage_key(key) {
+			closure[key] = value
+		}
+	}
+	closure[realm_global_binding_key] = live
+	return closure
+}
+
+fn (mut runtime Runtime) sync_realm_global_closure(closure map[string]Value) {
+	global := closure[realm_global_binding_key] or { return }
+	if global.kind != .object {
+		return
+	}
+	live := runtime.live_identity_value(global)
+	mut fields := live.fields.clone()
+	mut hidden := live.hidden.clone()
+	for key, value in closure {
+		if key in [realm_global_binding_key, 'this', 'arguments', new_target_binding_name] {
+			continue
+		}
+		if key in hidden {
+			hidden[key] = value
+		} else if key in fields {
+			fields[key] = value
+		}
+	}
+	runtime.object_value_preserve_identity(live, value_with_own_properties(live, fields, hidden))
 }
 
 fn is_array_constructor_intrinsic(value Value) bool {
