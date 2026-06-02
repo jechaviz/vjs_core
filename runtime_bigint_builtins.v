@@ -137,16 +137,28 @@ fn bigint_decimal_mul_add(text string, radix int, digit int) string {
 		out[index] = u8(next % 10 + 48)
 		carry = next / 10
 	}
-	mut prefix := ''
+	mut prefix := []u8{}
 	for carry > 0 {
-		prefix = u8(carry % 10 + 48).ascii_str() + prefix
+		prefix << u8(carry % 10 + 48)
 		carry /= 10
 	}
-	mut result := prefix + out.bytestr()
+	mut result := bigint_decimal_mul_add_text(prefix, out)
 	for result.len > 1 && result.starts_with('0') {
 		result = result[1..]
 	}
 	return result
+}
+
+fn bigint_decimal_mul_add_text(prefix []u8, digits []u8) string {
+	if prefix.len == 0 {
+		return digits.bytestr()
+	}
+	mut out := strings.new_builder(prefix.len + digits.len)
+	for index := prefix.len; index > 0; index-- {
+		out.write_u8(prefix[index - 1])
+	}
+	out.write_string(digits.bytestr())
+	return out.str()
 }
 
 fn bigint_digit_value(ch u8) int {
