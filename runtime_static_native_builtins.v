@@ -54,7 +54,7 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		return runtime.call_iterator_static_values(name.all_after('Iterator.'), args)
 	}
 	if name.starts_with('Math.') {
-		return call_math_values(name.all_after('Math.'), args)
+		return runtime.call_math_values(name.all_after('Math.'), args)
 	}
 	if name.starts_with('Number.') {
 		return call_number_static_values(name.all_after('Number.'), args)

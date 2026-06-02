@@ -392,6 +392,7 @@ fn math_static_method_names() []string {
 		'sin',
 		'sinh',
 		'sqrt',
+		'sumPrecise',
 		'tan',
 		'tanh',
 		'trunc',

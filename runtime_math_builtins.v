@@ -24,10 +24,10 @@ fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
 		}
 	}
 	values := runtime.eval_argument_values(args)!
-	return call_math_values(name, values)
+	return runtime.call_math_values(name, values)
 }
 
-fn call_math_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_math_values(name string, values []Value) !Value {
 	return match name {
 		'abs' { number_value(abs_number(math_arg(values, 0))) }
 		'acos' { number_value(math.acos(math_arg(values, 0))) }
@@ -64,6 +64,7 @@ fn call_math_values(name string, values []Value) !Value {
 		'clz32' { number_value(math_clz32(values)) }
 		'hypot' { number_value(math_hypot_values(values)) }
 		'imul' { number_value(math_imul_values(values)) }
+		'sumPrecise' { runtime.math_sum_precise_values(values) }
 		else { error('unsupported Math.${name}') }
 	}
 }

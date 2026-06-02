@@ -106,7 +106,7 @@ fn math_static_function_length(method string) int {
 		}
 		'abs', 'acos', 'acosh', 'asin', 'asinh', 'atan', 'atanh', 'cbrt', 'ceil', 'clz32', 'cos',
 		'cosh', 'exp', 'expm1', 'f16round', 'floor', 'fround', 'log', 'log1p', 'log2', 'log10',
-		'round', 'sign', 'sin', 'sinh', 'sqrt', 'tan', 'tanh', 'trunc' {
+		'round', 'sign', 'sin', 'sinh', 'sqrt', 'sumPrecise', 'tan', 'tanh', 'trunc' {
 			1
 		}
 		else {
