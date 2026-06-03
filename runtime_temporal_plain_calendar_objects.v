@@ -102,7 +102,8 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string, obje
 
 fn temporal_plain_date_time_accessor_names() []string {
 	return ['year', 'month', 'monthCode', 'day', 'hour', 'minute', 'second', 'millisecond',
-		'microsecond', 'nanosecond']
+		'microsecond', 'nanosecond', 'era', 'eraYear', 'dayOfWeek', 'dayOfYear', 'weekOfYear',
+		'yearOfWeek', 'daysInWeek', 'daysInMonth', 'daysInYear', 'monthsInYear', 'inLeapYear']
 }
 
 fn temporal_plain_date_time_prototype_method_length(name string) int {
@@ -353,6 +354,10 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 		'nanosecond' {
 			temporal_calendar_carrier_hidden_value(receiver, method)
 		}
+		'dayOfWeek', 'dayOfYear', 'daysInWeek', 'daysInMonth', 'daysInYear', 'monthsInYear',
+		'inLeapYear', 'weekOfYear', 'yearOfWeek', 'era', 'eraYear' {
+			temporal_plain_date_time_iso_calendar_field_value(receiver, method)
+		}
 		else {
 			error('unsupported ${func.text}')
 		}
@@ -387,4 +392,25 @@ fn temporal_plain_date_time_month_code_value(value Value) Value {
 		return undefined_value()
 	}
 	return string_value('M${pad_int(month, 2)}')
+}
+
+fn temporal_plain_date_time_iso_calendar_field_value(value Value, name string) Value {
+	date := TemporalPlainDateParts{
+		year:  temporal_plain_date_time_hidden_int(value, 'year')
+		month: temporal_plain_date_time_hidden_int(value, 'month')
+		day:   temporal_plain_date_time_hidden_int(value, 'day')
+	}
+	return match name {
+		'dayOfWeek' { number_value(temporal_iso_day_of_week(date)) }
+		'dayOfYear' { number_value(temporal_plain_date_day_of_year(date.year, date.month, date.day)) }
+		'daysInWeek' { number_value(7) }
+		'daysInMonth' { number_value(temporal_plain_date_days_in_month(date.year, date.month)) }
+		'daysInYear' { number_value(temporal_iso_days_in_year(date.year)) }
+		'monthsInYear' { number_value(12) }
+		'inLeapYear' { bool_value(temporal_plain_date_is_leap_year(date.year)) }
+		'weekOfYear' { number_value(temporal_iso_week_of_year(date).week) }
+		'yearOfWeek' { number_value(temporal_iso_week_of_year(date).year) }
+		'era', 'eraYear' { undefined_value() }
+		else { undefined_value() }
+	}
 }
