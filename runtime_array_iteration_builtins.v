@@ -100,7 +100,7 @@ fn (mut runtime Runtime) array_includes_values(receiver Value, values []Value) !
 }
 
 fn array_like_sparse_includes(receiver Value, needle Value, start_number f64, length_number f64) !Value {
-	for key in receiver.fields.keys() {
+	for key, _ in receiver.fields {
 		if !decimal_index_key_in_range(key, start_number, length_number) {
 			continue
 		}
@@ -108,7 +108,7 @@ fn array_like_sparse_includes(receiver Value, needle Value, start_number f64, le
 			return bool_value(true)
 		}
 	}
-	for key in receiver.hidden.keys() {
+	for key, _ in receiver.hidden {
 		if !decimal_index_key_in_range(key, start_number, length_number) {
 			continue
 		}

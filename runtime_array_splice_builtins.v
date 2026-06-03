@@ -404,7 +404,7 @@ fn array_splice_collect_own_shift_indices(receiver Value, start f64, end f64, de
 }
 
 fn array_splice_collect_shift_index_map(values map[string]Value, start f64, end f64, delta f64, mut seen map[i64]bool) {
-	for raw_key in values.keys() {
+	for raw_key, _ in values {
 		key := accessor_visible_key(raw_key)
 		index := array_splice_property_index(key) or { continue }
 		index_number := f64(index)
@@ -419,7 +419,7 @@ fn array_splice_collect_shift_index_map(values map[string]Value, start f64, end 
 }
 
 fn array_splice_collect_indices(values map[string]Value, start f64, end f64, mut seen map[i64]bool) {
-	for raw_key in values.keys() {
+	for raw_key, _ in values {
 		key := accessor_visible_key(raw_key)
 		index := array_splice_property_index(key) or { continue }
 		index_number := f64(index)
@@ -430,7 +430,7 @@ fn array_splice_collect_indices(values map[string]Value, start f64, end f64, mut
 }
 
 fn array_splice_collect_own_indices(values map[string]Value, start f64, end f64, mut seen map[i64]bool) {
-	for raw_key in values.keys() {
+	for raw_key, _ in values {
 		key := accessor_visible_key(raw_key)
 		index := array_splice_property_index(key) or { continue }
 		index_number := f64(index)

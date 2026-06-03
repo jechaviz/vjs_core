@@ -144,7 +144,7 @@ fn array_unshift_sparse_from_indices(receiver Value, length f64, arg_count int) 
 }
 
 fn array_unshift_collect_sparse_indices(values map[string]Value, length f64, arg_count int, mut seen map[i64]bool) {
-	for raw_key in values.keys() {
+	for raw_key, _ in values {
 		key := accessor_visible_key(raw_key)
 		index := array_unshift_property_index(key) or { continue }
 		index_number := f64(index)

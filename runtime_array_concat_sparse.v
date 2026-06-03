@@ -27,10 +27,10 @@ fn (mut runtime Runtime) array_concat_append_sparse_array_like_items(mut acc Arr
 fn sparse_array_like_own_indexes(value Value, length f64) []int {
 	mut seen := map[int]bool{}
 	mut indexes := []int{}
-	for key in value.fields.keys() {
+	for key, _ in value.fields {
 		collect_sparse_array_like_index(mut indexes, mut seen, key, length)
 	}
-	for key in value.hidden.keys() {
+	for key, _ in value.hidden {
 		collect_sparse_array_like_index(mut indexes, mut seen, accessor_visible_key(key), length)
 	}
 	indexes.sort()

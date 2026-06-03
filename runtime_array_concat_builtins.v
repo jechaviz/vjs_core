@@ -48,7 +48,7 @@ fn array_concat_dense_simple_append(receiver Value, values []Value) bool {
 		|| array_logical_length(receiver) != receiver.items.len {
 		return false
 	}
-	for key in receiver.hidden.keys() {
+	for key, _ in receiver.hidden {
 		if key == 'constructor' || key.starts_with(accessor_get_prefix)
 			|| key.starts_with(accessor_set_prefix) {
 			return false
@@ -89,7 +89,7 @@ fn array_concat_dense_default_array(value Value) bool {
 	if has_property(value, spreadable_key) {
 		return false
 	}
-	for key in value.hidden.keys() {
+	for key, _ in value.hidden {
 		if key != object_prototype_storage_key {
 			return false
 		}
@@ -136,7 +136,7 @@ fn array_concat_species_blocks_created_properties(species_result Value, result V
 			return true
 		}
 	}
-	for key in result.fields.keys() {
+	for key, _ in result.fields {
 		if array_concat_species_blocks_property(species_result, key) {
 			return true
 		}

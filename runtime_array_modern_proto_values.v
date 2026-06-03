@@ -188,7 +188,7 @@ fn (mut runtime Runtime) array_like_sparse_index_of(receiver Value, needle Value
 fn (mut runtime Runtime) array_like_sparse_index_of_candidates(values map[string]Value, receiver Value, needle Value, start f64, length f64, current ArraySparseIndexOfMatch) !ArraySparseIndexOfMatch {
 	mut best := current.index
 	mut found := current.found
-	for raw_key in values.keys() {
+	for raw_key, _ in values {
 		key := accessor_visible_key(raw_key)
 		if !decimal_index_key_in_range(key, start, length) {
 			continue
@@ -218,7 +218,7 @@ fn (mut runtime Runtime) array_like_sparse_index_of_candidates(values map[string
 fn (mut runtime Runtime) array_like_sparse_last_index_of_candidates(values map[string]Value, receiver Value, needle Value, start f64, length f64, current ArraySparseIndexOfMatch) !ArraySparseIndexOfMatch {
 	mut best := current.index
 	mut found := current.found
-	for raw_key in values.keys() {
+	for raw_key, _ in values {
 		key := accessor_visible_key(raw_key)
 		if !decimal_index_key_in_range(key, 0.0, length) {
 			continue
