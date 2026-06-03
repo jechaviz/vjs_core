@@ -48,7 +48,10 @@ fn (mut runtime Runtime) atomics_static_values(name string, values []Value) !(Va
 }
 
 fn atomics_writes(name string) bool {
-	return name in ['add', 'and', 'compareExchange', 'exchange', 'or', 'store', 'sub', 'xor']
+	return match name {
+		'add', 'and', 'compareExchange', 'exchange', 'or', 'store', 'sub', 'xor' { true }
+		else { false }
+	}
 }
 
 fn (mut runtime Runtime) atomics_is_lock_free(values []Value) !Value {
@@ -57,7 +60,10 @@ fn (mut runtime Runtime) atomics_is_lock_free(values []Value) !Value {
 		return undefined_value()
 	}
 	size := if is_nan_number(number) || !is_finite_number(number) { 0 } else { int(number) }
-	return bool_value(size in [1, 2, 4, 8])
+	return bool_value(match size {
+		1, 2, 4, 8 { true }
+		else { false }
+	})
 }
 
 fn (mut runtime Runtime) atomics_load(values []Value) !Value {

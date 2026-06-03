@@ -226,8 +226,7 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 }
 
 fn array_member_prefers_builtin(name string, method Value) bool {
-	return is_object_prototype_native(method.text)
-		&& name in ['push', 'pop', 'shift', 'unshift', 'concat', 'reverse', 'fill', 'sort', 'toSorted', 'join', 'at', 'slice', 'splice', 'map', 'flatMap', 'filter', 'forEach', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flat', 'reduce', 'reduceRight', 'toReversed', 'toSpliced', 'with', 'includes', 'indexOf', 'lastIndexOf', 'copyWithin', 'keys', 'values', 'entries']
+	return is_object_prototype_native(method.text) && array_direct_builtin_member_name(name)
 }
 
 fn array_member_needs_lookup(base Value, name string) bool {
@@ -243,11 +242,18 @@ fn array_member_needs_lookup(base Value, name string) bool {
 }
 
 fn array_direct_builtin_member_name(name string) bool {
-	return name in ['push', 'pop', 'shift', 'unshift', 'concat', 'reverse', 'fill', 'sort',
-		'toSorted', 'join', 'at', 'slice', 'splice', 'map', 'flatMap', 'filter', 'forEach', 'some',
-		'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flat', 'reduce', 'reduceRight',
-		'toReversed', 'toSpliced', 'with', 'includes', 'indexOf', 'lastIndexOf', 'copyWithin',
-		'keys', 'values', 'entries']
+	return match name {
+		'at', 'concat', 'copyWithin', 'entries', 'every', 'fill', 'filter', 'find', 'findIndex',
+		'findLast', 'findLastIndex', 'flat', 'flatMap', 'forEach', 'includes', 'indexOf', 'join',
+		'keys', 'lastIndexOf', 'map', 'pop', 'push', 'reduce', 'reduceRight', 'reverse', 'shift',
+		'slice', 'some', 'sort', 'splice', 'toReversed', 'toSorted', 'toSpliced', 'unshift',
+		'values', 'with' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn array_iterator_source_ref(target Expr) string {

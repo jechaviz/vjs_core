@@ -15,7 +15,10 @@ fn is_typed_array_static_native(name string) bool {
 }
 
 fn is_typed_array_static_method(method string) bool {
-	return method in ['from', 'of', 'fromHex', 'fromBase64']
+	return match method {
+		'from', 'of', 'fromHex', 'fromBase64' { true }
+		else { false }
+	}
 }
 
 fn (mut runtime Runtime) call_typed_array_static_values(name string, values []Value) !Value {

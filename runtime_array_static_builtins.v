@@ -8,7 +8,10 @@ fn (mut runtime Runtime) call_array_static(name string, args []Expr) !Value {
 }
 
 fn is_array_static_name(name string) bool {
-	return name in ['from', 'fromAsync', 'isArray', 'of']
+	return match name {
+		'from', 'fromAsync', 'isArray', 'of' { true }
+		else { false }
+	}
 }
 
 fn (mut runtime Runtime) call_array_static_values(name string, values []Value) !Value {

@@ -13,7 +13,15 @@ fn string_html_method_length(name string) int {
 }
 
 fn is_string_html_method(name string) bool {
-	return name in string_html_method_names()
+	return match name {
+		'anchor', 'big', 'blink', 'bold', 'fixed', 'fontcolor', 'fontsize', 'italics', 'link',
+		'small', 'strike', 'sub', 'sup' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn (mut runtime Runtime) call_string_prototype_native_values(name string, receiver Value, values []Value) !Value {

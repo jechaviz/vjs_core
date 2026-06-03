@@ -91,7 +91,22 @@ fn string_prototype_method_names() []string {
 }
 
 fn is_string_prototype_method_name(name string) bool {
-	return name in string_prototype_method_names()
+	if is_string_html_method(name) {
+		return true
+	}
+	return match name {
+		'at', 'charAt', 'charCodeAt', 'codePointAt', 'concat', 'endsWith', 'includes', 'indexOf',
+		'isWellFormed', 'lastIndexOf', 'localeCompare', 'match', 'matchAll', 'padEnd', 'padStart',
+		'repeat', 'replace', 'replaceAll', 'search', 'slice', 'split', 'startsWith', 'substr',
+		'substring', 'toLocaleLowerCase', 'toLocaleUpperCase', 'toLowerCase', 'toString',
+		'toUpperCase', 'toWellFormed', 'trim', 'trimEnd', 'trimLeft', 'trimRight', 'trimStart',
+		'valueOf' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn string_prototype_method_length(name string) int {
