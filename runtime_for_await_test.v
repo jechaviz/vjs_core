@@ -20,3 +20,17 @@ fn test_runtime_for_await_of_consumes_custom_iterables() {
 	assert result.ok
 	assert result.value.display() == '12'
 }
+
+fn test_runtime_for_await_of_accepts_binding_patterns() {
+	source := 'async function f() { var out = ""; for await (let [x, y] of [Promise.resolve([1, 2]), [3, 4]]) { out += x + y; } for await (const {value} of [Promise.resolve({value: 5})]) { out += ":" + value; } return out; } var seen = ""; f().then(v => { seen = v; }); seen;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '37:5'
+}
+
+fn test_runtime_for_await_of_lexical_binding_does_not_leak() {
+	source := 'async function f() { for await (let x of [1]) {} try { x; } catch (e) { return e.name; } return "leaked"; } var seen = ""; f().then(v => { seen = v; }); seen;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ReferenceError'
+}
