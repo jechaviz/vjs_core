@@ -314,26 +314,26 @@ fn (mut runtime Runtime) new_set(args []Expr) !Value {
 
 fn (mut runtime Runtime) new_set_values(values []Value, constructor Value) !Value {
 	if values.len == 0 {
-		return set_value_with_constructor([], constructor)
+		return runtime.collection_value_with_identity(set_value_with_constructor([], constructor))
 	}
 	source := values[0]
 	if source.kind == .undefined || source.kind == .null {
-		return set_value_with_constructor([], constructor)
+		return runtime.collection_value_with_identity(set_value_with_constructor([], constructor))
 	}
 	mut items := []Value{}
 	for item in runtime.iterable_items_value(source)! {
 		set_insert(mut items, item)
 	}
-	return set_value_with_constructor(items, constructor)
+	return runtime.collection_value_with_identity(set_value_with_constructor(items, constructor))
 }
 
 fn (mut runtime Runtime) new_map(args []Expr) !Value {
 	if args.len == 0 {
-		return map_value([])
+		return runtime.collection_value_with_identity(map_value([]))
 	}
 	source := runtime.eval_expr(args[0])!
 	if source.kind == .undefined || source.kind == .null {
-		return map_value([])
+		return runtime.collection_value_with_identity(map_value([]))
 	}
 	mut entries := []Value{}
 	for entry in runtime.iterable_items_value(source)! {
@@ -343,32 +343,32 @@ fn (mut runtime Runtime) new_map(args []Expr) !Value {
 		}
 		map_upsert(mut entries, pair.key, pair.value)
 	}
-	return map_value(entries)
+	return runtime.collection_value_with_identity(map_value(entries))
 }
 
 fn (mut runtime Runtime) new_weak_set(args []Expr) !Value {
 	if args.len == 0 {
-		return weak_set_value([])
+		return runtime.collection_value_with_identity(weak_set_value([]))
 	}
 	source := runtime.eval_expr(args[0])!
 	if source.kind == .undefined || source.kind == .null {
-		return weak_set_value([])
+		return runtime.collection_value_with_identity(weak_set_value([]))
 	}
 	mut items := []Value{}
 	for item in runtime.iterable_items_value(source)! {
 		validate_weak_key('WeakSet', item)!
 		set_insert(mut items, item)
 	}
-	return weak_set_value(items)
+	return runtime.collection_value_with_identity(weak_set_value(items))
 }
 
 fn (mut runtime Runtime) new_weak_map(args []Expr) !Value {
 	if args.len == 0 {
-		return weak_map_value([])
+		return runtime.collection_value_with_identity(weak_map_value([]))
 	}
 	source := runtime.eval_expr(args[0])!
 	if source.kind == .undefined || source.kind == .null {
-		return weak_map_value([])
+		return runtime.collection_value_with_identity(weak_map_value([]))
 	}
 	mut entries := []Value{}
 	for entry in runtime.iterable_items_value(source)! {
@@ -379,7 +379,7 @@ fn (mut runtime Runtime) new_weak_map(args []Expr) !Value {
 		validate_weak_key('WeakMap', pair.key)!
 		map_upsert(mut entries, pair.key, pair.value)
 	}
-	return weak_map_value(entries)
+	return runtime.collection_value_with_identity(weak_map_value(entries))
 }
 
 fn (mut runtime Runtime) call_map_static_values(name string, values []Value) !Value {
@@ -403,7 +403,7 @@ fn (mut runtime Runtime) map_group_by_values(values []Value) !Value {
 			runtime.call_callable_value(callback, [item, number_value(index)], undefined_value())!
 		map_group_append(mut entries, key, item)
 	}
-	return map_value(entries)
+	return runtime.collection_value_with_identity(map_value(entries))
 }
 
 fn (mut runtime Runtime) call_set_member(target Expr, base Value, args []Expr) !Value {

@@ -490,18 +490,18 @@ fn (mut runtime Runtime) reflect_construct_date_values(args []Value) !Value {
 
 fn (mut runtime Runtime) reflect_construct_set_values(args []Value) !Value {
 	if args.len == 0 || args[0].kind == .undefined || args[0].kind == .null {
-		return set_value([])
+		return runtime.collection_value_with_identity(set_value([]))
 	}
 	mut items := []Value{}
 	for item in runtime.iterable_items_value(args[0])! {
 		set_insert(mut items, item)
 	}
-	return set_value(items)
+	return runtime.collection_value_with_identity(set_value(items))
 }
 
 fn (mut runtime Runtime) reflect_construct_map_values(args []Value) !Value {
 	if args.len == 0 || args[0].kind == .undefined || args[0].kind == .null {
-		return map_value([])
+		return runtime.collection_value_with_identity(map_value([]))
 	}
 	mut entries := []Value{}
 	for entry in runtime.iterable_items_value(args[0])! {
@@ -511,7 +511,7 @@ fn (mut runtime Runtime) reflect_construct_map_values(args []Value) !Value {
 		}
 		map_upsert(mut entries, pair.key, pair.value)
 	}
-	return map_value(entries)
+	return runtime.collection_value_with_identity(map_value(entries))
 }
 
 fn (mut runtime Runtime) reflect_construct_promise_values(args []Value) !Value {

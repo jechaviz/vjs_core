@@ -7,6 +7,13 @@ fn test_runtime_set_add_has_size_and_delete() {
 	assert result.value.display() == 'true:false:true:1'
 }
 
+fn test_runtime_collection_identity_and_alias_mutation() {
+	source := 'var s = new Set(); var sAlias = s; var sOther = new Set(); s.add(1); var m = new Map(); var mAlias = m; var mOther = new Map(); m.set("x", 2); var ws = new WeakSet(); var key = {}; var wsAlias = ws; var wsOther = new WeakSet(); ws.add(key); var wm = new WeakMap(); var wmAlias = wm; var wmOther = new WeakMap(); wm.set(key, 3); [s === sAlias, s === sOther, Object.is(s, sAlias), sAlias.has(1), m === mAlias, m === mOther, mAlias.get("x"), ws === wsAlias, ws === wsOther, wsAlias.has(key), wm === wmAlias, wm === wmOther, wmAlias.get(key)].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:true:true:true:false:2:true:false:true:true:false:3'
+}
+
 fn test_runtime_set_constructor_and_iteration() {
 	result := run('var s = new Set([1, 1, 2]); Array.from(s).join("-") + ":" + s.size;',
 		empty_dom(), strict_policy())

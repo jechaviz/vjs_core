@@ -13,7 +13,10 @@ fn (mut runtime Runtime) collection_callback(args []Expr) !Value {
 
 fn (mut runtime Runtime) assign_collection_receiver(target Expr, value Value) {
 	if target.args.len > 0 && target.args[0].kind == .identifier {
-		runtime.assign_name(target.args[0].value, value)
+		name := target.args[0].value
+		current := runtime.lookup(name) or { undefined_value() }
+		runtime.sync_identity_aliases(current, value)
+		runtime.assign_name(name, value)
 	}
 }
 
