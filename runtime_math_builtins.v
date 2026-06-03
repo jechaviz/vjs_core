@@ -3,7 +3,7 @@ module veloscript_core
 import math
 
 fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
-	if args_match_plain_arity(args, 1) && name in ['abs', 'floor', 'ceil', 'trunc'] {
+	if args_match_plain_arity(args, 1) && math_plain_unary_fast_name(name) {
 		value := runtime.eval_expr(args[0])!
 		match name {
 			'abs' { return number_value(abs_number(to_number(value))) }
@@ -13,7 +13,7 @@ fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
 			else {}
 		}
 	}
-	if args_match_plain_arity(args, 2) && name in ['max', 'min', 'pow'] {
+	if args_match_plain_arity(args, 2) && math_plain_binary_fast_name(name) {
 		left := runtime.eval_expr(args[0])!
 		right := runtime.eval_expr(args[1])!
 		match name {
@@ -25,6 +25,20 @@ fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
 	}
 	values := runtime.eval_argument_values(args)!
 	return runtime.call_math_values(name, values)
+}
+
+fn math_plain_unary_fast_name(name string) bool {
+	return match name {
+		'abs', 'floor', 'ceil', 'trunc' { true }
+		else { false }
+	}
+}
+
+fn math_plain_binary_fast_name(name string) bool {
+	return match name {
+		'max', 'min', 'pow' { true }
+		else { false }
+	}
 }
 
 fn (mut runtime Runtime) call_math_values(name string, values []Value) !Value {

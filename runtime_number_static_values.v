@@ -1,8 +1,7 @@
 module veloscript_core
 
 fn (mut runtime Runtime) call_number_static(name string, args []Expr) !Value {
-	if args_match_plain_arity(args, 1)
-		&& name in ['isNaN', 'isFinite', 'isInteger', 'isSafeInteger'] {
+	if args_match_plain_arity(args, 1) && number_plain_predicate_name(name) {
 		value := runtime.eval_expr(args[0])!
 		match name {
 			'isNaN' {
@@ -21,6 +20,13 @@ fn (mut runtime Runtime) call_number_static(name string, args []Expr) !Value {
 		}
 	}
 	return runtime.call_number_static_values(name, runtime.eval_argument_values(args)!)
+}
+
+fn number_plain_predicate_name(name string) bool {
+	return match name {
+		'isNaN', 'isFinite', 'isInteger', 'isSafeInteger' { true }
+		else { false }
+	}
 }
 
 fn (mut runtime Runtime) call_number_static_values(name string, values []Value) !Value {
