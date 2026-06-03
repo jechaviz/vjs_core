@@ -104,29 +104,6 @@ fn (runtime Runtime) validate_iterator_slot(slot int) ! {
 	}
 }
 
-fn (mut runtime Runtime) iterator_source_items(source Value) ![]Value {
-	if source.kind == .object {
-		next := object_property_lookup(source, 'next')
-		if next.kind == .native_func {
-			return runtime.collect_iterator_next_values(next)
-		}
-	}
-	return iterable_items(source)
-}
-
-fn (mut runtime Runtime) collect_iterator_next_values(next Value) ![]Value {
-	mut items := []Value{}
-	for {
-		result := runtime.call_native_function_values(next, [])!
-		done := object_property_lookup(result, 'done').truthy()
-		if done {
-			return items
-		}
-		items << object_property_lookup(result, 'value')
-	}
-	return items
-}
-
 fn iterator_result(value Value, done bool) Value {
 	return Value{
 		kind:      .object
