@@ -10,40 +10,32 @@ fn (mut runtime Runtime) call_string_prototype_value_method(name string, text st
 	return match name {
 		'charAt' {
 			index := runtime.string_value_index(values, 0, 0.0)!
-			units := utf16_code_units(text)
-			if index < 0 || index >= units.len {
-				string_value('')
-			} else {
-				string_value(string_from_utf16_units([units[index]]))
+			unit := string_utf16_unit_at(text, index) or {
+				return string_value('')
 			}
+			string_value(string_from_utf16_unit(unit))
 		}
 		'charCodeAt' {
 			index := runtime.string_value_index(values, 0, 0.0)!
-			units := utf16_code_units(text)
-			if index < 0 || index >= units.len {
-				nan_value()
-			} else {
-				number_value(units[index])
+			unit := string_utf16_unit_at(text, index) or {
+				return nan_value()
 			}
+			number_value(unit)
 		}
 		'codePointAt' {
 			index := runtime.string_value_index(values, 0, 0.0)!
-			units := utf16_code_units(text)
-			if index < 0 || index >= units.len {
-				undefined_value()
-			} else {
-				number_value(utf16_code_point_at(units, index))
+			code_point := string_utf16_code_point_at(text, index) or {
+				return undefined_value()
 			}
+			number_value(code_point)
 		}
 		'at' {
 			index := runtime.string_value_index(values, 0, 0.0)!
-			units := utf16_code_units(text)
-			real_index := relative_index(index, units.len)
-			if real_index < 0 || real_index >= units.len {
-				undefined_value()
-			} else {
-				string_value(string_from_utf16_units([units[real_index]]))
+			real_index := relative_index(index, string_utf16_len_fast(text))
+			unit := string_utf16_unit_at(text, real_index) or {
+				return undefined_value()
 			}
+			string_value(string_from_utf16_unit(unit))
 		}
 		'indexOf' {
 			needle := runtime.string_value_arg(values, 0, 'undefined')!

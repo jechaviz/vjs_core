@@ -112,7 +112,14 @@ fn string_utf16_len_fast(text string) int {
 	if is_ascii_text(text) {
 		return text.len
 	}
-	return utf16_code_units(text).len
+	mut length := 0
+	mut offset := 0
+	for offset < text.len {
+		code := utf8_code_point_at(text, offset)
+		length += if code <= 0xffff { 1 } else { 2 }
+		offset += utf8_char_len(text[offset])
+	}
+	return length
 }
 
 fn string_utf16_unit_at(text string, index int) ?f64 {
@@ -151,6 +158,18 @@ fn string_utf16_unit_at(text string, index int) ?f64 {
 
 fn string_from_utf16_unit(unit f64) string {
 	return utf32_to_str(u32(int(unit)))
+}
+
+fn string_utf16_code_point_at(text string, index int) ?f64 {
+	first_value := string_utf16_unit_at(text, index) or { return none }
+	first := int(first_value)
+	if is_high_surrogate(first) {
+		second := int(string_utf16_unit_at(text, index + 1) or { return first_value })
+		if is_low_surrogate(second) {
+			return f64(((first - 0xd800) * 0x400) + (second - 0xdc00) + 0x10000)
+		}
+	}
+	return first_value
 }
 
 fn is_ascii_text(text string) bool {

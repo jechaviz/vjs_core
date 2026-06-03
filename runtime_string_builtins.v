@@ -10,36 +10,24 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 	match name {
 		'charAt' {
 			index := runtime.string_code_unit_index_arg(args)!
-			units := utf16_code_units(base.text)
-			if index < 0 || index >= units.len {
-				return string_value('')
-			}
-			return string_value(string_from_utf16_units([units[index]]))
+			unit := string_utf16_unit_at(base.text, index) or { return string_value('') }
+			return string_value(string_from_utf16_unit(unit))
 		}
 		'charCodeAt' {
 			index := runtime.string_code_unit_index_arg(args)!
-			units := utf16_code_units(base.text)
-			if index < 0 || index >= units.len {
-				return nan_value()
-			}
-			return number_value(units[index])
+			unit := string_utf16_unit_at(base.text, index) or { return nan_value() }
+			return number_value(unit)
 		}
 		'codePointAt' {
 			index := runtime.string_code_unit_index_arg(args)!
-			units := utf16_code_units(base.text)
-			if index < 0 || index >= units.len {
-				return undefined_value()
-			}
-			return number_value(utf16_code_point_at(units, index))
+			code_point := string_utf16_code_point_at(base.text, index) or { return undefined_value() }
+			return number_value(code_point)
 		}
 		'at' {
 			index := runtime.string_code_unit_index_arg(args)!
-			units := utf16_code_units(base.text)
-			real_index := relative_index(index, units.len)
-			if real_index < 0 || real_index >= units.len {
-				return undefined_value()
-			}
-			return string_value(string_from_utf16_units([units[real_index]]))
+			real_index := relative_index(index, string_utf16_len_fast(base.text))
+			unit := string_utf16_unit_at(base.text, real_index) or { return undefined_value() }
+			return string_value(string_from_utf16_unit(unit))
 		}
 		'indexOf' {
 			needle := runtime.string_expr_arg(args, 0, 'undefined')!
@@ -444,11 +432,7 @@ fn repeated_prefix(filler string, length int) string {
 }
 
 fn string_utf16_len(text string) int {
-	mut length := 0
-	for ch in text.runes() {
-		length += rune_utf16_len(ch)
-	}
-	return length
+	return string_utf16_len_fast(text)
 }
 
 fn rune_utf16_len(ch rune) int {
