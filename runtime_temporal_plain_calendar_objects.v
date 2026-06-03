@@ -82,8 +82,8 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string, obje
 	hidden[accessor_get_key('calendarId')] = temporal_calendar_carrier_prototype_getter(tag,
 		'calendarId')
 	if tag == temporal_plain_date_time_name {
-		for name in ['equals', 'toJSON', 'toLocaleString', 'toString', 'valueOf', 'withCalendar',
-			'withPlainTime'] {
+		for name in ['equals', 'toJSON', 'toLocaleString', 'toString', 'valueOf', 'with',
+			'withCalendar', 'withPlainTime'] {
 			hidden[name] = temporal_calendar_carrier_prototype_method(tag, name,
 				temporal_plain_date_time_prototype_method_length(name))
 		}
@@ -107,7 +107,7 @@ fn temporal_plain_date_time_accessor_names() []string {
 
 fn temporal_plain_date_time_prototype_method_length(name string) int {
 	return match name {
-		'equals', 'withCalendar' { 1 }
+		'equals', 'with', 'withCalendar' { 1 }
 		else { 0 }
 	}
 }
@@ -307,6 +307,9 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 	}
 	if func.text == '${temporal_plain_date_time_name}.prototype.valueOf' {
 		return runtime.throw_type_error('Temporal.PlainDateTime cannot be converted to a primitive')
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.with' {
+		return runtime.temporal_plain_date_time_with_value(receiver, _args)!
 	}
 	if func.text == '${temporal_plain_date_time_name}.prototype.withCalendar' {
 		return runtime.temporal_plain_date_time_with_calendar_value(receiver, _args)!
