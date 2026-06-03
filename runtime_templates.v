@@ -2,6 +2,8 @@ module veloscript_core
 
 import strings
 
+const runtime_template_expr_cache_limit = 128
+
 struct TemplateParts {
 	strings     []string
 	expressions []string
@@ -112,6 +114,13 @@ fn (mut runtime Runtime) eval_template_expr(source string) !Value {
 		return error('template expression must be an expression')
 	}
 	expr := program.stmts[0].value
-	runtime.template_expr_cache[source] = expr
+	runtime.cache_template_expr(source, expr)
 	return runtime.eval_expr(expr)
+}
+
+fn (mut runtime Runtime) cache_template_expr(source string, expr Expr) {
+	if runtime.template_expr_cache.len >= runtime_template_expr_cache_limit {
+		return
+	}
+	runtime.template_expr_cache[source] = expr
 }
