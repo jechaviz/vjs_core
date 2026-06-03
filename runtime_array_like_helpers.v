@@ -267,14 +267,12 @@ fn array_like_sparse_next_index_number(receiver Value, after f64, length_number 
 			}
 		}
 	}
-	next, found = sparse_next_number_from_keys(receiver.fields, after, length_number, next,
+	next, found = sparse_next_number_from_keys(receiver.fields, after, length_number, next, found)
+	next, found = sparse_next_number_from_keys(receiver.hidden, after, length_number, next, found)
+	next, found = sparse_next_number_from_keys(receiver.proto_fields, after, length_number, next,
 		found)
-	next, found = sparse_next_number_from_keys(receiver.hidden, after, length_number, next,
+	next, found = sparse_next_number_from_keys(receiver.proto_hidden, after, length_number, next,
 		found)
-	next, found = sparse_next_number_from_keys(receiver.proto_fields, after, length_number,
-		next, found)
-	next, found = sparse_next_number_from_keys(receiver.proto_hidden, after, length_number,
-		next, found)
 	if !found {
 		return none
 	}
@@ -310,7 +308,7 @@ fn array_like_sparse_previous_index_number(receiver Value, before f64, length_nu
 }
 
 fn collect_sparse_index_keys(values map[string]Value, length_number f64, mut seen map[int]bool) {
-	for key in values.keys() {
+	for key, _ in values {
 		index_key := sparse_visible_index_key(key)
 		if !decimal_index_key_in_range(index_key, 0.0, length_number) {
 			continue
@@ -321,7 +319,7 @@ fn collect_sparse_index_keys(values map[string]Value, length_number f64, mut see
 
 fn sparse_next_index_from_keys(values map[string]Value, after int, length_number f64, current int) int {
 	mut next := current
-	for key in values.keys() {
+	for key, _ in values {
 		index_key := sparse_visible_index_key(key)
 		if !decimal_index_key_in_range(index_key, f64(after + 1), length_number) {
 			continue
@@ -336,7 +334,7 @@ fn sparse_next_index_from_keys(values map[string]Value, after int, length_number
 
 fn sparse_previous_index_from_keys(values map[string]Value, before int, length_number f64, current int) int {
 	mut previous := current
-	for key in values.keys() {
+	for key, _ in values {
 		index_key := sparse_visible_index_key(key)
 		if !decimal_index_key_in_range(index_key, 0.0, length_number) {
 			continue
@@ -352,7 +350,7 @@ fn sparse_previous_index_from_keys(values map[string]Value, before int, length_n
 fn sparse_next_number_from_keys(values map[string]Value, after f64, length_number f64, current f64, current_found bool) (f64, bool) {
 	mut next := current
 	mut found := current_found
-	for key in values.keys() {
+	for key, _ in values {
 		index_key := sparse_visible_index_key(key)
 		if !decimal_index_key_in_range(index_key, after + 1.0, length_number) {
 			continue
@@ -376,7 +374,7 @@ fn sparse_host_item_limit(length_number f64) int {
 fn sparse_previous_number_from_keys(values map[string]Value, before f64, length_number f64, current f64, current_found bool) (f64, bool) {
 	mut previous := current
 	mut found := current_found
-	for key in values.keys() {
+	for key, _ in values {
 		index_key := sparse_visible_index_key(key)
 		if !decimal_index_key_in_range(index_key, 0.0, length_number) {
 			continue

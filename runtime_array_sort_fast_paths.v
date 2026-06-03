@@ -32,7 +32,7 @@ fn (mut runtime Runtime) array_sort_can_fast_array_writeback(receiver Value, len
 }
 
 fn array_sort_storage_has_index_accessor(storage map[string]Value, length int) bool {
-	for raw_key in storage.keys() {
+	for raw_key, _ in storage {
 		if !is_accessor_storage_key(raw_key) {
 			continue
 		}
