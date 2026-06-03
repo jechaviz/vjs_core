@@ -12,7 +12,8 @@ fn test_runtime_import_declarations_are_metadata_only() {
 		'import value, { x } from "dep"; 5;', 'import * as ns from "dep"; 6;',
 		'import "dep" with { type: "json" }; 7;',
 		'import value, { x } from "dep" with { "type": "json", }; 8;',
-		'import * as ns from "dep" assert { type: "json" }; 9;'] {
+		'import * as ns from "dep" assert { type: "json" }; 9;',
+		'import { "not-id" as value } from "dep"; 10;'] {
 		result := run(source, empty_dom(), strict_policy())
 		assert result.ok
 	}

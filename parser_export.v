@@ -68,10 +68,10 @@ fn (mut p Parser) parse_export_function_stmt() !Stmt {
 fn (mut p Parser) parse_export_specifier_list() ![]ModuleExportSpec {
 	mut specs := []ModuleExportSpec{}
 	for !p.check(.rbrace) && !p.check(.eof) {
-		local := p.consume(.name, 'export specifier')!.lit
+		local := p.parse_module_export_name('export specifier')!
 		mut exported := local
 		if p.match_name('as') {
-			exported = p.consume(.name, 'export alias')!.lit
+			exported = p.parse_module_export_name('export alias')!
 		}
 		specs << ModuleExportSpec{
 			local:    local

@@ -86,10 +86,13 @@ fn (mut p Parser) parse_import_after_default() ![]ModuleImportSpec {
 fn (mut p Parser) parse_import_specifier_list() ![]ModuleImportSpec {
 	mut specs := []ModuleImportSpec{}
 	for !p.check(.rbrace) && !p.check(.eof) {
-		imported := p.consume(.name, 'import specifier')!.lit
+		imported_is_string := p.check(.str)
+		imported := p.parse_module_export_name('import specifier')!
 		mut local := imported
 		if p.match_name('as') {
 			local = p.consume(.name, 'import alias')!.lit
+		} else if imported_is_string {
+			return error('expected as for string-named import at ${p.peek().pos}')
 		}
 		specs << ModuleImportSpec{
 			imported: imported

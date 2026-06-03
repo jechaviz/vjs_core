@@ -31,3 +31,12 @@ fn test_runtime_module_export_star_reads_dependency_exports() {
 	assert result.ok
 	assert result.value.display() == '12:13'
 }
+
+fn test_runtime_module_import_and_reexport_string_literal_names() {
+	result := run_with_modules('import { "renamed-name" as answer } from "bar"; answer;', {
+		'foo': 'const value = 14; export { value as "not-id" };'
+		'bar': 'export { "not-id" as "renamed-name" } from "foo";'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '14'
+}
