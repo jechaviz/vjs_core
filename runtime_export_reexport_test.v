@@ -49,3 +49,12 @@ fn test_runtime_module_export_star_as_namespace() {
 	assert result.ok, result.error
 	assert result.value.display() == '15:16'
 }
+
+fn test_runtime_module_reexport_rejects_missing_source_export() {
+	result := run_module_source('import { renamed } from "bar"; renamed;', 'file:///app/main.js', {
+		'foo': 'export const value = 17;'
+		'bar': 'export { missing as renamed } from "foo";'
+	}, true, empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('module export missing missing')
+}

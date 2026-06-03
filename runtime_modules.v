@@ -79,10 +79,14 @@ fn (mut runtime Runtime) export_namespace(stmts []Stmt) !Value {
 		for spec in stmt.exports {
 			if spec.source != '' {
 				namespace := runtime.module_namespace(spec.source)!
-				fields[spec.exported] = if spec.local == '*' {
-					namespace
+				if spec.local == '*' {
+					fields[spec.exported] = namespace
 				} else {
-					object_property_lookup(namespace, spec.local)
+					value := object_property_lookup(namespace, spec.local)
+					if value.kind == .undefined && !has_own_property(namespace, spec.local) {
+						return error('module export ${spec.local} missing')
+					}
+					fields[spec.exported] = value
 				}
 			} else {
 				fields[spec.exported] = runtime.lookup(spec.local)!
