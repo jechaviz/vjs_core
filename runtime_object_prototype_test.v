@@ -41,3 +41,10 @@ fn test_runtime_in_operator_sees_live_object_prototype_array_accessor() {
 	assert result.ok
 	assert result.value.display() == 'true:false:4'
 }
+
+fn test_runtime_in_operator_accepts_exotic_object_prototypes() {
+	source := 'var values = [("exec" in /x/), ("getTime" in new Date(0)), ("then" in Promise.resolve(1)), ("size" in new Set()), ("get" in new Map())]; values.join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:true:true'
+}
