@@ -43,3 +43,15 @@ fn (mut runtime Runtime) temporal_plain_date_time_with_plain_time_value(receiver
 	return runtime.temporal_calendar_carrier_object(hidden, temporal_plain_date_time_name,
 		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_date_time_name))
 }
+
+fn (mut runtime Runtime) temporal_plain_date_time_with_calendar_value(receiver Value, args []Value) !Value {
+	raw_calendar := if args.len > 0 { args[0] } else { undefined_value() }
+	calendar := runtime.temporal_zoned_date_time_calendar_from_value(raw_calendar)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut hidden := receiver.hidden.clone()
+	hidden['calendar'] = string_value(calendar)
+	return runtime.temporal_calendar_carrier_object(hidden, temporal_plain_date_time_name,
+		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_date_time_name))
+}
