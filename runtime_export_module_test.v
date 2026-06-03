@@ -16,6 +16,22 @@ fn test_runtime_dynamic_import_reads_virtual_module_namespace() {
 	assert result.value.display() == '8'
 }
 
+fn test_runtime_dynamic_import_uses_runtime_to_string() {
+	source := 'var out = ""; import({ toString: function(){ return "dep"; } }).then(ns => { out = ns.value; }); out;'
+	result := run_with_modules(source, {
+		'dep': 'export const value = "ok";'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
+fn test_runtime_dynamic_import_rejects_symbol_specifier() {
+	source := 'var out = ""; import(Symbol("dep")).catch(err => { out = err.name; }); out;'
+	result := run_with_modules(source, {}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_strict_module_import_rejects_missing_module() {
 	result := run_module_source('import { value } from "missing"; value;', 'file:///app/main.js',
 		{}, true, empty_dom(), strict_policy())

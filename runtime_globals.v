@@ -35,12 +35,7 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 		return runtime.object_constructor_value(value)
 	}
 	if name == 'import' {
-		values := runtime.eval_argument_values(args)!
-		source := if values.len > 0 { values[0].display() } else { '' }
-		namespace := runtime.module_namespace(source) or {
-			return runtime.settled_promise(string_value(err.msg()), true)
-		}
-		return runtime.settled_promise(namespace, false)
+		return runtime.dynamic_import_promise(runtime.eval_argument_values(args)!)
 	}
 	if name == 'setTimeout' {
 		return runtime.call_global_set_timeout_values(runtime.eval_argument_values(args)!)
@@ -50,6 +45,21 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 			runtime.eval_argument_values(args)!)
 	}
 	return call_global_builtin_values(name, runtime.eval_argument_values(args)!)
+}
+
+fn (mut runtime Runtime) dynamic_import_promise(values []Value) !Value {
+	specifier := if values.len > 0 { values[0] } else { undefined_value() }
+	source := runtime.to_js_string_value(specifier)!
+	if runtime.throwing {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		return runtime.settled_promise(thrown, true)
+	}
+	namespace := runtime.module_namespace(source) or {
+		return runtime.settled_promise(string_value(err.msg()), true)
+	}
+	return runtime.settled_promise(namespace, false)
 }
 
 fn call_global_builtin_values(name string, values []Value) !Value {

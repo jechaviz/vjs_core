@@ -322,11 +322,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.test262_create_realm_object()
 	}
 	if func.text == 'Global.import' {
-		source := if args.len > 0 { args[0].display() } else { '' }
-		namespace := runtime.module_namespace(source) or {
-			return runtime.settled_promise(string_value(err.msg()), true)
-		}
-		return runtime.settled_promise(namespace, false)
+		return runtime.dynamic_import_promise(args)
 	}
 	if func.text == 'OtherRealm.RegExp' {
 		return other_realm_regexp_value(args)!
