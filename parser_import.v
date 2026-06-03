@@ -31,6 +31,24 @@ fn (mut p Parser) parse_import_stmt() !Stmt {
 			]
 		}
 	}
+	if p.match_name('defer') {
+		if !p.match_kind(.star) {
+			return error('deferred import supports only namespace import at ${p.peek().pos}')
+		}
+		local := p.consume_import_namespace()!
+		source := p.consume_import_from()!
+		return Stmt{
+			kind:    .expr
+			mode:    'import_defer_namespace'
+			name:    source
+			imports: [
+				ModuleImportSpec{
+					imported: '*'
+					local:    local
+				},
+			]
+		}
+	}
 	if p.match_kind(.str) {
 		source := p.previous().lit
 		p.consume_import_attributes()!

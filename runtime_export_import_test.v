@@ -85,6 +85,40 @@ fn test_runtime_source_import_binds_abstract_module_source_without_evaluating_mo
 	assert result.value.display() == '[object ModuleSource]:object:undefined'
 }
 
+fn test_runtime_defer_import_namespace_does_not_evaluate_until_property_read() {
+	source := 'import defer * as ns from "dep"; "bound";'
+	result := run_with_modules(source, {
+		'dep': 'throw new Error("should not evaluate yet"); export const value = 9;'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'bound'
+}
+
+fn test_runtime_defer_import_namespace_evaluates_on_property_read() {
+	source := 'import defer * as ns from "dep"; ns.value;'
+	result := run_with_modules(source, {
+		'dep': 'export const value = 17;'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '17'
+}
+
+fn test_runtime_defer_import_namespace_reuses_identity() {
+	source := 'import defer * as left from "dep"; import defer * as right from "dep"; left === right;'
+	result := run_with_modules(source, {
+		'dep': 'export const value = 1;'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_strict_defer_import_rejects_missing_module() {
+	result := run_module_source('import defer * as ns from "missing"; "x";', 'file:///app/main.js',
+		{}, true, empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('module not found missing')
+}
+
 fn test_runtime_source_import_reuses_module_source_identity() {
 	source := 'import source left from "dep"; import source right from "dep"; left === right;'
 	result := run_with_modules(source, {

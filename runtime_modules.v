@@ -1,5 +1,7 @@
 module veloscript_core
 
+const deferred_module_source_key = '[[DeferredModule.Source]]'
+
 fn (mut runtime Runtime) bind_static_imports(stmts []Stmt) ! {
 	for stmt in stmts {
 		match stmt.mode {
@@ -16,6 +18,13 @@ fn (mut runtime Runtime) bind_static_imports(stmts []Stmt) ! {
 				namespace := runtime.module_namespace(stmt.name)!
 				if stmt.imports.len > 0 {
 					runtime.declare_const(stmt.imports[0].local, namespace)
+				}
+			}
+			'import_defer_namespace' {
+				if stmt.imports.len > 0 {
+					runtime.module_source_object(stmt.name)!
+					runtime.declare_const(stmt.imports[0].local,
+						runtime.deferred_module_namespace_object(stmt.name))
 				}
 			}
 			'import_source' {
@@ -85,6 +94,35 @@ fn (mut runtime Runtime) module_source_object(source string) !Value {
 	object := runtime.module_source_object_value(source)
 	runtime.module_source_cache[source] = object
 	return object
+}
+
+fn (mut runtime Runtime) deferred_module_namespace_object(source string) Value {
+	if cached := runtime.module_defer_cache[source] {
+		return cached
+	}
+	object := runtime.object_value_with_identity(object_value_with_text({}, 'DeferredModule'))
+	mut hidden := object.hidden.clone()
+	hidden[deferred_module_source_key] = string_value(source)
+	result := value_with_own_properties_owned(object, object.fields, hidden)
+	runtime.module_defer_cache[source] = result
+	return result
+}
+
+fn (mut runtime Runtime) deferred_module_namespace_property(base Value, key string) !Value {
+	source := deferred_module_namespace_source(base) or { return undefined_value() }
+	namespace := runtime.module_namespace(source)!
+	return runtime.object_get_property_value(namespace, key)
+}
+
+fn deferred_module_namespace_source(value Value) ?string {
+	if value.kind != .object || value.text != 'DeferredModule' {
+		return none
+	}
+	source := value.hidden[deferred_module_source_key] or { return none }
+	if source.kind != .str {
+		return none
+	}
+	return source.text
 }
 
 fn (mut runtime Runtime) export_namespace(stmts []Stmt) !Value {

@@ -47,7 +47,8 @@ fn is_internal_storage_key(key string) bool {
 		|| key == finalization_registry_callback_key || key == array_buffer_max_byte_length_key
 		|| key == array_buffer_resizable_key || key == array_buffer_detached_key
 		|| key == array_buffer_immutable_key || key.starts_with('[[Temporal.')
-		|| key.starts_with(lazy_deleted_prefix) || is_property_ref_key(key)
+		|| key == deferred_module_source_key || key.starts_with(lazy_deleted_prefix)
+		|| is_property_ref_key(key)
 }
 
 fn lazy_own_property_deleted(base Value, key string) bool {

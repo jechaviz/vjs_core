@@ -28,6 +28,9 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			runtime.proxy_get(base, name)!
 		}
 		.object {
+			if _ := deferred_module_namespace_source(base) {
+				return runtime.deferred_module_namespace_property(base, name)
+			}
 			value := runtime.object_get_property_value(base, name)!
 			if name == '__proto__' && value.kind == .undefined && !has_own_property(base, name) {
 				object_prototype_value(base)
