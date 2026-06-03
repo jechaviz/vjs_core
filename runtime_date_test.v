@@ -14,6 +14,20 @@ fn test_runtime_date_identity_and_setters_preserve_aliases() {
 	assert result.value.display() == 'true:false:true:false:false:5:true'
 }
 
+fn test_runtime_date_set_full_year_preserves_time_and_aliases() {
+	source := 'var d = new Date(Date.UTC(2020, 1, 29, 4, 5, 6, 7)); var same = d; var a = d.setFullYear(2021, 0, 2); var b = d.setUTCFullYear(1999); a + ":" + b + ":" + same.toISOString() + ":" + (d === same);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1609560306007:915249906007:1999-01-02T04:05:06.007Z:true'
+}
+
+fn test_runtime_date_set_full_year_recovers_invalid_date() {
+	source := 'var d = new Date(Number("x")); var recovered = d.setFullYear(2024); var invalid = d.setFullYear(); recovered + ":" + new Date(recovered).toISOString() + ":" + String(invalid) + ":" + String(d.getTime());'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1704067200000:2024-01-01T00:00:00.000Z:NaN:NaN'
+}
+
 fn test_runtime_new_expression_accepts_postfix_member_call() {
 	result := run('new Date(0).toISOString();', empty_dom(), strict_policy())
 	assert result.ok

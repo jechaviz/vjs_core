@@ -517,19 +517,14 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return runtime.call_regexp_member(target.value, base, args, target.args[0])!
 	}
 	if base.kind == .date {
-		if target.value == 'setYear' || target.value == 'setTime' {
+		if is_date_setter_method(target.value) {
 			values := runtime.eval_argument_values(args)!
-			result := if target.value == 'setYear' {
-				runtime.date_set_year_value(base, values)!
-			} else {
-				runtime.date_set_time_value(values)!
-			}
+			result := runtime.date_setter_value(target.value, base, values)!
 			if runtime.throwing {
 				return undefined_value()
 			}
 			if target.args[0].kind == .identifier {
-				runtime.assign_name(target.args[0].value,
-					runtime.date_value_preserve_identity(base, date_value(result.number)))
+				runtime.assign_name(target.args[0].value, runtime.last_call_this_value)
 			}
 			return result
 		}
