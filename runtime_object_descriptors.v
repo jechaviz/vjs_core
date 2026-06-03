@@ -253,6 +253,10 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: property_descriptor_configurable(base, key, true)
 				}
 			}
+			user_prototype := user_function_virtual_prototype_own_property(base, key)
+			if user_prototype.exists {
+				return user_prototype
+			}
 			if typed_array_constructor_species_key(base, key) {
 				return OwnProperty{
 					exists:       true
@@ -315,49 +319,9 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: property_descriptor_configurable(base, key, true)
 				}
 			}
-			if promise_constructor_is_lazy(base) {
-				value := promise_constructor_static_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
-			}
-			if array_constructor_is_lazy(base) {
-				value := array_constructor_static_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
-			}
-			if object_constructor_is_lazy(base) {
-				value := object_constructor_static_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
-			}
-			if number_constructor_is_lazy(base) {
-				value := number_constructor_static_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
+			constructor_property := lazy_constructor_static_own_property(base, key)
+			if constructor_property.exists {
+				return constructor_property
 			}
 			if regexp_constructor_is_lazy(base) {
 				if key in regexp_legacy_accessor_names() {
@@ -374,17 +338,6 @@ fn own_property(base Value, key string) OwnProperty {
 					}
 				}
 				value := regexp_constructor_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
-			}
-			if symbol_constructor_is_lazy(base) {
-				value := symbol_constructor_static_property_value(key)
 				if value.kind != .undefined {
 					return OwnProperty{
 						exists:       true
@@ -446,16 +399,9 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: property_descriptor_configurable(base, key, true)
 				}
 			}
-			if promise_constructor_is_lazy(base) {
-				value := promise_constructor_static_property_value(key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
+			constructor_property := lazy_constructor_static_own_property(base, key)
+			if constructor_property.exists {
+				return constructor_property
 			}
 		}
 		.str {

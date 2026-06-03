@@ -48,11 +48,18 @@ fn temporal_plain_time_prototype_hidden() map[string]Value {
 		'constructor': global_native_function('Temporal.PlainTime')
 		tag_key:       string_value(temporal_plain_time_name)
 	}
-	for field in ['hour', 'minute', 'second', 'millisecond', 'microsecond', 'nanosecond'] {
-		hidden[accessor_get_key(field)] = temporal_plain_time_prototype_getter(field)
-	}
+	temporal_plain_time_add_prototype_getters(mut hidden)
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return hidden
+}
+
+fn temporal_plain_time_add_prototype_getters(mut hidden map[string]Value) {
+	hidden[accessor_get_key('hour')] = temporal_plain_time_prototype_getter('hour')
+	hidden[accessor_get_key('minute')] = temporal_plain_time_prototype_getter('minute')
+	hidden[accessor_get_key('second')] = temporal_plain_time_prototype_getter('second')
+	hidden[accessor_get_key('millisecond')] = temporal_plain_time_prototype_getter('millisecond')
+	hidden[accessor_get_key('microsecond')] = temporal_plain_time_prototype_getter('microsecond')
+	hidden[accessor_get_key('nanosecond')] = temporal_plain_time_prototype_getter('nanosecond')
 }
 
 fn temporal_plain_time_prototype_getter(name string) Value {

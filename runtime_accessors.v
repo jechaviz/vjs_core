@@ -35,6 +35,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 			return runtime.object_get_property_value(live, key)
 		}
 	}
+	if value := runtime.document_object_property_value(base, key) {
+		return value
+	}
 	if value := runtime.global_object_data_property_value(base, key) {
 		return value
 	}
@@ -46,6 +49,20 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	}
 	if array_buffer_constructor_species_key(base, key) {
 		return base
+	}
+	function_metadata := function_lazy_metadata_property_value(base, key)
+	if function_metadata.kind != .undefined {
+		return function_metadata
+	}
+	user_prototype := user_function_virtual_prototype_value(base, key)
+	if user_prototype.kind != .undefined {
+		return user_prototype
+	}
+	if error_constructor_is_lazy(base) {
+		value := error_constructor_static_property_value(base, key)
+		if value.kind != .undefined {
+			return value
+		}
 	}
 	if getter := own_accessor_getter_value(base, key) {
 		if is_callable(getter) {
@@ -139,6 +156,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	if base.kind == .proxy {
 		return runtime.proxy_get(base, key)
 	}
+	if value := runtime.document_object_property_value(base, key) {
+		return value
+	}
 	if value := runtime.global_object_data_property_value(base, key) {
 		return value
 	}
@@ -150,6 +170,14 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	}
 	if array_buffer_constructor_species_key(base, key) {
 		return receiver
+	}
+	function_metadata := function_lazy_metadata_property_value(base, key)
+	if function_metadata.kind != .undefined {
+		return function_metadata
+	}
+	user_prototype := user_function_virtual_prototype_value(base, key)
+	if user_prototype.kind != .undefined {
+		return user_prototype
 	}
 	if getter := own_accessor_getter_value(base, key) {
 		if is_callable(getter) {
@@ -277,6 +305,20 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 	if lazy_reference_value.kind != .undefined {
 		return lazy_reference_value
 	}
+	inherited_getter := object_property_lookup(prototype, getter_key)
+	if is_callable(inherited_getter) {
+		value, updated := runtime.call_callable_value_with_this_result(inherited_getter, [],
+			receiver)!
+		runtime.last_property_receiver_updated = true
+		runtime.last_property_receiver_value = updated
+		return value
+	}
+	if error_constructor_is_lazy(prototype) {
+		value := error_constructor_static_property_value(prototype, key)
+		if value.kind != .undefined {
+			return value
+		}
+	}
 	if function_prototype_is_reference(prototype)
 		&& function_prototype_reference_has_property(prototype, key) {
 		return function_prototype_reference_property_value(prototype, key)
@@ -303,6 +345,20 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 		runtime.last_property_receiver_updated = true
 		runtime.last_property_receiver_value = updated
 		return value
+	}
+	if temporal_zoned_date_time_prototype_is_reference(prototype) {
+		property := temporal_zoned_date_time_prototype_reference_property_value(key)
+		if property.kind != .undefined {
+			return property
+		}
+		if temporal_zoned_date_time_accessor_name(key) {
+			reference_getter := temporal_zoned_date_time_prototype_getter(key)
+			value, updated := runtime.call_callable_value_with_this_result(reference_getter, [],
+				receiver)!
+			runtime.last_property_receiver_updated = true
+			runtime.last_property_receiver_value = updated
+			return value
+		}
 	}
 	if data_view_prototype_is_reference(prototype) && is_data_view_accessor_name(key) {
 		reference_getter := data_view_prototype_getter(key)

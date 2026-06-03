@@ -19,7 +19,7 @@ fn (mut runtime Runtime) temporal_zoned_date_time_validate_offset_with_mode(offs
 	if offset_mode == 'ignore' {
 		return time_zone_minutes
 	}
-	if offset_mode in ['use', 'prefer'] {
+	if temporal_offset_mode_prefers_given_offset(offset_mode) {
 		return offset_minutes
 	}
 	if offset_minutes != time_zone_minutes {

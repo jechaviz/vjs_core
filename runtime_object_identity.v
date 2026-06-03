@@ -130,13 +130,13 @@ fn (mut runtime Runtime) object_constructor_value(value Value) Value {
 			object_value_with_prototype({
 				'value': value
 			}, {}, runtime.current_constructor_prototype('BigInt',
-				builtin_bigint_prototype_object()), 'BigInt')
+				builtin_bigint_prototype_reference()), 'BigInt')
 		}
 		.symbol {
 			object_value_with_prototype({
 				'value': value
 			}, {}, runtime.current_constructor_prototype('Symbol',
-				builtin_symbol_prototype_object()), 'Symbol')
+				builtin_symbol_prototype_reference()), 'Symbol')
 		}
 		else {
 			object_constructor_value(value)

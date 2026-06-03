@@ -113,7 +113,7 @@ fn (mut runtime Runtime) temporal_duration_validate_round_plain_date_target(part
 }
 
 fn temporal_duration_round_needs_zoned_day_boundary(options TemporalDurationRoundOptions) bool {
-	return options.largest_unit in ['year', 'month', 'week', 'day']
+	return temporal_calendar_day_unit_name(options.largest_unit)
 }
 
 fn temporal_duration_round_target_delta_text(parts TemporalDurationParts, relative_to TemporalPlainDateParts) string {
@@ -133,7 +133,8 @@ fn (mut runtime Runtime) temporal_duration_round_options(parts TemporalDurationP
 		}
 		options := temporal_duration_round_options_default(parts, smallest)
 		if temporal_duration_round_requires_relative_to(parts, options.largest_unit,
-			options.smallest_unit) {
+			options.smallest_unit)
+		{
 			runtime.throw_js_error('RangeError',
 				'Temporal.Duration.prototype.round relativeTo is required for calendar units')
 			return TemporalDurationRoundOptions{}
@@ -341,7 +342,7 @@ fn (mut runtime Runtime) temporal_duration_validate_rounding_increment(smallest 
 }
 
 fn temporal_duration_round_increment_balances_calendar_unit(largest string, smallest string, increment i64) bool {
-	return increment > 1 && smallest in ['month', 'week', 'day']
+	return increment > 1 && temporal_calendar_balancing_unit_name(smallest)
 		&& temporal_duration_round_unit_rank(largest) < temporal_duration_round_unit_rank(smallest)
 }
 
@@ -491,7 +492,7 @@ fn temporal_duration_round_parts_from_total(total TemporalSignedDecimal, options
 	if total.sign == 0 || total.digits == '0' {
 		return TemporalDurationParts{}
 	}
-	if options.largest_unit in ['year', 'month'] {
+	if temporal_calendar_year_month_unit_name(options.largest_unit) {
 		return temporal_duration_round_calendar_parts_from_total(total, options)
 	}
 	if options.largest_unit == 'week' {

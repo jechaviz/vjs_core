@@ -91,6 +91,9 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		if is_temporal_native_constructor(func.text) {
 			return runtime.temporal_construct_exprs(func.text, target.args[1..])!
 		}
+		if func.text == 'Global.Date' {
+			return runtime.new_date(target.args[1..])!
+		}
 		if is_disposable_stack_constructor(func.text.all_after('Global.')) {
 			return runtime.disposable_stack_construct_value(func.text.all_after('Global.'))
 		}
@@ -159,6 +162,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 		if is_temporal_native_constructor(func.text) {
 			return runtime.temporal_construct_values(func.text, []Value{})!
 		}
+		if func.text == 'Global.Date' {
+			return runtime.new_date([]Expr{})!
+		}
 		if is_disposable_stack_constructor(func.text.all_after('Global.')) {
 			return runtime.disposable_stack_construct_value(func.text.all_after('Global.'))
 		}
@@ -196,8 +202,9 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.RangeError' || name == 'Global.ReferenceError'
 		|| name == 'Global.SyntaxError' || name == 'Global.TypeError' || name == 'Global.URIError'
 		|| name == 'Global.SuppressedError' || name == 'Global.RegExp' || name == 'Global.Proxy'
-		|| name == 'Global.Iterator' || name == 'OtherRealm.RegExp' || name == 'Velo.RegExpSubclass'
-		|| name == 'Global.Function' || name == async_function_constructor_native
+		|| name == 'Global.Iterator' || name == 'Global.Date' || name == 'OtherRealm.RegExp'
+		|| name == 'Velo.RegExpSubclass' || name == 'Global.Function'
+		|| name == async_function_constructor_native
 		|| name == other_realm_async_function_constructor_native
 		|| name == async_generator_function_constructor_native
 		|| name == other_realm_async_generator_function_constructor_native

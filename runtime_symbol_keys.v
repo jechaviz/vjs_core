@@ -18,6 +18,7 @@ const symbol_async_dispose_key = 'asyncDispose'
 const symbol_registry_prefix = 'registry:'
 const symbol_user_prefix = 'user:'
 const symbol_property_prefix = '__veloscript_symbol__:'
+const symbol_species_property_key = '__veloscript_symbol__:species'
 const symbol_user_description_none_marker = 'none'
 const symbol_user_description_some_marker = 'some'
 

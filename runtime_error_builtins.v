@@ -84,53 +84,67 @@ const cached_uri_error_prototype_value = Value{
 }
 
 fn builtin_error_constructor() Value {
-	return global_native_function('Error').with_hidden_static_methods({
-		'isError':   static_native_function('Error', 'isError')
-		'prototype': error_prototype_value('Error')
-	})
+	return global_native_function('Error')
 }
 
 fn builtin_aggregate_error_constructor() Value {
-	mut hidden := global_native_function('AggregateError').hidden.clone()
-	hidden['length'] = number_value(2)
-	hidden['name'] = string_value('AggregateError')
-	hidden['prototype'] = aggregate_error_prototype_object()
-	hidden[descriptor_writable_key('length')] = bool_value(false)
-	hidden[descriptor_writable_key('name')] = bool_value(false)
-	return error_constructor_with_parent(global_native_function('AggregateError').with_hidden_static_methods(hidden))
+	return error_constructor_with_parent(global_native_function('AggregateError'))
 }
 
 fn builtin_native_error_constructor(name string) Value {
-	if name == 'SuppressedError' {
-		return builtin_suppressed_error_constructor()
-	}
-	mut hidden := global_native_function(name).hidden.clone()
-	hidden['prototype'] = error_prototype_value(name)
-	return error_constructor_with_parent(global_native_function(name).with_hidden_static_methods(hidden))
+	return error_constructor_with_parent(global_native_function(name))
 }
 
 fn builtin_suppressed_error_constructor() Value {
-	mut hidden := global_native_function('SuppressedError').hidden.clone()
-	hidden['length'] = number_value(3)
-	hidden['name'] = string_value('SuppressedError')
-	hidden['prototype'] = suppressed_error_prototype_object()
-	hidden[descriptor_writable_key('length')] = bool_value(false)
-	hidden[descriptor_writable_key('name')] = bool_value(false)
-	return error_constructor_with_parent(global_native_function('SuppressedError').with_hidden_static_methods(hidden))
+	return error_constructor_with_parent(global_native_function('SuppressedError'))
 }
 
 fn error_constructor_with_parent(constructor Value) Value {
-	parent := builtin_error_constructor()
-	mut hidden := constructor.hidden.clone()
+	parent := global_native_function('Error')
+	mut hidden := map[string]Value{}
 	hidden[object_prototype_storage_key] = parent
 	return Value{
 		kind:      constructor.kind
 		text:      constructor.text
 		number:    constructor.number
-		fields:    constructor.fields.clone()
 		hidden:    hidden
 		has_proto: true
 	}
+}
+
+fn error_constructor_is_lazy(value Value) bool {
+	if value.kind != .native_func || !value.text.starts_with('Global.') {
+		return false
+	}
+	return is_error_constructor(value.text.all_after('Global.'))
+}
+
+fn error_constructor_static_property_value(value Value, key string) Value {
+	name := value.text.all_after('Global.')
+	if key == 'prototype' {
+		return match name {
+			'AggregateError' { aggregate_error_prototype_object() }
+			'SuppressedError' { suppressed_error_prototype_object() }
+			else { error_prototype_value(name) }
+		}
+	}
+	if name == 'Error' && key == 'isError' {
+		return static_native_function('Error', 'isError')
+	}
+	return undefined_value()
+}
+
+fn error_constructor_static_has_property(value Value, key string) bool {
+	name := value.text.all_after('Global.')
+	return key == 'prototype' || (name == 'Error' && key == 'isError')
+}
+
+fn error_constructor_static_property_names(value Value) []string {
+	name := value.text.all_after('Global.')
+	if name == 'Error' {
+		return ['isError', 'prototype']
+	}
+	return ['prototype']
 }
 
 fn call_error_static_values(name string, values []Value) !Value {

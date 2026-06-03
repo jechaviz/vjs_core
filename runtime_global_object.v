@@ -144,7 +144,22 @@ fn (mut runtime Runtime) sync_global_defined_property(target Value, key_value Va
 }
 
 fn (mut runtime Runtime) sync_global_binding_property(name string, value Value) {
-	runtime.sync_global_binding_properties([name], value)
+	if runtime.scopes.len == 0 {
+		return
+	}
+	if is_runtime_global_object(value) {
+		runtime.track_global_object_alias(name)
+		runtime.replace_global_object_aliases(runtime.live_global_object_value(value))
+		return
+	}
+	base := runtime.scopes[0].values['this'] or { return }
+	if !is_runtime_global_object(base) {
+		return
+	}
+	mut result := base
+	if sync_global_binding_property_into(mut result, name, value) {
+		runtime.replace_global_object_aliases(result)
+	}
 }
 
 fn (mut runtime Runtime) sync_global_binding_properties(names []string, value Value) {
@@ -166,30 +181,48 @@ fn (mut runtime Runtime) sync_global_binding_properties(names []string, value Va
 		return
 	}
 	mut result := base
+	mut changed := false
 	for name in names {
-		if previous := base.hidden[name] {
-			if !is_global_binding_marker_value(previous) {
-				result.hidden[name] = value
-			}
-		} else if previous := base.fields[name] {
-			if !is_global_binding_marker_value(previous) {
-				result.fields[name] = value
-			}
-		} else if is_global_builtin_property_name(name) {
-			result.hidden.delete(lazy_deleted_key(name))
-		} else {
-			result.fields[name] = global_binding_marker_value(name)
-		}
+		changed = sync_global_binding_property_into(mut result, name, value) || changed
 	}
-	runtime.replace_global_object_aliases(result)
+	if changed {
+		runtime.replace_global_object_aliases(result)
+	}
+}
+
+fn sync_global_binding_property_into(mut result Value, name string, value Value) bool {
+	if previous := result.hidden[name] {
+		if is_global_binding_marker_value(previous) {
+			return false
+		}
+		result.hidden[name] = value
+		return true
+	}
+	if previous := result.fields[name] {
+		if is_global_binding_marker_value(previous) {
+			return false
+		}
+		result.fields[name] = value
+		return true
+	}
+	if is_global_builtin_property_name(name) {
+		deleted_key := lazy_deleted_key(name)
+		if _ := result.hidden[deleted_key] {
+			result.hidden.delete(deleted_key)
+			return true
+		}
+		return false
+	}
+	result.fields[name] = global_binding_marker_value(name)
+	return true
 }
 
 fn (mut runtime Runtime) replace_global_object_aliases(result Value) {
 	if runtime.scopes.len == 0 || !is_runtime_global_object(result) {
 		return
 	}
-	reference := global_object_reference_value(result)
 	runtime.scopes[0].values['this'] = result
+	reference := runtime.global_object_alias_reference(result)
 	runtime.scopes[0].values['globalThis'] = reference
 	runtime.scopes[0].values['window'] = reference
 	for name in runtime.global_object_aliases {
@@ -202,6 +235,20 @@ fn (mut runtime Runtime) replace_global_object_aliases(result Value) {
 			}
 		}
 	}
+}
+
+fn (runtime Runtime) global_object_alias_reference(result Value) Value {
+	if current := runtime.scopes[0].values['globalThis'] {
+		if is_compact_global_object_reference(current) && same_object_identity(current, result) {
+			return current
+		}
+	}
+	if current := runtime.scopes[0].values['window'] {
+		if is_compact_global_object_reference(current) && same_object_identity(current, result) {
+			return current
+		}
+	}
+	return global_object_reference_value(result)
 }
 
 fn (mut runtime Runtime) track_global_object_alias(name string) {
@@ -298,9 +345,9 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'decodeURI':            global_native_function('decodeURI')
 		'encodeURIComponent':   global_native_function('encodeURIComponent')
 		'decodeURIComponent':   global_native_function('decodeURIComponent')
-		'escape':               global_function_with_metadata('escape', 1)
-		'unescape':             global_function_with_metadata('unescape', 1)
-		'setTimeout':           global_function_with_metadata('setTimeout', 2)
+		'escape':               global_native_function('escape')
+		'unescape':             global_native_function('unescape')
+		'setTimeout':           global_native_function('setTimeout')
 		'import':               global_native_function('import')
 		'eval':                 global_native_function('eval')
 		'undefined':            undefined_value()
@@ -313,14 +360,30 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 	}
 }
 
-fn global_function_with_metadata(name string, length int) Value {
-	return function_with_metadata(global_native_function(name), name, length)
+fn builtin_document_object(dom DomSnapshot) Value {
+	if dom.title == '' {
+		return Value{
+			kind: .object
+			text: 'Document'
+		}
+	}
+	return object_value_with_hidden({}, {
+		'title': string_value(dom.title)
+	}, 'Document')
 }
 
-fn builtin_document_object(dom DomSnapshot) Value {
-	return object_value({
-		'title': string_value(dom.title)
-	})
+fn document_object_is_lazy(value Value) bool {
+	return value.kind == .object && value.text == 'Document'
+}
+
+fn (runtime Runtime) document_object_property_value(base Value, key string) ?Value {
+	if !document_object_is_lazy(base) {
+		return none
+	}
+	if key == 'title' {
+		return string_value(runtime.dom.title)
+	}
+	return none
 }
 
 fn builtin_262_object() Value {

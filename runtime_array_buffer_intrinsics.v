@@ -23,26 +23,43 @@ fn array_buffer_native_constructor_name(name string) string {
 }
 
 fn builtin_array_buffer_constructor() Value {
-	mut hidden := {
-		'isView':    static_native_function('ArrayBuffer', 'isView')
-		'length':    number_value(1)
-		'name':      string_value('ArrayBuffer')
-		'prototype': builtin_array_buffer_prototype_reference()
-	}
-	hidden[descriptor_writable_key('length')] = bool_value(false)
-	hidden[descriptor_writable_key('name')] = bool_value(false)
-	return global_native_function('ArrayBuffer').with_hidden_static_methods(hidden)
+	return global_native_function('ArrayBuffer')
 }
 
 fn builtin_shared_array_buffer_constructor() Value {
-	mut hidden := {
-		'length':    number_value(1)
-		'name':      string_value('SharedArrayBuffer')
-		'prototype': builtin_shared_array_buffer_prototype_reference()
+	return global_native_function('SharedArrayBuffer')
+}
+
+fn array_buffer_constructor_static_property_value(value Value, key string) Value {
+	name := array_buffer_native_constructor_name(value.text)
+	if key == 'prototype' {
+		return match name {
+			'ArrayBuffer' { builtin_array_buffer_prototype_reference() }
+			'SharedArrayBuffer' { builtin_shared_array_buffer_prototype_reference() }
+			'DataView' { builtin_data_view_prototype_reference() }
+			else { undefined_value() }
+		}
 	}
-	hidden[descriptor_writable_key('length')] = bool_value(false)
-	hidden[descriptor_writable_key('name')] = bool_value(false)
-	return global_native_function('SharedArrayBuffer').with_hidden_static_methods(hidden)
+	if name == 'ArrayBuffer' && key == 'isView' {
+		return static_native_function('ArrayBuffer', 'isView')
+	}
+	return undefined_value()
+}
+
+fn array_buffer_constructor_static_has_property(value Value, key string) bool {
+	name := array_buffer_native_constructor_name(value.text)
+	return key == 'prototype' || (name == 'ArrayBuffer' && key == 'isView')
+}
+
+fn array_buffer_constructor_static_property_names(value Value) []string {
+	name := array_buffer_native_constructor_name(value.text)
+	if name == 'ArrayBuffer' {
+		return ['isView', 'prototype']
+	}
+	if name == 'SharedArrayBuffer' || name == 'DataView' {
+		return ['prototype']
+	}
+	return []
 }
 
 fn builtin_array_buffer_prototype_object() Value {
@@ -243,11 +260,14 @@ fn array_buffer_constructor_species_key(value Value, key string) bool {
 }
 
 fn array_buffer_constructor_virtual_species_key(value Value, key string) bool {
-	if value.kind != .native_func || key != property_key(symbol_species_value()) {
+	if value.kind != .native_func {
 		return false
 	}
 	constructor_name := array_buffer_native_constructor_name(value.text)
-	return constructor_name == 'ArrayBuffer' || constructor_name == 'SharedArrayBuffer'
+	if constructor_name != 'ArrayBuffer' && constructor_name != 'SharedArrayBuffer' {
+		return false
+	}
+	return key == symbol_species_property_key
 }
 
 fn is_array_buffer_native_constructor_name(name string) bool {
@@ -286,14 +306,7 @@ fn shared_array_buffer_prototype_native_name(name string) string {
 }
 
 fn builtin_data_view_constructor() Value {
-	mut hidden := {
-		'length':    number_value(1)
-		'name':      string_value('DataView')
-		'prototype': builtin_data_view_prototype_reference()
-	}
-	hidden[descriptor_writable_key('length')] = bool_value(false)
-	hidden[descriptor_writable_key('name')] = bool_value(false)
-	return global_native_function('DataView').with_hidden_static_methods(hidden)
+	return global_native_function('DataView')
 }
 
 fn builtin_data_view_prototype_object() Value {

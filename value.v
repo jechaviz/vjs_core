@@ -238,10 +238,6 @@ pub fn function_value(params []string, body []Stmt) Value {
 pub fn function_value_with_closure(params []string, defaults []Expr, rest string, body []Stmt, closure map[string]Value) Value {
 	return Value{
 		kind:           .func
-		hidden:         {
-			'prototype': object_value({})
-			'length':    number_value(function_parameter_length(params, defaults))
-		}
 		params:         params.clone()
 		defaults:       defaults.clone()
 		rest:           rest

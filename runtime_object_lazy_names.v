@@ -8,6 +8,9 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	if function_lazy_metadata_key(base, 'name') {
 		append_missing_property_name(mut keys, 'name')
 	}
+	if user_function_virtual_prototype_key(base, 'prototype') {
+		append_missing_property_name(mut keys, 'prototype')
+	}
 	if math_object_is_lazy(base) {
 		append_missing_property_names(mut keys, math_static_method_names())
 	}
@@ -26,25 +29,7 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	if temporal_object_is_lazy(base) {
 		append_missing_property_names(mut keys, temporal_global_names)
 	}
-	if promise_constructor_is_lazy(base) {
-		append_missing_property_names(mut keys, promise_constructor_static_method_names())
-	}
-	if array_constructor_is_lazy(base) {
-		append_missing_property_names(mut keys, array_constructor_static_method_names())
-	}
-	if object_constructor_is_lazy(base) {
-		append_missing_property_names(mut keys, object_constructor_static_method_names())
-	}
-	if number_constructor_is_lazy(base) {
-		append_missing_property_names(mut keys, number_constructor_static_method_names())
-	}
-	if regexp_constructor_is_lazy(base) {
-		append_missing_property_name(mut keys, 'escape')
-		append_missing_property_names(mut keys, regexp_legacy_accessor_names())
-	}
-	if symbol_constructor_is_lazy(base) {
-		append_missing_property_names(mut keys, symbol_constructor_static_method_names())
-	}
+	append_lazy_constructor_static_property_names(base, mut keys)
 	if is_typed_array_native(base.text) {
 		append_missing_property_names(mut keys, typed_array_constructor_static_property_names(base))
 	}
@@ -73,8 +58,14 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	if number_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, number_prototype_method_names())
 	}
+	if bigint_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, bigint_prototype_method_names())
+	}
 	if boolean_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, boolean_prototype_method_names())
+	}
+	if symbol_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, symbol_prototype_method_names())
 	}
 	if object_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, object_prototype_method_names())
@@ -91,6 +82,12 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 	if weak_ref_prototype_is_reference(base) {
 		append_missing_property_names(mut keys,
 			weak_ref_prototype_method_names(weak_ref_prototype_owner(base)))
+	}
+	if temporal_zoned_date_time_prototype_is_reference(base) {
+		append_missing_property_names(mut keys, temporal_zoned_date_time_prototype_method_names())
+		append_missing_property_names(mut keys, temporal_zoned_date_time_accessor_names())
+		append_missing_property_name(mut keys, 'calendarId')
+		append_missing_property_name(mut keys, 'timeZoneId')
 	}
 	if array_buffer_prototype_is_reference(base) {
 		append_missing_property_names(mut keys, array_buffer_prototype_accessor_names())
@@ -123,7 +120,7 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 }
 
 fn append_lazy_own_property_symbols(base Value, mut keys []string) {
-	species_key := property_key(symbol_species_value())
+	species_key := symbol_species_property_key
 	if lazy_visible_own_property_key(base, species_key) {
 		append_missing_property_name(mut keys, species_key)
 	}
@@ -168,7 +165,10 @@ fn lazy_virtual_own_property_key(base Value, key string) bool {
 	return typed_array_constructor_virtual_species_key(base, key)
 		|| array_buffer_constructor_virtual_species_key(base, key)
 		|| function_virtual_metadata_key(base, key)
+		|| user_function_virtual_prototype_key(base, key)
 		|| global_object_lazy_builtin_property_exists(base, key)
+		|| lazy_constructor_static_has_property(base, key)
+		|| lazy_reference_object_has_property(base, key)
 }
 
 fn append_missing_property_names(mut keys []string, names []string) {

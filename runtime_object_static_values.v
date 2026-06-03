@@ -27,12 +27,12 @@ fn object_constructor_value(value Value) Value {
 		.bigint {
 			object_value_with_prototype({
 				'value': value
-			}, {}, builtin_bigint_prototype_object(), 'BigInt')
+			}, {}, builtin_bigint_prototype_reference(), 'BigInt')
 		}
 		.symbol {
 			object_value_with_prototype({
 				'value': value
-			}, {}, builtin_symbol_prototype_object(), 'Symbol')
+			}, {}, builtin_symbol_prototype_reference(), 'Symbol')
 		}
 		else {
 			object_value({})

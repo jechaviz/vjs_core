@@ -26,10 +26,12 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 			return runtime.disposable_stack_construct_value(native_super.text.all_after('Global.'))
 		}
 		if native_super.text == 'Global.DataView' {
-			return runtime.data_view_constructor_values(arg_values)
+			base := runtime.data_view_constructor_values(arg_values)!
+			return runtime.reflect_object_with_constructor(base, func)!
 		}
 		if is_array_buffer_native(native_super.text) {
-			return runtime.new_array_buffer_like_values(native_super.text, arg_values)
+			base := runtime.new_array_buffer_like_values(native_super.text, arg_values)!
+			return runtime.reflect_object_with_constructor(base, func)!
 		}
 		if is_typed_array_native(native_super.text) {
 			base := runtime.typed_array_constructor_values(native_super.text.all_after('Global.'),

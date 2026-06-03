@@ -5,28 +5,50 @@ fn is_collection_constructor(name string) bool {
 }
 
 fn builtin_map_constructor() Value {
-	return function_value_with_name(function_value([], []), 'Map').with_hidden_static_methods({
-		'groupBy':   static_native_function('Map', 'groupBy')
-		'prototype': builtin_map_prototype_object()
-	})
+	return global_native_function('Map')
 }
 
 fn builtin_set_constructor() Value {
-	return function_value_with_name(function_value([], []), 'Set').with_hidden_static_methods({
-		'prototype': builtin_set_prototype_object()
-	})
+	return global_native_function('Set')
 }
 
 fn builtin_weak_map_constructor() Value {
-	return function_value_with_name(function_value([], []), 'WeakMap').with_hidden_static_methods({
-		'prototype': builtin_weak_map_prototype_reference()
-	})
+	return global_native_function('WeakMap')
 }
 
 fn builtin_weak_set_constructor() Value {
-	return function_value_with_name(function_value([], []), 'WeakSet').with_hidden_static_methods({
-		'prototype': builtin_weak_set_prototype_reference()
-	})
+	return global_native_function('WeakSet')
+}
+
+fn collection_constructor_is_lazy(value Value) bool {
+	if value.kind != .native_func || !value.text.starts_with('Global.') {
+		return false
+	}
+	return is_collection_constructor(value.text.all_after('Global.'))
+}
+
+fn collection_constructor_static_property_value(value Value, key string) Value {
+	name := value.text.all_after('Global.')
+	if key == 'prototype' {
+		return collection_constructor_prototype_reference(name)
+	}
+	if name == 'Map' && key == 'groupBy' {
+		return static_native_function('Map', 'groupBy')
+	}
+	return undefined_value()
+}
+
+fn collection_constructor_static_has_property(value Value, key string) bool {
+	name := value.text.all_after('Global.')
+	return key == 'prototype' || (name == 'Map' && key == 'groupBy')
+}
+
+fn collection_constructor_static_property_names(value Value) []string {
+	name := value.text.all_after('Global.')
+	if name == 'Map' {
+		return ['groupBy', 'prototype']
+	}
+	return ['prototype']
 }
 
 fn builtin_map_prototype_object() Value {
@@ -69,13 +91,7 @@ fn collection_prototype_owner(value Value) string {
 }
 
 fn collection_constructor_property(name string) Value {
-	mut hidden := {
-		'prototype': collection_constructor_prototype_reference(name)
-	}
-	if name == 'Map' {
-		hidden['groupBy'] = static_native_function('Map', 'groupBy')
-	}
-	return function_value_with_name(function_value([], []), name).with_hidden_static_methods(hidden)
+	return global_native_function(name)
 }
 
 fn collection_constructor_prototype_reference(name string) Value {

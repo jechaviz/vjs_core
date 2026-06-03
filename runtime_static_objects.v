@@ -140,12 +140,32 @@ fn lazy_static_object_has_own_property(base Value, key string) bool {
 }
 
 fn builtin_date_constructor() Value {
-	return function_value_with_name(function_value([], []), 'Date').with_hidden_static_methods({
-		'now':       static_native_function('Date', 'now')
-		'parse':     static_native_function('Date', 'parse')
-		'UTC':       static_native_function('Date', 'UTC')
-		'prototype': builtin_date_prototype_reference()
-	})
+	return global_native_function('Date')
+}
+
+fn date_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.Date'
+}
+
+fn date_constructor_static_property_value(key string) Value {
+	if key == 'prototype' {
+		return builtin_date_prototype_reference()
+	}
+	if date_constructor_static_property_name(key) {
+		return static_native_function('Date', key)
+	}
+	return undefined_value()
+}
+
+fn date_constructor_static_property_name(key string) bool {
+	return match key {
+		'now', 'parse', 'UTC', 'prototype' { true }
+		else { false }
+	}
+}
+
+fn date_constructor_static_property_names() []string {
+	return ['now', 'parse', 'UTC', 'prototype']
 }
 
 fn builtin_object_object() Value {
@@ -198,33 +218,44 @@ fn object_constructor_static_method_names() []string {
 }
 
 fn builtin_string_object() Value {
-	return global_native_function('String').with_hidden_static_methods({
-		'fromCharCode':  static_native_function('String', 'fromCharCode')
-		'fromCodePoint': static_native_function('String', 'fromCodePoint')
-		'raw':           static_native_function('String', 'raw')
-		'prototype':     builtin_string_prototype_reference()
-	})
+	return global_native_function('String')
+}
+
+fn string_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.String'
+}
+
+fn string_constructor_static_property_value(key string) Value {
+	if key == 'prototype' {
+		return builtin_string_prototype_reference()
+	}
+	if string_constructor_static_method_name(key) {
+		return static_native_function('String', key)
+	}
+	return undefined_value()
+}
+
+fn string_constructor_static_has_property(key string) bool {
+	return string_constructor_static_property_name(key)
+}
+
+fn string_constructor_static_property_name(key string) bool {
+	return key == 'prototype' || string_constructor_static_method_name(key)
+}
+
+fn string_constructor_static_method_name(key string) bool {
+	return match key {
+		'fromCharCode', 'fromCodePoint', 'raw' { true }
+		else { false }
+	}
+}
+
+fn string_constructor_static_property_names() []string {
+	return ['fromCharCode', 'fromCodePoint', 'raw', 'prototype']
 }
 
 fn builtin_symbol_object() Value {
-	return global_native_function('Symbol').with_hidden_static_methods({
-		'asyncIterator':      symbol_async_iterator_value()
-		'asyncDispose':       symbol_async_dispose_value()
-		'dispose':            symbol_dispose_value()
-		'hasInstance':        symbol_has_instance_value()
-		'isConcatSpreadable': symbol_is_concat_spreadable_value()
-		'iterator':           symbol_iterator_value()
-		'match':              symbol_match_value()
-		'matchAll':           symbol_match_all_value()
-		'replace':            symbol_replace_value()
-		'search':             symbol_search_value()
-		'split':              symbol_split_value()
-		'species':            symbol_species_value()
-		'prototype':          builtin_symbol_prototype_object()
-		'toPrimitive':        symbol_to_primitive_value()
-		'toStringTag':        symbol_to_string_tag_value()
-		'unscopables':        symbol_unscopables_value()
-	})
+	return global_native_function('Symbol')
 }
 
 fn symbol_constructor_is_lazy(value Value) bool {
@@ -232,18 +263,71 @@ fn symbol_constructor_is_lazy(value Value) bool {
 }
 
 fn symbol_constructor_static_property_value(key string) Value {
-	if symbol_constructor_static_method_name(key) {
-		return static_native_function('Symbol', key)
+	return match key {
+		'asyncIterator' { symbol_async_iterator_value() }
+		'asyncDispose' { symbol_async_dispose_value() }
+		'dispose' { symbol_dispose_value() }
+		'for' { static_native_function('Symbol', 'for') }
+		'hasInstance' { symbol_has_instance_value() }
+		'isConcatSpreadable' { symbol_is_concat_spreadable_value() }
+		'iterator' { symbol_iterator_value() }
+		'keyFor' { static_native_function('Symbol', 'keyFor') }
+		'match' { symbol_match_value() }
+		'matchAll' { symbol_match_all_value() }
+		'prototype' { builtin_symbol_prototype_reference() }
+		'replace' { symbol_replace_value() }
+		'search' { symbol_search_value() }
+		'species' { symbol_species_value() }
+		'split' { symbol_split_value() }
+		'toPrimitive' { symbol_to_primitive_value() }
+		'toStringTag' { symbol_to_string_tag_value() }
+		'unscopables' { symbol_unscopables_value() }
+		else { undefined_value() }
 	}
-	return undefined_value()
 }
 
 fn symbol_constructor_static_has_property(key string) bool {
-	return symbol_constructor_static_property_value(key).kind != .undefined
+	return symbol_constructor_static_property_name(key)
+}
+
+fn symbol_constructor_static_property_name(key string) bool {
+	return match key {
+		'asyncIterator', 'asyncDispose', 'dispose', 'for', 'hasInstance', 'isConcatSpreadable',
+		'iterator', 'keyFor', 'match', 'matchAll', 'prototype', 'replace', 'search', 'species',
+		'split', 'toPrimitive', 'toStringTag', 'unscopables' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn symbol_constructor_static_method_names() []string {
 	return ['for', 'keyFor']
+}
+
+fn symbol_constructor_static_property_names() []string {
+	return [
+		'asyncIterator',
+		'asyncDispose',
+		'dispose',
+		'for',
+		'hasInstance',
+		'isConcatSpreadable',
+		'iterator',
+		'keyFor',
+		'match',
+		'matchAll',
+		'prototype',
+		'replace',
+		'search',
+		'species',
+		'split',
+		'toPrimitive',
+		'toStringTag',
+		'unscopables',
+	]
 }
 
 fn builtin_promise_constructor() Value {
@@ -400,17 +484,7 @@ fn math_static_method_names() []string {
 }
 
 fn builtin_number_object() Value {
-	return global_native_function('Number').with_hidden_static_methods({
-		'EPSILON':           number_value(math.epsilon)
-		'MAX_SAFE_INTEGER':  number_value(js_max_safe_integer)
-		'MAX_VALUE':         number_value(math.max_f64)
-		'MIN_SAFE_INTEGER':  number_value(-js_max_safe_integer)
-		'MIN_VALUE':         number_value(number_min_value())
-		'NEGATIVE_INFINITY': negative_infinity_value()
-		'NaN':               nan_value()
-		'POSITIVE_INFINITY': positive_infinity_value()
-		'prototype':         builtin_number_prototype_reference()
-	})
+	return global_native_function('Number')
 }
 
 fn number_constructor_is_lazy(value Value) bool {
@@ -418,6 +492,19 @@ fn number_constructor_is_lazy(value Value) bool {
 }
 
 fn number_constructor_static_property_value(key string) Value {
+	match key {
+		'EPSILON' { return number_value(math.epsilon) }
+		'MAX_SAFE_INTEGER' { return number_value(js_max_safe_integer) }
+		'MAX_VALUE' { return number_value(math.max_f64) }
+		'MIN_SAFE_INTEGER' { return number_value(-js_max_safe_integer) }
+		'MIN_VALUE' { return number_value(number_min_value()) }
+		'NEGATIVE_INFINITY' { return negative_infinity_value() }
+		'NaN' { return nan_value() }
+		'POSITIVE_INFINITY' { return positive_infinity_value() }
+		'prototype' { return builtin_number_prototype_reference() }
+		else {}
+	}
+
 	if number_constructor_static_method_name(key) {
 		return static_native_function('Number', key)
 	}
@@ -425,11 +512,43 @@ fn number_constructor_static_property_value(key string) Value {
 }
 
 fn number_constructor_static_has_property(key string) bool {
-	return number_constructor_static_property_value(key).kind != .undefined
+	return number_constructor_static_property_name(key)
+}
+
+fn number_constructor_static_property_name(key string) bool {
+	return match key {
+		'EPSILON', 'MAX_SAFE_INTEGER', 'MAX_VALUE', 'MIN_SAFE_INTEGER', 'MIN_VALUE',
+		'NEGATIVE_INFINITY', 'NaN', 'POSITIVE_INFINITY', 'prototype' {
+			true
+		}
+		else {
+			number_constructor_static_method_name(key)
+		}
+	}
 }
 
 fn number_constructor_static_method_names() []string {
 	return ['isFinite', 'isInteger', 'isNaN', 'isSafeInteger', 'parseFloat', 'parseInt']
+}
+
+fn number_constructor_static_property_names() []string {
+	return [
+		'EPSILON',
+		'MAX_SAFE_INTEGER',
+		'MAX_VALUE',
+		'MIN_SAFE_INTEGER',
+		'MIN_VALUE',
+		'NEGATIVE_INFINITY',
+		'NaN',
+		'POSITIVE_INFINITY',
+		'prototype',
+		'isFinite',
+		'isInteger',
+		'isNaN',
+		'isSafeInteger',
+		'parseFloat',
+		'parseInt',
+	]
 }
 
 fn builtin_boolean_object() Value {
@@ -457,34 +576,4 @@ fn number_min_value() f64 {
 fn static_native_function(owner string, method string) Value {
 	return function_with_metadata(native_function_value('${owner}.${method}', 0), method, static_native_function_length(owner,
 		method))
-}
-
-fn (value Value) with_hidden_static_methods(hidden map[string]Value) Value {
-	return Value{
-		kind:           value.kind
-		text:           value.text
-		number:         value.number
-		boolean:        value.boolean
-		fields:         value.fields.clone()
-		hidden:         hidden.clone()
-		has_proto:      value.has_proto
-		proto_fields:   value.proto_fields.clone()
-		proto_hidden:   value.proto_hidden.clone()
-		extensible:     value.extensible
-		sealed:         value.sealed
-		frozen:         value.frozen
-		items:          value.items.clone()
-		params:         value.params.clone()
-		defaults:       value.defaults.clone()
-		rest:           value.rest
-		body:           value.body.clone()
-		closure:        value.closure.clone()
-		methods:        value.methods.clone()
-		selector:       value.selector
-		flags:          value.flags
-		uses_arguments: value.uses_arguments
-		has_func_decls: value.has_func_decls
-		body_strict:    value.body_strict
-		has_defaults:   value.has_defaults
-	}
 }

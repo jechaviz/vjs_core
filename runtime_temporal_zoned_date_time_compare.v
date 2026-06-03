@@ -377,8 +377,7 @@ fn (mut runtime Runtime) temporal_zoned_date_time_calendar_from_bag(value Value)
 }
 
 fn temporal_zoned_date_time_calendar_object_like(value Value) bool {
-	return value.kind == .object
-		&& value.text in [temporal_plain_date_name, temporal_plain_date_time_name, temporal_plain_month_day_name, temporal_plain_year_month_name, temporal_zoned_date_time_name]
+	return value.kind == .object && temporal_zoned_date_time_calendar_object_name(value.text)
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_bag_fields(value Value) !TemporalZonedDateTimeBagFields {

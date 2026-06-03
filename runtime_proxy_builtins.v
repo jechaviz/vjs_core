@@ -6,9 +6,22 @@ const proxy_revocation_id_key = '[[VeloscriptProxyRevocationId]]'
 const proxy_target_ref_key = '[[VeloscriptProxyTargetRef]]'
 
 fn builtin_proxy_constructor() Value {
-	return global_native_function('Proxy').with_hidden_static_methods({
-		'revocable': static_native_function('Proxy', 'revocable')
-	})
+	return global_native_function('Proxy')
+}
+
+fn proxy_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.Proxy'
+}
+
+fn proxy_constructor_static_property_value(key string) Value {
+	if key == 'revocable' {
+		return static_native_function('Proxy', 'revocable')
+	}
+	return undefined_value()
+}
+
+fn proxy_constructor_static_has_property(key string) bool {
+	return key == 'revocable'
 }
 
 fn is_proxy_constructor(name string) bool {
@@ -189,8 +202,8 @@ fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key strin
 		}
 	}
 	if receiver != '' {
-		runtime.assign_name(receiver,
-			runtime.proxy_value_preserve_identity(base, proxy_value(updated, handler)))
+		runtime.assign_name(receiver, runtime.proxy_value_preserve_identity(base, proxy_value(updated,
+			handler)))
 	}
 	return value
 }

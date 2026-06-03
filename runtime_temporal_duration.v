@@ -307,6 +307,10 @@ fn canonical_temporal_duration_number(number f64) f64 {
 
 fn (mut runtime Runtime) temporal_duration_checked_parts(numbers []f64) !TemporalDurationParts {
 	parts := temporal_duration_parts_from_numbers(numbers)
+	return runtime.temporal_duration_checked_part_values(parts)
+}
+
+fn (mut runtime Runtime) temporal_duration_checked_part_values(parts TemporalDurationParts) !TemporalDurationParts {
 	if !temporal_duration_signs_valid(parts) {
 		runtime.throw_js_error('RangeError', 'Temporal.Duration fields must not mix signs')
 		return TemporalDurationParts{}
@@ -335,18 +339,54 @@ fn temporal_duration_parts_from_numbers(numbers []f64) TemporalDurationParts {
 
 fn temporal_duration_signs_valid(parts TemporalDurationParts) bool {
 	mut sign := 0
-	for value in temporal_duration_numbers(parts) {
-		if value == 0 {
-			continue
-		}
-		value_sign := if value < 0 { -1 } else { 1 }
-		if sign == 0 {
-			sign = value_sign
-		} else if sign != value_sign {
-			return false
-		}
+	sign = temporal_duration_accumulated_sign(sign, parts.years)
+	if sign == 2 {
+		return false
 	}
-	return true
+	sign = temporal_duration_accumulated_sign(sign, parts.months)
+	if sign == 2 {
+		return false
+	}
+	sign = temporal_duration_accumulated_sign(sign, parts.weeks)
+	if sign == 2 {
+		return false
+	}
+	sign = temporal_duration_accumulated_sign(sign, parts.days)
+	if sign == 2 {
+		return false
+	}
+	sign = temporal_duration_accumulated_sign(sign, parts.hours)
+	if sign == 2 {
+		return false
+	}
+	sign = temporal_duration_accumulated_sign(sign, parts.minutes)
+	if sign == 2 {
+		return false
+	}
+	sign = temporal_duration_accumulated_sign(sign, parts.seconds)
+	if sign == 2 {
+		return false
+	}
+	sign = temporal_duration_accumulated_sign(sign, parts.milliseconds)
+	if sign == 2 {
+		return false
+	}
+	sign = temporal_duration_accumulated_sign(sign, parts.microseconds)
+	if sign == 2 {
+		return false
+	}
+	return temporal_duration_accumulated_sign(sign, parts.nanoseconds) != 2
+}
+
+fn temporal_duration_accumulated_sign(sign int, value f64) int {
+	if value == 0 {
+		return sign
+	}
+	value_sign := if value < 0 { -1 } else { 1 }
+	if sign == 0 || sign == value_sign {
+		return value_sign
+	}
+	return 2
 }
 
 fn temporal_duration_range_valid(parts TemporalDurationParts) bool {
@@ -375,7 +415,7 @@ fn temporal_duration_numbers(parts TemporalDurationParts) []f64 {
 }
 
 fn (mut runtime Runtime) temporal_duration_object(parts TemporalDurationParts, prototype Value) Value {
-	return runtime.object_value_with_identity(object_value_with_prototype(temporal_duration_fields_map(parts),
+	return runtime.object_value_with_identity(object_value_with_shallow_prototype(temporal_duration_fields_map(parts),
 		{}, prototype, temporal_duration_name))
 }
 
@@ -435,75 +475,6 @@ fn (mut runtime Runtime) to_temporal_duration_parts(value Value) !TemporalDurati
 	}
 	runtime.throw_type_error('Temporal.Duration value expected')
 	return TemporalDurationParts{}
-}
-
-fn temporal_duration_object_has_fields(value Value) bool {
-	for name in temporal_duration_fields {
-		if !stored_own_property_exists(value, name) {
-			return false
-		}
-	}
-	return true
-}
-
-fn (mut runtime Runtime) temporal_duration_parts_from_object_fields(value Value) !TemporalDurationParts {
-	mut numbers := []f64{cap: temporal_duration_fields.len}
-	for name in temporal_duration_fields {
-		field := object_property_lookup(value, name)
-		if field.kind != .number {
-			runtime.throw_type_error('Temporal.Duration field ${name} is invalid')
-			return TemporalDurationParts{}
-		}
-		numbers << field.number
-	}
-	return runtime.temporal_duration_checked_parts(numbers)
-}
-
-fn (mut runtime Runtime) temporal_duration_parts_from_property_bag(value Value) !TemporalDurationParts {
-	mut field_numbers := map[string]f64{}
-	mut found := false
-	for name in temporal_duration_property_bag_fields {
-		field := runtime.object_get_property_value(value, name)!
-		if runtime.throwing {
-			return TemporalDurationParts{}
-		}
-		if field.kind == .undefined {
-			continue
-		}
-		found = true
-		number := runtime.to_number_value(field)!
-		if runtime.throwing {
-			return TemporalDurationParts{}
-		}
-		if !is_finite_number(number) || !is_integer_number(number) {
-			runtime.throw_js_error('RangeError',
-				'Temporal.Duration property ${name} must be an integer')
-			return TemporalDurationParts{}
-		}
-		field_numbers[name] = canonical_temporal_duration_number(number)
-	}
-	if !found {
-		runtime.throw_type_error('Temporal.Duration property bag has no duration fields')
-		return TemporalDurationParts{}
-	}
-	numbers := temporal_duration_numbers_from_field_map(field_numbers)
-	return runtime.temporal_duration_checked_parts(numbers)
-}
-
-fn temporal_duration_numbers_from_field_map(field_numbers map[string]f64) []f64 {
-	mut numbers := []f64{cap: temporal_duration_fields.len}
-	for name in temporal_duration_fields {
-		numbers << field_numbers[name] or { 0 }
-	}
-	return numbers
-}
-
-fn (mut runtime Runtime) temporal_duration_parts_from_string(text string) !TemporalDurationParts {
-	parsed := parse_temporal_duration_string(text) or {
-		runtime.throw_js_error('RangeError', 'invalid Temporal.Duration string')
-		return TemporalDurationParts{}
-	}
-	return runtime.temporal_duration_checked_parts(temporal_duration_numbers(parsed))
 }
 
 fn temporal_duration_total_seconds(parts TemporalDurationParts) f64 {

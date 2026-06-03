@@ -227,8 +227,41 @@ fn native_function_declared_length(name string) int {
 	}
 	if name.starts_with('Global.') {
 		constructor_name := name.all_after('Global.')
-		if is_typed_array_constructor(constructor_name) {
-			return 3
+		return match constructor_name {
+			'eval', 'parseFloat', 'isNaN', 'isFinite', 'encodeURI', 'decodeURI',
+			'encodeURIComponent', 'decodeURIComponent', 'escape', 'unescape' {
+				1
+			}
+			'parseInt', 'setTimeout' {
+				2
+			}
+			'Array', 'ArrayBuffer', 'BigInt', 'Boolean', 'DataView', 'Number', 'Object',
+			'SharedArrayBuffer', 'String' {
+				1
+			}
+			'Date' {
+				7
+			}
+			'Proxy' {
+				2
+			}
+			'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
+			'URIError' {
+				1
+			}
+			'AggregateError' {
+				2
+			}
+			'SuppressedError' {
+				3
+			}
+			else {
+				if is_typed_array_constructor(constructor_name) {
+					3
+				} else {
+					0
+				}
+			}
 		}
 	}
 	return 0
@@ -266,7 +299,7 @@ fn function_lazy_metadata_key(value Value, key string) bool {
 }
 
 fn function_virtual_metadata_key(value Value, key string) bool {
-	return value.kind == .native_func && (key == 'length' || key == 'name')
+	return value.kind in [.func, .native_func] && (key == 'length' || key == 'name')
 }
 
 fn function_lazy_metadata_property_value(value Value, key string) Value {

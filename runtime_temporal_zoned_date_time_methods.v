@@ -1,6 +1,6 @@
 module veloscript_core
 
-const temporal_zoned_date_time_local_cache_prefix = '[[Temporal.ZonedDateTime.localCache.'
+const temporal_zoned_date_time_local_cache_key = '[[Temporal.ZonedDateTime.localCache]]'
 
 fn temporal_zoned_date_time_cache_local_fields(mut hidden map[string]Value) {
 	epoch := hidden['epochNanoseconds'] or { return }
@@ -15,22 +15,8 @@ fn temporal_zoned_date_time_cache_local_fields(mut hidden map[string]Value) {
 }
 
 fn temporal_zoned_date_time_store_local_cache(mut hidden map[string]Value, parts TemporalInstantDateTimeParts) {
-	hidden[temporal_zoned_date_time_local_cache_key('year')] = number_value(parts.date.year)
-	hidden[temporal_zoned_date_time_local_cache_key('month')] = number_value(parts.date.month)
-	hidden[temporal_zoned_date_time_local_cache_key('day')] = number_value(parts.date.day)
-	hidden[temporal_zoned_date_time_local_cache_key('hour')] = number_value(parts.hour)
-	hidden[temporal_zoned_date_time_local_cache_key('minute')] = number_value(parts.minute)
-	hidden[temporal_zoned_date_time_local_cache_key('second')] = number_value(parts.second)
-	hidden[temporal_zoned_date_time_local_cache_key('millisecond')] =
-		number_value(parts.nanosecond / 1000000)
-	hidden[temporal_zoned_date_time_local_cache_key('microsecond')] =
-		number_value((parts.nanosecond / 1000) % 1000)
-	hidden[temporal_zoned_date_time_local_cache_key('nanosecond')] =
-		number_value(parts.nanosecond % 1000)
-}
-
-fn temporal_zoned_date_time_local_cache_key(name string) string {
-	return temporal_zoned_date_time_local_cache_prefix + name + ']]'
+	hidden[temporal_zoned_date_time_local_cache_key] =
+		string_value('${parts.date.year}|${parts.date.month}|${parts.date.day}|${parts.hour}|${parts.minute}|${parts.second}|${parts.nanosecond}')
 }
 
 fn (mut runtime Runtime) temporal_zoned_date_time_with_time_zone_value(receiver Value, args []Value) !Value {
@@ -254,38 +240,25 @@ fn temporal_zoned_date_time_local_parts(value Value) ?TemporalInstantDateTimePar
 }
 
 fn temporal_zoned_date_time_cached_local_parts(value Value) ?TemporalInstantDateTimeParts {
-	year := temporal_zoned_date_time_cached_local_int(value, 'year') or { return none }
-	month := temporal_zoned_date_time_cached_local_int(value, 'month') or { return none }
-	day := temporal_zoned_date_time_cached_local_int(value, 'day') or { return none }
-	hour := temporal_zoned_date_time_cached_local_int(value, 'hour') or { return none }
-	minute := temporal_zoned_date_time_cached_local_int(value, 'minute') or { return none }
-	second := temporal_zoned_date_time_cached_local_int(value, 'second') or { return none }
-	millisecond := temporal_zoned_date_time_cached_local_int(value, 'millisecond') or {
+	field := value.hidden[temporal_zoned_date_time_local_cache_key] or { return none }
+	if field.kind != .str {
 		return none
 	}
-	microsecond := temporal_zoned_date_time_cached_local_int(value, 'microsecond') or {
+	values := field.text.split('|')
+	if values.len != 7 {
 		return none
 	}
-	nanosecond := temporal_zoned_date_time_cached_local_int(value, 'nanosecond') or { return none }
 	return TemporalInstantDateTimeParts{
 		date:       TemporalPlainDateParts{
-			year:  year
-			month: month
-			day:   day
+			year:  values[0].int()
+			month: values[1].int()
+			day:   values[2].int()
 		}
-		hour:       hour
-		minute:     minute
-		second:     second
-		nanosecond: millisecond * 1000000 + microsecond * 1000 + nanosecond
+		hour:       values[3].int()
+		minute:     values[4].int()
+		second:     values[5].int()
+		nanosecond: values[6].int()
 	}
-}
-
-fn temporal_zoned_date_time_cached_local_int(value Value, name string) ?int {
-	field := value.hidden[temporal_zoned_date_time_local_cache_key(name)] or { return none }
-	if field.kind != .number {
-		return none
-	}
-	return int(field.number)
 }
 
 fn temporal_zoned_date_time_offset_minutes(value Value) ?int {

@@ -93,7 +93,7 @@ fn (mut runtime Runtime) temporal_instant_epoch_nanoseconds_from_value(value Val
 	if value.kind == .str {
 		return runtime.temporal_instant_epoch_nanoseconds_from_string(value.text)!
 	}
-	if value.kind in [.object, .func, .native_func] {
+	if temporal_instant_compare_string_coercible_kind(value.kind) {
 		text := runtime.to_js_string_value(value)!
 		if runtime.throwing {
 			return ''

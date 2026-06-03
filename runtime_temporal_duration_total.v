@@ -101,7 +101,7 @@ fn temporal_duration_normalize_total_unit(text string) string {
 }
 
 fn temporal_duration_total_unit_is_calendar(unit string) bool {
-	return unit in ['year', 'month', 'week']
+	return temporal_calendar_total_unit_name(unit)
 }
 
 fn (mut runtime Runtime) temporal_duration_fixed_total_value(parts TemporalDurationParts, options TemporalDurationTotalOptions) !Value {

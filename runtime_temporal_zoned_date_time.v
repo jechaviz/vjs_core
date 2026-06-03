@@ -40,42 +40,71 @@ fn (mut runtime Runtime) call_temporal_zoned_date_time_static_values(name string
 }
 
 fn builtin_temporal_zoned_date_time_prototype_object() Value {
-	return builtin_object_with_prototype_identity({}, temporal_zoned_date_time_prototype_hidden(),
-		builtin_object_prototype_object(), 'Temporal.ZonedDateTime.prototype',
-		'Temporal.ZonedDateTime.prototype')
+	return builtin_object_with_prototype_identity({},
+		temporal_zoned_date_time_prototype_hidden(true), builtin_object_prototype_object(),
+		'Temporal.ZonedDateTime.prototype', 'Temporal.ZonedDateTime.prototype')
 }
 
 fn builtin_temporal_zoned_date_time_prototype_reference() Value {
-	return builtin_object_with_prototype_identity({}, temporal_zoned_date_time_prototype_hidden(),
-		builtin_object_prototype_reference(), 'Temporal.ZonedDateTime.prototype',
-		'Temporal.ZonedDateTime.prototype')
+	return builtin_object_with_prototype_identity({},
+		temporal_zoned_date_time_prototype_hidden(false), builtin_object_prototype_reference(),
+		'Temporal.ZonedDateTime.prototype', 'Temporal.ZonedDateTime.prototype')
 }
 
-fn temporal_zoned_date_time_prototype_hidden() map[string]Value {
+fn temporal_zoned_date_time_prototype_hidden(include_methods bool) map[string]Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
 		'constructor': global_native_function('Temporal.ZonedDateTime')
 		tag_key:       string_value(temporal_zoned_date_time_name)
 	}
-	hidden['equals'] = temporal_zoned_date_time_prototype_method('equals', 1)
-	hidden['toJSON'] = temporal_zoned_date_time_prototype_method('toJSON', 0)
-	hidden['toLocaleString'] = temporal_zoned_date_time_prototype_method('toLocaleString', 0)
-	hidden['toInstant'] = temporal_zoned_date_time_prototype_method('toInstant', 0)
-	hidden['toPlainDate'] = temporal_zoned_date_time_prototype_method('toPlainDate', 0)
-	hidden['toPlainDateTime'] = temporal_zoned_date_time_prototype_method('toPlainDateTime', 0)
-	hidden['toPlainTime'] = temporal_zoned_date_time_prototype_method('toPlainTime', 0)
-	hidden['toString'] = temporal_zoned_date_time_prototype_method('toString', 0)
-	hidden['valueOf'] = temporal_zoned_date_time_prototype_method('valueOf', 0)
-	hidden['with'] = temporal_zoned_date_time_prototype_method('with', 1)
-	hidden['withCalendar'] = temporal_zoned_date_time_prototype_method('withCalendar', 1)
-	hidden['withTimeZone'] = temporal_zoned_date_time_prototype_method('withTimeZone', 1)
-	for field in temporal_zoned_date_time_accessor_names() {
-		hidden[accessor_get_key(field)] = temporal_zoned_date_time_prototype_getter(field)
+	if include_methods {
+		for name in temporal_zoned_date_time_prototype_method_names() {
+			hidden[name] = temporal_zoned_date_time_prototype_method(name,
+				temporal_zoned_date_time_prototype_method_length(name))
+		}
+		for field in temporal_zoned_date_time_accessor_names() {
+			hidden[accessor_get_key(field)] = temporal_zoned_date_time_prototype_getter(field)
+		}
+		hidden[accessor_get_key('calendarId')] =
+			temporal_zoned_date_time_prototype_getter('calendarId')
+		hidden[accessor_get_key('timeZoneId')] =
+			temporal_zoned_date_time_prototype_getter('timeZoneId')
 	}
-	hidden[accessor_get_key('calendarId')] = temporal_zoned_date_time_prototype_getter('calendarId')
-	hidden[accessor_get_key('timeZoneId')] = temporal_zoned_date_time_prototype_getter('timeZoneId')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return hidden
+}
+
+fn temporal_zoned_date_time_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Temporal.ZonedDateTime.prototype' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Temporal.ZonedDateTime.prototype'
+}
+
+fn temporal_zoned_date_time_prototype_reference_property_value(key string) Value {
+	if key == 'constructor' {
+		return global_native_function('Temporal.ZonedDateTime')
+	}
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value(temporal_zoned_date_time_name)
+	}
+	if temporal_zoned_date_time_prototype_method_name(key) {
+		return temporal_zoned_date_time_prototype_method(key,
+			temporal_zoned_date_time_prototype_method_length(key))
+	}
+	if is_accessor_storage_key(key) {
+		field := accessor_visible_key(key)
+		if temporal_zoned_date_time_accessor_name(field) {
+			return temporal_zoned_date_time_prototype_getter(field)
+		}
+	}
+	return undefined_value()
+}
+
+fn temporal_zoned_date_time_prototype_reference_has_property(key string) bool {
+	return temporal_zoned_date_time_prototype_reference_property_value(key).kind != .undefined
+		|| temporal_zoned_date_time_accessor_name(key)
 }
 
 fn temporal_zoned_date_time_prototype_method(name string, length int) Value {
@@ -83,11 +112,62 @@ fn temporal_zoned_date_time_prototype_method(name string, length int) Value {
 		0), name, length)
 }
 
+fn temporal_zoned_date_time_prototype_method_names() []string {
+	return [
+		'equals',
+		'toJSON',
+		'toLocaleString',
+		'toInstant',
+		'toPlainDate',
+		'toPlainDateTime',
+		'toPlainTime',
+		'toString',
+		'valueOf',
+		'with',
+		'withCalendar',
+		'withTimeZone',
+	]
+}
+
+fn temporal_zoned_date_time_prototype_method_name(name string) bool {
+	return match name {
+		'equals', 'toJSON', 'toLocaleString', 'toInstant', 'toPlainDate', 'toPlainDateTime',
+		'toPlainTime', 'toString', 'valueOf', 'with', 'withCalendar', 'withTimeZone' {
+			true
+		}
+		else {
+			false
+		}
+	}
+}
+
+fn temporal_zoned_date_time_prototype_method_length(name string) int {
+	return match name {
+		'equals', 'with', 'withCalendar', 'withTimeZone' { 1 }
+		else { 0 }
+	}
+}
+
 fn temporal_zoned_date_time_accessor_names() []string {
 	return ['epochMilliseconds', 'epochNanoseconds', 'year', 'month', 'monthCode', 'day', 'hour',
 		'minute', 'second', 'millisecond', 'microsecond', 'nanosecond', 'offset', 'offsetNanoseconds',
 		'dayOfWeek', 'dayOfYear', 'daysInWeek', 'daysInMonth', 'daysInYear', 'monthsInYear',
 		'inLeapYear', 'weekOfYear', 'yearOfWeek', 'hoursInDay', 'era', 'eraYear']
+}
+
+fn temporal_zoned_date_time_accessor_name(name string) bool {
+	return match name {
+		'epochMilliseconds', 'epochNanoseconds', 'year', 'month', 'monthCode', 'day', 'hour',
+		'minute', 'second', 'millisecond', 'microsecond', 'nanosecond', 'offset',
+		'offsetNanoseconds', 'dayOfWeek', 'dayOfYear', 'daysInWeek', 'daysInMonth', 'daysInYear',
+		'monthsInYear', 'inLeapYear', 'weekOfYear', 'yearOfWeek', 'hoursInDay', 'era', 'eraYear',
+		'calendarId', 'timeZoneId' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn temporal_zoned_date_time_prototype_getter(name string) Value {
@@ -252,8 +332,8 @@ fn (mut runtime Runtime) temporal_zoned_date_time_object(epoch_nanoseconds Value
 		'calendar':         calendar
 	}
 	temporal_zoned_date_time_cache_local_fields(mut hidden)
-	return runtime.object_value_with_identity(object_value_with_prototype({}, hidden, prototype,
-		temporal_zoned_date_time_name))
+	return runtime.object_value_with_identity(object_value_with_shallow_prototype({}, hidden,
+		prototype, temporal_zoned_date_time_name))
 }
 
 fn (mut runtime Runtime) current_temporal_zoned_date_time_prototype() Value {

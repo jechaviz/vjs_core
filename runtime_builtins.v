@@ -471,7 +471,10 @@ fn has_own_property(base Value, key string) bool {
 			if lazy_visible_own_property_key(base, key) {
 				return true
 			}
-			if object_constructor_is_lazy(base) && object_constructor_static_has_property(key) {
+			if lazy_constructor_static_has_property(base, key) {
+				return true
+			}
+			if user_function_virtual_prototype_key(base, key) {
 				return true
 			}
 			if function_lazy_metadata_key(base, key) {

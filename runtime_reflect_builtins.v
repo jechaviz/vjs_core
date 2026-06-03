@@ -416,6 +416,8 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		result = call_global_builtin_values(name, args)!
 	} else if name == 'Function' {
 		result = runtime.function_constructor_value(args)!
+	} else if name == 'Date' {
+		result = runtime.reflect_construct_date_values(args)!
 	} else if name == 'RegExp' {
 		result = runtime.regexp_constructor_runtime_values(args)!
 	} else if target.text == 'OtherRealm.Function' {

@@ -123,7 +123,7 @@ fn (mut runtime Runtime) temporal_instant_difference_validated_options(largest_u
 }
 
 fn temporal_instant_difference_unit_allowed(unit string) bool {
-	return unit in ['hour', 'minute', 'second', 'millisecond', 'microsecond', 'nanosecond']
+	return temporal_time_unit_name(unit)
 }
 
 fn temporal_instant_difference_default_largest_unit(smallest_unit string) string {

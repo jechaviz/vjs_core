@@ -23,6 +23,15 @@ fn (mut p Parser) parse_for_stmt() !Stmt {
 		} else {
 			name := p.consume(.name, 'iteration binding')!.lit
 			if p.check_name('in') || p.check_name('of') {
+				if mode == 'var' {
+					return p.parse_for_each_after_binding_with_init(name, false, [
+						Stmt{
+							kind: .var_decl
+							mode: mode
+							name: name
+						},
+					])
+				}
 				return p.parse_for_each_after_binding(name, mode != 'var')
 			}
 			value := if p.match_kind(.assign) { p.parse_expr_without_in()! } else { Expr{} }

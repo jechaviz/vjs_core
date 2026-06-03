@@ -70,8 +70,10 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		return result
 	}
 	if is_array_buffer_native(parent.text) {
-		result := runtime.new_array_buffer_like_values(parent.text,
+		constructor := runtime.lookup(new_target_binding_name) or { parent }
+		base := runtime.new_array_buffer_like_values(parent.text,
 			runtime.eval_argument_values(args)!)!
+		result := runtime.reflect_apply_new_target(base, parent, constructor)!
 		if !runtime.throwing {
 			runtime.assign_name('this', result)
 		}

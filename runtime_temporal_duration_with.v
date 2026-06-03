@@ -50,13 +50,55 @@ fn (mut runtime Runtime) temporal_duration_partial_field_numbers(fields Value) !
 }
 
 fn temporal_duration_sign(parts TemporalDurationParts) int {
-	for value in temporal_duration_numbers(parts) {
-		if value < 0 {
-			return -1
-		}
-		if value > 0 {
-			return 1
-		}
+	mut sign := temporal_duration_first_non_zero_sign(parts.years)
+	if sign != 0 {
+		return sign
+	}
+	sign = temporal_duration_first_non_zero_sign(parts.months)
+	if sign != 0 {
+		return sign
+	}
+	sign = temporal_duration_first_non_zero_sign(parts.weeks)
+	if sign != 0 {
+		return sign
+	}
+	sign = temporal_duration_first_non_zero_sign(parts.days)
+	if sign != 0 {
+		return sign
+	}
+	sign = temporal_duration_first_non_zero_sign(parts.hours)
+	if sign != 0 {
+		return sign
+	}
+	sign = temporal_duration_first_non_zero_sign(parts.minutes)
+	if sign != 0 {
+		return sign
+	}
+	sign = temporal_duration_first_non_zero_sign(parts.seconds)
+	if sign != 0 {
+		return sign
+	}
+	sign = temporal_duration_first_non_zero_sign(parts.milliseconds)
+	if sign != 0 {
+		return sign
+	}
+	sign = temporal_duration_first_non_zero_sign(parts.microseconds)
+	if sign != 0 {
+		return sign
+	}
+	sign = temporal_duration_first_non_zero_sign(parts.nanoseconds)
+	if sign != 0 {
+		return sign
+	}
+	return 0
+}
+
+fn temporal_duration_first_non_zero_sign(value f64) int {
+	if value < 0 {
+		return -1
+	}
+	if value > 0 {
+		return 1
 	}
 	return 0
 }

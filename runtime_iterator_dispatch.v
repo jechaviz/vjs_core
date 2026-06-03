@@ -1,14 +1,49 @@
 module veloscript_core
 
 fn builtin_iterator_constructor() Value {
-	mut hidden :=
-		function_with_metadata(global_native_function('Iterator'), 'Iterator', 0).hidden.clone()
-	hidden['concat'] = static_native_function('Iterator', 'concat')
-	hidden['from'] = static_native_function('Iterator', 'from')
-	hidden['prototype'] = builtin_iterator_prototype_reference()
-	hidden['zip'] = static_native_function('Iterator', 'zip')
-	hidden['zipKeyed'] = static_native_function('Iterator', 'zipKeyed')
-	return global_native_function('Iterator').with_hidden_static_methods(hidden)
+	return global_native_function('Iterator')
+}
+
+fn iterator_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.Iterator'
+}
+
+fn iterator_constructor_static_property_value(value Value, key string) Value {
+	return match key {
+		'concat' {
+			static_native_function('Iterator', 'concat')
+		}
+		'from' {
+			static_native_function('Iterator', 'from')
+		}
+		'prototype' {
+			if value_realm(value) == other_realm_name {
+				other_realm_iterator_prototype_object()
+			} else {
+				builtin_iterator_prototype_reference()
+			}
+		}
+		'zip' {
+			static_native_function('Iterator', 'zip')
+		}
+		'zipKeyed' {
+			static_native_function('Iterator', 'zipKeyed')
+		}
+		else {
+			undefined_value()
+		}
+	}
+}
+
+fn iterator_constructor_static_has_property(key string) bool {
+	return match key {
+		'concat', 'from', 'prototype', 'zip', 'zipKeyed' { true }
+		else { false }
+	}
+}
+
+fn iterator_constructor_static_property_names() []string {
+	return ['concat', 'from', 'prototype', 'zip', 'zipKeyed']
 }
 
 fn (mut runtime Runtime) call_iterator_static_values(name string, values []Value) !Value {

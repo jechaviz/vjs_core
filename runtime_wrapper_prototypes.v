@@ -47,7 +47,7 @@ fn (runtime Runtime) current_primitive_prototype(value Value) ?Value {
 		}
 		.bigint {
 			runtime.current_constructor_prototype_existing('BigInt') or {
-				builtin_bigint_prototype_object()
+				builtin_bigint_prototype_reference()
 			}
 		}
 		.str {
@@ -57,7 +57,7 @@ fn (runtime Runtime) current_primitive_prototype(value Value) ?Value {
 		}
 		.symbol {
 			runtime.current_constructor_prototype_existing('Symbol') or {
-				builtin_symbol_prototype_object()
+				builtin_symbol_prototype_reference()
 			}
 		}
 		else {

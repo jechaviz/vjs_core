@@ -161,7 +161,8 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 			return
 		}
 	}
-	if is_private_name(property) || global_object_assignment_prefers_hidden(target, property) {
+	if property == 'prototype' || is_private_name(property)
+		|| global_object_assignment_prefers_hidden(target, property) {
 		hidden[property] = value
 	} else if property in hidden {
 		hidden[property] = value
@@ -195,7 +196,8 @@ fn (mut runtime Runtime) assign_named_own_member(name string, base Value, proper
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
-	if property in hidden || global_object_assignment_prefers_hidden(target, property) {
+	if property == 'prototype' || property in hidden
+		|| global_object_assignment_prefers_hidden(target, property) {
 		hidden[property] = value
 	} else {
 		fields[property] = value
@@ -211,9 +213,8 @@ fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, pro
 		return
 	}
 	if property == 'lastIndex' {
-		runtime.assign_name(name,
-			runtime.regexp_value_preserve_identity(base,
-				regexp_with_last_index(base, int(to_number(value)))))
+		runtime.assign_name(name, runtime.regexp_value_preserve_identity(base, regexp_with_last_index(base,
+			int(to_number(value)))))
 		return
 	}
 	mut fields := base.fields.clone()

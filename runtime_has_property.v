@@ -35,25 +35,10 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if atomics_object_is_lazy(base) && atomics_object_has_property(key) {
 		return true
 	}
-	if promise_constructor_is_lazy(base) && promise_constructor_static_has_property(key) {
-		return true
-	}
-	if array_constructor_is_lazy(base) && array_constructor_static_has_property(key) {
-		return true
-	}
-	if object_constructor_is_lazy(base) && object_constructor_static_has_property(key) {
+	if lazy_constructor_static_has_property(base, key) {
 		return true
 	}
 	if test262_object_is_lazy(base) && test262_object_has_property(key) {
-		return true
-	}
-	if number_constructor_is_lazy(base) && number_constructor_static_has_property(key) {
-		return true
-	}
-	if regexp_constructor_is_lazy(base) && regexp_constructor_has_property(key) {
-		return true
-	}
-	if symbol_constructor_is_lazy(base) && symbol_constructor_static_has_property(key) {
 		return true
 	}
 	if string_prototype_is_reference(base) && string_prototype_reference_has_property(key) {
@@ -75,6 +60,12 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if number_prototype_is_reference(base) && number_prototype_reference_has_property(base, key) {
 		return true
 	}
+	if bigint_prototype_is_reference(base) && bigint_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if symbol_prototype_is_reference(base) && symbol_prototype_reference_has_property(base, key) {
+		return true
+	}
 	if object_prototype_is_reference(base) && object_prototype_reference_has_property(base, key) {
 		return true
 	}
@@ -90,6 +81,10 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 		return true
 	}
 	if error_prototype_is_reference(base) && error_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if temporal_zoned_date_time_prototype_is_reference(base)
+		&& temporal_zoned_date_time_prototype_reference_has_property(key) {
 		return true
 	}
 	if prototype := runtime.live_stored_prototype(base) {

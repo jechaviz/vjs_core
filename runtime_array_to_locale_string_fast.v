@@ -28,7 +28,8 @@ fn (runtime Runtime) number_to_locale_string_uses_default_path() bool {
 }
 
 fn (runtime Runtime) bigint_to_locale_string_uses_default_path() bool {
-	prototype := runtime.current_constructor_prototype('BigInt', builtin_bigint_prototype_object())
+	prototype := runtime.current_constructor_prototype('BigInt',
+		builtin_bigint_prototype_reference())
 	if stored_own_property_exists(prototype, 'toLocaleString') {
 		return false
 	}

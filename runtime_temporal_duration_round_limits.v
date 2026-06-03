@@ -39,6 +39,6 @@ fn (mut runtime Runtime) temporal_duration_validate_round_string_epoch(epoch_nan
 }
 
 fn temporal_duration_round_unit_needs_day_length(options TemporalDurationRoundOptions) bool {
-	return options.largest_unit in ['year', 'month', 'week', 'day']
-		|| options.smallest_unit in ['year', 'month', 'week', 'day']
+	return temporal_calendar_day_unit_name(options.largest_unit)
+		|| temporal_calendar_day_unit_name(options.smallest_unit)
 }

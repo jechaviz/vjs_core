@@ -8,6 +8,9 @@ fn typed_array_constructor_static_property_value(value Value, key string) Value 
 	if key == 'BYTES_PER_ELEMENT' {
 		return number_value(typed_array_bytes(name))
 	}
+	if key == 'prototype' {
+		return builtin_typed_array_prototype_reference(name)
+	}
 	if key in ['from', 'of'] {
 		return static_native_function(name, key)
 	}
@@ -27,7 +30,7 @@ fn typed_array_constructor_static_property_names(value Value) []string {
 		return []
 	}
 	name := value.text.all_after('Global.')
-	mut names := ['BYTES_PER_ELEMENT', 'from', 'of']
+	mut names := ['BYTES_PER_ELEMENT', 'from', 'of', 'prototype']
 	if name == 'Uint8Array' {
 		names << ['fromBase64', 'fromHex']
 	}
@@ -41,7 +44,7 @@ fn typed_array_constructor_species_key(value Value, key string) bool {
 
 fn typed_array_constructor_virtual_species_key(value Value, key string) bool {
 	return value.kind == .native_func && is_typed_array_native(value.text)
-		&& key == property_key(symbol_species_value())
+		&& key == symbol_species_property_key
 }
 
 fn typed_array_prototype_is_reference(value Value) bool {

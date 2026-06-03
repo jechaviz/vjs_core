@@ -504,6 +504,38 @@ fn builtin_symbol_prototype_object() Value {
 	}, 'Symbol', 'Symbol.prototype')
 }
 
+fn builtin_symbol_prototype_reference() Value {
+	return builtin_object_with_identity({}, {}, 'Symbol', 'Symbol.prototype')
+}
+
+fn symbol_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'Symbol' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:Symbol.prototype'
+}
+
+fn symbol_prototype_reference_property_value(value Value, key string) Value {
+	if !symbol_prototype_is_reference(value) || lazy_own_property_deleted(value, key) {
+		return undefined_value()
+	}
+	return match key {
+		'description' { symbol_description_getter_value() }
+		'toString' { symbol_prototype_native_function('toString', 0) }
+		'valueOf' { symbol_prototype_native_function('valueOf', 0) }
+		else { undefined_value() }
+	}
+}
+
+fn symbol_prototype_reference_has_property(value Value, key string) bool {
+	return symbol_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn symbol_prototype_method_names() []string {
+	return ['description', 'toString', 'valueOf']
+}
+
 fn symbol_prototype_member_value(name string, receiver Value) Value {
 	return match name {
 		'description' { symbol_description_value(receiver) }

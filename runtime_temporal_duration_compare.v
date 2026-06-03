@@ -291,14 +291,10 @@ fn temporal_duration_options_type_valid(options Value) bool {
 }
 
 fn temporal_duration_parts_equal(left TemporalDurationParts, right TemporalDurationParts) bool {
-	left_numbers := temporal_duration_numbers(left)
-	right_numbers := temporal_duration_numbers(right)
-	for index, left_number in left_numbers {
-		if left_number != right_numbers[index] {
-			return false
-		}
-	}
-	return true
+	return left.years == right.years && left.months == right.months && left.weeks == right.weeks
+		&& left.days == right.days && left.hours == right.hours && left.minutes == right.minutes
+		&& left.seconds == right.seconds && left.milliseconds == right.milliseconds
+		&& left.microseconds == right.microseconds && left.nanoseconds == right.nanoseconds
 }
 
 fn (mut runtime Runtime) temporal_duration_compare_magnitude_checked(parts TemporalDurationParts, relative_to TemporalPlainDateParts) !TemporalDurationMagnitude {

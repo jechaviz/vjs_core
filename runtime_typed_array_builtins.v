@@ -20,9 +20,7 @@ fn is_bigint_typed_array_constructor(name string) bool {
 }
 
 fn builtin_typed_array_constructor(name string) Value {
-	mut hidden := typed_array_constructor_hidden(name)
-	hidden['prototype'] = builtin_typed_array_prototype_reference(name)
-	return typed_array_constructor_with_intrinsic_parent(name, hidden)
+	return global_native_function(name)
 }
 
 fn typed_array_constructor_hidden(name string) map[string]Value {
@@ -38,7 +36,7 @@ fn typed_array_constructor_static_hidden(_name string) map[string]Value {
 }
 
 fn builtin_typed_array_constructor_reference(name string) Value {
-	return typed_array_constructor_with_intrinsic_parent(name, typed_array_constructor_hidden(name))
+	return global_native_function(name)
 }
 
 fn typed_array_constructor_with_intrinsic_parent(name string, hidden map[string]Value) Value {

@@ -30,7 +30,7 @@ fn is_temporal_now_native(name string) bool {
 }
 
 fn (mut runtime Runtime) call_temporal_now_values(name string, args []Value) !Value {
-	if name in ['plainDateISO', 'plainDateTimeISO', 'plainTimeISO', 'zonedDateTimeISO'] {
+	if temporal_now_requires_time_zone(name) {
 		runtime.temporal_now_validate_time_zone_arg(name, args)!
 		if runtime.throwing {
 			return undefined_value()

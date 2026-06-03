@@ -83,6 +83,10 @@ fn object_property_lookup(base Value, key string) Value {
 	if function_metadata.kind != .undefined {
 		return function_metadata
 	}
+	user_prototype := user_function_virtual_prototype_value(base, key)
+	if user_prototype.kind != .undefined {
+		return user_prototype
+	}
 	if function_prototype_is_reference(base) {
 		function_property := function_prototype_reference_property_value(base, key)
 		if function_property.kind != .undefined {
@@ -113,46 +117,14 @@ fn object_property_lookup(base Value, key string) Value {
 			return json_property
 		}
 	}
-	if promise_constructor_is_lazy(base) {
-		promise_property := promise_constructor_static_property_value(key)
-		if promise_property.kind != .undefined {
-			return promise_property
-		}
-	}
-	if array_constructor_is_lazy(base) {
-		array_property := array_constructor_static_property_value(key)
-		if array_property.kind != .undefined {
-			return array_property
-		}
-	}
-	if object_constructor_is_lazy(base) {
-		object_property := object_constructor_static_property_value(key)
-		if object_property.kind != .undefined {
-			return object_property
-		}
+	constructor_property := lazy_constructor_static_property_value(base, key)
+	if constructor_property.kind != .undefined {
+		return constructor_property
 	}
 	if test262_object_is_lazy(base) {
 		test262_property := test262_object_property_value(key)
 		if test262_property.kind != .undefined {
 			return test262_property
-		}
-	}
-	if number_constructor_is_lazy(base) {
-		number_property := number_constructor_static_property_value(key)
-		if number_property.kind != .undefined {
-			return number_property
-		}
-	}
-	if regexp_constructor_is_lazy(base) {
-		regexp_property := regexp_constructor_property_value(key)
-		if regexp_property.kind != .undefined {
-			return regexp_property
-		}
-	}
-	if symbol_constructor_is_lazy(base) {
-		symbol_property := symbol_constructor_static_property_value(key)
-		if symbol_property.kind != .undefined {
-			return symbol_property
 		}
 	}
 	if value := string_object_virtual_property(base, key) {
@@ -274,6 +246,12 @@ fn object_property_lookup(base Value, key string) Value {
 			return temporal_property
 		}
 	}
+	if temporal_zoned_date_time_prototype_is_reference(base) {
+		temporal_property := temporal_zoned_date_time_prototype_reference_property_value(key)
+		if temporal_property.kind != .undefined {
+			return temporal_property
+		}
+	}
 	if string_prototype_is_reference(base) {
 		string_property := string_prototype_reference_property_value(key)
 		if string_property.kind != .undefined {
@@ -286,10 +264,22 @@ fn object_property_lookup(base Value, key string) Value {
 			return number_property
 		}
 	}
+	if bigint_prototype_is_reference(base) {
+		bigint_property := bigint_prototype_reference_property_value(base, key)
+		if bigint_property.kind != .undefined {
+			return bigint_property
+		}
+	}
 	if boolean_prototype_is_reference(base) {
 		boolean_property := boolean_prototype_reference_property_value(key)
 		if boolean_property.kind != .undefined {
 			return boolean_property
+		}
+	}
+	if symbol_prototype_is_reference(base) {
+		symbol_property := symbol_prototype_reference_property_value(base, key)
+		if symbol_property.kind != .undefined {
+			return symbol_property
 		}
 	}
 	if object_prototype_is_reference(base) {
@@ -345,25 +335,10 @@ fn has_property(base Value, key string) bool {
 	if atomics_object_is_lazy(base) && atomics_object_has_property(key) {
 		return true
 	}
-	if promise_constructor_is_lazy(base) && promise_constructor_static_has_property(key) {
-		return true
-	}
-	if array_constructor_is_lazy(base) && array_constructor_static_has_property(key) {
-		return true
-	}
-	if object_constructor_is_lazy(base) && object_constructor_static_has_property(key) {
+	if lazy_constructor_static_has_property(base, key) {
 		return true
 	}
 	if test262_object_is_lazy(base) && test262_object_has_property(key) {
-		return true
-	}
-	if number_constructor_is_lazy(base) && number_constructor_static_has_property(key) {
-		return true
-	}
-	if regexp_constructor_is_lazy(base) && regexp_constructor_has_property(key) {
-		return true
-	}
-	if symbol_constructor_is_lazy(base) && symbol_constructor_static_has_property(key) {
 		return true
 	}
 	if function_prototype_is_reference(base) && function_prototype_reference_has_property(base, key) {
@@ -442,7 +417,13 @@ fn has_property(base Value, key string) bool {
 	if number_prototype_is_reference(base) && number_prototype_reference_has_property(base, key) {
 		return true
 	}
+	if bigint_prototype_is_reference(base) && bigint_prototype_reference_has_property(base, key) {
+		return true
+	}
 	if boolean_prototype_is_reference(base) && boolean_prototype_reference_has_property(key) {
+		return true
+	}
+	if symbol_prototype_is_reference(base) && symbol_prototype_reference_has_property(base, key) {
 		return true
 	}
 	if object_prototype_is_reference(base) && object_prototype_reference_has_property(base, key) {

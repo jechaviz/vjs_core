@@ -124,7 +124,7 @@ fn (mut runtime Runtime) temporal_duration_validate_total_zoned_time_target_text
 }
 
 fn temporal_duration_total_unit_needs_day_length(unit string) bool {
-	return unit in ['year', 'month', 'week', 'day']
+	return temporal_calendar_day_unit_name(unit)
 }
 
 fn temporal_instant_limit_nanoseconds_text() string {

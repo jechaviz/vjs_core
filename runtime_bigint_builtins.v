@@ -3,11 +3,35 @@ module veloscript_core
 import strings
 
 fn builtin_bigint_object() Value {
-	return global_native_function('BigInt').with_hidden_static_methods({
-		'asIntN':    static_native_function('BigInt', 'asIntN')
-		'asUintN':   static_native_function('BigInt', 'asUintN')
-		'prototype': builtin_bigint_prototype_object()
-	})
+	return global_native_function('BigInt')
+}
+
+fn bigint_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.BigInt'
+}
+
+fn bigint_constructor_static_property_value(key string) Value {
+	return match key {
+		'asIntN' { static_native_function('BigInt', 'asIntN') }
+		'asUintN' { static_native_function('BigInt', 'asUintN') }
+		'prototype' { builtin_bigint_prototype_reference() }
+		else { undefined_value() }
+	}
+}
+
+fn bigint_constructor_static_has_property(key string) bool {
+	return bigint_constructor_static_property_name(key)
+}
+
+fn bigint_constructor_static_property_name(key string) bool {
+	return match key {
+		'asIntN', 'asUintN', 'prototype' { true }
+		else { false }
+	}
+}
+
+fn bigint_constructor_static_property_names() []string {
+	return ['asIntN', 'asUintN', 'prototype']
 }
 
 fn bigint_constructor_value(value Value) !Value {
@@ -240,10 +264,47 @@ fn (mut runtime Runtime) call_bigint_member(name string, base Value, args []Expr
 
 fn builtin_bigint_prototype_object() Value {
 	return builtin_object_with_identity({}, {
+		'constructor':    global_native_function('BigInt')
 		'toLocaleString': bigint_prototype_native_function('toLocaleString', 0)
 		'toString':       bigint_prototype_native_function('toString', 1)
 		'valueOf':        bigint_prototype_native_function('valueOf', 0)
 	}, 'BigInt', 'BigInt.prototype')
+}
+
+fn builtin_bigint_prototype_reference() Value {
+	return Value{
+		kind:   .object
+		text:   'BigInt'
+		hidden: {
+			object_identity_key: string_value('object:BigInt.prototype')
+		}
+	}
+}
+
+fn bigint_prototype_is_reference(value Value) bool {
+	if value.kind != .object || value.text != 'BigInt' {
+		return false
+	}
+	identity := object_identity(value) or { return false }
+	return identity == 'object:BigInt.prototype'
+}
+
+fn bigint_prototype_reference_property_value(value Value, key string) Value {
+	if !bigint_prototype_is_reference(value) || lazy_own_property_deleted(value, key) {
+		return undefined_value()
+	}
+	return match key {
+		'constructor' { global_native_function('BigInt') }
+		else { bigint_prototype_member_value(key) }
+	}
+}
+
+fn bigint_prototype_reference_has_property(value Value, key string) bool {
+	return bigint_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn bigint_prototype_method_names() []string {
+	return ['constructor', 'toLocaleString', 'toString', 'valueOf']
 }
 
 fn bigint_prototype_member_value(name string) Value {
