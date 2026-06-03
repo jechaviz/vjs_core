@@ -82,6 +82,10 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string, obje
 	hidden[accessor_get_key('calendarId')] = temporal_calendar_carrier_prototype_getter(tag,
 		'calendarId')
 	if tag == temporal_plain_date_time_name {
+		for name in ['equals', 'toJSON', 'toLocaleString', 'toString', 'valueOf'] {
+			hidden[name] = temporal_calendar_carrier_prototype_method(tag, name,
+				temporal_plain_date_time_prototype_method_length(name))
+		}
 		hidden['toPlainDate'] = temporal_calendar_carrier_prototype_method(tag, 'toPlainDate', 0)
 		hidden['toPlainTime'] = temporal_calendar_carrier_prototype_method(tag, 'toPlainTime', 0)
 		hidden['toZonedDateTime'] = temporal_calendar_carrier_prototype_method(tag,
@@ -98,6 +102,13 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string, obje
 fn temporal_plain_date_time_accessor_names() []string {
 	return ['year', 'month', 'monthCode', 'day', 'hour', 'minute', 'second', 'millisecond',
 		'microsecond', 'nanosecond']
+}
+
+fn temporal_plain_date_time_prototype_method_length(name string) int {
+	return match name {
+		'equals' { 1 }
+		else { 0 }
+	}
 }
 
 fn temporal_calendar_carrier_prototype_getter(tag string, name string) Value {
@@ -282,6 +293,19 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 	expected_tag := temporal_calendar_carrier_prototype_expected_tag(func.text)
 	if expected_tag != '' && receiver.text != expected_tag {
 		return runtime.throw_type_error('${func.text} receiver is not ${expected_tag}')
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.equals' {
+		return runtime.temporal_plain_date_time_equals_value(receiver, _args)!
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.toString' {
+		return runtime.temporal_plain_date_time_to_string_value(receiver, _args)!
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.toJSON'
+		|| func.text == '${temporal_plain_date_time_name}.prototype.toLocaleString' {
+		return string_value(temporal_plain_date_time_iso_string(receiver))
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.valueOf' {
+		return runtime.throw_type_error('Temporal.PlainDateTime cannot be converted to a primitive')
 	}
 	if func.text == '${temporal_plain_date_time_name}.prototype.toPlainDate' {
 		return runtime.temporal_plain_date_time_to_plain_date_value(receiver)!
