@@ -78,8 +78,8 @@ fn test_process_memory_reservation_guard_defers_small_allocations() {
 		max_process_memory_bytes: u64(100) * 1024 * 1024
 	}, empty_dom()) or { panic(err.msg()) }
 	runtime.process_memory_checked_at_ms = 1
-	runtime.process_memory_checked_alloc_bytes = 0
-	runtime.allocated_bytes = 0
+	runtime.schedule_process_memory_reservation_guard(0)
+	runtime.allocated_bytes = runtime.process_memory_checked_alloc_bytes
 	sample_bytes :=
 		runtime_process_memory_reservation_sample_bytes(runtime.policy.max_process_memory_bytes)
 	assert !runtime.process_memory_reservation_guard_due(sample_bytes - 1)

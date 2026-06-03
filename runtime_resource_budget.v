@@ -118,9 +118,7 @@ fn (mut runtime Runtime) guard_process_memory_for_reservation(bytes int, label s
 	if runtime.process_memory_checked_at_ms == 0
 		|| runtime.process_memory_reservation_guard_due(bytes) {
 		runtime.guard_process_memory(label)!
-		if bytes > 0 {
-			runtime.process_memory_checked_alloc_bytes = runtime.allocated_bytes + bytes
-		}
+		runtime.schedule_process_memory_reservation_guard(bytes)
 	}
 }
 
@@ -128,15 +126,27 @@ fn (runtime Runtime) process_memory_reservation_guard_due(bytes int) bool {
 	if bytes <= 0 {
 		return false
 	}
+	if runtime.process_memory_next_alloc_check_bytes <= 0 {
+		return true
+	}
 	if runtime.allocated_bytes < runtime.process_memory_checked_alloc_bytes {
 		return true
 	}
-	sample_bytes :=
-		runtime_process_memory_reservation_sample_bytes(runtime.policy.max_process_memory_bytes)
-	if bytes >= sample_bytes {
-		return true
+	return runtime.allocated_bytes + bytes >= runtime.process_memory_next_alloc_check_bytes
+}
+
+fn (mut runtime Runtime) schedule_process_memory_reservation_guard(bytes int) {
+	limit := runtime.policy.max_process_memory_bytes
+	if limit == 0 {
+		return
 	}
-	return runtime.allocated_bytes + bytes - runtime.process_memory_checked_alloc_bytes >= sample_bytes
+	mut checked_bytes := runtime.allocated_bytes
+	if bytes > 0 {
+		checked_bytes += bytes
+	}
+	runtime.process_memory_checked_alloc_bytes = checked_bytes
+	runtime.process_memory_next_alloc_check_bytes = checked_bytes +
+		runtime_process_memory_reservation_sample_bytes_for(runtime.peak_process_memory_bytes, limit)
 }
 
 fn (mut runtime Runtime) guard_process_memory(label string) ! {
@@ -148,6 +158,7 @@ fn (mut runtime Runtime) guard_process_memory(label string) ! {
 	if runtime.process_memory_checked_at_ms > 0
 		&& now - runtime.process_memory_checked_at_ms < runtime_process_memory_sample_ms {
 		runtime.schedule_process_memory_guard(runtime.peak_process_memory_bytes, limit)
+		runtime.schedule_process_memory_reservation_guard(0)
 		return
 	}
 	runtime.process_memory_checked_at_ms = now
@@ -167,6 +178,7 @@ fn (mut runtime Runtime) guard_process_memory(label string) ! {
 		growth = runtime.collect_process_memory_growth(used)
 	}
 	runtime.schedule_process_memory_guard(growth, limit)
+	runtime.schedule_process_memory_reservation_guard(0)
 	if growth > limit {
 		return error(process_memory_budget_message(label, growth, limit))
 	}
