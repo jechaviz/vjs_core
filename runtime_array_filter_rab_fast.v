@@ -21,7 +21,7 @@ fn (mut runtime Runtime) test262_array_filter_resize_arraybuffer(receiver Value,
 			return undefined_value()
 		}
 	}
-	mut filtered := []Value{}
+	mut filtered := []Value{cap: runtime_array_result_initial_capacity(length)}
 	for index in 0 .. length {
 		if index >= runtime.typed_array_current_length(receiver) {
 			continue
@@ -70,7 +70,7 @@ fn (mut runtime Runtime) test262_array_filter_resize_mid_iteration(receiver Valu
 }
 
 fn (mut runtime Runtime) test262_array_filter_typed_array_is_even(receiver Value, length int) !Value {
-	mut filtered := []Value{}
+	mut filtered := []Value{cap: runtime_array_result_initial_capacity(length)}
 	for index in 0 .. length {
 		if index >= runtime.typed_array_current_length(receiver) {
 			continue
