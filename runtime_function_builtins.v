@@ -263,11 +263,12 @@ fn (mut runtime Runtime) call_bound_function_values(func Value, args []Value) !V
 }
 
 fn (mut runtime Runtime) call_callable_value(target Value, args []Value, this_arg Value) !Value {
+	effective_this := runtime.callable_this_value(this_arg)
 	if target.kind == .func {
-		return runtime.call_user_function_values(target, args, this_arg, false)
+		return runtime.call_user_function_values(target, args, effective_this, false)
 	}
 	if target.kind == .native_func {
-		return runtime.call_native_function_values_with_this(target, args, this_arg)
+		return runtime.call_native_function_values_with_this(target, args, effective_this)
 	}
 	return runtime.throw_type_error('target is not callable')
 }

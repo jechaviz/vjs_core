@@ -445,7 +445,7 @@ fn (mut runtime Runtime) array_flat_map_sparse_values(receiver Value, receiver_r
 		queued[index] = true
 	}
 	mut seen := map[int]bool{}
-	mut out := []Value{}
+	mut out := []Value{cap: runtime_array_result_initial_capacity(indices.len)}
 	mut cursor := 0
 	for cursor < indices.len {
 		index := indices[cursor]

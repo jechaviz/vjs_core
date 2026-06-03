@@ -89,7 +89,7 @@ fn (mut runtime Runtime) array_from_async_iterator_collect(source Value, mapper 
 		return array_value([])
 	}
 	mut current_iterator := iterator
-	mut out := []Value{}
+	mut out := []Value{cap: runtime_array_source_initial_capacity(source)}
 	mut index := 0
 	for {
 		step := runtime.array_from_iterator_next_value(current_iterator)!

@@ -197,7 +197,7 @@ fn (mut runtime Runtime) array_from_mapped_iterator_items(source Value, source_r
 	if runtime.throwing {
 		return []
 	}
-	mut items := []Value{}
+	mut items := []Value{cap: runtime_array_source_initial_capacity(source)}
 	mut index := 0
 	mut current_iterator := iterator
 	for {
@@ -258,13 +258,8 @@ fn (mut runtime Runtime) array_from_live_array_mapped_items(source Value, source
 }
 
 fn (mut runtime Runtime) array_from_mapped_item(item Value, index int, mapper Value, this_arg Value) !Value {
-	receiver := if is_runtime_global_object(this_arg) {
-		runtime.global_this_value()
-	} else {
-		this_arg
-	}
 	return runtime.call_callable_value_preserving_this_update(mapper, [item, number_value(index)],
-		receiver)
+		this_arg)
 }
 
 fn (mut runtime Runtime) array_from_iterator_object(source Value) !Value {

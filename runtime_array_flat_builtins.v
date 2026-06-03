@@ -20,7 +20,7 @@ fn (mut runtime Runtime) array_flat(base Value, args []Expr) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
-	mut out := []Value{}
+	mut out := []Value{cap: runtime_array_result_initial_capacity(length)}
 	runtime.flatten_array_like_items_with_length(base, if depth < 0 { 0 } else { depth }, length,
 		mut out)!
 	return runtime.array_filter_result(base, out)

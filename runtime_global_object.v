@@ -55,6 +55,14 @@ fn (runtime Runtime) live_global_object_value(base Value) Value {
 	return base
 }
 
+fn (runtime Runtime) callable_this_value(value Value) Value {
+	live := runtime.live_global_object_value(value)
+	if is_runtime_global_object(live) {
+		return global_object_reference_value(runtime.global_this_value())
+	}
+	return value
+}
+
 fn (runtime Runtime) global_object_data_property_value(base Value, key string) ?Value {
 	live := runtime.live_global_object_value(base)
 	if !is_runtime_global_object(live) {

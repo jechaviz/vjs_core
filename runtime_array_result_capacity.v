@@ -8,3 +8,10 @@ fn runtime_array_result_initial_capacity(length int) int {
 	}
 	return min_int(length, runtime_array_result_initial_capacity_limit)
 }
+
+fn runtime_array_source_initial_capacity(source Value) int {
+	if source.kind in [.array, .set, .map] {
+		return runtime_array_result_initial_capacity(source.items.len)
+	}
+	return 0
+}
