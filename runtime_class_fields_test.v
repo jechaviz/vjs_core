@@ -49,6 +49,13 @@ fn test_runtime_class_computed_symbol_field_name() {
 	assert result.value.display() == '8'
 }
 
+fn test_runtime_class_literal_method_and_field_names() {
+	source := 'class Box { "value"() { return 4; } 1() { return 5; } "field" = 6; static "make"() { return 7; } static 2 = 8; } var box = new Box(); box.value() + ":" + box[1]() + ":" + box.field + ":" + Box.make() + ":" + Box[2];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4:5:6:7:8'
+}
+
 fn test_runtime_class_static_block_updates_constructor() {
 	result := run('class Box { static value = 1; static { this.value += 2; this.extra = this.value * 2; } static read() { return this.extra; } } Box.value + ":" + Box.extra + ":" + Box.read();',
 		empty_dom(), strict_policy())

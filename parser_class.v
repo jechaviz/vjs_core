@@ -116,43 +116,41 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 }
 
 fn (mut p Parser) parse_class_element_name() !(string, bool, Expr, string) {
+	mut name, mut name_expr := p.parse_class_element_key('class element name')!
+	mut is_static := false
+	if name == 'static' && p.check_class_element_key_start() {
+		is_static = true
+		name, name_expr = p.parse_class_element_key('static class element name')!
+	}
+	mut accessor := ''
+	if (name == 'get' || name == 'set') && p.check_class_element_key_start() {
+		accessor = name
+		name, name_expr = p.parse_class_element_key('class accessor name')!
+	}
+	return name, is_static, name_expr, accessor
+}
+
+fn (p Parser) check_class_element_key_start() bool {
+	return p.check(.name) || p.check(.hash) || p.check(.lbracket) || p.check(.str)
+		|| p.check(.number)
+}
+
+fn (mut p Parser) parse_class_element_key(expected string) !(string, Expr) {
 	if p.match_kind(.hash) {
-		return '#${p.consume(.name, 'private class element name')!.lit}', false, Expr{}, ''
+		return '#${p.consume(.name, expected)!.lit}', Expr{}
 	}
 	if p.match_kind(.lbracket) {
 		name_expr := p.parse_expr()!
 		p.consume(.rbracket, ']')!
-		return '__computed__', false, name_expr, ''
+		return '__computed__', name_expr
 	}
-	mut name := p.consume(.name, 'class element name')!.lit
-	mut is_static := false
-	mut name_expr := Expr{}
-	if name == 'static' && (p.check(.name) || p.check(.hash) || p.check(.lbracket)) {
-		is_static = true
-		if p.match_kind(.lbracket) {
-			name_expr = p.parse_expr()!
-			p.consume(.rbracket, ']')!
-			name = '__computed__'
-		} else if p.match_kind(.hash) {
-			name = '#${p.consume(.name, 'private static class element name')!.lit}'
-		} else {
-			name = p.advance().lit
-		}
+	if p.match_kind(.str) {
+		return p.previous().lit, Expr{}
 	}
-	mut accessor := ''
-	if (name == 'get' || name == 'set') && (p.check(.name) || p.check(.hash) || p.check(.lbracket)) {
-		accessor = name
-		if p.match_kind(.lbracket) {
-			name_expr = p.parse_expr()!
-			p.consume(.rbracket, ']')!
-			name = '__computed__'
-		} else if p.match_kind(.hash) {
-			name = '#${p.consume(.name, 'private class accessor name')!.lit}'
-		} else {
-			name = p.advance().lit
-		}
+	if p.match_kind(.number) {
+		return object_literal_number_key(p.previous().lit), Expr{}
 	}
-	return name, is_static, name_expr, accessor
+	return p.consume(.name, expected)!.lit, Expr{}
 }
 
 fn (mut p Parser) parse_class_field(name string, is_static bool, name_expr Expr) !ClassField {
