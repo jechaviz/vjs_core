@@ -27,6 +27,8 @@ fn builtin_temporal_plain_time_constructor() Value {
 	hidden[descriptor_writable_key('name')] = bool_value(false)
 	hidden[descriptor_writable_key('prototype')] = bool_value(false)
 	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	hidden['compare'] = static_native_function(temporal_plain_time_name, 'compare')
+	hidden['from'] = static_native_function(temporal_plain_time_name, 'from')
 	return native_function_value(temporal_plain_time_native_name, 0).with_hidden_static_methods(hidden)
 }
 
@@ -69,6 +71,26 @@ fn temporal_plain_time_prototype_getter(name string) Value {
 
 fn is_temporal_plain_time_prototype_native(name string) bool {
 	return name.starts_with('${temporal_plain_time_name}.prototype.')
+}
+
+fn is_temporal_plain_time_static_native(name string) bool {
+	return name.starts_with('${temporal_plain_time_name}.')
+}
+
+fn temporal_plain_time_static_length(method string) int {
+	return match method {
+		'compare' { 2 }
+		'from' { 1 }
+		else { 0 }
+	}
+}
+
+fn (mut runtime Runtime) call_temporal_plain_time_static_values(name string, args []Value) !Value {
+	return match name {
+		'compare' { runtime.temporal_plain_time_compare_values(args)! }
+		'from' { runtime.temporal_plain_time_from_values(args)! }
+		else { error('unsupported ${temporal_plain_time_name}.${name}') }
+	}
 }
 
 fn (mut runtime Runtime) temporal_plain_time_construct_values(values []Value) !Value {
