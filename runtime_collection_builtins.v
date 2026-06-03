@@ -380,7 +380,7 @@ fn (mut runtime Runtime) new_set_values(values []Value, constructor Value) !Valu
 	if source.kind == .undefined || source.kind == .null {
 		return runtime.collection_value_with_identity(set_value_with_constructor([], constructor))
 	}
-	mut items := []Value{}
+	mut items := []Value{cap: runtime_collection_source_initial_capacity(source)}
 	for item in runtime.iterable_items_value(source)! {
 		set_insert(mut items, item)
 	}
@@ -395,7 +395,7 @@ fn (mut runtime Runtime) new_map(args []Expr) !Value {
 	if source.kind == .undefined || source.kind == .null {
 		return runtime.collection_value_with_identity(map_value([]))
 	}
-	mut entries := []Value{}
+	mut entries := []Value{cap: runtime_collection_source_initial_capacity(source)}
 	for entry in runtime.iterable_items_value(source)! {
 		pair := runtime.iterable_entry_key_value_pair(entry, 'Map constructor')!
 		if runtime.throwing {
@@ -414,7 +414,7 @@ fn (mut runtime Runtime) new_weak_set(args []Expr) !Value {
 	if source.kind == .undefined || source.kind == .null {
 		return runtime.collection_value_with_identity(weak_set_value([]))
 	}
-	mut items := []Value{}
+	mut items := []Value{cap: runtime_collection_source_initial_capacity(source)}
 	for item in runtime.iterable_items_value(source)! {
 		validate_weak_key('WeakSet', item)!
 		set_insert(mut items, item)
@@ -430,7 +430,7 @@ fn (mut runtime Runtime) new_weak_map(args []Expr) !Value {
 	if source.kind == .undefined || source.kind == .null {
 		return runtime.collection_value_with_identity(weak_map_value([]))
 	}
-	mut entries := []Value{}
+	mut entries := []Value{cap: runtime_collection_source_initial_capacity(source)}
 	for entry in runtime.iterable_items_value(source)! {
 		pair := runtime.iterable_entry_key_value_pair(entry, 'WeakMap constructor')!
 		if runtime.throwing {
@@ -457,7 +457,7 @@ fn (mut runtime Runtime) map_group_by_values(values []Value) !Value {
 	if callback.kind != .func && callback.kind != .native_func {
 		return error('Map.groupBy callback must be a function')
 	}
-	mut entries := []Value{}
+	mut entries := []Value{cap: runtime_collection_source_initial_capacity(values[0])}
 	for index, item in runtime.iterable_items_value(values[0])! {
 		key :=
 			runtime.call_callable_value(callback, [item, number_value(index)], undefined_value())!

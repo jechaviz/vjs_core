@@ -153,7 +153,7 @@ fn (mut runtime Runtime) set_like_record_has(record SetLikeRecord, value Value) 
 }
 
 fn (mut runtime Runtime) set_intersection_record_items(receiver Value, other SetLikeRecord) ![]Value {
-	mut items := []Value{}
+	mut items := []Value{cap: runtime_collection_result_initial_capacity(receiver.items.len)}
 	if f64(receiver.items.len) <= other.size {
 		for item in receiver.items {
 			if runtime.set_like_record_has(other, item)! {
@@ -179,7 +179,7 @@ fn (mut runtime Runtime) set_intersection_record_items(receiver Value, other Set
 
 fn (mut runtime Runtime) set_difference_record_items(receiver Value, other SetLikeRecord) ![]Value {
 	if f64(receiver.items.len) <= other.size {
-		mut items := []Value{}
+		mut items := []Value{cap: runtime_collection_result_initial_capacity(receiver.items.len)}
 		for item in receiver.items {
 			if !runtime.set_like_record_has(other, item)! {
 				set_insert(mut items, item)
@@ -421,7 +421,8 @@ fn constructor_extends_collection(constructor Value, name string) bool {
 }
 
 fn set_union_items(left []Value, right []Value) []Value {
-	mut items := left.clone()
+	mut items := []Value{cap: runtime_collection_append_capacity(left.len, right.len)}
+	items << left
 	for item in right {
 		set_insert(mut items, item)
 	}
@@ -429,7 +430,8 @@ fn set_union_items(left []Value, right []Value) []Value {
 }
 
 fn set_intersection_items(left []Value, right []Value) []Value {
-	mut items := []Value{}
+	mut items := []Value{cap: runtime_collection_result_initial_capacity(min_int(left.len,
+		right.len))}
 	for item in left {
 		if set_index(right, item) >= 0 {
 			items << item
@@ -439,7 +441,7 @@ fn set_intersection_items(left []Value, right []Value) []Value {
 }
 
 fn set_difference_items(left []Value, right []Value) []Value {
-	mut items := []Value{}
+	mut items := []Value{cap: runtime_collection_result_initial_capacity(left.len)}
 	for item in left {
 		if set_index(right, item) < 0 {
 			items << item
