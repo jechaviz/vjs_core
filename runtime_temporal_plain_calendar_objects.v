@@ -82,8 +82,8 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string, obje
 	hidden[accessor_get_key('calendarId')] = temporal_calendar_carrier_prototype_getter(tag,
 		'calendarId')
 	if tag == temporal_plain_date_time_name {
-		for name in ['equals', 'toJSON', 'toLocaleString', 'toString', 'valueOf', 'with',
-			'withCalendar', 'withPlainTime'] {
+		for name in ['add', 'equals', 'subtract', 'toJSON', 'toLocaleString', 'toString', 'valueOf',
+			'with', 'withCalendar', 'withPlainTime'] {
 			hidden[name] = temporal_calendar_carrier_prototype_method(tag, name,
 				temporal_plain_date_time_prototype_method_length(name))
 		}
@@ -107,7 +107,7 @@ fn temporal_plain_date_time_accessor_names() []string {
 
 fn temporal_plain_date_time_prototype_method_length(name string) int {
 	return match name {
-		'equals', 'with', 'withCalendar' { 1 }
+		'add', 'equals', 'subtract', 'with', 'withCalendar' { 1 }
 		else { 0 }
 	}
 }
@@ -294,6 +294,12 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 	expected_tag := temporal_calendar_carrier_prototype_expected_tag(func.text)
 	if expected_tag != '' && receiver.text != expected_tag {
 		return runtime.throw_type_error('${func.text} receiver is not ${expected_tag}')
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.add' {
+		return runtime.temporal_plain_date_time_add_or_subtract_value(receiver, _args, 'add')!
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.subtract' {
+		return runtime.temporal_plain_date_time_add_or_subtract_value(receiver, _args, 'subtract')!
 	}
 	if func.text == '${temporal_plain_date_time_name}.prototype.equals' {
 		return runtime.temporal_plain_date_time_equals_value(receiver, _args)!
