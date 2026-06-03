@@ -29,8 +29,7 @@ fn is_array_length(value f64) bool {
 }
 
 fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr) !Value {
-	if is_typed_array_value(base)
-		&& target.value in ['slice', 'subarray', 'set', 'setFromBase64', 'setFromHex', 'toBase64', 'toHex', 'at', 'join', 'toLocaleString', 'toReversed', 'toSorted', 'with', 'fill', 'copyWithin', 'reverse', 'sort', 'map', 'filter', 'every', 'forEach', 'some', 'find', 'findIndex', 'findLast', 'findLastIndex', 'reduce', 'reduceRight', 'includes', 'indexOf', 'lastIndexOf', 'keys', 'values', 'entries'] {
+	if is_typed_array_value(base) && typed_array_direct_array_member_name(target.value) {
 		return runtime.call_typed_array_member(target, base, args)!
 	}
 	if stored_own_property_exists(base, target.value) {
@@ -221,6 +220,21 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 				return runtime.call_object_prototype_member(target.value, base, args)
 			}
 			return error('unsupported Array.prototype.${target.value}')
+		}
+	}
+}
+
+fn typed_array_direct_array_member_name(name string) bool {
+	return match name {
+		'at', 'copyWithin', 'entries', 'every', 'fill', 'filter', 'find', 'findIndex', 'findLast',
+		'findLastIndex', 'forEach', 'includes', 'indexOf', 'join', 'keys', 'lastIndexOf', 'map',
+		'reduce', 'reduceRight', 'reverse', 'set', 'setFromBase64', 'setFromHex', 'slice', 'some',
+		'sort', 'subarray', 'toBase64', 'toHex', 'toLocaleString', 'toReversed', 'toSorted',
+		'values', 'with' {
+			true
+		}
+		else {
+			false
 		}
 	}
 }
