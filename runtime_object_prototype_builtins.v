@@ -128,7 +128,7 @@ fn (mut runtime Runtime) collection_to_string_tag_property(name string, receiver
 		}
 		return undefined_value()
 	}
-	prototype := runtime.current_constructor_prototype(name, collection_prototype_object(name, []))
+	prototype := runtime.current_constructor_prototype(name, collection_prototype_object(name))
 	value := runtime.prototype_own_property_value(prototype, key, receiver)!
 	if value.kind != .undefined || has_own_property(prototype, key) {
 		return value

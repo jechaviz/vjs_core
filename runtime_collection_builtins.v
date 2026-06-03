@@ -30,17 +30,14 @@ fn builtin_weak_set_constructor() Value {
 }
 
 fn builtin_map_prototype_object() Value {
-	return collection_prototype_object('Map', ['clear', 'delete', 'entries', 'forEach', 'get',
-		'getOrInsert', 'getOrInsertComputed', 'has', 'keys', 'set', 'values'])
+	return collection_prototype_object('Map')
 }
 
 fn builtin_set_prototype_object() Value {
-	return collection_prototype_object('Set', ['add', 'clear', 'delete', 'entries', 'forEach',
-		'has', 'keys', 'values', 'union', 'intersection', 'difference', 'symmetricDifference',
-		'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'])
+	return collection_prototype_object('Set')
 }
 
-fn collection_prototype_object(name string, _methods []string) Value {
+fn collection_prototype_object(name string) Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
 		'constructor': collection_constructor_property(name)
@@ -71,24 +68,6 @@ fn collection_prototype_owner(value Value) string {
 	return value.text.all_before('.prototype')
 }
 
-fn collection_method_length(method string) int {
-	return match method {
-		'set', 'getOrInsert', 'getOrInsertComputed' {
-			2
-		}
-		'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf',
-		'isDisjointFrom' {
-			1
-		}
-		'add', 'delete', 'forEach', 'get', 'has' {
-			1
-		}
-		else {
-			0
-		}
-	}
-}
-
 fn collection_constructor_property(name string) Value {
 	mut hidden := {
 		'prototype': collection_constructor_prototype_reference(name)
@@ -104,51 +83,6 @@ fn collection_constructor_prototype_reference(name string) Value {
 		return weak_collection_prototype_reference(name)
 	}
 	return collection_prototype_reference(name)
-}
-
-fn collection_prototype_native_function(owner string, method string, length int) Value {
-	return function_with_metadata(native_function_value('${owner}.prototype.${method}', 0), if method == 'get.size' {
-		'get size'
-	} else {
-		method
-	}, length)
-}
-
-fn collection_prototype_member_value(owner string, method string) Value {
-	if method == 'constructor' {
-		return collection_constructor_property(owner)
-	}
-	if method == accessor_get_key('size') {
-		return collection_prototype_native_function(owner, 'get.size', 0)
-	}
-	if method == property_key(symbol_iterator_value()) {
-		return if owner == 'Set' {
-			collection_prototype_native_function(owner, 'values',
-				collection_method_length('values'))
-		} else {
-			collection_prototype_native_function(owner, 'entries', 0)
-		}
-	}
-	if owner == 'Set' && method == 'keys' {
-		return collection_prototype_native_function(owner, 'values',
-			collection_method_length('values'))
-	}
-	if owner == 'Set'
-		&& method in ['add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys', 'values', 'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom'] {
-		return collection_prototype_native_function(owner, method, collection_method_length(method))
-	}
-	if owner == 'Map'
-		&& method in ['clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'keys', 'set', 'values'] {
-		return collection_prototype_native_function(owner, method, collection_method_length(method))
-	}
-	if owner == 'WeakSet' && method in ['add', 'delete', 'has'] {
-		return collection_prototype_native_function(owner, method, collection_method_length(method))
-	}
-	if owner == 'WeakMap'
-		&& method in ['delete', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'set'] {
-		return collection_prototype_native_function(owner, method, collection_method_length(method))
-	}
-	return undefined_value()
 }
 
 fn collection_prototype_reference_property_value(value Value, key string) Value {
@@ -167,23 +101,6 @@ fn collection_prototype_reference_has_property(value Value, key string) bool {
 		return true
 	}
 	return collection_prototype_reference_property_value(value, key).kind != .undefined
-}
-
-fn collection_prototype_method_names(owner string) []string {
-	return match owner {
-		'Map' {
-			['constructor', 'size', 'clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert',
-				'getOrInsertComputed', 'has', 'keys', 'set', 'values']
-		}
-		'Set' {
-			['constructor', 'size', 'add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys',
-				'values', 'union', 'intersection', 'difference', 'symmetricDifference',
-				'isSubsetOf', 'isSupersetOf', 'isDisjointFrom']
-		}
-		else {
-			[]string{}
-		}
-	}
 }
 
 fn collection_prototype_own_property(base Value, key string) OwnProperty {
@@ -234,9 +151,15 @@ fn (mut runtime Runtime) call_collection_prototype_native_values(native_name str
 	owner := native_name.all_before('.prototype.')
 	method := native_name.all_after('.prototype.')
 	if owner == 'Map' && receiver.kind == .map && receiver.text == '' {
+		if array_value := collection_detached_iteration_array_value(owner, method, receiver) {
+			return array_value
+		}
 		return runtime.call_map_prototype_value_method(method, receiver, values)
 	}
 	if owner == 'Set' && receiver.kind == .set && receiver.text == '' {
+		if array_value := collection_detached_iteration_array_value(owner, method, receiver) {
+			return array_value
+		}
 		if is_set_composition_method(method) {
 			return runtime.call_set_composition_value_method(method, receiver, values)
 		}
@@ -249,6 +172,29 @@ fn (mut runtime Runtime) call_collection_prototype_native_values(native_name str
 		return runtime.call_weak_set_prototype_value_method(method, receiver, values)
 	}
 	return runtime.throw_type_error('${owner}.prototype.${method} receiver has incompatible type')
+}
+
+fn collection_detached_iteration_array_value(owner string, method string, receiver Value) ?Value {
+	return match owner {
+		'Map' {
+			match method {
+				'keys' { map_keys(receiver.items) }
+				'values' { map_values(receiver.items) }
+				'entries' { map_entries(receiver.items) }
+				else { return none }
+			}
+		}
+		'Set' {
+			match method {
+				'keys', 'values' { array_value(receiver.items.clone()) }
+				'entries' { set_entries(receiver.items) }
+				else { return none }
+			}
+		}
+		else {
+			none
+		}
+	}
 }
 
 fn (mut runtime Runtime) call_set_prototype_value_method(method string, receiver Value, values []Value) !Value {

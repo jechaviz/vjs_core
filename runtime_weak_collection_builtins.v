@@ -1,8 +1,7 @@
 module veloscript_core
 
 fn builtin_weak_map_prototype_object() Value {
-	return weak_collection_prototype_object('WeakMap', ['delete', 'get', 'getOrInsert',
-		'getOrInsertComputed', 'has', 'set'])
+	return weak_collection_prototype_object('WeakMap')
 }
 
 fn builtin_weak_map_prototype_reference() Value {
@@ -10,14 +9,14 @@ fn builtin_weak_map_prototype_reference() Value {
 }
 
 fn builtin_weak_set_prototype_object() Value {
-	return weak_collection_prototype_object('WeakSet', ['add', 'delete', 'has'])
+	return weak_collection_prototype_object('WeakSet')
 }
 
 fn builtin_weak_set_prototype_reference() Value {
 	return weak_collection_prototype_reference('WeakSet')
 }
 
-fn weak_collection_prototype_object(name string, _methods []string) Value {
+fn weak_collection_prototype_object(name string) Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
 		'constructor': collection_constructor_property(name)
@@ -68,10 +67,15 @@ fn weak_collection_prototype_has_property(value Value, key string) bool {
 
 fn weak_collection_prototype_method_names(owner string) []string {
 	return match owner {
-		'WeakMap' { ['constructor', 'delete', 'get', 'getOrInsert', 'getOrInsertComputed', 'has',
-				'set'] }
-		'WeakSet' { ['constructor', 'add', 'delete', 'has'] }
-		else { []string{} }
+		'WeakMap' {
+			['constructor', 'delete', 'get', 'getOrInsert', 'getOrInsertComputed', 'has', 'set']
+		}
+		'WeakSet' {
+			['constructor', 'add', 'delete', 'has']
+		}
+		else {
+			[]string{}
+		}
 	}
 }
 
