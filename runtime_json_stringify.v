@@ -156,7 +156,7 @@ fn json_array(value Value, context JsonStringifyContext, depth int) !string {
 			} else {
 				out.write_string(',\n')
 			}
-			out.write_string(json_indent(context, depth + 1))
+			json_write_indent(mut out, context, depth + 1)
 			out.write_string(encoded)
 		}
 	}
@@ -168,7 +168,7 @@ fn json_array(value Value, context JsonStringifyContext, depth int) !string {
 		return '[]'
 	}
 	out.write_u8(`\n`)
-	out.write_string(json_indent(context, depth))
+	json_write_indent(mut out, context, depth)
 	out.write_u8(`]`)
 	return out.str()
 }
@@ -199,7 +199,7 @@ fn json_object(value Value, context JsonStringifyContext, depth int) !string {
 			} else {
 				out.write_string(',\n')
 			}
-			out.write_string(json_indent(context, depth + 1))
+			json_write_indent(mut out, context, depth + 1)
 			out.write_string(quoted_key)
 			out.write_string(': ')
 			out.write_string(encoded)
@@ -214,7 +214,7 @@ fn json_object(value Value, context JsonStringifyContext, depth int) !string {
 		return '{}'
 	}
 	out.write_u8(`\n`)
-	out.write_string(json_indent(context, depth))
+	json_write_indent(mut out, context, depth)
 	out.write_u8(`}`)
 	return out.str()
 }
@@ -234,8 +234,10 @@ fn json_object_keys(value Value, context JsonStringifyContext) []string {
 	return keys
 }
 
-fn json_indent(context JsonStringifyContext, depth int) string {
-	return repeat_ascii(context.gap, depth)
+fn json_write_indent(mut out strings.Builder, context JsonStringifyContext, depth int) {
+	for _ in 0 .. depth {
+		out.write_string(context.gap)
+	}
 }
 
 fn json_quote(text string) string {
