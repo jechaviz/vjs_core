@@ -102,6 +102,12 @@ fn test_runtime_temporal_plain_time_prototype_string_equals_and_valueof() {
 	assert result.value.display() == '13:37:00|15:23:30.123456789|15:23:30.123456789|true|true|TypeError,TypeError,TypeError|1|0|0'
 }
 
+fn test_runtime_temporal_plain_time_with_merges_fields_and_overflow() {
+	source := 'var t = new Temporal.PlainTime(15, 23, 30, 123, 456, 789); var a = t.with({ minute: 10, nanosecond: 999 }); var b = t.with({ hour: 25, minute: -1 }, { overflow: "constrain" }); var caught = []; for (var action of [function () { t.with({}); }, function () { t.with(t); }, function () { t.with({ hour: 25 }, { overflow: "reject" }); }, function () { t.with({ hour: 1 }, null); }]) { try { action(); caught.push("none"); } catch (e) { caught.push(e.name); } } [a.toString(), b.toString(), t.toString(), caught.join(","), Temporal.PlainTime.prototype.with.length].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '15:10:30.123456999|23:00:30.123456789|15:23:30.123456789|TypeError,TypeError,RangeError,TypeError|1'
+}
+
 fn test_runtime_temporal_now_returns_temporal_objects() {
 	source := 'var i = Temporal.Now.instant(); var d = Temporal.Now.plainDateISO(); var dt = Temporal.Now.plainDateTimeISO(); var t = Temporal.Now.plainTimeISO(); var z = Temporal.Now.zonedDateTimeISO(); (i instanceof Temporal.Instant) + ":" + d.calendarId + ":" + dt.calendarId + ":" + (t instanceof Temporal.PlainTime) + ":" + (z instanceof Temporal.ZonedDateTime) + ":" + z.calendarId + ":" + z.timeZoneId + ":" + Temporal.Now.timeZoneId();'
 	result := run(source, empty_dom(), strict_policy())

@@ -58,17 +58,21 @@ fn (mut runtime Runtime) to_temporal_plain_time_parts(value Value, options Tempo
 
 fn (mut runtime Runtime) temporal_plain_time_from_options(args []Value) !TemporalPlainTimeFromOptions {
 	value := if args.len > 1 { args[1] } else { undefined_value() }
+	return runtime.temporal_plain_time_options_from_value(value, 'Temporal.PlainTime.from')!
+}
+
+fn (mut runtime Runtime) temporal_plain_time_options_from_value(value Value, context string) !TemporalPlainTimeFromOptions {
 	if value.kind == .undefined {
 		return TemporalPlainTimeFromOptions{}
 	}
 	if !is_ecmascript_object_value(value) {
-		runtime.throw_type_error('Temporal.PlainTime.from options must be an object')
+		runtime.throw_type_error('${context} options must be an object')
 		return TemporalPlainTimeFromOptions{}
 	}
 	overflow := runtime.temporal_plain_time_string_option(value, 'overflow', [
 		'constrain',
 		'reject',
-	], 'constrain')!
+	], 'constrain', context)!
 	if runtime.throwing {
 		return TemporalPlainTimeFromOptions{}
 	}
@@ -77,7 +81,7 @@ fn (mut runtime Runtime) temporal_plain_time_from_options(args []Value) !Tempora
 	}
 }
 
-fn (mut runtime Runtime) temporal_plain_time_string_option(options Value, name string, allowed []string, fallback string) !string {
+fn (mut runtime Runtime) temporal_plain_time_string_option(options Value, name string, allowed []string, fallback string, context string) !string {
 	value := runtime.object_get_property_value(options, name)!
 	if runtime.throwing || value.kind == .undefined {
 		return fallback
@@ -87,7 +91,7 @@ fn (mut runtime Runtime) temporal_plain_time_string_option(options Value, name s
 		return ''
 	}
 	if text !in allowed {
-		runtime.throw_js_error('RangeError', 'Temporal.PlainTime.from ${name} is invalid')
+		runtime.throw_js_error('RangeError', '${context} ${name} is invalid')
 		return ''
 	}
 	return text

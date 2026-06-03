@@ -57,7 +57,7 @@ fn temporal_plain_time_prototype_hidden() map[string]Value {
 }
 
 fn temporal_plain_time_add_prototype_methods(mut hidden map[string]Value) {
-	for name in ['equals', 'toJSON', 'toLocaleString', 'toString', 'valueOf'] {
+	for name in ['equals', 'toJSON', 'toLocaleString', 'toString', 'valueOf', 'with'] {
 		hidden[name] = temporal_plain_time_prototype_method(name,
 			temporal_plain_time_prototype_method_length(name))
 	}
@@ -70,7 +70,7 @@ fn temporal_plain_time_prototype_method(name string, length int) Value {
 
 fn temporal_plain_time_prototype_method_length(name string) int {
 	return match name {
-		'equals' { 1 }
+		'equals', 'with' { 1 }
 		else { 0 }
 	}
 }
@@ -196,6 +196,9 @@ fn (mut runtime Runtime) call_temporal_plain_time_prototype_native_values(func V
 	}
 	if func.text == '${temporal_plain_time_name}.prototype.valueOf' {
 		return runtime.throw_type_error('Temporal.PlainTime cannot be converted to a primitive')
+	}
+	if func.text == '${temporal_plain_time_name}.prototype.with' {
+		return runtime.temporal_plain_time_with_value(parts, args)!
 	}
 	method := func.text.all_after('${temporal_plain_time_name}.prototype.get.')
 	return match method {
