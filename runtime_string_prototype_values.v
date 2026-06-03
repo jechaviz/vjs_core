@@ -10,10 +10,11 @@ fn (mut runtime Runtime) call_string_prototype_value_method(name string, text st
 	return match name {
 		'charAt' {
 			index := runtime.string_value_index(values, 0, 0.0)!
-			if index < 0 || index >= text.len {
+			units := utf16_code_units(text)
+			if index < 0 || index >= units.len {
 				string_value('')
 			} else {
-				string_value(text[index].ascii_str())
+				string_value(string_from_utf16_units([units[index]]))
 			}
 		}
 		'charCodeAt' {
@@ -36,11 +37,12 @@ fn (mut runtime Runtime) call_string_prototype_value_method(name string, text st
 		}
 		'at' {
 			index := runtime.string_value_index(values, 0, 0.0)!
-			real_index := relative_index(index, text.len)
-			if real_index < 0 || real_index >= text.len {
+			units := utf16_code_units(text)
+			real_index := relative_index(index, units.len)
+			if real_index < 0 || real_index >= units.len {
 				undefined_value()
 			} else {
-				string_value(text[real_index].ascii_str())
+				string_value(string_from_utf16_units([units[real_index]]))
 			}
 		}
 		'indexOf' {

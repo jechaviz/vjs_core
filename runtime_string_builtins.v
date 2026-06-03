@@ -9,11 +9,12 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 	}
 	match name {
 		'charAt' {
-			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
-			if index < 0 || index >= base.text.len {
+			index := runtime.string_code_unit_index_arg(args)!
+			units := utf16_code_units(base.text)
+			if index < 0 || index >= units.len {
 				return string_value('')
 			}
-			return string_value(base.text[index].ascii_str())
+			return string_value(string_from_utf16_units([units[index]]))
 		}
 		'charCodeAt' {
 			index := runtime.string_code_unit_index_arg(args)!
@@ -32,12 +33,13 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return number_value(utf16_code_point_at(units, index))
 		}
 		'at' {
-			index := if args.len > 0 { int(runtime.eval_expr(args[0])!.number) } else { 0 }
-			real_index := relative_index(index, base.text.len)
-			if real_index < 0 || real_index >= base.text.len {
+			index := runtime.string_code_unit_index_arg(args)!
+			units := utf16_code_units(base.text)
+			real_index := relative_index(index, units.len)
+			if real_index < 0 || real_index >= units.len {
 				return undefined_value()
 			}
-			return string_value(base.text[real_index].ascii_str())
+			return string_value(string_from_utf16_units([units[real_index]]))
 		}
 		'indexOf' {
 			needle := runtime.string_expr_arg(args, 0, 'undefined')!
