@@ -268,7 +268,7 @@ fn json_quote(text string) string {
 			}
 			else {
 				if ch < 0x20 {
-					out.write_string(json_unicode_escape(int(ch)))
+					json_write_unicode_escape(mut out, int(ch))
 				} else {
 					out.write_u8(ch)
 				}
@@ -279,8 +279,11 @@ fn json_quote(text string) string {
 	return out.str()
 }
 
-fn json_unicode_escape(code int) string {
+fn json_write_unicode_escape(mut out strings.Builder, code int) {
 	hex := '0123456789abcdef'
-	return '\\u' + hex[(code >> 12) & 0xf].ascii_str() + hex[(code >> 8) & 0xf].ascii_str() +
-		hex[(code >> 4) & 0xf].ascii_str() + hex[code & 0xf].ascii_str()
+	out.write_string('\\u')
+	out.write_u8(hex[(code >> 12) & 0xf])
+	out.write_u8(hex[(code >> 8) & 0xf])
+	out.write_u8(hex[(code >> 4) & 0xf])
+	out.write_u8(hex[code & 0xf])
 }
