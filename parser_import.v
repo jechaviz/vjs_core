@@ -16,6 +16,21 @@ fn import_declaration_next_kind(kind TokenKind) bool {
 }
 
 fn (mut p Parser) parse_import_stmt() !Stmt {
+	if p.match_name('source') {
+		local := p.consume(.name, 'source import binding')!.lit
+		source := p.consume_import_from()!
+		return Stmt{
+			kind:    .expr
+			mode:    'import_source'
+			name:    source
+			imports: [
+				ModuleImportSpec{
+					imported: 'source'
+					local:    local
+				},
+			]
+		}
+	}
 	if p.match_kind(.str) {
 		source := p.previous().lit
 		p.consume_import_attributes()!

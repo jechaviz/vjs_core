@@ -18,6 +18,12 @@ fn (mut runtime Runtime) bind_static_imports(stmts []Stmt) ! {
 					runtime.declare_const(stmt.imports[0].local, namespace)
 				}
 			}
+			'import_source' {
+				if stmt.imports.len > 0 {
+					runtime.declare_const(stmt.imports[0].local,
+						runtime.module_source_object(stmt.name)!)
+				}
+			}
 			else {}
 		}
 	}
@@ -60,6 +66,25 @@ fn (mut runtime Runtime) module_namespace(source string) !Value {
 	namespace := module_runtime.export_namespace(program.stmts)!
 	runtime.module_cache[source] = namespace
 	return namespace
+}
+
+fn (mut runtime Runtime) module_source_object(source string) !Value {
+	if cached := runtime.module_source_cache[source] {
+		return cached
+	}
+	module_source := runtime.modules[source] or {
+		if runtime.strict_modules {
+			return error('module not found ${source}')
+		}
+		object := runtime.module_source_object_value(source)
+		runtime.module_source_cache[source] = object
+		return object
+	}
+	runtime.policy.validate_source(module_source)!
+	parse(module_source)!
+	object := runtime.module_source_object_value(source)
+	runtime.module_source_cache[source] = object
+	return object
 }
 
 fn (mut runtime Runtime) export_namespace(stmts []Stmt) !Value {

@@ -32,3 +32,37 @@ fn test_runtime_dynamic_import_supports_detached_call() {
 	assert result.ok
 	assert result.value.display() == '7'
 }
+
+fn test_runtime_source_import_binds_abstract_module_source_without_evaluating_module() {
+	source := 'import source mod from "dep"; Object.prototype.toString.call(mod) + ":" + typeof mod + ":" + mod.value;'
+	result := run_with_modules(source, {
+		'dep': 'throw new Error("should not evaluate"); export const value = 9;'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object ModuleSource]:object:undefined'
+}
+
+fn test_runtime_source_import_reuses_module_source_identity() {
+	source := 'import source left from "dep"; import source right from "dep"; left === right;'
+	result := run_with_modules(source, {
+		'dep': 'export const value = 1;'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_source_import_is_lexical_binding() {
+	source := 'import source mod from "dep"; mod = 1;'
+	result := run_with_modules(source, {
+		'dep': 'export const value = 1;'
+	}, empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('assignment to const name mod')
+}
+
+fn test_runtime_strict_source_import_rejects_missing_module() {
+	result := run_module_source('import source mod from "missing"; mod;', 'file:///app/main.js',
+		{}, true, empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('module not found missing')
+}

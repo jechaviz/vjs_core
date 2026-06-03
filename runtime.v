@@ -77,6 +77,7 @@ mut:
 	generator_collected                []Value
 	modules                            map[string]string
 	module_cache                       map[string]Value
+	module_source_cache                map[string]Value
 	current_module_url                 string
 	strict_modules                     bool
 	template_parts_cache               map[string]TemplateParts
@@ -132,6 +133,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		process_memory_next_step:      runtime_memory_guard_interval
 		modules:                       modules.clone()
 		module_cache:                  map[string]Value{}
+		module_source_cache:           map[string]Value{}
 		template_parts_cache:          map[string]TemplateParts{}
 		template_expr_cache:           map[string]Expr{}
 		array_buffer_detached_ids:     map[string]bool{}
