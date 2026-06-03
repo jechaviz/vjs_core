@@ -319,6 +319,9 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	if target.kind == .index {
 		return runtime.call_index_member(target, expr.args[1..])!
 	}
+	if target.kind == .optional_index {
+		return runtime.call_index_member_optional_base(target, expr.args[1..])!
+	}
 	if target.kind == .identifier && target.value == 'setTimeout' {
 		return runtime.call_set_timeout(expr.args[1..])!
 	}
@@ -347,6 +350,9 @@ fn (mut runtime Runtime) optional_call(expr Expr) !Value {
 	if target.kind == .member || target.kind == .optional_member {
 		return runtime.call_member_optional(target, expr.args[1..])!
 	}
+	if target.kind == .index || target.kind == .optional_index {
+		return runtime.call_index_member_optional(target, expr.args[1..])!
+	}
 	value := runtime.eval_expr(target)!
 	if value.is_nullish() {
 		return undefined_value()
@@ -357,7 +363,7 @@ fn (mut runtime Runtime) optional_call(expr Expr) !Value {
 	if value.kind == .native_func {
 		return runtime.call_native_function(value, expr.args[1..])!
 	}
-	return error('unsupported optional call')
+	return runtime.throw_type_error('value is not callable')
 }
 
 fn (mut runtime Runtime) call_member(target Expr, args []Expr) !Value {
@@ -464,6 +470,7 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 				}
 				return result
 			}
+			return runtime.throw_type_error('${target.value} is not callable')
 		}
 		if optional_method && !has_object_builtin(target.value) {
 			return undefined_value()

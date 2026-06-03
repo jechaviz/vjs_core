@@ -41,3 +41,10 @@ fn test_runtime_optional_chaining_calls_functions_and_methods() {
 	assert result.ok
 	assert result.value.display() == 'none:5:3'
 }
+
+fn test_runtime_optional_chaining_calls_indexed_methods() {
+	source := 'var calls = 0; function boom(){ calls++; return "get"; } var missing = null; var o = {v: 4, get() { return this.v; }, bad: 1}; var caught = ""; try { o.bad?.(); } catch (e) { caught = e.name; } (missing?.[boom()]() ?? "none") + ":" + calls + ":" + o?.["get"]() + ":" + o["get"]?.() + ":" + (o["none"]?.() ?? "none") + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'none:0:4:4:none:TypeError'
+}
