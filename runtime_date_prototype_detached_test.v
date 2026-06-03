@@ -14,6 +14,13 @@ fn test_runtime_date_prototype_set_full_year_is_detachable() {
 	assert result.value.display() == 'true:1672459506007:2022-12-31T04:05:06.007Z:true:3:3'
 }
 
+fn test_runtime_date_prototype_component_setters_are_detachable() {
+	source := 'var d = new Date(Date.UTC(2020, 1, 3, 4, 5, 6, 7)); var same = d; var p = Date.prototype; var r = p.setUTCMinutes.call(d, 10, 11, 12); (r === Date.UTC(2020,1,3,4,10,11,12)) + ":" + same.toISOString() + ":" + (d === same) + ":" + p.setHours.length + ":" + p.setMinutes.length + ":" + p.setSeconds.length + ":" + p.setMilliseconds.length + ":" + p.setMonth.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:2020-02-03T04:10:11.012Z:true:4:3:2:1:2'
+}
+
 fn test_runtime_date_prototype_invalid_date_edges_are_detachable() {
 	source := 'var p = Date.prototype; var bad = new Date(Number("x")); String(p.getUTCFullYear.call(bad)) + ":" + p.toString.call(bad) + ":" + p.toJSON.call(bad);'
 	result := run(source, empty_dom(), strict_policy())

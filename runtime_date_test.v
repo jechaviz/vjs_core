@@ -28,6 +28,13 @@ fn test_runtime_date_set_full_year_recovers_invalid_date() {
 	assert result.value.display() == '1704067200000:2024-01-01T00:00:00.000Z:NaN:NaN'
 }
 
+fn test_runtime_date_component_setters_use_utc_model() {
+	source := 'function same(r, d, p) { var e = Date.UTC.apply(Date, p); return r === e && d.getTime() === e; } var ok = true; var d; d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setMonth(5, 7), d, [2020,5,7,3,4,5,6]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setUTCMonth(6), d, [2020,6,2,3,4,5,6]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setDate(15), d, [2020,0,15,3,4,5,6]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setUTCDate(16), d, [2020,0,16,3,4,5,6]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setHours(8,9,10,11), d, [2020,0,2,8,9,10,11]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setUTCHours(12), d, [2020,0,2,12,4,5,6]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setMinutes(20,21,22), d, [2020,0,2,3,20,21,22]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setUTCMinutes(23), d, [2020,0,2,3,23,5,6]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setSeconds(30,31), d, [2020,0,2,3,4,30,31]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setUTCSeconds(32), d, [2020,0,2,3,4,32,6]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setMilliseconds(40), d, [2020,0,2,3,4,5,40]); d = new Date(Date.UTC(2020,0,2,3,4,5,6)); ok = ok && same(d.setUTCMilliseconds(41), d, [2020,0,2,3,4,5,41]); var bad = new Date(Number("x")); ok + ":" + String(bad.setMonth(0)) + ":" + String(bad.getTime());'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:NaN:NaN'
+}
+
 fn test_runtime_new_expression_accepts_postfix_member_call() {
 	result := run('new Date(0).toISOString();', empty_dom(), strict_policy())
 	assert result.ok

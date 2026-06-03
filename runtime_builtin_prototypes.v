@@ -299,9 +299,21 @@ fn date_prototype_method_names() []string {
 		'getUTCMonth',
 		'getUTCSeconds',
 		'getYear',
+		'setDate',
 		'setFullYear',
+		'setHours',
+		'setMilliseconds',
+		'setMinutes',
+		'setMonth',
+		'setSeconds',
 		'setTime',
+		'setUTCDate',
 		'setUTCFullYear',
+		'setUTCHours',
+		'setUTCMilliseconds',
+		'setUTCMinutes',
+		'setUTCMonth',
+		'setUTCSeconds',
 		'setYear',
 		'toDateString',
 		'toGMTString',
@@ -319,8 +331,14 @@ fn date_prototype_method_names() []string {
 
 fn date_prototype_method_length(name string) int {
 	return match name {
-		'setTime', 'setYear' { 1 }
+		'setDate', 'setMilliseconds', 'setTime', 'setUTCDate', 'setUTCMilliseconds',
+		'setYear' {
+			1
+		}
+		'setMonth', 'setSeconds', 'setUTCMonth', 'setUTCSeconds' { 2 }
 		'setFullYear', 'setUTCFullYear' { 3 }
+		'setHours', 'setUTCHours' { 4 }
+		'setMinutes', 'setUTCMinutes' { 3 }
 		else { 0 }
 	}
 }
