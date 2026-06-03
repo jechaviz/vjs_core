@@ -117,7 +117,7 @@ fn (mut runtime Runtime) data_view_set_member_value(target Expr, base Value, arg
 	if !runtime.data_view_require_mutable(base) {
 		return undefined_value()
 	}
-	mut values := []Value{}
+	mut values := []Value{cap: args.len}
 	for arg in args {
 		values << runtime.eval_expr(arg)!
 		if runtime.throwing {

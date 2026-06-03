@@ -118,8 +118,9 @@ fn (mut runtime Runtime) call_object_member(name string, base Value, args []Expr
 }
 
 fn (mut runtime Runtime) object_keys(base Value) !Value {
-	mut items := []Value{}
-	for key in runtime.object_key_names(base)! {
+	keys := runtime.object_key_names(base)!
+	mut items := []Value{cap: keys.len}
+	for key in keys {
 		items << string_value(key)
 	}
 
@@ -139,16 +140,18 @@ fn (runtime Runtime) object_key_names(base Value) ![]string {
 }
 
 fn object_values(base Value) !Value {
-	mut items := []Value{}
-	for key in object_key_names(base)! {
+	keys := object_key_names(base)!
+	mut items := []Value{cap: keys.len}
+	for key in keys {
 		items << object_property_value(base, key)
 	}
 	return array_value(items)
 }
 
 fn object_entries(base Value) !Value {
-	mut items := []Value{}
-	for key in object_key_names(base)! {
+	keys := object_key_names(base)!
+	mut items := []Value{cap: keys.len}
+	for key in keys {
 		items << array_value([string_value(key), object_property_value(base, key)])
 	}
 	return array_value(items)
@@ -214,7 +217,7 @@ fn object_key_names(base Value) ![]string {
 }
 
 fn array_hidden_enumerable_property_keys(base Value) []string {
-	mut keys := []string{}
+	mut keys := []string{cap: base.hidden.len}
 	for key in base.hidden.keys() {
 		if is_internal_storage_key(key) {
 			continue
@@ -269,8 +272,8 @@ fn string_property_keys(fields map[string]Value) []string {
 }
 
 fn sorted_property_keys(keys []string) []string {
-	mut indexes := []string{}
-	mut names := []string{}
+	mut indexes := []string{cap: keys.len}
+	mut names := []string{cap: keys.len}
 	for key in keys {
 		if is_array_index_property_key(key) {
 			insert_array_index_key(mut indexes, key)
