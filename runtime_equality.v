@@ -4,8 +4,8 @@ fn strict_equal(left Value, right Value) bool {
 	if left.kind != right.kind {
 		return false
 	}
-	if left.kind == .number {
-		return left.number == right.number
+	if left.kind in [.undefined, .null, .boolean, .number, .bigint, .str, .symbol] {
+		return strict_equal_primitive(left, right)
 	}
 	if left.kind == .promise || left.kind == .native_func {
 		return left.text == right.text && left.number == right.number
@@ -37,6 +37,16 @@ fn strict_equal(left Value, right Value) bool {
 		}
 	}
 	return left.display() == right.display()
+}
+
+fn strict_equal_primitive(left Value, right Value) bool {
+	return match left.kind {
+		.undefined, .null { true }
+		.boolean { left.boolean == right.boolean }
+		.number { left.number == right.number }
+		.bigint, .str, .symbol { left.text == right.text }
+		else { false }
+	}
 }
 
 fn loose_equal(left Value, right Value) bool {
