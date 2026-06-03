@@ -82,6 +82,8 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string, obje
 	hidden[accessor_get_key('calendarId')] = temporal_calendar_carrier_prototype_getter(tag,
 		'calendarId')
 	if tag == temporal_plain_date_time_name {
+		hidden['toPlainDate'] = temporal_calendar_carrier_prototype_method(tag, 'toPlainDate', 0)
+		hidden['toPlainTime'] = temporal_calendar_carrier_prototype_method(tag, 'toPlainTime', 0)
 		hidden['toZonedDateTime'] = temporal_calendar_carrier_prototype_method(tag,
 			'toZonedDateTime', 1)
 		for field in temporal_plain_date_time_accessor_names() {
@@ -277,6 +279,16 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 		|| receiver.text !in [temporal_plain_date_time_name, temporal_plain_month_day_name, temporal_plain_year_month_name] {
 		return runtime.throw_type_error('${func.text} receiver is not a Temporal calendar object')
 	}
+	expected_tag := temporal_calendar_carrier_prototype_expected_tag(func.text)
+	if expected_tag != '' && receiver.text != expected_tag {
+		return runtime.throw_type_error('${func.text} receiver is not ${expected_tag}')
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.toPlainDate' {
+		return runtime.temporal_plain_date_time_to_plain_date_value(receiver)!
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.toPlainTime' {
+		return runtime.temporal_plain_date_time_to_plain_time_value(receiver)!
+	}
 	if func.text == '${temporal_plain_date_time_name}.prototype.toZonedDateTime' {
 		return runtime.temporal_plain_date_time_to_zoned_date_time_value(receiver, _args)!
 	}
@@ -296,6 +308,16 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 			error('unsupported ${func.text}')
 		}
 	}
+}
+
+fn temporal_calendar_carrier_prototype_expected_tag(name string) string {
+	for tag in [temporal_plain_date_time_name, temporal_plain_month_day_name,
+		temporal_plain_year_month_name] {
+		if name.starts_with('${tag}.prototype.') {
+			return tag
+		}
+	}
+	return ''
 }
 
 fn temporal_calendar_id_value(value Value) Value {
