@@ -51,6 +51,24 @@ fn test_runtime_dynamic_source_import_supports_detached_call() {
 	assert result.value.display() == '[object ModuleSource]'
 }
 
+fn test_runtime_dynamic_import_accepts_module_source_object() {
+	source := 'import source mod from "dep"; var out = 0; import(mod).then(ns => { out = ns.value; }); out;'
+	result := run_with_modules(source, {
+		'dep': 'export const value = 14;'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '14'
+}
+
+fn test_runtime_dynamic_source_import_returns_existing_module_source_object() {
+	source := 'import source mod from "dep"; var out = ""; import.source(mod).then(src => { out = String(src === mod); }); out;'
+	result := run_with_modules(source, {
+		'dep': 'export const value = 1;'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_dynamic_source_import_rejects_missing_module_in_module_mode() {
 	result := run_module_source('var out = ""; import.source("missing").catch(err => { out = err; }); out;',
 		'file:///app/main.js', {}, true, empty_dom(), strict_policy())

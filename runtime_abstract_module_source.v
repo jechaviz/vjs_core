@@ -71,3 +71,17 @@ fn abstract_module_source_to_string_tag(this_arg Value) Value {
 	}
 	return undefined_value()
 }
+
+fn module_source_specifier(value Value) ?string {
+	if value.kind != .object {
+		return none
+	}
+	if value.hidden[abstract_module_source_kind_key].kind != .str {
+		return none
+	}
+	specifier := value.hidden[abstract_module_source_specifier_key] or { return none }
+	if specifier.kind != .str {
+		return none
+	}
+	return specifier.text
+}
