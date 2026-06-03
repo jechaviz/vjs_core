@@ -229,7 +229,10 @@ fn json_object_keys(value Value, context JsonStringifyContext) []string {
 		}
 		return keys
 	}
-	mut keys := value.fields.keys()
+	mut keys := []string{cap: value.fields.len}
+	for key, _ in value.fields {
+		keys << key
+	}
 	keys.sort()
 	return keys
 }

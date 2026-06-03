@@ -265,12 +265,12 @@ fn own_property_symbols(base Value) ![]Value {
 	match base.kind {
 		.object, .func, .native_func, .regexp, .array, .promise {
 			mut keys := []string{}
-			for key in base.fields.keys() {
+			for key, _ in base.fields {
 				if is_symbol_property_key(key) {
 					keys << key
 				}
 			}
-			for key in base.hidden.keys() {
+			for key, _ in base.hidden {
 				if is_internal_storage_key(key) {
 					continue
 				}
@@ -302,7 +302,7 @@ fn enumerable_symbol_property_keys(base Value) []string {
 	match base.kind {
 		.object, .func, .native_func, .regexp {
 			mut keys := []string{}
-			for key in base.fields.keys() {
+			for key, _ in base.fields {
 				if is_symbol_property_key(key) {
 					keys << key
 				}

@@ -436,7 +436,7 @@ fn own_property_names(base Value) ![]string {
 			if base.kind == .regexp && 'lastIndex' !in keys {
 				keys << 'lastIndex'
 			}
-			for key in base.hidden.keys() {
+			for key, _ in base.hidden {
 				if is_internal_storage_key(key) {
 					continue
 				}
