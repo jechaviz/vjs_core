@@ -85,3 +85,18 @@ fn test_process_memory_reservation_guard_defers_small_allocations() {
 	assert !runtime.process_memory_reservation_guard_due(sample_bytes - 1)
 	assert runtime.process_memory_reservation_guard_due(sample_bytes)
 }
+
+fn test_process_memory_collect_compacts_unrooted_iterator_side_tables() {
+	mut runtime := new_runtime(RuntimePolicy{
+		max_process_memory_bytes: u64(100) * 1024 * 1024
+	}, empty_dom()) or { panic(err.msg()) }
+	_ := runtime.iterator_object_from_items([number_value(1)])
+	_ := runtime.iterator_factory_value([number_value(2)])
+	assert runtime.iterator_slots.len == 1
+	assert !runtime.iterator_slots[0].done
+	assert runtime.iterator_factory_slots.len == 1
+	assert runtime.iterator_factory_slots[0].items.len == 1
+	runtime.collect_process_memory_growth(0)
+	assert runtime.iterator_slots[0].done
+	assert runtime.iterator_factory_slots[0].items.len == 0
+}

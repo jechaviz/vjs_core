@@ -32,6 +32,18 @@ fn (mut runtime Runtime) compact_iterator_side_tables() {
 	runtime.sweep_iterator_side_tables(marks)
 }
 
+fn (mut runtime Runtime) compact_iterator_side_tables_for_memory_pressure() {
+	if runtime.call_depth > 0 || runtime.async_depth > 0 || runtime.generator_collecting {
+		return
+	}
+	size := runtime.iterator_slots.len + runtime.iterator_factory_slots.len
+	if size == 0 {
+		return
+	}
+	runtime.compact_iterator_side_tables()
+	runtime.iterator_side_table_mark = size
+}
+
 fn (mut runtime Runtime) mark_iterator_side_table_roots(mut marks IteratorSideTableMarks) {
 	for scope in runtime.scopes {
 		for _, value in scope.values {

@@ -207,6 +207,7 @@ fn (runtime Runtime) should_collect_process_memory(growth u64, limit u64, now i6
 }
 
 fn (mut runtime Runtime) collect_process_memory_growth(before_used u64) u64 {
+	runtime.compact_iterator_side_tables_for_memory_pressure()
 	gc_collect()
 	runtime.process_memory_gc_runs++
 	runtime.process_memory_collected_at_ms = time.now().unix_milli()
