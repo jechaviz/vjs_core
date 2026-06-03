@@ -19,12 +19,13 @@ fn stringify_json_value(value Value, replacer Value, space Value) !Value {
 
 fn json_stringify_context(replacer Value, space Value) JsonStringifyContext {
 	mut property_list := []string{}
+	mut seen_keys := map[string]bool{}
 	mut has_property_list := false
 	if replacer.kind == .array {
 		has_property_list = true
 		for item in replacer.items {
 			key := json_replacer_key(item) or { continue }
-			json_append_unique_key(mut property_list, key)
+			json_append_unique_key(mut property_list, mut seen_keys, key)
 		}
 	}
 	return JsonStringifyContext{
@@ -42,10 +43,11 @@ fn json_replacer_key(value Value) ?string {
 	}
 }
 
-fn json_append_unique_key(mut keys []string, key string) {
-	if key in keys {
+fn json_append_unique_key(mut keys []string, mut seen map[string]bool, key string) {
+	if seen[key] {
 		return
 	}
+	seen[key] = true
 	keys << key
 }
 
