@@ -1,6 +1,9 @@
 module veloscript_core
 
 fn (mut runtime Runtime) call_function_like_member(target Expr, base Value, args []Expr, optional_method bool) !Value {
+	if base.kind == .native_func && base.text == 'Global.import' && target.value == 'source' {
+		return runtime.dynamic_import_source_promise(runtime.eval_argument_values(args)!)
+	}
 	if stored_own_property_exists(base, target.value) {
 		method := runtime.object_get_property_value(base, target.value)!
 		if runtime.throwing {

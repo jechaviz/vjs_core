@@ -75,6 +75,24 @@ fn (mut runtime Runtime) dynamic_import_promise(values []Value) !Value {
 	return runtime.settled_promise(namespace, false)
 }
 
+fn (mut runtime Runtime) dynamic_import_source_promise(values []Value) !Value {
+	specifier := if values.len > 0 { values[0] } else { undefined_value() }
+	if specifier.kind == .object && specifier.hidden[abstract_module_source_kind_key].kind == .str {
+		return runtime.settled_promise(specifier, false)
+	}
+	source := runtime.to_js_string_value(specifier)!
+	if runtime.throwing {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		return runtime.settled_promise(thrown, true)
+	}
+	module_source := runtime.module_source_object(source) or {
+		return runtime.settled_promise(string_value(err.msg()), true)
+	}
+	return runtime.settled_promise(module_source, false)
+}
+
 fn call_global_builtin_values(name string, values []Value) !Value {
 	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return match name {

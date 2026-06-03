@@ -33,6 +33,31 @@ fn test_runtime_dynamic_import_supports_detached_call() {
 	assert result.value.display() == '7'
 }
 
+fn test_runtime_dynamic_source_import_returns_module_source_promise() {
+	source := 'var out = ""; import.source("dep").then(mod => { out = Object.prototype.toString.call(mod); }); out;'
+	result := run_with_modules(source, {
+		'dep': 'throw new Error("should not evaluate"); export const value = 1;'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object ModuleSource]'
+}
+
+fn test_runtime_dynamic_source_import_supports_detached_call() {
+	source := 'var load = import.source; var out = ""; load("dep").then(mod => { out = Object.prototype.toString.call(mod); }); out;'
+	result := run_with_modules(source, {
+		'dep': 'export const value = 1;'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object ModuleSource]'
+}
+
+fn test_runtime_dynamic_source_import_rejects_missing_module_in_module_mode() {
+	result := run_module_source('var out = ""; import.source("missing").catch(err => { out = err; }); out;',
+		'file:///app/main.js', {}, true, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'module not found missing'
+}
+
 fn test_runtime_source_import_binds_abstract_module_source_without_evaluating_module() {
 	source := 'import source mod from "dep"; Object.prototype.toString.call(mod) + ":" + typeof mod + ":" + mod.value;'
 	result := run_with_modules(source, {
