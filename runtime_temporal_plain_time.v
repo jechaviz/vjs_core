@@ -57,8 +57,8 @@ fn temporal_plain_time_prototype_hidden() map[string]Value {
 }
 
 fn temporal_plain_time_add_prototype_methods(mut hidden map[string]Value) {
-	for name in ['add', 'equals', 'since', 'subtract', 'toJSON', 'toLocaleString', 'toString',
-		'until', 'valueOf', 'with'] {
+	for name in ['add', 'equals', 'round', 'since', 'subtract', 'toJSON', 'toLocaleString',
+		'toString', 'until', 'valueOf', 'with'] {
 		hidden[name] = temporal_plain_time_prototype_method(name,
 			temporal_plain_time_prototype_method_length(name))
 	}
@@ -71,7 +71,7 @@ fn temporal_plain_time_prototype_method(name string, length int) Value {
 
 fn temporal_plain_time_prototype_method_length(name string) int {
 	return match name {
-		'add', 'equals', 'since', 'subtract', 'until', 'with' { 1 }
+		'add', 'equals', 'round', 'since', 'subtract', 'until', 'with' { 1 }
 		else { 0 }
 	}
 }
@@ -189,6 +189,9 @@ fn (mut runtime Runtime) call_temporal_plain_time_prototype_native_values(func V
 	}
 	if func.text == '${temporal_plain_time_name}.prototype.subtract' {
 		return runtime.temporal_plain_time_add_or_subtract_value(parts, args, 'subtract')!
+	}
+	if func.text == '${temporal_plain_time_name}.prototype.round' {
+		return runtime.temporal_plain_time_round_value(parts, args)!
 	}
 	if func.text == '${temporal_plain_time_name}.prototype.since' {
 		return runtime.temporal_plain_time_difference_value(parts, args, 'since')!

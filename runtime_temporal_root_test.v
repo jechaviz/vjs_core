@@ -120,6 +120,12 @@ fn test_runtime_temporal_plain_time_until_and_since_return_duration() {
 	assert result.value.display() == 'PT2H25M48.096948106S|-PT2H25M48.096948106S|-PT34M11.903051894S|PT2H25M48S|145:48:96:950:0|TypeError,RangeError,RangeError|1|1'
 }
 
+fn test_runtime_temporal_plain_time_round_units_and_increments() {
+	source := 'var t = Temporal.PlainTime.from("19:39:09.068346205"); var wrap = Temporal.PlainTime.from("23:30"); var caught = []; for (var action of [function () { t.round(); }, function () { t.round({}); }, function () { t.round({ smallestUnit: "day" }); }, function () { t.round({ smallestUnit: "minute", roundingIncrement: 60 }); }, function () { t.round(null); }]) { try { action(); caught.push("none"); } catch (e) { caught.push(e.name); } } [t.round({ smallestUnit: "hour" }).toString(), t.round({ smallestUnit: "minute", roundingIncrement: 30 }).toString(), t.round({ smallestUnit: "minute", roundingIncrement: 30, roundingMode: "ceil" }).toString(), t.round("second").toString(), t.round({ smallestUnit: "microsecond" }).toString(), wrap.round({ smallestUnit: "hour" }).toString(), caught.join(","), Temporal.PlainTime.prototype.round.length].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == '20:00:00|19:30:00|20:00:00|19:39:09|19:39:09.068346|00:00:00|TypeError,RangeError,RangeError,RangeError,TypeError|1'
+}
+
 fn test_runtime_temporal_now_returns_temporal_objects() {
 	source := 'var i = Temporal.Now.instant(); var d = Temporal.Now.plainDateISO(); var dt = Temporal.Now.plainDateTimeISO(); var t = Temporal.Now.plainTimeISO(); var z = Temporal.Now.zonedDateTimeISO(); (i instanceof Temporal.Instant) + ":" + d.calendarId + ":" + dt.calendarId + ":" + (t instanceof Temporal.PlainTime) + ":" + (z instanceof Temporal.ZonedDateTime) + ":" + z.calendarId + ":" + z.timeZoneId + ":" + Temporal.Now.timeZoneId();'
 	result := run(source, empty_dom(), strict_policy())

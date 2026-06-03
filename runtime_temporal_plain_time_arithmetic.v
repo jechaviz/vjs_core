@@ -1,5 +1,13 @@
 module veloscript_core
 
+import math
+
+struct TemporalPlainTimeRoundOptions {
+	smallest_unit      string
+	rounding_increment i64
+	rounding_mode      string
+}
+
 fn (mut runtime Runtime) temporal_plain_time_add_or_subtract_value(base TemporalPlainTimeParts, args []Value, operation string) !Value {
 	value := if args.len > 0 { args[0] } else { undefined_value() }
 	duration := runtime.to_temporal_duration_parts(value)!
@@ -9,6 +17,145 @@ fn (mut runtime Runtime) temporal_plain_time_add_or_subtract_value(base Temporal
 	parts := temporal_plain_time_add_duration_parts(base, duration, operation)
 	return runtime.temporal_plain_time_object(parts,
 		runtime.current_temporal_plain_time_prototype())
+}
+
+fn (mut runtime Runtime) temporal_plain_time_round_value(parts TemporalPlainTimeParts, args []Value) !Value {
+	options := runtime.temporal_plain_time_round_options(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	total := temporal_plain_time_day_nanoseconds(parts)
+	quantum := temporal_plain_time_round_quantum_nanoseconds(options)
+	rounded := temporal_plain_time_round_day_nanoseconds(total, quantum, options.rounding_mode)
+	rounded_parts := temporal_plain_time_parts_from_day_nanoseconds(rounded)
+	return runtime.temporal_plain_time_object(rounded_parts,
+		runtime.current_temporal_plain_time_prototype())
+}
+
+fn (mut runtime Runtime) temporal_plain_time_round_options(args []Value) !TemporalPlainTimeRoundOptions {
+	value := if args.len > 0 { args[0] } else { undefined_value() }
+	if value.kind == .str {
+		unit := runtime.temporal_plain_time_round_unit(value, 'smallestUnit')!
+		if runtime.throwing {
+			return TemporalPlainTimeRoundOptions{}
+		}
+		return TemporalPlainTimeRoundOptions{
+			smallest_unit:      unit
+			rounding_increment: 1
+			rounding_mode:      'halfExpand'
+		}
+	}
+	if !is_ecmascript_object_value(value) {
+		runtime.throw_type_error('Temporal.PlainTime.prototype.round options must be an object or string')
+		return TemporalPlainTimeRoundOptions{}
+	}
+	smallest_value := runtime.object_get_property_value(value, 'smallestUnit')!
+	if runtime.throwing {
+		return TemporalPlainTimeRoundOptions{}
+	}
+	if smallest_value.kind == .undefined {
+		runtime.throw_js_error('RangeError',
+			'Temporal.PlainTime.prototype.round smallestUnit is required')
+		return TemporalPlainTimeRoundOptions{}
+	}
+	unit := runtime.temporal_plain_time_round_unit(smallest_value, 'smallestUnit')!
+	if runtime.throwing {
+		return TemporalPlainTimeRoundOptions{}
+	}
+	increment := runtime.temporal_plain_time_rounding_increment_option(value)!
+	if runtime.throwing {
+		return TemporalPlainTimeRoundOptions{}
+	}
+	rounding_mode := runtime.temporal_duration_rounding_mode_option_default(value, 'halfExpand')!
+	if runtime.throwing {
+		return TemporalPlainTimeRoundOptions{}
+	}
+	runtime.temporal_duration_validate_rounding_increment(unit, increment)!
+	if runtime.throwing {
+		return TemporalPlainTimeRoundOptions{}
+	}
+	return TemporalPlainTimeRoundOptions{
+		smallest_unit:      unit
+		rounding_increment: increment
+		rounding_mode:      rounding_mode
+	}
+}
+
+fn (mut runtime Runtime) temporal_plain_time_round_unit(value Value, name string) !string {
+	text := runtime.to_js_string_value(value)!
+	if runtime.throwing {
+		return ''
+	}
+	unit := temporal_duration_normalize_total_unit(text)
+	if !temporal_time_unit_name(unit) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.PlainTime.prototype.round ${name} is invalid')
+		return ''
+	}
+	return unit
+}
+
+fn (mut runtime Runtime) temporal_plain_time_rounding_increment_option(options Value) !i64 {
+	value := runtime.object_get_property_value(options, 'roundingIncrement')!
+	if runtime.throwing || value.kind == .undefined {
+		return 1
+	}
+	number := runtime.to_number_value(value)!
+	if runtime.throwing {
+		return 1
+	}
+	if is_nan_number(number) || !is_finite_number(number) {
+		runtime.throw_js_error('RangeError',
+			'Temporal.PlainTime.prototype.round roundingIncrement is out of range')
+		return 1
+	}
+	increment := math.trunc(number)
+	if increment < 1 || increment > 1000000000 {
+		runtime.throw_js_error('RangeError',
+			'Temporal.PlainTime.prototype.round roundingIncrement is out of range')
+		return 1
+	}
+	return i64(increment)
+}
+
+fn temporal_plain_time_round_quantum_nanoseconds(options TemporalPlainTimeRoundOptions) i64 {
+	unit_nanoseconds := match options.smallest_unit {
+		'hour' { temporal_nanoseconds_per_hour }
+		'minute' { temporal_nanoseconds_per_minute }
+		'second' { temporal_nanoseconds_per_second }
+		'millisecond' { temporal_nanoseconds_per_millisecond }
+		'microsecond' { temporal_nanoseconds_per_microsecond }
+		else { i64(1) }
+	}
+
+	return unit_nanoseconds * options.rounding_increment
+}
+
+fn temporal_plain_time_round_day_nanoseconds(total i64, quantum i64, rounding_mode string) i64 {
+	if quantum <= 1 {
+		return total
+	}
+	quotient := total / quantum
+	remainder := total % quantum
+	if remainder == 0 {
+		return total
+	}
+	mut rounded := quotient * quantum
+	if temporal_plain_time_rounds_up_integer(quotient, remainder, quantum, rounding_mode) {
+		rounded += quantum
+	}
+	return temporal_plain_time_floor_mod_day(rounded)
+}
+
+fn temporal_plain_time_rounds_up_integer(quotient i64, remainder i64, quantum i64, rounding_mode string) bool {
+	half_cmp := temporal_duration_compare_twice_remainder(remainder, quantum)
+	return match rounding_mode {
+		'ceil', 'expand' { true }
+		'halfCeil', 'halfExpand' { half_cmp >= 0 }
+		'halfFloor', 'halfTrunc' { half_cmp > 0 }
+		'halfEven' { half_cmp > 0 || (half_cmp == 0 && quotient % 2 != 0) }
+		else { false }
+	}
 }
 
 fn (mut runtime Runtime) temporal_plain_time_difference_value(base TemporalPlainTimeParts, args []Value, operation string) !Value {
