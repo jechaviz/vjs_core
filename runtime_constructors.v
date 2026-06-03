@@ -45,6 +45,10 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		if is_date_constructor(name) {
 			return runtime.new_date(target.args[1..])!
 		}
+		if name == 'RegExp' {
+			values := runtime.eval_argument_values(target.args[1..])!
+			return runtime.regexp_constructor_runtime_values(values)
+		}
 		if name == 'Boolean' {
 			return runtime.boolean_object_constructor_values(runtime.eval_argument_values(target.args[1..])!)
 		}
@@ -125,6 +129,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	}
 	if is_date_constructor(name) {
 		return runtime.new_date([]Expr{})!
+	}
+	if name == 'RegExp' {
+		return runtime.regexp_constructor_runtime_values([]Value{})
 	}
 	if is_collection_constructor(name) {
 		return runtime.new_collection(name, []Expr{})!

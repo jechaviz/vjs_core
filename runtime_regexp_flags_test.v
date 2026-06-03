@@ -14,6 +14,13 @@ fn test_runtime_regexp_constructor_and_callable_forms() {
 	assert result.value.display() == 'true:v(elo):i:g:m'
 }
 
+fn test_runtime_regexp_function_returns_same_regexp_without_flags() {
+	source := 'var r = /x/g; var same = RegExp(r); var copy = RegExp(r, "i"); var constructed = new RegExp(r); [same === r, Object.is(same, r), copy === r, constructed === r, copy.flags, constructed.flags].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:false:false:i:g'
+}
+
 fn test_runtime_regexp_escape_static_helper() {
 	result := run('var escape = RegExp.escape; RegExp.escape("foo.*-bar") + ":" + escape("1abc") + ":" + RegExp.escape("a+b") + ":" + typeof RegExp.escape + ":" + Object.getOwnPropertyNames(RegExp).includes("escape");',
 		empty_dom(), strict_policy())

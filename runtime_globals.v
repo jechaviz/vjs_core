@@ -35,7 +35,7 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 		return runtime.object_constructor_value(value)
 	}
 	if name == 'RegExp' {
-		return runtime.regexp_constructor_runtime_values(runtime.eval_argument_values(args)!)
+		return runtime.regexp_call_runtime_values(runtime.eval_argument_values(args)!)
 	}
 	if name == 'Proxy' {
 		return runtime.throw_type_error('Proxy constructor requires new')

@@ -29,3 +29,11 @@ fn (mut runtime Runtime) regexp_value_preserve_identity(base Value, value Value)
 fn (mut runtime Runtime) regexp_constructor_runtime_values(values []Value) !Value {
 	return runtime.regexp_value_with_identity(regexp_constructor_values(values)!)
 }
+
+fn (mut runtime Runtime) regexp_call_runtime_values(values []Value) !Value {
+	if values.len > 0 && values[0].kind == .regexp
+		&& (values.len == 1 || values[1].kind == .undefined) {
+		return values[0]
+	}
+	return runtime.regexp_constructor_runtime_values(values)
+}
