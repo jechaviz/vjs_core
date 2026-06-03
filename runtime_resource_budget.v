@@ -7,7 +7,6 @@ const runtime_value_estimated_bytes = int(sizeof(Value))
 const runtime_activation_estimated_bytes = 384
 const runtime_process_memory_sample_ms = 100
 const runtime_process_memory_collect_ms = 250
-const runtime_process_memory_collect_percent = u64(95)
 const runtime_process_memory_alloc_sample_min_bytes = 65536
 const runtime_process_memory_alloc_sample_max_bytes = 1048576
 const runtime_process_memory_alloc_sample_percent = u64(1)
@@ -148,6 +147,7 @@ fn (mut runtime Runtime) guard_process_memory(label string) ! {
 	now := time.now().unix_milli()
 	if runtime.process_memory_checked_at_ms > 0
 		&& now - runtime.process_memory_checked_at_ms < runtime_process_memory_sample_ms {
+		runtime.schedule_process_memory_guard(runtime.peak_process_memory_bytes, limit)
 		return
 	}
 	runtime.process_memory_checked_at_ms = now
@@ -166,6 +166,7 @@ fn (mut runtime Runtime) guard_process_memory(label string) ! {
 	if growth > limit && gc_is_enabled() && runtime.process_memory_collected_at_ms != now {
 		growth = runtime.collect_process_memory_growth(used)
 	}
+	runtime.schedule_process_memory_guard(growth, limit)
 	if growth > limit {
 		return error(process_memory_budget_message(label, growth, limit))
 	}
@@ -199,7 +200,7 @@ fn (runtime Runtime) should_collect_process_memory(growth u64, limit u64, now i6
 	if limit == 0 || !gc_is_enabled() {
 		return false
 	}
-	if growth * 100 < limit * runtime_process_memory_collect_percent {
+	if !runtime_process_memory_decision(growth, limit).should_collect {
 		return false
 	}
 	return runtime.process_memory_collected_at_ms == 0

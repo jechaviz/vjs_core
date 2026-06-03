@@ -86,6 +86,36 @@ fn test_process_memory_reservation_guard_defers_small_allocations() {
 	assert runtime.process_memory_reservation_guard_due(sample_bytes)
 }
 
+fn test_process_memory_backpressure_uses_bounded_step_intervals() {
+	normal := runtime_process_memory_decision(100, 1000)
+	warm := runtime_process_memory_decision(700, 1000)
+	pressure := runtime_process_memory_decision(850, 1000)
+	critical := runtime_process_memory_decision(1000, 1000)
+	assert normal.band == 'normal'
+	assert normal.step_interval == runtime_process_memory_normal_step_interval
+	assert !normal.should_collect
+	assert warm.band == 'warm'
+	assert warm.step_interval == runtime_process_memory_warm_step_interval
+	assert warm.should_collect
+	assert pressure.band == 'pressure'
+	assert pressure.step_interval == runtime_process_memory_pressure_step_interval
+	assert pressure.should_collect
+	assert critical.band == 'critical'
+	assert critical.step_interval == runtime_process_memory_critical_step_interval
+	assert critical.should_collect
+}
+
+fn test_process_memory_scheduler_extends_normal_hot_loop_sampling() {
+	mut runtime := new_runtime(RuntimePolicy{
+		max_process_memory_bytes: 1000
+	}, empty_dom()) or { panic(err.msg()) }
+	runtime.steps = 64
+	runtime.schedule_process_memory_guard(100, 1000)
+	assert runtime.process_memory_next_step == 64 + runtime_process_memory_normal_step_interval
+	runtime.schedule_process_memory_guard(900, 1000)
+	assert runtime.process_memory_next_step == 64 + runtime_process_memory_pressure_step_interval
+}
+
 fn test_process_memory_collect_compacts_unrooted_iterator_side_tables() {
 	mut runtime := new_runtime(RuntimePolicy{
 		max_process_memory_bytes: u64(100) * 1024 * 1024

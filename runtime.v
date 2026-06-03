@@ -32,6 +32,7 @@ mut:
 	process_memory_collected_at_ms     i64
 	process_memory_gc_runs             int
 	process_memory_reclaimed_bytes     u64
+	process_memory_next_step           int
 	started_at_ms                      i64
 	ops                                []DomOp
 	scopes                             []Scope
@@ -127,6 +128,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		policy:                        policy
 		dom:                           dom
 		started_at_ms:                 time.now().unix_milli()
+		process_memory_next_step:      runtime_memory_guard_interval
 		modules:                       modules.clone()
 		module_cache:                  map[string]Value{}
 		template_expr_cache:           map[string]Expr{}
@@ -555,7 +557,8 @@ fn (mut runtime Runtime) tick() ! {
 		&& time.now().unix_milli() - runtime.started_at_ms > i64(runtime.policy.max_runtime_ms) {
 		return error('runtime time limit exceeded')
 	}
-	if runtime.steps % runtime_memory_guard_interval == 0 {
+	if runtime.policy.max_process_memory_bytes > 0
+		&& runtime.steps >= runtime.process_memory_next_step {
 		runtime.guard_process_memory('runtime step ${runtime.steps}')!
 	}
 }
@@ -575,6 +578,9 @@ fn (runtime Runtime) diagnostics(phase string) []string {
 		'veloscript.max_process_memory_bytes=${runtime.policy.max_process_memory_bytes}',
 		'veloscript.process_memory_gc_runs=${runtime.process_memory_gc_runs}',
 		'veloscript.process_memory_reclaimed_bytes=${runtime.process_memory_reclaimed_bytes}',
+		'veloscript.process_memory_pressure_band=${runtime_process_memory_decision(runtime.peak_process_memory_bytes,
+			runtime.policy.max_process_memory_bytes).band}',
+		'veloscript.process_memory_next_step=${runtime.process_memory_next_step}',
 		'veloscript.dom_nodes=${runtime.dom.nodes.len}',
 	]
 }
