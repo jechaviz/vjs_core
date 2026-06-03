@@ -202,7 +202,7 @@ fn collection_detached_iteration_array_value(owner string, method string, receiv
 		}
 		'Set' {
 			match method {
-				'keys', 'values' { array_value(receiver.items.clone()) }
+				'keys', 'values' { array_value_owned(receiver.items.clone()) }
 				'entries' { set_entries(receiver.items) }
 				else { return none }
 			}

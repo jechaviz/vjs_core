@@ -116,9 +116,9 @@ fn map_entry_index(entries []Value, key Value) int {
 fn set_entries(items []Value) Value {
 	mut entries := []Value{cap: items.len}
 	for item in items {
-		entries << array_value([item, item])
+		entries << array_value_owned([item, item])
 	}
-	return array_value(entries)
+	return array_value_owned(entries)
 }
 
 fn map_keys(entries []Value) Value {
@@ -128,7 +128,7 @@ fn map_keys(entries []Value) Value {
 			keys << entry.items[0]
 		}
 	}
-	return array_value(keys)
+	return array_value_owned(keys)
 }
 
 fn map_values(entries []Value) Value {
@@ -138,17 +138,17 @@ fn map_values(entries []Value) Value {
 			values << entry.items[1]
 		}
 	}
-	return array_value(values)
+	return array_value_owned(values)
 }
 
 fn map_entries(entries []Value) Value {
 	mut pairs := []Value{cap: entries.len}
 	for entry in entries {
 		if entry.kind == .array && entry.items.len >= 2 {
-			pairs << array_value([entry.items[0], entry.items[1]])
+			pairs << array_value_owned([entry.items[0], entry.items[1]])
 		}
 	}
-	return array_value(pairs)
+	return array_value_owned(pairs)
 }
 
 fn same_value_zero(left Value, right Value) bool {
