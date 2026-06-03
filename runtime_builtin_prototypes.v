@@ -238,6 +238,7 @@ fn builtin_date_prototype_object() Value {
 		hidden[method] = date_prototype_native_function(native_name,
 			date_prototype_method_length(method))
 	}
+	hidden[date_symbol_to_primitive_key()] = date_symbol_to_primitive_member_value()
 	return builtin_object_with_identity({}, hidden, 'Date', 'Date.prototype')
 }
 
@@ -259,6 +260,9 @@ fn date_prototype_reference_property_value(key string) Value {
 	if key == 'constructor' {
 		return global_native_function('Date')
 	}
+	if key == date_symbol_to_primitive_key() {
+		return date_symbol_to_primitive_member_value()
+	}
 	return date_prototype_member_value(key)
 }
 
@@ -267,6 +271,9 @@ fn date_prototype_reference_has_property(key string) bool {
 }
 
 fn date_prototype_member_value(name string) Value {
+	if name == date_symbol_to_primitive_key() {
+		return date_symbol_to_primitive_member_value()
+	}
 	if name in date_prototype_method_names() {
 		native_name := if name == 'toUTCString' { 'toGMTString' } else { name }
 		return date_prototype_native_function(native_name, date_prototype_method_length(name))

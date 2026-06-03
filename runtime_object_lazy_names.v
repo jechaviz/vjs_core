@@ -154,6 +154,9 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 	if weak_collection_prototype_is_reference(base) {
 		append_missing_property_name(mut keys, to_string_tag_key)
 	}
+	if date_prototype_is_reference(base) {
+		append_missing_property_name(mut keys, date_symbol_to_primitive_key())
+	}
 }
 
 fn lazy_visible_own_property_key(base Value, key string) bool {

@@ -41,5 +41,8 @@ fn lazy_reference_object_property_value(base Value, key string) Value {
 	if object_prototype_is_reference(base) {
 		return object_prototype_reference_property_value(base, key)
 	}
+	if date_prototype_is_reference(base) {
+		return date_prototype_reference_property_value(key)
+	}
 	return undefined_value()
 }

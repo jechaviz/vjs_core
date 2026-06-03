@@ -21,6 +21,13 @@ fn test_runtime_date_prototype_component_setters_are_detachable() {
 	assert result.value.display() == 'true:2020-02-03T04:10:11.012Z:true:4:3:2:1:2'
 }
 
+fn test_runtime_date_symbol_to_primitive() {
+	source := 'var p = Date.prototype; var fn = p[Symbol.toPrimitive]; var d = new Date(0); var names = []; try { fn.call(d, "bad"); } catch (e) { names.push(e.name); } try { fn.call(1, "number"); } catch (e) { names.push(e.name); } Object.getOwnPropertySymbols(p).includes(Symbol.toPrimitive) + ":" + typeof fn + ":" + fn.name + ":" + fn.length + ":" + fn.call(d, "number") + ":" + fn.call(d, "string") + ":" + fn.call(d, "default") + ":" + names.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:function:[Symbol.toPrimitive]:1:0:Thu, 01 Jan 1970 00:00:00 GMT:Thu, 01 Jan 1970 00:00:00 GMT:TypeError,TypeError'
+}
+
 fn test_runtime_date_prototype_invalid_date_edges_are_detachable() {
 	source := 'var p = Date.prototype; var bad = new Date(Number("x")); String(p.getUTCFullYear.call(bad)) + ":" + p.toString.call(bad) + ":" + p.toJSON.call(bad);'
 	result := run(source, empty_dom(), strict_policy())

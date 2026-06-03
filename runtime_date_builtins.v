@@ -119,6 +119,9 @@ fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver
 			string_value('Date.prototype.${name} receiver is not a Date'))
 		return undefined_value()
 	}
+	if name == date_symbol_to_primitive_native_name {
+		return runtime.date_to_primitive_value(receiver, values)
+	}
 	if is_date_setter_method(name) {
 		return runtime.date_setter_value(name, receiver, values)!
 	}
