@@ -235,7 +235,7 @@ fn (mut runtime Runtime) array_from_close_iterator_after_throw(iterator Value) !
 }
 
 fn (mut runtime Runtime) array_from_live_array_mapped_items(source Value, source_ref string, mapper Value, this_arg Value) ![]Value {
-	mut items := []Value{}
+	mut items := []Value{cap: runtime_array_source_initial_capacity(source)}
 	mut index := 0
 	for {
 		current := runtime.lookup(source_ref) or { source }
