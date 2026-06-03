@@ -115,19 +115,6 @@ fn (mut runtime Runtime) new_typed_array(name string, args []Expr) !Value {
 	return result
 }
 
-fn typed_array_constructor_values(name string, values []Value) !Value {
-	if values.len == 0 {
-		return typed_array_value(name, [])
-	}
-	if is_array_buffer_value(values[0]) {
-		return typed_array_from_buffer(name, values)
-	}
-	if typed_array_constructor_uses_length_argument(values[0]) {
-		return typed_array_with_length(name, typed_array_length_index(values[0])!)!
-	}
-	return typed_array_from_iterable(name, values[0])
-}
-
 fn (mut runtime Runtime) typed_array_constructor_values(name string, values []Value) !Value {
 	if values.len > 0 && is_array_buffer_value(values[0]) {
 		result := runtime.typed_array_from_buffer_values(name, values)!
@@ -150,7 +137,7 @@ fn (mut runtime Runtime) typed_array_constructor_values(name string, values []Va
 	} else if values.len > 0 && !is_array_buffer_value(values[0]) {
 		runtime.typed_array_from_iterable_value(name, values[0])!
 	} else {
-		typed_array_constructor_values(name, values)!
+		typed_array_value(name, [])
 	}
 	runtime.guard_array_items(result.items.len, '${name} constructor')!
 	return result
@@ -372,14 +359,6 @@ fn typed_array_low_byte(value Value) Value {
 		return number_value(f64(int(value.text.i64()) & 0xff))
 	}
 	return number_value(to_uint8_number(to_number(value)))
-}
-
-fn typed_array_from_iterable(name string, source Value) !Value {
-	mut items := []Value{}
-	for item in iterable_items(source)! {
-		items << typed_array_element(name, item)!
-	}
-	return typed_array_value_owned(name, items)
 }
 
 fn typed_array_from_values(name string, values []Value) !Value {
