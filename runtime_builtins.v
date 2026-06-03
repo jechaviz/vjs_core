@@ -157,16 +157,7 @@ fn object_entries(base Value) !Value {
 fn object_is_values(values []Value) Value {
 	left := if values.len > 0 { values[0] } else { undefined_value() }
 	right := if values.len > 1 { values[1] } else { undefined_value() }
-	if left.kind != right.kind {
-		return bool_value(false)
-	}
-	if left.kind == .number {
-		if is_nan_number(left.number) && is_nan_number(right.number) {
-			return bool_value(true)
-		}
-		return bool_value(math.f64_bits(left.number) == math.f64_bits(right.number))
-	}
-	return bool_value(left.display() == right.display())
+	return bool_value(same_value(left, right))
 }
 
 fn object_key_names(base Value) ![]string {

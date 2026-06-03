@@ -1,7 +1,5 @@
 module veloscript_core
 
-import math
-
 fn test262_native_assert_object() Value {
 	mut value := function_with_metadata(native_function_value('Test262.assert.assert', 0),
 		'assert', 1)
@@ -281,71 +279,7 @@ fn test262_array_index_value(value Value, index int) Value {
 }
 
 fn test262_same_value(left Value, right Value) bool {
-	if left.kind != right.kind {
-		return false
-	}
-	if left.kind == .number {
-		if is_nan_number(left.number) || is_nan_number(right.number) {
-			return is_nan_number(left.number) && is_nan_number(right.number)
-		}
-		if left.number == 0 && right.number == 0 {
-			return test262_negative_zero(left.number) == test262_negative_zero(right.number)
-		}
-		return left.number == right.number
-	}
-	if left.kind == .array {
-		if is_typed_array_value(left) && is_typed_array_value(right)
-			&& typed_array_identity_match(left, right) {
-			return true
-		}
-		return array_identity_match(left, right)
-	}
-	if is_array_buffer_value(left) || is_array_buffer_value(right) {
-		if same_array_buffer_identity(left, right) {
-			return true
-		}
-		if array_buffer_identity(left) != none || array_buffer_identity(right) != none {
-			return false
-		}
-	}
-	if left.kind == .object {
-		if same_object_identity(left, right) {
-			return true
-		}
-		if object_identity(left) != none || object_identity(right) != none {
-			return false
-		}
-	}
-	return strict_equal(left, right)
-}
-
-fn array_identity_match(left Value, right Value) bool {
-	if same_array_identity(left, right) {
-		return true
-	}
-	left_marker := left.hidden[array_prototype_identity_key] or { undefined_value() }
-	right_marker := right.hidden[array_prototype_identity_key] or { undefined_value() }
-	if left_marker.kind == .str && right_marker.kind == .str
-		&& left_marker.text == right_marker.text {
-		return true
-	}
-	return left.items.len > 0 && right.items.len > 0 && left.items.len == right.items.len
-		&& left.items.data == right.items.data
-		&& array_logical_length(left) == array_logical_length(right)
-}
-
-fn typed_array_identity_match(left Value, right Value) bool {
-	if left.text != right.text || array_logical_length(left) != array_logical_length(right) {
-		return false
-	}
-	left_buffer := object_property_lookup(left, typed_array_buffer_value_key)
-	right_buffer := object_property_lookup(right, typed_array_buffer_value_key)
-	if is_array_buffer_value(left_buffer) && is_array_buffer_value(right_buffer)
-		&& same_array_buffer_identity(left_buffer, right_buffer)
-		&& typed_array_byte_offset_value(left) == typed_array_byte_offset_value(right) {
-		return true
-	}
-	return left.items.len > 0 && right.items.len > 0 && left.items.data == right.items.data
+	return same_value(left, right)
 }
 
 fn test262_same_array_value(left Value, right Value) bool {
@@ -360,8 +294,4 @@ fn test262_same_array_value(left Value, right Value) bool {
 		}
 	}
 	return true
-}
-
-fn test262_negative_zero(value f64) bool {
-	return value == 0 && 1.0 / value == math.inf(-1)
 }
