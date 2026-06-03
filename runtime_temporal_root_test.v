@@ -85,15 +85,15 @@ fn test_runtime_temporal_plain_time_basic_constructor_and_getters() {
 }
 
 fn test_runtime_temporal_plain_time_from_and_compare_static_values() {
-	source := 'var a = Temporal.PlainTime.from("15:23:30.123456789"); var b = Temporal.PlainTime.from("152330.123456789Z"); var c = Temporal.PlainTime.from({ hour: 25, minute: 70, second: -1 }, { overflow: "constrain" }); var d = Temporal.PlainTime.from("1976-11-18T15:23:30.123456789+01:00[u-ca=iso8601]"); [a.hour, a.minute, a.second, a.millisecond, a.microsecond, a.nanosecond, Temporal.PlainTime.compare(a, "15:23:31"), Temporal.PlainTime.compare(a, b), c.hour, c.minute, c.second, Temporal.PlainTime.compare(d, a)].join(":");'
+	source := 'var a = Temporal.PlainTime.from("15:23:30.123456789"); var b = Temporal.PlainTime.from("152330.123456789+00:00"); var c = Temporal.PlainTime.from({ hour: 25, minute: 70, second: -1 }, { overflow: "constrain" }); var d = Temporal.PlainTime.from("1976-11-18T15:23:30.123456789+01:00[u-ca=iso8601]"); [a.hour, a.minute, a.second, a.millisecond, a.microsecond, a.nanosecond, Temporal.PlainTime.compare(a, "15:23:31"), Temporal.PlainTime.compare(a, b), c.hour, c.minute, c.second, Temporal.PlainTime.compare(d, a)].join(":");'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.value.display() == '15:23:30:123:456:789:-1:0:23:59:0:0'
 }
 
 fn test_runtime_temporal_plain_time_static_metadata_and_rejections() {
-	source := 'var names = Object.getOwnPropertyNames(Temporal.PlainTime); var caught = []; for (var f of [function () { Temporal.PlainTime.from({ hour: 25 }, { overflow: "reject" }); }, function () { Temporal.PlainTime.from("15:99"); }, function () { Temporal.PlainTime.from({ calendar: "notacal" }); }, function () { Temporal.PlainTime.from("15:23", null); }]) { try { f(); caught.push("none"); } catch (e) { caught.push(e.name); } } names.includes("from") + ":" + names.includes("compare") + ":" + Temporal.PlainTime.from.length + ":" + Temporal.PlainTime.compare.length + ":" + caught.join(",");'
+	source := 'var names = Object.getOwnPropertyNames(Temporal.PlainTime); var caught = []; for (var f of [function () { Temporal.PlainTime.from({ hour: 25 }, { overflow: "reject" }); }, function () { Temporal.PlainTime.from("15:99"); }, function () { Temporal.PlainTime.from("15:23Z"); }, function () { Temporal.PlainTime.from({ calendar: "notacal" }); }, function () { Temporal.PlainTime.from("15:23", null); }]) { try { f(); caught.push("none"); } catch (e) { caught.push(e.name); } } names.includes("from") + ":" + names.includes("compare") + ":" + Temporal.PlainTime.from.length + ":" + Temporal.PlainTime.compare.length + ":" + caught.join(",");'
 	result := run(source, empty_dom(), strict_policy())
-	assert result.value.display() == 'true:true:1:2:RangeError,RangeError,RangeError,TypeError'
+	assert result.value.display() == 'true:true:1:2:RangeError,RangeError,RangeError,RangeError,TypeError'
 }
 
 fn test_runtime_temporal_now_returns_temporal_objects() {

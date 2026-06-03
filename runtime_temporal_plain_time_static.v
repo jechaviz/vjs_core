@@ -219,10 +219,7 @@ fn temporal_plain_time_strip_suffix(text string) ?string {
 		return text[..end]
 	}
 	if suffix[0] == `Z` || suffix[0] == `z` {
-		if suffix.len > 1 && !temporal_annotation_tail_valid(suffix[1..]) {
-			return none
-		}
-		return text[..end]
+		return none
 	}
 	bracket := suffix.index('[') or { -1 }
 	offset := if bracket >= 0 { suffix[..bracket] } else { suffix }
