@@ -102,9 +102,17 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string, obje
 		for field in temporal_plain_month_day_accessor_names() {
 			hidden[accessor_get_key(field)] = temporal_calendar_carrier_prototype_getter(tag, field)
 		}
+		for name in temporal_plain_partial_date_method_names() {
+			hidden[name] = temporal_calendar_carrier_prototype_method(tag, name,
+				temporal_plain_partial_date_method_length(name))
+		}
 	} else if tag == temporal_plain_year_month_name {
 		for field in temporal_plain_year_month_accessor_names() {
 			hidden[accessor_get_key(field)] = temporal_calendar_carrier_prototype_getter(tag, field)
+		}
+		for name in temporal_plain_partial_date_method_names() {
+			hidden[name] = temporal_calendar_carrier_prototype_method(tag, name,
+				temporal_plain_partial_date_method_length(name))
 		}
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
@@ -125,6 +133,17 @@ fn temporal_plain_month_day_accessor_names() []string {
 fn temporal_plain_year_month_accessor_names() []string {
 	return ['year', 'month', 'monthCode', 'era', 'eraYear', 'daysInMonth', 'daysInYear',
 		'monthsInYear', 'inLeapYear']
+}
+
+fn temporal_plain_partial_date_method_names() []string {
+	return ['equals', 'toJSON', 'toLocaleString', 'toString', 'valueOf']
+}
+
+fn temporal_plain_partial_date_method_length(name string) int {
+	return match name {
+		'equals' { 1 }
+		else { 0 }
+	}
 }
 
 fn temporal_plain_date_time_prototype_method_length(name string) int {
@@ -368,6 +387,9 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 	}
 	if func.text == '${temporal_plain_date_time_name}.prototype.toZonedDateTime' {
 		return runtime.temporal_plain_date_time_to_zoned_date_time_value(receiver, _args)!
+	}
+	if temporal_plain_partial_date_method_native(func.text) {
+		return runtime.temporal_plain_partial_date_method_value(func, receiver, _args)!
 	}
 	method := func.text.all_after('.prototype.get.')
 	return match method {
