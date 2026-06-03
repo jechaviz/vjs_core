@@ -34,3 +34,10 @@ fn test_runtime_object_prototype_to_locale_string_alias_seed() {
 	assert result.ok
 	assert result.value.display() == '[object Object]:[object Velo]'
 }
+
+fn test_runtime_in_operator_sees_live_object_prototype_array_accessor() {
+	source := 'Object.defineProperty(Object.prototype, "2", { get: function() { return 4; }, configurable: true }); var array = [, , ,]; var out = ("2" in array) + ":" + array.hasOwnProperty("2") + ":" + array[2]; delete Object.prototype[2]; out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:false:4'
+}

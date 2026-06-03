@@ -253,8 +253,7 @@ fn (mut runtime Runtime) in_operator_value(left Value, right Value) !Value {
 	if right.kind == .proxy {
 		return runtime.proxy_in_operator(left, right)!
 	}
-	if right.kind != .object && right.kind != .array && right.kind != .func
-		&& right.kind != .native_func && right.kind != .date {
+	if !is_ecmascript_object_value(right) {
 		return error('right side of in is not an object')
 	}
 	key := runtime.property_key_value(left)!

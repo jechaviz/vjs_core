@@ -14,6 +14,9 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if has_own_property(base, key) {
 		return true
 	}
+	if stored_own_property_exists(base, key) {
+		return true
+	}
 	if is_typed_array_native(base.text) && typed_array_constructor_static_has_property(base, key) {
 		return true
 	}
@@ -90,13 +93,30 @@ fn (mut runtime Runtime) ordinary_has_property_runtime(base Value, key string) !
 	if prototype := runtime.live_stored_prototype(base) {
 		return runtime.has_property_runtime(prototype, key)!
 	}
-	if base.kind in [.object, .array, .func, .native_func, .date] {
-		if key in base.proto_fields || key in base.proto_hidden {
-			return true
-		}
-		if accessor_get_key(key) in base.proto_hidden || accessor_set_key(key) in base.proto_hidden {
-			return true
-		}
+	if base.kind == .array && runtime.live_default_array_prototype_has_property(base, key)! {
+		return true
+	}
+	if is_ecmascript_object_value(base) && inherited_storage_has_property(base, key) {
+		return true
 	}
 	return false
+}
+
+fn (mut runtime Runtime) live_default_array_prototype_has_property(base Value, key string) !bool {
+	prototype := array_stored_prototype(base) or { return false }
+	if !array_prototype_reference_is_live_default(prototype) {
+		return false
+	}
+	current := runtime.current_array_prototype()
+	if same_value_identity(base, current) {
+		return false
+	}
+	return runtime.has_property_runtime(current, key)!
+}
+
+fn inherited_storage_has_property(base Value, key string) bool {
+	if key in base.proto_fields || key in base.proto_hidden {
+		return true
+	}
+	return accessor_get_key(key) in base.proto_hidden || accessor_set_key(key) in base.proto_hidden
 }
