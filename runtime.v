@@ -84,8 +84,10 @@ mut:
 	strict_modules                        bool
 	template_parts_cache                  map[string]TemplateParts
 	template_parts_cache_order            []string
+	template_parts_cache_head             int
 	template_expr_cache                   map[string]Expr
 	template_expr_cache_order             []string
+	template_expr_cache_head              int
 	symbol_counter                        int
 	array_next_id                         int
 	object_next_id                        int

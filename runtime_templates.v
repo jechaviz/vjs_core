@@ -3,6 +3,7 @@ module veloscript_core
 import strings
 
 const runtime_template_cache_limit = 128
+const runtime_template_cache_compact_head = runtime_template_cache_limit
 
 struct TemplateParts {
 	strings     []string
@@ -127,13 +128,30 @@ fn (mut runtime Runtime) cache_template_expr(source string, expr Expr) {
 }
 
 fn (mut runtime Runtime) evict_oldest_template_expr_cache_entry() {
-	if runtime.template_expr_cache_order.len == 0 {
+	if runtime.template_expr_cache_order.len == 0
+		|| runtime.template_expr_cache_head >= runtime.template_expr_cache_order.len {
 		runtime.template_expr_cache = map[string]Expr{}
+		runtime.template_expr_cache_head = 0
 		return
 	}
-	key := runtime.template_expr_cache_order[0]
-	runtime.template_expr_cache_order.delete(0)
+	key := runtime.template_expr_cache_order[runtime.template_expr_cache_head]
+	runtime.template_expr_cache_head++
 	runtime.template_expr_cache.delete(key)
+	runtime.compact_template_expr_cache_order()
+}
+
+fn (mut runtime Runtime) compact_template_expr_cache_order() {
+	if runtime.template_expr_cache_head < runtime_template_cache_compact_head {
+		return
+	}
+	if runtime.template_expr_cache_head >= runtime.template_expr_cache_order.len {
+		runtime.template_expr_cache_order = []string{cap: runtime_template_cache_limit}
+		runtime.template_expr_cache_head = 0
+		return
+	}
+	runtime.template_expr_cache_order =
+		runtime.template_expr_cache_order[runtime.template_expr_cache_head..].clone()
+	runtime.template_expr_cache_head = 0
 }
 
 fn (mut runtime Runtime) cached_template_parts(raw string) !TemplateParts {
@@ -154,11 +172,28 @@ fn (mut runtime Runtime) cache_template_parts(raw string, parts TemplateParts) {
 }
 
 fn (mut runtime Runtime) evict_oldest_template_parts_cache_entry() {
-	if runtime.template_parts_cache_order.len == 0 {
+	if runtime.template_parts_cache_order.len == 0
+		|| runtime.template_parts_cache_head >= runtime.template_parts_cache_order.len {
 		runtime.template_parts_cache = map[string]TemplateParts{}
+		runtime.template_parts_cache_head = 0
 		return
 	}
-	key := runtime.template_parts_cache_order[0]
-	runtime.template_parts_cache_order.delete(0)
+	key := runtime.template_parts_cache_order[runtime.template_parts_cache_head]
+	runtime.template_parts_cache_head++
 	runtime.template_parts_cache.delete(key)
+	runtime.compact_template_parts_cache_order()
+}
+
+fn (mut runtime Runtime) compact_template_parts_cache_order() {
+	if runtime.template_parts_cache_head < runtime_template_cache_compact_head {
+		return
+	}
+	if runtime.template_parts_cache_head >= runtime.template_parts_cache_order.len {
+		runtime.template_parts_cache_order = []string{cap: runtime_template_cache_limit}
+		runtime.template_parts_cache_head = 0
+		return
+	}
+	runtime.template_parts_cache_order =
+		runtime.template_parts_cache_order[runtime.template_parts_cache_head..].clone()
+	runtime.template_parts_cache_head = 0
 }
