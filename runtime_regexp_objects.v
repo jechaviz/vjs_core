@@ -95,10 +95,10 @@ fn regexp_prototype_reference_property_value(value Value, key string) Value {
 	if !regexp_prototype_is_reference(value) {
 		return undefined_value()
 	}
-	if key in regexp_prototype_method_names() {
+	if is_regexp_prototype_method_name(key) {
 		return regexp_prototype_member_value(key)
 	}
-	if key in regexp_prototype_placeholder_names() {
+	if is_regexp_prototype_placeholder_name(key) {
 		return regexp_accessor_placeholder(key)
 	}
 	return undefined_value()
@@ -115,6 +115,25 @@ fn regexp_prototype_member_value(name string) Value {
 		'test' { regexp_prototype_native_function('test', 1) }
 		'toString' { regexp_prototype_native_function('toString', 0) }
 		else { undefined_value() }
+	}
+}
+
+fn is_regexp_prototype_method_name(name string) bool {
+	return match name {
+		'compile', 'exec', 'test', 'toString' { true }
+		else { false }
+	}
+}
+
+fn is_regexp_prototype_placeholder_name(name string) bool {
+	return match name {
+		'dotAll', 'flags', 'global', 'hasIndices', 'ignoreCase', 'multiline', 'source', 'sticky',
+		'unicode', 'unicodeSets' {
+			true
+		}
+		else {
+			false
+		}
 	}
 }
 

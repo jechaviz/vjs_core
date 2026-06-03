@@ -36,7 +36,7 @@ fn iterator_prototype_reference_property_value(value Value, key string) Value {
 	if !iterator_prototype_is_reference(value) {
 		return undefined_value()
 	}
-	if key in iterator_prototype_helper_method_names() {
+	if is_iterator_prototype_helper_method_name(key) {
 		return iterator_unbound_helper_method(key)
 	}
 	if key == property_key(symbol_iterator_value()) {
@@ -121,6 +121,18 @@ fn iterator_unbound_helper_method(name string) Value {
 		}
 		else {
 			undefined_value()
+		}
+	}
+}
+
+fn is_iterator_prototype_helper_method_name(name string) bool {
+	return match name {
+		'drop', 'every', 'filter', 'find', 'flatMap', 'forEach', 'map', 'reduce', 'some', 'take',
+		'toArray' {
+			true
+		}
+		else {
+			false
 		}
 	}
 }

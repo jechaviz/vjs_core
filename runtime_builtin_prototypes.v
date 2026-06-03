@@ -204,7 +204,7 @@ fn object_prototype_reference_property_value(value Value, key string) Value {
 	if key == 'constructor' {
 		return global_native_function('Object')
 	}
-	if key in object_prototype_method_names() {
+	if is_object_prototype_method_name(key) {
 		return object_prototype_native_function(key, object_prototype_method_length(key))
 	}
 	return undefined_value()
@@ -217,6 +217,18 @@ fn object_prototype_reference_has_property(value Value, key string) bool {
 fn object_prototype_method_names() []string {
 	return ['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', 'toString',
 		'valueOf']
+}
+
+fn is_object_prototype_method_name(name string) bool {
+	return match name {
+		'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', 'toString',
+		'valueOf' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn object_prototype_method_length(name string) int {
@@ -274,7 +286,7 @@ fn date_prototype_member_value(name string) Value {
 	if name == date_symbol_to_primitive_key() {
 		return date_symbol_to_primitive_member_value()
 	}
-	if name in date_prototype_method_names() {
+	if is_date_prototype_method_name(name) {
 		native_name := if name == 'toUTCString' { 'toGMTString' } else { name }
 		return date_prototype_native_function(native_name, date_prototype_method_length(name))
 	}
@@ -336,17 +348,45 @@ fn date_prototype_method_names() []string {
 	]
 }
 
+fn is_date_prototype_method_name(name string) bool {
+	if is_date_setter_method(name) {
+		return true
+	}
+	return match name {
+		'getDate', 'getDay', 'getFullYear', 'getHours', 'getMilliseconds', 'getMinutes',
+		'getMonth', 'getSeconds', 'getTime', 'getTimezoneOffset', 'getUTCDate', 'getUTCDay',
+		'getUTCFullYear', 'getUTCHours', 'getUTCMilliseconds', 'getUTCMinutes', 'getUTCMonth',
+		'getUTCSeconds', 'getYear', 'toDateString', 'toGMTString', 'toISOString', 'toJSON',
+		'toLocaleDateString', 'toLocaleString', 'toLocaleTimeString', 'toString', 'toTimeString',
+		'toUTCString', 'valueOf' {
+			true
+		}
+		else {
+			false
+		}
+	}
+}
+
 fn date_prototype_method_length(name string) int {
 	return match name {
-		'setDate', 'setMilliseconds', 'setTime', 'setUTCDate', 'setUTCMilliseconds',
-		'setYear' {
+		'setDate', 'setMilliseconds', 'setTime', 'setUTCDate', 'setUTCMilliseconds', 'setYear' {
 			1
 		}
-		'setMonth', 'setSeconds', 'setUTCMonth', 'setUTCSeconds' { 2 }
-		'setFullYear', 'setUTCFullYear' { 3 }
-		'setHours', 'setUTCHours' { 4 }
-		'setMinutes', 'setUTCMinutes' { 3 }
-		else { 0 }
+		'setMonth', 'setSeconds', 'setUTCMonth', 'setUTCSeconds' {
+			2
+		}
+		'setFullYear', 'setUTCFullYear' {
+			3
+		}
+		'setHours', 'setUTCHours' {
+			4
+		}
+		'setMinutes', 'setUTCMinutes' {
+			3
+		}
+		else {
+			0
+		}
 	}
 }
 
@@ -429,7 +469,7 @@ fn boolean_prototype_method_names() []string {
 }
 
 fn boolean_prototype_reference_has_property(name string) bool {
-	return name in boolean_prototype_method_names()
+	return is_boolean_prototype_method_name(name)
 }
 
 fn boolean_prototype_reference_property_value(name string) Value {
@@ -441,6 +481,13 @@ fn boolean_prototype_member_value(name string) Value {
 		'toString' { boolean_prototype_native_function('toString', 0) }
 		'valueOf' { boolean_prototype_native_function('valueOf', 0) }
 		else { undefined_value() }
+	}
+}
+
+fn is_boolean_prototype_method_name(name string) bool {
+	return match name {
+		'toString', 'valueOf' { true }
+		else { false }
 	}
 }
 
