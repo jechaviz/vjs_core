@@ -90,7 +90,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			if value.kind != .undefined || runtime.primitive_prototype_has_property(base, name) {
 				value
 			} else if name == 'length' {
-				number_value(base.text.len)
+				number_value(string_utf16_len_fast(base.text))
 			} else {
 				string_prototype_member_value(name)
 			}
@@ -299,8 +299,9 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 				return undefined_value()
 			}
 			index := int(key.number)
-			if index >= 0 && index < base.text.len {
-				string_value(base.text[index].ascii_str())
+			units := utf16_code_units(base.text)
+			if index >= 0 && index < units.len {
+				string_value(string_from_utf16_units([units[index]]))
 			} else {
 				undefined_value()
 			}

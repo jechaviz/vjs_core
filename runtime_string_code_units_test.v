@@ -15,10 +15,10 @@ fn test_runtime_string_code_point_at() {
 }
 
 fn test_runtime_string_char_at_and_at_use_utf16_units() {
-	result := run('var s = String.fromCodePoint(128512); s.charAt(0).charCodeAt(0) + ":" + s.charAt(1).charCodeAt(0) + ":" + s.at(-1).charCodeAt(0) + ":" + (s.at(2) === undefined) + ":" + (s.charAt(2) === "");',
+	result := run('var s = String.fromCodePoint(128512); s.charAt(0).charCodeAt(0) + ":" + s.charAt(1).charCodeAt(0) + ":" + s.at(-1).charCodeAt(0) + ":" + (s.at(2) === undefined) + ":" + (s.charAt(2) === "") + ":" + s.length + ":" + s[0].charCodeAt(0) + ":" + s[1].charCodeAt(0);',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '55357:56832:56832:true:true'
+	assert result.value.display() == '55357:56832:56832:true:true:2:55357:56832'
 }
 
 fn test_runtime_string_from_code_point_static_is_readable() {
