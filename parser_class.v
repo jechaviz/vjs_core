@@ -70,7 +70,23 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 		}
 		mut method_mode := ''
 		mut explicit_static := false
-		if p.check_name('static') && p.peek_at(1).kind == .star {
+		if p.check_name('static') && p.check_async_class_method_start(1) {
+			p.advance()
+			p.advance()
+			explicit_static = true
+			method_mode = if p.match_kind(.star) {
+				'__async_generator__'
+			} else {
+				'__async_function__'
+			}
+		} else if p.check_async_class_method_start(0) {
+			p.advance()
+			method_mode = if p.match_kind(.star) {
+				'__async_generator__'
+			} else {
+				'__async_function__'
+			}
+		} else if p.check_name('static') && p.peek_at(1).kind == .star {
 			p.advance()
 			p.advance()
 			explicit_static = true
@@ -133,6 +149,17 @@ fn (mut p Parser) parse_class_element_name() !(string, bool, Expr, string) {
 fn (p Parser) check_class_element_key_start() bool {
 	return p.check(.name) || p.check(.hash) || p.check(.lbracket) || p.check(.str)
 		|| p.check(.number)
+}
+
+fn (p Parser) check_class_element_key_start_at(offset int) bool {
+	kind := p.peek_at(offset).kind
+	return kind == .name || kind == .hash || kind == .lbracket || kind == .str || kind == .number
+}
+
+fn (p Parser) check_async_class_method_start(offset int) bool {
+	return p.peek_at(offset).kind == .name && p.peek_at(offset).lit == 'async'
+		&& p.peek_at(offset + 1).kind != .lparen
+		&& (p.peek_at(offset + 1).kind == .star || p.check_class_element_key_start_at(offset + 1))
 }
 
 fn (mut p Parser) parse_class_element_key(expected string) !(string, Expr) {

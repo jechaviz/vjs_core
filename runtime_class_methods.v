@@ -33,8 +33,20 @@ fn (mut runtime Runtime) scoped_class_method_value(method ClassMethod, super_val
 	}
 	mut value := function_value_with_closure(method.params, method.defaults, method.rest,
 		method.body, closure)
-	if method.mode == '__generator__' {
-		value = function_value_with_flags(value, generator_function_flag)
+	match method.mode {
+		'__generator__' {
+			value = function_value_with_flags(value, generator_function_flag)
+		}
+		'__async_function__' {
+			value = function_value_with_async_prototype(function_value_with_flags(value,
+				async_function_flag))
+		}
+		'__async_generator__' {
+			value = function_value_with_async_generator_prototype(function_value_with_flags(value,
+				async_generator_function_flag))
+		}
+		else {}
 	}
+
 	return runtime.function_value_with_identity(value)
 }

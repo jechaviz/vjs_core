@@ -56,6 +56,20 @@ fn test_runtime_class_literal_method_and_field_names() {
 	assert result.value.display() == '4:5:6:7:8'
 }
 
+fn test_runtime_class_async_methods_and_generators() {
+	source := 'class Box { constructor() { this.v = 3; } async value() { return await Promise.resolve(this.v + 1); } async *items() { yield await Promise.resolve(this.v + 2); } static async make() { return 7; } static async *nums() { yield 8; } } var out = ""; var box = new Box(); box.value().then(v => { out += v; }); box.items().next().then(r => { out += ":" + r.value + ":" + r.done; }); Box.make().then(v => { out += ":" + v; }); Box.nums().next().then(r => { out += ":" + r.value + ":" + r.done; }); out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4:5:false:7:8:false'
+}
+
+fn test_runtime_class_method_named_async_remains_plain_method() {
+	result := run('class Box { async() { return 9; } } new Box().async();', empty_dom(),
+		strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '9'
+}
+
 fn test_runtime_class_static_block_updates_constructor() {
 	result := run('class Box { static value = 1; static { this.value += 2; this.extra = this.value * 2; } static read() { return this.extra; } } Box.value + ":" + Box.extra + ":" + Box.read();',
 		empty_dom(), strict_policy())
