@@ -32,22 +32,23 @@ fn (mut runtime Runtime) call_set_composition_value_method(name string, base Val
 			if runtime.throwing {
 				return undefined_value()
 			}
-			return set_value(set_union_items(receiver.items, items))
+			return runtime.collection_value_with_identity(set_value(set_union_items(receiver.items,
+				items)))
 		}
 		'intersection' {
 			receiver := runtime.live_identity_value(base)
 			items := runtime.set_intersection_record_items(receiver, other)!
-			return set_value(items)
+			return runtime.collection_value_with_identity(set_value(items))
 		}
 		'difference' {
 			receiver := runtime.live_identity_value(base)
 			items := runtime.set_difference_record_items(receiver, other)!
-			return set_value(items)
+			return runtime.collection_value_with_identity(set_value(items))
 		}
 		'symmetricDifference' {
 			receiver := runtime.live_identity_value(base)
 			items := runtime.set_symmetric_difference_record_items(receiver, other)!
-			return set_value(items)
+			return runtime.collection_value_with_identity(set_value(items))
 		}
 		'isSubsetOf' {
 			receiver := runtime.live_identity_value(base)

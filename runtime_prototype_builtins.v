@@ -219,6 +219,12 @@ fn object_property_lookup(base Value, key string) Value {
 			return regexp_property
 		}
 	}
+	if collection_prototype_is_reference(base) {
+		collection_property := collection_prototype_reference_property_value(base, key)
+		if collection_property.kind != .undefined {
+			return collection_property
+		}
+	}
 	if weak_collection_prototype_is_reference(base) {
 		weak_property := weak_collection_prototype_property_value(base, key)
 		if weak_property.kind != .undefined {
@@ -394,6 +400,10 @@ fn has_property(base Value, key string) bool {
 		return true
 	}
 	if regexp_prototype_is_reference(base) && regexp_prototype_reference_has_property(base, key) {
+		return true
+	}
+	if collection_prototype_is_reference(base)
+		&& collection_prototype_reference_has_property(base, key) {
 		return true
 	}
 	if weak_collection_prototype_is_reference(base)

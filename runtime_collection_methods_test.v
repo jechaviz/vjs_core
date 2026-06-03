@@ -21,6 +21,13 @@ fn test_runtime_map_constructor_is_inherited_from_prototype() {
 	assert result.value.display() == 'true:true'
 }
 
+fn test_runtime_collection_prototype_lazy_surface_is_reflective() {
+	result := run('var md = Object.getOwnPropertyDescriptor(Map.prototype, "constructor"); var sd = Object.getOwnPropertyDescriptor(Set.prototype, "size"); var names = Object.getOwnPropertyNames(Set.prototype); [Map.prototype.constructor.prototype === Map.prototype, Map.prototype.constructor.groupBy === Map.groupBy, md.writable, md.configurable, sd.get.name, sd.set === undefined, sd.configurable, names.indexOf("size") >= 0, "size" in Set.prototype].join(":");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:true:get size:true:true:true:true'
+}
+
 fn test_runtime_map_for_each_visits_deleted_then_readded_key() {
 	result := run('var map = new Map([["foo", 0], ["bar", 1]]); var count = 0; var out = []; map.forEach(function(value, key) { if (count === 0) { map.delete("foo"); map.set("foo", "baz"); } out.push(key + "=" + value); count++; }); count + ":" + out.join(",") + ":" + map.size;',
 		empty_dom(), strict_policy())
@@ -57,10 +64,10 @@ fn test_runtime_set_composition_predicates() {
 }
 
 fn test_runtime_set_union_returns_distinct_set_identity() {
-	result := run('var s = new Set([1, 2]); var c = s.union(s); (c === s) + ":" + (c instanceof Set) + ":" + Array.from(c).join("-");',
+	result := run('var s = new Set([1, 2]); var c = s.union(s); var alias = c; var other = s.union(s); (c === s) + ":" + (alias === c) + ":" + (other === c) + ":" + (c instanceof Set) + ":" + Array.from(c).join("-");',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'false:true:1-2'
+	assert result.value.display() == 'false:true:false:true:1-2'
 }
 
 fn test_runtime_set_composition_accepts_class_generator_keys() {

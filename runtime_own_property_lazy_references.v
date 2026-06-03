@@ -1,6 +1,9 @@
 module veloscript_core
 
 fn lazy_reference_object_own_property(base Value, key string) OwnProperty {
+	if collection_prototype_is_reference(base) {
+		return collection_prototype_own_property(base, key)
+	}
 	value := lazy_reference_object_property_value(base, key)
 	if value.kind == .undefined {
 		return OwnProperty{}
@@ -14,6 +17,9 @@ fn lazy_reference_object_own_property(base Value, key string) OwnProperty {
 }
 
 fn lazy_reference_object_property_value(base Value, key string) Value {
+	if collection_prototype_is_reference(base) {
+		return collection_prototype_reference_property_value(base, key)
+	}
 	if promise_prototype_is_reference(base) {
 		return promise_prototype_reference_property_value(base, key)
 	}

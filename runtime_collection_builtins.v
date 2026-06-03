@@ -43,10 +43,24 @@ fn builtin_set_prototype_object() Value {
 fn collection_prototype_object(name string, _methods []string) Value {
 	tag_key := property_key(symbol_to_string_tag_value())
 	mut hidden := {
-		tag_key: string_value(name)
+		'constructor': collection_constructor_property(name)
+		tag_key:       string_value(name)
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_identity({}, hidden, '${name}.prototype', '${name}.prototype')
+}
+
+fn collection_prototype_reference(name string) Value {
+	return Value{
+		kind:   .object
+		text:   '${name}.prototype'
+		hidden: {
+			object_identity_key: Value{
+				kind: .str
+				text: 'object:${name}.prototype'
+			}
+		}
+	}
 }
 
 fn collection_prototype_is_reference(value Value) bool {
@@ -76,7 +90,20 @@ fn collection_method_length(method string) int {
 }
 
 fn collection_constructor_property(name string) Value {
-	return function_value_with_name(function_value([], []), name)
+	mut hidden := {
+		'prototype': collection_constructor_prototype_reference(name)
+	}
+	if name == 'Map' {
+		hidden['groupBy'] = static_native_function('Map', 'groupBy')
+	}
+	return function_value_with_name(function_value([], []), name).with_hidden_static_methods(hidden)
+}
+
+fn collection_constructor_prototype_reference(name string) Value {
+	if name == 'WeakMap' || name == 'WeakSet' {
+		return weak_collection_prototype_reference(name)
+	}
+	return collection_prototype_reference(name)
 }
 
 fn collection_prototype_native_function(owner string, method string, length int) Value {
@@ -128,27 +155,60 @@ fn collection_prototype_reference_property_value(value Value, key string) Value 
 	if !collection_prototype_is_reference(value) {
 		return undefined_value()
 	}
-	return collection_prototype_member_value(collection_prototype_owner(value), key)
+	owner := collection_prototype_owner(value)
+	if key == property_key(symbol_to_string_tag_value()) {
+		return string_value(owner)
+	}
+	return collection_prototype_member_value(owner, key)
 }
 
 fn collection_prototype_reference_has_property(value Value, key string) bool {
+	if collection_prototype_is_reference(value) && key == 'size' {
+		return true
+	}
 	return collection_prototype_reference_property_value(value, key).kind != .undefined
 }
 
 fn collection_prototype_method_names(owner string) []string {
 	return match owner {
 		'Map' {
-			['clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert', 'getOrInsertComputed',
-				'has', 'keys', 'set', 'values']
+			['constructor', 'size', 'clear', 'delete', 'entries', 'forEach', 'get', 'getOrInsert',
+				'getOrInsertComputed', 'has', 'keys', 'set', 'values']
 		}
 		'Set' {
-			['add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys', 'values', 'union',
-				'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf',
-				'isDisjointFrom']
+			['constructor', 'size', 'add', 'clear', 'delete', 'entries', 'forEach', 'has', 'keys',
+				'values', 'union', 'intersection', 'difference', 'symmetricDifference',
+				'isSubsetOf', 'isSupersetOf', 'isDisjointFrom']
 		}
 		else {
 			[]string{}
 		}
+	}
+}
+
+fn collection_prototype_own_property(base Value, key string) OwnProperty {
+	if !collection_prototype_is_reference(base) {
+		return OwnProperty{}
+	}
+	owner := collection_prototype_owner(base)
+	if key == 'size' {
+		return OwnProperty{
+			exists:       true
+			get:          collection_prototype_member_value(owner, accessor_get_key('size'))
+			set:          undefined_value()
+			configurable: true
+			accessor:     true
+		}
+	}
+	value := collection_prototype_reference_property_value(base, key)
+	if value.kind == .undefined {
+		return OwnProperty{}
+	}
+	return OwnProperty{
+		exists:       true
+		value:        value
+		writable:     key != property_key(symbol_to_string_tag_value())
+		configurable: true
 	}
 }
 

@@ -80,6 +80,10 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 		append_missing_property_names(mut keys, object_prototype_method_names())
 		append_missing_property_name(mut keys, 'constructor')
 	}
+	if collection_prototype_is_reference(base) {
+		append_missing_property_names(mut keys,
+			collection_prototype_method_names(collection_prototype_owner(base)))
+	}
 	if weak_collection_prototype_is_reference(base) {
 		append_missing_property_names(mut keys,
 			weak_collection_prototype_method_names(weak_collection_prototype_owner(base)))
@@ -142,6 +146,9 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 		])
 	}
 	if promise_prototype_is_reference(base) {
+		append_missing_property_name(mut keys, to_string_tag_key)
+	}
+	if collection_prototype_is_reference(base) {
 		append_missing_property_name(mut keys, to_string_tag_key)
 	}
 	if weak_collection_prototype_is_reference(base) {
