@@ -17,6 +17,16 @@ fn test_runtime_default_import_reads_anonymous_default_function_and_class() {
 	assert result.value.display() == '9:21'
 }
 
+fn test_runtime_default_import_reads_async_default_function_and_generator() {
+	source := 'import f from "async-fn"; import gen from "async-gen"; var out = ""; f(4).then(v => { out += v; }); gen(5).next().then(r => { out += ":" + r.value + ":" + r.done; }); out;'
+	result := run_with_modules(source, {
+		'async-fn':  'export default async function (x) { return await Promise.resolve(x + 6); }'
+		'async-gen': 'export default async function* (x) { yield await Promise.resolve(x + 7); }'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '10:12:false'
+}
+
 fn test_runtime_module_identity_ids_do_not_alias_across_modules() {
 	result := run_with_modules('import { bag as left } from "left"; import { bag as right } from "right"; left.value = 1; right.value = 2; (left === right) + ":" + left.value + ":" + right.value;', {
 		'left':  'export const bag = {};'

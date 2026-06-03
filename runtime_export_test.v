@@ -13,6 +13,13 @@ fn test_runtime_export_function_and_class_declarations_run_locally() {
 	assert result.value.display() == '5'
 }
 
+fn test_runtime_export_async_function_declarations_run_locally() {
+	source := 'export async function f(x) { return await Promise.resolve(x + 2); } export async function* gen(x) { yield await Promise.resolve(x + 3); } var out = ""; f(4).then(v => { out += v; }); gen(5).next().then(r => { out += ":" + r.value + ":" + r.done; }); out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '6:8:false'
+}
+
 fn test_runtime_export_specifier_list_is_metadata_only() {
 	result := run('const x = 4; export { x as value }; x;', empty_dom(), strict_policy())
 	assert result.ok

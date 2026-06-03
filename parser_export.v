@@ -2,6 +2,12 @@ module veloscript_core
 
 fn (mut p Parser) parse_export_stmt() !Stmt {
 	if p.match_name('default') {
+		if p.check_name('async') && p.check_next_name('function') {
+			p.advance()
+			p.advance()
+			return export_stmt_as(p.parse_export_async_function_stmt_with_default_name('__veloscript_default_export__')!,
+				'default')
+		}
 		if p.match_name('function') {
 			return export_stmt_as(p.parse_export_function_stmt_with_default_name('__veloscript_default_export__')!,
 				'default')
@@ -27,6 +33,11 @@ fn (mut p Parser) parse_export_stmt() !Stmt {
 	}
 	if p.match_name('class') {
 		return export_decl_stmt(p.parse_class_stmt()!)
+	}
+	if p.check_name('async') && p.check_next_name('function') {
+		p.advance()
+		p.advance()
+		return export_decl_stmt(p.parse_export_async_function_stmt()!)
 	}
 	if p.match_kind(.star) {
 		if p.match_name('as') {
@@ -90,6 +101,18 @@ fn (mut p Parser) parse_export_function_stmt_with_name(mode string, name string)
 		rest:     params.rest
 		body:     with_param_prologue(p.parse_block()!, params)
 	}
+}
+
+fn (mut p Parser) parse_export_async_function_stmt() !Stmt {
+	mode := if p.match_kind(.star) { 'async_generator' } else { 'async' }
+	name := p.consume(.name, 'exported async function name')!.lit
+	return p.parse_export_function_stmt_with_name(mode, name)
+}
+
+fn (mut p Parser) parse_export_async_function_stmt_with_default_name(default_name string) !Stmt {
+	mode := if p.match_kind(.star) { 'async_generator' } else { 'async' }
+	name := if p.check(.name) { p.advance().lit } else { default_name }
+	return p.parse_export_function_stmt_with_name(mode, name)
 }
 
 fn (mut p Parser) parse_export_specifier_list() ![]ModuleExportSpec {
