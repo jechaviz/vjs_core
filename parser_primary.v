@@ -327,20 +327,12 @@ fn (mut p Parser) parse_object() !Expr {
 				}
 			} else {
 				key := p.consume(.name, 'object key')!.lit
-				if key == 'async' && p.peek().kind == .lbracket {
-					p.consume(.lbracket, '[')!
-					key_expr := p.parse_expr()!
-					p.consume(.rbracket, ']')!
-					params := p.parse_params()!
-					keys << '__computed__'
-					key_exprs << key_expr
-					values << p.object_method_expr_with_value(params, '__async_function__')!
-				} else if key == 'async' && p.peek().kind == .name && p.peek_next().kind == .lparen {
-					method_key := p.advance().lit
-					params := p.parse_params()!
-					keys << method_key
-					key_exprs << Expr{}
-					values << p.object_method_expr_with_value(params, '__async_function__')!
+				if key == 'async' && p.match_kind(.star) {
+					p.parse_object_method_with_value(mut keys, mut key_exprs, mut values,
+						'__async_generator__')!
+				} else if key == 'async' && p.check_async_object_method_start() {
+					p.parse_object_method_with_value(mut keys, mut key_exprs, mut values,
+						'__async_function__')!
 				} else if is_object_computed_accessor_start(key, p.peek()) {
 					p.consume(.lbracket, '[')!
 					key_expr := p.parse_expr()!
@@ -403,13 +395,17 @@ fn (mut p Parser) parse_object() !Expr {
 }
 
 fn (mut p Parser) parse_object_generator_method(mut keys []string, mut key_exprs []Expr, mut values []Expr) ! {
+	p.parse_object_method_with_value(mut keys, mut key_exprs, mut values, '__generator__')!
+}
+
+fn (mut p Parser) parse_object_method_with_value(mut keys []string, mut key_exprs []Expr, mut values []Expr, value string) ! {
 	if p.match_kind(.lbracket) {
 		key_expr := p.parse_expr()!
 		p.consume(.rbracket, ']')!
 		params := p.parse_params()!
 		keys << '__computed__'
 		key_exprs << key_expr
-		values << p.object_method_expr_with_value(params, '__generator__')!
+		values << p.object_method_expr_with_value(params, value)!
 		return
 	}
 	if p.match_kind(.str) {
@@ -417,7 +413,7 @@ fn (mut p Parser) parse_object_generator_method(mut keys []string, mut key_exprs
 		params := p.parse_params()!
 		keys << key
 		key_exprs << Expr{}
-		values << p.object_method_expr_with_value(params, '__generator__')!
+		values << p.object_method_expr_with_value(params, value)!
 		return
 	}
 	if p.match_kind(.number) {
@@ -425,14 +421,23 @@ fn (mut p Parser) parse_object_generator_method(mut keys []string, mut key_exprs
 		params := p.parse_params()!
 		keys << key
 		key_exprs << Expr{}
-		values << p.object_method_expr_with_value(params, '__generator__')!
+		values << p.object_method_expr_with_value(params, value)!
 		return
 	}
 	key := p.consume(.name, 'object key')!.lit
 	params := p.parse_params()!
 	keys << key
 	key_exprs << Expr{}
-	values << p.object_method_expr_with_value(params, '__generator__')!
+	values << p.object_method_expr_with_value(params, value)!
+}
+
+fn (p Parser) check_async_object_method_start() bool {
+	current := p.peek()
+	if current.kind == .lbracket {
+		return true
+	}
+	return (current.kind == .name || current.kind == .str || current.kind == .number)
+		&& p.peek_next().kind == .lparen
 }
 
 fn is_object_computed_accessor_start(key string, current Token) bool {

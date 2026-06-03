@@ -49,6 +49,13 @@ fn test_runtime_async_object_method_shorthand() {
 	assert result.value.display() == '3'
 }
 
+fn test_runtime_async_object_generator_methods_and_literal_names() {
+	source := 'var obj = { async *values(x) { yield await Promise.resolve(x + 1); }, async *["named"]() { yield 6; }, async 1() { return await Promise.resolve(5); }, async() { return 9; } }; var out = "" + obj.async(); obj.values(3).next().then(r => { out += ":" + r.value + ":" + r.done; }); obj["named"]().next().then(r => { out += ":" + r.value + ":" + r.done; }); obj[1]().then(v => { out += ":" + v; }); out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '9:4:false:6:false:5'
+}
+
 fn test_runtime_top_level_await_unwraps_resolved_promise() {
 	result := run('await Promise.resolve(1);', empty_dom(), strict_policy())
 	assert result.ok
