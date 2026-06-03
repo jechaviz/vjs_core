@@ -25,25 +25,53 @@ fn date_setter_method_names() []string {
 }
 
 fn is_date_setter_method(name string) bool {
-	return name in date_setter_method_names()
+	return match name {
+		'setDate', 'setFullYear', 'setHours', 'setMilliseconds', 'setMinutes', 'setMonth',
+		'setSeconds', 'setTime', 'setUTCDate', 'setUTCFullYear', 'setUTCHours',
+		'setUTCMilliseconds', 'setUTCMinutes', 'setUTCMonth', 'setUTCSeconds', 'setYear' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn (mut runtime Runtime) date_setter_value(name string, receiver Value, values []Value) !Value {
 	runtime.clear_last_call_this_update()
 	result := match name {
-		'setDate', 'setUTCDate' { runtime.date_set_date_value(receiver, values)! }
-		'setFullYear', 'setUTCFullYear' { runtime.date_set_full_year_value(receiver, values)! }
-		'setHours', 'setUTCHours' { runtime.date_set_hours_value(receiver, values)! }
+		'setDate', 'setUTCDate' {
+			runtime.date_set_date_value(receiver, values)!
+		}
+		'setFullYear', 'setUTCFullYear' {
+			runtime.date_set_full_year_value(receiver, values)!
+		}
+		'setHours', 'setUTCHours' {
+			runtime.date_set_hours_value(receiver, values)!
+		}
 		'setMilliseconds', 'setUTCMilliseconds' {
 			runtime.date_set_milliseconds_value(receiver, values)!
 		}
-		'setMinutes', 'setUTCMinutes' { runtime.date_set_minutes_value(receiver, values)! }
-		'setMonth', 'setUTCMonth' { runtime.date_set_month_value(receiver, values)! }
-		'setSeconds', 'setUTCSeconds' { runtime.date_set_seconds_value(receiver, values)! }
-		'setTime' { runtime.date_set_time_value(values)! }
-		'setYear' { runtime.date_set_year_value(receiver, values)! }
-		else { return error('unsupported Date.prototype.${name}') }
+		'setMinutes', 'setUTCMinutes' {
+			runtime.date_set_minutes_value(receiver, values)!
+		}
+		'setMonth', 'setUTCMonth' {
+			runtime.date_set_month_value(receiver, values)!
+		}
+		'setSeconds', 'setUTCSeconds' {
+			runtime.date_set_seconds_value(receiver, values)!
+		}
+		'setTime' {
+			runtime.date_set_time_value(values)!
+		}
+		'setYear' {
+			runtime.date_set_year_value(receiver, values)!
+		}
+		else {
+			return error('unsupported Date.prototype.${name}')
+		}
 	}
+
 	if runtime.throwing {
 		return result
 	}
@@ -70,15 +98,8 @@ fn (mut runtime Runtime) date_set_year_value(base Value, values []Value) !Value 
 	} else {
 		time.unix_milli(i64(base.number))
 	}
-	ms := date_utc_ms_from_number_values([
-		number_value(year),
-		number_value(t.month - 1),
-		number_value(t.day),
-		number_value(t.hour),
-		number_value(t.minute),
-		number_value(t.second),
-		number_value(t.nanosecond / 1_000_000),
-	])
+	ms := date_ms_from_full_year_parts(f64(year), f64(t.month - 1), f64(t.day), f64(t.hour),
+		f64(t.minute), f64(t.second), f64(t.nanosecond / 1_000_000))
 	return number_value(time_clip(ms))
 }
 
@@ -91,8 +112,8 @@ fn (mut runtime Runtime) date_set_full_year_value(base Value, values []Value) !V
 	if runtime.throwing {
 		return undefined_value()
 	}
-	ms := date_ms_from_full_year_parts(year, month, day, f64(t.hour), f64(t.minute),
-		f64(t.second), f64(t.nanosecond / 1_000_000))
+	ms := date_ms_from_full_year_parts(year, month, day, f64(t.hour), f64(t.minute), f64(t.second),
+		f64(t.nanosecond / 1_000_000))
 	return number_value(time_clip(ms))
 }
 
@@ -119,9 +140,8 @@ fn (mut runtime Runtime) date_set_date_value(base Value, values []Value) !Value 
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return number_value(time_clip(date_ms_from_full_year_parts(f64(t.year), f64(t.month - 1),
-		day, f64(t.hour), f64(t.minute), f64(t.second),
-		f64(t.nanosecond / 1_000_000))))
+	return number_value(time_clip(date_ms_from_full_year_parts(f64(t.year), f64(t.month - 1), day,
+		f64(t.hour), f64(t.minute), f64(t.second), f64(t.nanosecond / 1_000_000))))
 }
 
 fn (mut runtime Runtime) date_set_hours_value(base Value, values []Value) !Value {
@@ -175,8 +195,7 @@ fn (mut runtime Runtime) date_set_milliseconds_value(base Value, values []Value)
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return runtime.date_set_time_parts_value(t, f64(t.hour), f64(t.minute), f64(t.second),
-		milli)
+	return runtime.date_set_time_parts_value(t, f64(t.hour), f64(t.minute), f64(t.second), milli)
 }
 
 fn (mut runtime Runtime) date_set_time_parts_value(t time.Time, hour f64, minute f64, second f64, milli f64) !Value {
@@ -200,11 +219,9 @@ fn (mut runtime Runtime) date_set_arg(values []Value, index int, fallback f64) !
 }
 
 fn date_ms_from_full_year_parts(year_value f64, month_value f64, day_value f64, hour_value f64, minute_value f64, second_value f64, milli_value f64) f64 {
-	for value in [year_value, month_value, day_value, hour_value, minute_value, second_value,
-		milli_value] {
-		if !is_finite_number(value) {
-			return math.nan()
-		}
+	if !date_parts_are_finite(year_value, month_value, day_value, hour_value, minute_value,
+		second_value, milli_value) {
+		return math.nan()
 	}
 	utc_year, month := normalized_utc_year_month(int(math.trunc(year_value)),
 		int(math.trunc(month_value)))

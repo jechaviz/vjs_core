@@ -126,7 +126,9 @@ fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver
 		return runtime.date_setter_value(name, receiver, values)!
 	}
 	return match name {
-		'getYear' { date_get_year_value(receiver) }
+		'getYear' {
+			date_get_year_value(receiver)
+		}
 		'getDate', 'getDay', 'getFullYear', 'getHours', 'getMilliseconds', 'getMinutes',
 		'getMonth', 'getSeconds', 'getTime', 'getTimezoneOffset', 'getUTCDate', 'getUTCDay',
 		'getUTCFullYear', 'getUTCHours', 'getUTCMilliseconds', 'getUTCMinutes', 'getUTCMonth',
@@ -219,11 +221,9 @@ fn date_utc_ms_from_number_values(values []Value) f64 {
 }
 
 fn date_utc_ms_from_parts(year_value f64, month_value f64, day_value f64, hour_value f64, minute_value f64, second_value f64, milli_value f64) f64 {
-	for value in [year_value, month_value, day_value, hour_value, minute_value, second_value,
-		milli_value] {
-		if !is_finite_number(value) {
-			return math.nan()
-		}
+	if !date_parts_are_finite(year_value, month_value, day_value, hour_value, minute_value,
+		second_value, milli_value) {
+		return math.nan()
 	}
 	mut year := int(math.trunc(year_value))
 	if year >= 0 && year <= 99 {
@@ -238,6 +238,13 @@ fn date_utc_ms_from_parts(year_value f64, month_value f64, day_value f64, hour_v
 	days := time.days_from_unix_epoch(utc_year, month, day)
 	return f64(days) * 86_400_000.0 + f64(hour) * 3_600_000.0 + f64(minute) * 60_000.0 +
 		f64(second) * 1_000.0 + f64(milli)
+}
+
+fn date_parts_are_finite(year_value f64, month_value f64, day_value f64, hour_value f64, minute_value f64, second_value f64, milli_value f64) bool {
+	return is_finite_number(year_value) && is_finite_number(month_value)
+		&& is_finite_number(day_value) && is_finite_number(hour_value)
+		&& is_finite_number(minute_value) && is_finite_number(second_value)
+		&& is_finite_number(milli_value)
 }
 
 fn (mut runtime Runtime) date_utc_arg(values []Value, index int, fallback f64) !f64 {
