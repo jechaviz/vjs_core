@@ -47,7 +47,7 @@ fn (mut runtime Runtime) array_filter_values(receiver Value, values []Value) !Va
 		return runtime.array_filter_sparse_values(receiver, receiver_ref, callback, this_arg,
 			length_number)
 	}
-	mut filtered := []Value{}
+	mut filtered := []Value{cap: runtime_array_result_initial_capacity(length)}
 	for index in 0 .. length {
 		current_receiver := runtime.array_callback_live_receiver(receiver, receiver_ref)
 		if !runtime.array_like_has_property(current_receiver, index.str()) {

@@ -359,7 +359,7 @@ fn (mut runtime Runtime) array_flat_values(receiver Value, values []Value) !Valu
 	if runtime.throwing {
 		return undefined_value()
 	}
-	mut out := []Value{}
+	mut out := []Value{cap: runtime_array_result_initial_capacity(length)}
 	runtime.flatten_array_like_items_with_length(receiver, depth, length, mut out)!
 	return runtime.array_filter_result(receiver, out)
 }
@@ -391,7 +391,7 @@ fn (mut runtime Runtime) array_flat_map_values(receiver Value, values []Value) !
 	if runtime.throwing {
 		return undefined_value()
 	}
-	mut out := []Value{}
+	mut out := []Value{cap: runtime_array_result_initial_capacity(length)}
 	sparse := runtime.array_flat_map_sparse_values(receiver, receiver_ref, length, callback,
 		this_arg)!
 	if sparse.handled {
