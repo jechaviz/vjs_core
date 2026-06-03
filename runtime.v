@@ -86,6 +86,7 @@ mut:
 	collection_next_id             int
 	date_next_id                   int
 	regexp_next_id                 int
+	proxy_next_id                  int
 	array_buffer_detach_epoch      int
 	array_buffer_next_id           int
 	array_buffer_detached_ids      map[string]bool

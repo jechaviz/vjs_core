@@ -7,6 +7,13 @@ fn test_runtime_proxy_get_has_and_own_keys_traps() {
 	assert result.value.display() == '1:9:true:true:b-a:b-a'
 }
 
+fn test_runtime_proxy_identity_aliases_and_callability() {
+	source := 'var target = {}; var p = new Proxy(target, {}); var same = p; var q = new Proxy(target, {}); var r = Reflect.construct(Proxy, [target, {}]); var s = Reflect.construct(Proxy, [target, {}]); var direct = ""; try { Proxy(target, {}); } catch (e) { direct = e.name; } p.x = 3; [p === same, p === q, Object.is(p, same), Object.is(p, q), r === s, same.x, p === same, direct].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:true:false:false:3:true:TypeError'
+}
+
 fn test_runtime_proxy_set_trap_for_assignment_and_reflect_set() {
 	source := 'var out = ""; var p = new Proxy({}, {set: (t, k, v) => { out = k + v; return true; }}); p.x = 7; out + ":" + Reflect.set(p, "y", 8);'
 	result := run(source, empty_dom(), strict_policy())

@@ -26,7 +26,7 @@ fn (mut runtime Runtime) new_proxy(args []Expr) !Value {
 	target := runtime.eval_expr(args[0])!
 	handler := runtime.eval_expr(args[1])!
 	target_ref := if args[0].kind == .identifier { args[0].value } else { '' }
-	return proxy_constructor_values_with_ref(target, handler, target_ref)
+	return runtime.proxy_constructor_values_with_ref(target, handler, target_ref)
 }
 
 fn proxy_constructor_values(values []Value) !Value {
@@ -44,8 +44,8 @@ fn proxy_constructor_values(values []Value) !Value {
 	return proxy_value(target, handler)
 }
 
-fn proxy_constructor_values_with_ref(target Value, handler Value, target_ref string) !Value {
-	proxy := proxy_constructor_values([target, handler])!
+fn (mut runtime Runtime) proxy_constructor_values_with_ref(target Value, handler Value, target_ref string) !Value {
+	proxy := runtime.proxy_constructor_runtime_values([target, handler])!
 	if target_ref == '' {
 		return proxy
 	}
@@ -96,7 +96,7 @@ fn (runtime Runtime) proxy_is_revoked(base Value) bool {
 }
 
 fn (mut runtime Runtime) proxy_revocable_values(values []Value) !Value {
-	proxy := proxy_constructor_values(values)!
+	proxy := runtime.proxy_constructor_runtime_values(values)!
 	runtime.proxy_next_revocation_id++
 	id := runtime.proxy_next_revocation_id.str()
 	mut hidden := proxy.hidden.clone()
@@ -183,8 +183,14 @@ fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key strin
 		return value
 	}
 	updated := proxy_set_target_property(target, key, value)!
+	if target_ref := base.hidden[proxy_target_ref_key] {
+		if target_ref.kind == .str {
+			runtime.assign_name(target_ref.text, updated)
+		}
+	}
 	if receiver != '' {
-		runtime.assign_name(receiver, proxy_value(updated, handler))
+		runtime.assign_name(receiver,
+			runtime.proxy_value_preserve_identity(base, proxy_value(updated, handler)))
 	}
 	return value
 }

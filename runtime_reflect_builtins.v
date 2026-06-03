@@ -454,7 +454,7 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 			}
 		}
 	} else if is_proxy_constructor(name) {
-		result = proxy_constructor_values(args)!
+		result = runtime.proxy_constructor_runtime_values(args)!
 	} else if is_weak_ref_native_constructor(target.text) {
 		result = runtime.new_weak_ref_like_values(target.text.all_after('.'), args)!
 	} else {

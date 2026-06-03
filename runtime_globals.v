@@ -37,6 +37,9 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 	if name == 'RegExp' {
 		return runtime.regexp_constructor_runtime_values(runtime.eval_argument_values(args)!)
 	}
+	if name == 'Proxy' {
+		return runtime.throw_type_error('Proxy constructor requires new')
+	}
 	if name == 'import' {
 		return runtime.dynamic_import_promise(runtime.eval_argument_values(args)!)
 	}

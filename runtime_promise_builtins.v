@@ -340,7 +340,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.throw_type_error('${array_buffer_native_constructor_name(func.text)} constructor requires new')
 	}
 	if is_proxy_native(func.text) {
-		return proxy_constructor_values(args)
+		return runtime.throw_type_error('Proxy constructor requires new')
 	}
 	if is_static_native_function(func.text) {
 		return runtime.call_static_native_function_values(func.text, args)
