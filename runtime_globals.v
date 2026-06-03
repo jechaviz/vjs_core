@@ -6,11 +6,18 @@ const js_max_safe_integer = 9007199254740991.0
 const js_max_array_length = 4294967295.0
 
 fn is_global_builtin(name string) bool {
-	return name in ['Function', 'Object', 'Array', 'Number', 'BigInt', 'String', 'Symbol', 'Boolean',
-		'Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError',
-		'TypeError', 'URIError', 'SuppressedError', 'RegExp', 'Iterator', 'parseInt', 'parseFloat',
-		'isNaN', 'isFinite', 'encodeURI', 'decodeURI', 'encodeURIComponent', 'decodeURIComponent',
-		'Proxy', 'escape', 'unescape', 'setTimeout', 'import', 'eval']
+	if is_runtime_coercive_global_builtin(name) {
+		return true
+	}
+	return match name {
+		'Function', 'Object', 'Array', 'Symbol', 'Boolean', 'RegExp', 'Iterator', 'Proxy',
+		'setTimeout', 'import', 'eval' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {

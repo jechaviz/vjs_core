@@ -1,8 +1,15 @@
 module veloscript_core
 
 fn is_error_constructor(name string) bool {
-	return name in ['Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError',
-		'SyntaxError', 'TypeError', 'URIError', 'SuppressedError']
+	return match name {
+		'Error', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError',
+		'TypeError', 'URIError', 'SuppressedError' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 const cached_error_prototype_value = Value{
