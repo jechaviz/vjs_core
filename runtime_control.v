@@ -53,8 +53,8 @@ fn block_needs_scope(body []Stmt) bool {
 		if stmt.kind == .func_decl || stmt.kind == .class_decl || stmt.kind == .destructuring_decl {
 			return true
 		}
-		if stmt.kind == .var_decl
-			&& (stmt.mode == 'let' || stmt.mode == 'const' || stmt.mode == 'using') {
+		if stmt.kind == .var_decl && (stmt.mode == 'let' || stmt.mode == 'const'
+			|| stmt.mode == 'using' || stmt.mode == 'await_using') {
 			return true
 		}
 	}

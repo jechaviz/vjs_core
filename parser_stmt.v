@@ -89,6 +89,11 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		}
 		return p.parse_for_stmt()
 	}
+	if p.check_name('await') && p.check_next_name('using') {
+		p.advance()
+		p.advance()
+		return p.parse_var_decl_after_keyword('await_using')
+	}
 	if p.match_name('switch') {
 		return p.parse_switch_stmt()
 	}

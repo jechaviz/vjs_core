@@ -29,12 +29,14 @@ fn lexical_declared_names(body []Stmt) []string {
 	for stmt in body {
 		match stmt.kind {
 			.var_decl {
-				if stmt.mode == 'let' || stmt.mode == 'const' || stmt.mode == 'using' {
+				if stmt.mode == 'let' || stmt.mode == 'const' || stmt.mode == 'using'
+					|| stmt.mode == 'await_using' {
 					names << stmt.name
 				}
 			}
 			.destructuring_decl {
-				if stmt.mode == 'let' || stmt.mode == 'const' || stmt.mode == 'using' {
+				if stmt.mode == 'let' || stmt.mode == 'const' || stmt.mode == 'using'
+					|| stmt.mode == 'await_using' {
 					names << binding_pattern_bound_names(stmt.target)
 				}
 			}

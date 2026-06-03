@@ -6,7 +6,21 @@ fn (mut runtime Runtime) declare_using(name string, value Value) !Value {
 	return value
 }
 
+fn (mut runtime Runtime) declare_await_using(name string, value Value) !Value {
+	runtime.declare_const(name, value)
+	runtime.register_await_using_disposable(value)!
+	return value
+}
+
 fn (mut runtime Runtime) register_using_disposable(value Value) ! {
+	runtime.register_disposable_binding(value, false)!
+}
+
+fn (mut runtime Runtime) register_await_using_disposable(value Value) ! {
+	runtime.register_disposable_binding(value, true)!
+}
+
+fn (mut runtime Runtime) register_disposable_binding(value Value, async_dispose bool) ! {
 	if value.kind == .undefined || value.kind == .null {
 		return
 	}
@@ -14,7 +28,11 @@ fn (mut runtime Runtime) register_using_disposable(value Value) ! {
 		runtime.throw_type_error('using declaration value is not disposable')
 		return
 	}
-	disposer := runtime.object_get_property_value(value, property_key(symbol_dispose_value()))!
+	disposer := if async_dispose {
+		runtime.await_using_disposer(value)!
+	} else {
+		runtime.object_get_property_value(value, property_key(symbol_dispose_value()))!
+	}
 	if runtime.throwing {
 		return
 	}
@@ -31,7 +49,19 @@ fn (mut runtime Runtime) register_using_disposable(value Value) ! {
 			disposable_start: runtime.using_disposables.len
 		}
 	}
-	runtime.using_disposables << array_value([value, disposer])
+	runtime.using_disposables << array_value([value, disposer, bool_value(async_dispose)])
+}
+
+fn (mut runtime Runtime) await_using_disposer(value Value) !Value {
+	async_disposer := runtime.object_get_property_value(value,
+		property_key(symbol_async_dispose_value()))!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if async_disposer.kind != .undefined && async_disposer.kind != .null {
+		return async_disposer
+	}
+	return runtime.object_get_property_value(value, property_key(symbol_dispose_value()))
 }
 
 fn (mut runtime Runtime) dispose_scope_resources(scope_index int) ! {
@@ -80,5 +110,8 @@ fn (mut runtime Runtime) call_using_disposable(entry Value) ! {
 	if entry.kind != .array || entry.items.len < 2 {
 		return
 	}
-	runtime.call_callable_value(entry.items[1], [], entry.items[0])!
+	result := runtime.call_callable_value(entry.items[1], [], entry.items[0])!
+	if entry.items.len > 2 && entry.items[2].truthy() {
+		runtime.await_value(result)!
+	}
 }
