@@ -2,7 +2,7 @@ module veloscript_core
 
 import strings
 
-const runtime_template_expr_cache_limit = 128
+const runtime_template_cache_limit = 128
 
 struct TemplateParts {
 	strings     []string
@@ -14,7 +14,7 @@ fn (mut runtime Runtime) template(expr Expr) !Value {
 }
 
 fn (mut runtime Runtime) expand_template(raw string) !string {
-	parts := template_parts(raw)!
+	parts := runtime.cached_template_parts(raw)!
 	mut out := strings.new_builder(raw.len)
 	for index, text in parts.strings {
 		if index > 0 {
@@ -30,7 +30,7 @@ fn (mut runtime Runtime) tagged_template(expr Expr) !Value {
 	if expr.args.len == 0 {
 		return error('tagged template target missing')
 	}
-	parts := template_parts(expr.value)!
+	parts := runtime.cached_template_parts(expr.value)!
 	tag_args := runtime.tagged_template_args(parts)!
 	target, this_arg := runtime.tagged_template_call_target(expr.args[0])!
 	if target.kind == .func || target.kind == .native_func {
@@ -119,8 +119,24 @@ fn (mut runtime Runtime) eval_template_expr(source string) !Value {
 }
 
 fn (mut runtime Runtime) cache_template_expr(source string, expr Expr) {
-	if runtime.template_expr_cache.len >= runtime_template_expr_cache_limit {
+	if runtime.template_expr_cache.len >= runtime_template_cache_limit {
 		return
 	}
 	runtime.template_expr_cache[source] = expr
+}
+
+fn (mut runtime Runtime) cached_template_parts(raw string) !TemplateParts {
+	if cached := runtime.template_parts_cache[raw] {
+		return cached
+	}
+	parts := template_parts(raw)!
+	runtime.cache_template_parts(raw, parts)
+	return parts
+}
+
+fn (mut runtime Runtime) cache_template_parts(raw string, parts TemplateParts) {
+	if runtime.template_parts_cache.len >= runtime_template_cache_limit {
+		return
+	}
+	runtime.template_parts_cache[raw] = parts
 }

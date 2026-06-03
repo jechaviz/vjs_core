@@ -79,6 +79,7 @@ mut:
 	module_cache                       map[string]Value
 	current_module_url                 string
 	strict_modules                     bool
+	template_parts_cache               map[string]TemplateParts
 	template_expr_cache                map[string]Expr
 	symbol_counter                     int
 	array_next_id                      int
@@ -131,6 +132,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		process_memory_next_step:      runtime_memory_guard_interval
 		modules:                       modules.clone()
 		module_cache:                  map[string]Value{}
+		template_parts_cache:          map[string]TemplateParts{}
 		template_expr_cache:           map[string]Expr{}
 		array_buffer_detached_ids:     map[string]bool{}
 		array_buffer_current_by_id:    map[string]Value{}
@@ -581,6 +583,7 @@ fn (runtime Runtime) diagnostics(phase string) []string {
 		'veloscript.process_memory_pressure_band=${runtime_process_memory_decision(runtime.peak_process_memory_bytes,
 			runtime.policy.max_process_memory_bytes).band}',
 		'veloscript.process_memory_next_step=${runtime.process_memory_next_step}',
+		'veloscript.template_parts_cache_entries=${runtime.template_parts_cache.len}',
 		'veloscript.template_expr_cache_entries=${runtime.template_expr_cache.len}',
 		'veloscript.dom_nodes=${runtime.dom.nodes.len}',
 	]
