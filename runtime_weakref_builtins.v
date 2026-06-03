@@ -52,11 +52,15 @@ fn weak_ref_prototype_object(name string) Value {
 }
 
 fn weak_ref_prototype_is_reference(value Value) bool {
-	if value.kind != .object || value.text !in ['WeakRef.prototype', 'FinalizationRegistry.prototype'] {
+	if value.kind != .object || !weak_ref_prototype_text(value.text) {
 		return false
 	}
 	identity := object_identity(value) or { return false }
 	return identity == 'object:${value.text}'
+}
+
+fn weak_ref_prototype_text(text string) bool {
+	return text == 'WeakRef.prototype' || text == 'FinalizationRegistry.prototype'
 }
 
 fn weak_ref_prototype_owner(value Value) string {
@@ -74,9 +78,9 @@ fn weak_ref_prototype_property_value(value Value, key string) Value {
 	if key == property_key(symbol_to_string_tag_value()) {
 		return string_value(owner)
 	}
-	if key in weak_ref_prototype_method_names(owner) {
-		return function_with_metadata(native_function_value('${owner}.prototype.${key}', 0),
-			key, weak_ref_prototype_method_length(owner, key))
+	if weak_ref_prototype_method_name(owner, key) {
+		return function_with_metadata(native_function_value('${owner}.prototype.${key}', 0), key, weak_ref_prototype_method_length(owner,
+			key))
 	}
 	return undefined_value()
 }
@@ -93,10 +97,22 @@ fn weak_ref_prototype_method_names(owner string) []string {
 	}
 }
 
+fn weak_ref_prototype_method_name(owner string, key string) bool {
+	return match owner {
+		'WeakRef' { key == 'deref' }
+		'FinalizationRegistry' { key == 'register' || key == 'unregister' }
+		else { false }
+	}
+}
+
 fn weak_ref_prototype_method_length(owner string, key string) int {
 	return match owner {
 		'FinalizationRegistry' {
-			if key == 'register' { 2 } else { 1 }
+			if key == 'register' {
+				2
+			} else {
+				1
+			}
 		}
 		else {
 			0

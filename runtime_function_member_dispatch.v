@@ -109,7 +109,7 @@ fn function_call_this_binding_name(expr Expr) string {
 	if expr.kind != .identifier {
 		return ''
 	}
-	if expr.value in ['true', 'false', 'null', 'undefined', 'NaN', 'Infinity'] {
+	if is_unassignable_call_receiver_name(expr.value) {
 		return ''
 	}
 	return expr.value

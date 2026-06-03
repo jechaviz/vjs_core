@@ -61,7 +61,7 @@ fn collection_prototype_reference(name string) Value {
 }
 
 fn collection_prototype_is_reference(value Value) bool {
-	return value.kind == .object && value.text in ['Map.prototype', 'Set.prototype']
+	return value.kind == .object && (value.text == 'Map.prototype' || value.text == 'Set.prototype')
 }
 
 fn collection_prototype_owner(value Value) string {
