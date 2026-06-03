@@ -114,6 +114,12 @@ fn test_runtime_temporal_plain_time_add_and_subtract_wrap_clock_time() {
 	assert result.value.display() == '00:05:01.000000001|22:35:00.999999999|23:50:00.999999999|23:50:00.999999999|TypeError,TypeError|1|1'
 }
 
+fn test_runtime_temporal_plain_time_until_and_since_return_duration() {
+	source := 'var t = Temporal.PlainTime.from("20:13:20.971398099"); var later = Temporal.PlainTime.from("22:39:09.068346205"); var earlier = Temporal.PlainTime.from("19:39:09.068346205"); var u = t.until(later); var s = t.since(later); var e = t.until(earlier); var r = t.until(later, { smallestUnit: "second" }); var m = t.until(later, { largestUnit: "minute", smallestUnit: "microsecond", roundingIncrement: 10, roundingMode: "halfExpand" }); var caught = []; for (var action of [function () { t.until(later, null); }, function () { t.since(later, { largestUnit: "minute", smallestUnit: "hour" }); }, function () { t.until(later, { largestUnit: "day" }); }]) { try { action(); caught.push("none"); } catch (err) { caught.push(err.name); } } [u.toString(), s.toString(), e.toString(), r.toString(), [m.minutes, m.seconds, m.milliseconds, m.microseconds, m.nanoseconds].join(":"), caught.join(","), Temporal.PlainTime.prototype.until.length, Temporal.PlainTime.prototype.since.length].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.value.display() == 'PT2H25M48.096948106S|-PT2H25M48.096948106S|-PT34M11.903051894S|PT2H25M48S|145:48:96:950:0|TypeError,RangeError,RangeError|1|1'
+}
+
 fn test_runtime_temporal_now_returns_temporal_objects() {
 	source := 'var i = Temporal.Now.instant(); var d = Temporal.Now.plainDateISO(); var dt = Temporal.Now.plainDateTimeISO(); var t = Temporal.Now.plainTimeISO(); var z = Temporal.Now.zonedDateTimeISO(); (i instanceof Temporal.Instant) + ":" + d.calendarId + ":" + dt.calendarId + ":" + (t instanceof Temporal.PlainTime) + ":" + (z instanceof Temporal.ZonedDateTime) + ":" + z.calendarId + ":" + z.timeZoneId + ":" + Temporal.Now.timeZoneId();'
 	result := run(source, empty_dom(), strict_policy())
