@@ -88,7 +88,12 @@ fn lazy_constructor_static_own_property(base Value, key string) OwnProperty {
 }
 
 fn append_lazy_constructor_static_property_names(base Value, mut keys []string) {
-	append_missing_property_names(mut keys, lazy_constructor_static_property_names(base))
+	mut index := property_key_index_for(keys)
+	append_lazy_constructor_static_property_names_indexed(base, mut keys, mut index)
+}
+
+fn append_lazy_constructor_static_property_names_indexed(base Value, mut keys []string, mut index map[string]bool) {
+	append_unique_property_keys(mut keys, lazy_constructor_static_property_names(base), mut index)
 }
 
 fn lazy_constructor_static_property_names(base Value) []string {

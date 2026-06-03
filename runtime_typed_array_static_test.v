@@ -98,3 +98,10 @@ fn test_runtime_uint8_array_base64_and_hex_reject_invalid_input() {
 	}
 	assert rejected_hex, 'invalid hex input should fail'
 }
+
+fn test_runtime_typed_array_own_keys_large_indexed_views_deduplicate_extra_keys() {
+	source := 'var view = new Uint8Array(20); view.extra = 7; Object.defineProperty(view, "extra", { value: 8, enumerable: true, configurable: true }); var keys = Reflect.ownKeys(view); var count = 0; for (var i = 0; i < keys.length; i++) { if (keys[i] === "extra") count++; } keys.length + ":" + keys[0] + ":" + keys[19] + ":" + keys[20] + ":" + count;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '21:0:19:extra:1'
+}

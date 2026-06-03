@@ -433,8 +433,9 @@ fn own_property_names(base Value) ![]string {
 	mut keys := object_key_names(base)!
 	match base.kind {
 		.object, .func, .native_func, .regexp, .promise {
-			if base.kind == .regexp && 'lastIndex' !in keys {
-				keys << 'lastIndex'
+			mut index := property_key_index_for(keys)
+			if base.kind == .regexp {
+				append_unique_property_key(mut keys, 'lastIndex', mut index)
 			}
 			for key, _ in base.hidden {
 				if is_internal_storage_key(key) {
@@ -442,13 +443,13 @@ fn own_property_names(base Value) ![]string {
 				}
 				if is_accessor_storage_key(key) {
 					visible := accessor_visible_key(key)
-					if !is_symbol_property_key(visible) && visible !in keys {
-						keys << visible
+					if !is_symbol_property_key(visible) {
+						append_unique_property_key(mut keys, visible, mut index)
 					}
 					continue
 				}
-				if !is_symbol_property_key(key) && key !in keys {
-					keys << key
+				if !is_symbol_property_key(key) {
+					append_unique_property_key(mut keys, key, mut index)
 				}
 			}
 			append_lazy_own_property_names(base, mut keys)

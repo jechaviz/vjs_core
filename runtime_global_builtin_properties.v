@@ -102,6 +102,11 @@ fn global_object_assignment_prefers_hidden(base Value, key string) bool {
 }
 
 fn append_global_builtin_property_names(base Value, mut keys []string) {
+	mut index := property_key_index_for(keys)
+	append_global_builtin_property_names_indexed(base, mut keys, mut index)
+}
+
+fn append_global_builtin_property_names_indexed(base Value, mut keys []string, mut index map[string]bool) {
 	if !is_runtime_global_object(base) {
 		return
 	}
@@ -109,6 +114,6 @@ fn append_global_builtin_property_names(base Value, mut keys []string) {
 		if lazy_own_property_deleted(base, key) {
 			continue
 		}
-		append_missing_property_name(mut keys, key)
+		append_unique_property_key(mut keys, key, mut index)
 	}
 }

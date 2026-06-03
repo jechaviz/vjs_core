@@ -192,15 +192,12 @@ fn (runtime Runtime) typed_array_key_names(view Value) []string {
 	for index in 0 .. length {
 		keys << index.str()
 	}
+	mut key_index := property_key_index_for(keys)
 	for key in sorted_property_keys(string_property_keys(view.fields)) {
-		if key !in keys {
-			keys << key
-		}
+		append_unique_property_key(mut keys, key, mut key_index)
 	}
 	for key in sorted_property_keys(array_hidden_enumerable_property_keys(view)) {
-		if key !in keys {
-			keys << key
-		}
+		append_unique_property_key(mut keys, key, mut key_index)
 	}
 	return keys
 }
@@ -216,10 +213,9 @@ fn (runtime Runtime) typed_array_own_property_names(view Value) []string {
 	for index in 0 .. length {
 		keys << index.str()
 	}
+	mut index := property_key_index_for(keys)
 	for key in typed_array_ordered_string_keys(view) {
-		if key !in keys {
-			keys << key
-		}
+		append_unique_property_key(mut keys, key, mut index)
 	}
 	return keys
 }
@@ -235,24 +231,26 @@ fn typed_array_own_property_symbols(view Value) []Value {
 
 fn typed_array_ordered_property_keys(view Value, fallback []string, symbols bool) []string {
 	mut ordered := []string{cap: fallback.len}
+	fallback_index := property_key_index_for(fallback)
+	mut ordered_index := property_key_index_for(ordered)
 	for key in property_order_keys(view.hidden) {
-		if key in fallback && is_symbol_property_key(key) == symbols && key !in ordered {
-			ordered << key
+		if property_key_seen(fallback, fallback_index, key)
+			&& is_symbol_property_key(key) == symbols {
+			append_unique_property_key(mut ordered, key, mut ordered_index)
 		}
 	}
 	for key in sorted_property_keys(fallback) {
-		if key !in ordered {
-			ordered << key
-		}
+		append_unique_property_key(mut ordered, key, mut ordered_index)
 	}
 	return ordered
 }
 
 fn typed_array_own_string_property_keys(view Value) []string {
 	mut keys := []string{cap: view.fields.len + view.hidden.len}
+	mut index := property_key_index_for(keys)
 	for key, _ in view.fields {
 		if typed_array_own_key_is_ordinary_string(key) {
-			keys << key
+			append_unique_property_key(mut keys, key, mut index)
 		}
 	}
 	for key, _ in view.hidden {
@@ -261,13 +259,13 @@ fn typed_array_own_string_property_keys(view Value) []string {
 		}
 		if is_accessor_storage_key(key) {
 			visible := accessor_visible_key(key)
-			if typed_array_own_key_is_ordinary_string(visible) && visible !in keys {
-				keys << visible
+			if typed_array_own_key_is_ordinary_string(visible) {
+				append_unique_property_key(mut keys, visible, mut index)
 			}
 			continue
 		}
-		if typed_array_own_key_is_ordinary_string(key) && key !in keys {
-			keys << key
+		if typed_array_own_key_is_ordinary_string(key) {
+			append_unique_property_key(mut keys, key, mut index)
 		}
 	}
 	return keys
@@ -275,17 +273,18 @@ fn typed_array_own_string_property_keys(view Value) []string {
 
 fn typed_array_own_symbol_property_keys(view Value) []string {
 	mut keys := []string{cap: view.fields.len + view.hidden.len}
+	mut index := property_key_index_for(keys)
 	for key, _ in view.fields {
 		if is_symbol_property_key(key) {
-			keys << key
+			append_unique_property_key(mut keys, key, mut index)
 		}
 	}
 	for key, _ in view.hidden {
 		if is_internal_storage_key(key) {
 			continue
 		}
-		if is_symbol_property_key(key) && key !in keys {
-			keys << key
+		if is_symbol_property_key(key) {
+			append_unique_property_key(mut keys, key, mut index)
 		}
 	}
 	return keys

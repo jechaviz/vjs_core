@@ -265,9 +265,10 @@ fn own_property_symbols(base Value) ![]Value {
 	match base.kind {
 		.object, .func, .native_func, .regexp, .array, .promise {
 			mut keys := []string{}
+			mut index := property_key_index_for(keys)
 			for key, _ in base.fields {
 				if is_symbol_property_key(key) {
-					keys << key
+					append_unique_property_key(mut keys, key, mut index)
 				}
 			}
 			for key, _ in base.hidden {
@@ -276,13 +277,13 @@ fn own_property_symbols(base Value) ![]Value {
 				}
 				if is_accessor_storage_key(key) {
 					visible := accessor_visible_key(key)
-					if is_symbol_property_key(visible) && visible !in keys {
-						keys << visible
+					if is_symbol_property_key(visible) {
+						append_unique_property_key(mut keys, visible, mut index)
 					}
 					continue
 				}
-				if is_symbol_property_key(key) && key !in keys {
-					keys << key
+				if is_symbol_property_key(key) {
+					append_unique_property_key(mut keys, key, mut index)
 				}
 			}
 			append_lazy_own_property_symbols(base, mut keys)

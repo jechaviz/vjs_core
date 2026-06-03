@@ -182,15 +182,12 @@ fn object_key_names(base Value) ![]string {
 			for index in 0 .. base.items.len {
 				keys << index.str()
 			}
+			mut key_index := property_key_index_for(keys)
 			for key in sorted_property_keys(string_property_keys(base.fields)) {
-				if key !in keys {
-					keys << key
-				}
+				append_unique_property_key(mut keys, key, mut key_index)
 			}
 			for key in sorted_property_keys(array_hidden_enumerable_property_keys(base)) {
-				if key !in keys {
-					keys << key
-				}
+				append_unique_property_key(mut keys, key, mut key_index)
 			}
 			return keys
 		}
@@ -218,6 +215,7 @@ fn object_key_names(base Value) ![]string {
 
 fn array_hidden_enumerable_property_keys(base Value) []string {
 	mut keys := []string{cap: base.hidden.len}
+	mut index := property_key_index_for(keys)
 	for key, _ in base.hidden {
 		if is_internal_storage_key(key) {
 			continue
@@ -225,8 +223,8 @@ fn array_hidden_enumerable_property_keys(base Value) []string {
 		if is_accessor_storage_key(key) {
 			visible := accessor_visible_key(key)
 			if !is_symbol_property_key(visible)
-				&& property_descriptor_enumerable(base, visible, false) && visible !in keys {
-				keys << visible
+				&& property_descriptor_enumerable(base, visible, false) {
+				append_unique_property_key(mut keys, visible, mut index)
 			}
 			continue
 		}
@@ -243,20 +241,20 @@ fn ordered_property_keys(base Value, fallback []string) []string {
 		return fallback
 	}
 	mut ordered := []string{cap: fallback.len}
+	fallback_index := property_key_index_for(fallback)
+	mut ordered_index := property_key_index_for(ordered)
 	for key in fallback {
-		if is_array_index_property_key(key) && key !in ordered {
-			ordered << key
+		if is_array_index_property_key(key) {
+			append_unique_property_key(mut ordered, key, mut ordered_index)
 		}
 	}
 	for key in order_keys {
-		if key in fallback && !is_array_index_property_key(key) && key !in ordered {
-			ordered << key
+		if property_key_seen(fallback, fallback_index, key) && !is_array_index_property_key(key) {
+			append_unique_property_key(mut ordered, key, mut ordered_index)
 		}
 	}
 	for key in fallback {
-		if key !in ordered {
-			ordered << key
-		}
+		append_unique_property_key(mut ordered, key, mut ordered_index)
 	}
 	return ordered
 }

@@ -35,6 +35,13 @@ fn test_runtime_reflect_own_keys_preserves_order_after_delete_and_append() {
 	assert result.value.display() == 'a-c-d:a-c-d'
 }
 
+fn test_runtime_reflect_own_keys_large_objects_deduplicate_descriptor_keys() {
+	source := 'var obj = {}; for (var i = 0; i < 21; i++) obj["k" + i] = i; Object.defineProperty(obj, "k5", { get: function() { return 50; }, enumerable: true, configurable: true }); Object.defineProperty(obj, "tail", { get: function() { return 1; }, enumerable: true, configurable: true }); var keys = Reflect.ownKeys(obj); var dup = false; for (var a = 0; a < keys.length; a++) { for (var b = a + 1; b < keys.length; b++) { if (keys[a] === keys[b]) dup = true; } } keys.length + ":" + keys[0] + ":" + keys.includes("k5") + ":" + keys[21] + ":" + dup;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '22:k0:true:tail:false'
+}
+
 fn test_runtime_reflect_has_uses_to_property_key() {
 	source := 'var calls = []; var key = { toString: function(){ calls.push("key"); return "ready"; } }; var s = Symbol("s"); var target = {ready: 1}; target[s] = 2; var proxy = new Proxy(target, { has: function(t, k) { calls.push(k === s ? "symbol" : k); return Reflect.has(t, k); } }); Reflect.has(target, key) + ":" + Reflect.has(proxy, s) + ":" + calls.join(",");'
 	result := run(source, empty_dom(), strict_policy())
