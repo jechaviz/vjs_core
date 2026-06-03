@@ -112,16 +112,15 @@ fn (mut runtime Runtime) drain_async_generator_queue(slot_index int) ! {
 		}
 		request := slot.async_queue[slot.async_queue_head]
 		slot.async_queue_head++
-		pending_before := slot.async_queue.len - slot.async_queue_head
+		pending_before := async_generator_pending_request_count(slot)
 		slot.async_executing = true
 		runtime.generator_slots[slot_index] = slot
 		mut running_slot := runtime.generator_slots[slot_index]
 		result := runtime.run_async_generator_request(mut running_slot, request)!
 		live_slot := runtime.generator_slots[slot_index]
-		running_slot.async_queue = live_slot.async_queue.clone()
-		running_slot.async_queue_head = live_slot.async_queue_head
+		sync_async_generator_pending_queue(mut running_slot, live_slot)
 		running_slot.async_executing = true
-		queued_after_run := running_slot.async_queue.len - running_slot.async_queue_head
+		queued_after_run := async_generator_pending_request_count(running_slot)
 		runtime.generator_slots[slot_index] = running_slot
 		runtime.clear_last_call_this_update()
 		runtime.settle_async_generator_request(request, result)!
@@ -190,6 +189,28 @@ fn (mut runtime Runtime) settle_async_generator_request(request AsyncGeneratorRe
 		return
 	}
 	runtime.resolve_promise(request.promise_slot, result)!
+}
+
+fn async_generator_pending_request_count(slot GeneratorSlot) int {
+	if slot.async_queue_head >= slot.async_queue.len {
+		return 0
+	}
+	return slot.async_queue.len - slot.async_queue_head
+}
+
+fn sync_async_generator_pending_queue(mut running_slot GeneratorSlot, live_slot GeneratorSlot) {
+	if live_slot.async_queue_head <= 0 {
+		running_slot.async_queue = live_slot.async_queue.clone()
+		running_slot.async_queue_head = 0
+		return
+	}
+	if live_slot.async_queue_head >= live_slot.async_queue.len {
+		running_slot.async_queue = []AsyncGeneratorRequest{}
+		running_slot.async_queue_head = 0
+		return
+	}
+	running_slot.async_queue = live_slot.async_queue[live_slot.async_queue_head..].clone()
+	running_slot.async_queue_head = 0
 }
 
 fn compact_async_generator_queue(mut slot GeneratorSlot) {
