@@ -7,7 +7,7 @@ fn (mut runtime Runtime) proxy_value_with_identity(value Value) Value {
 	if object_identity(value) != none {
 		return value
 	}
-	id := 'proxy:${runtime.proxy_next_id}'
+	id := runtime.runtime_identity('proxy', runtime.proxy_next_id)
 	runtime.proxy_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[object_identity_key] = string_value('object:Proxy:${id}')

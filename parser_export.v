@@ -3,10 +3,12 @@ module veloscript_core
 fn (mut p Parser) parse_export_stmt() !Stmt {
 	if p.match_name('default') {
 		if p.match_name('function') {
-			return export_stmt_as(p.parse_export_function_stmt()!, 'default')
+			return export_stmt_as(p.parse_export_function_stmt_with_default_name('__veloscript_default_export__')!,
+				'default')
 		}
 		if p.match_name('class') {
-			return export_stmt_as(p.parse_class_stmt()!, 'default')
+			return export_stmt_as(p.parse_class_stmt_with_default_name('__veloscript_default_export__')!,
+				'default')
 		}
 		return Stmt{
 			kind:      .var_decl
@@ -68,6 +70,16 @@ fn (mut p Parser) parse_export_stmt() !Stmt {
 fn (mut p Parser) parse_export_function_stmt() !Stmt {
 	mode := if p.match_kind(.star) { 'generator' } else { '' }
 	name := p.consume(.name, 'exported function name')!.lit
+	return p.parse_export_function_stmt_with_name(mode, name)
+}
+
+fn (mut p Parser) parse_export_function_stmt_with_default_name(default_name string) !Stmt {
+	mode := if p.match_kind(.star) { 'generator' } else { '' }
+	name := if p.check(.name) { p.advance().lit } else { default_name }
+	return p.parse_export_function_stmt_with_name(mode, name)
+}
+
+fn (mut p Parser) parse_export_function_stmt_with_name(mode string, name string) !Stmt {
 	params := p.parse_params()!
 	return Stmt{
 		kind:     .func_decl

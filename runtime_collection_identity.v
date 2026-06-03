@@ -9,7 +9,7 @@ fn (mut runtime Runtime) collection_value_with_identity(value Value) Value {
 	if _ := value.hidden[collection_identity_key] {
 		return value
 	}
-	id := 'collection:${runtime.collection_next_id}'
+	id := runtime.runtime_identity('collection', runtime.collection_next_id)
 	runtime.collection_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[collection_identity_key] = string_value(id)

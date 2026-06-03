@@ -6,7 +6,7 @@ fn (mut runtime Runtime) array_value_with_identity(value Value) Value {
 	if _ := value.hidden[array_identity_key] {
 		return value
 	}
-	id := 'array:${runtime.array_next_id}'
+	id := runtime.runtime_identity('array', runtime.array_next_id)
 	runtime.array_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[array_identity_key] = string_value(id)

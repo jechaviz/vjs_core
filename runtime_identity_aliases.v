@@ -1,5 +1,9 @@
 module veloscript_core
 
+fn (runtime Runtime) runtime_identity(prefix string, id int) string {
+	return '${prefix}:${runtime.current_module_url}:${id}'
+}
+
 fn value_identity(value Value) ?string {
 	if value.kind == .array {
 		return array_identity(value)

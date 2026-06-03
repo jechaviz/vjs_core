@@ -14,7 +14,7 @@ fn (mut runtime Runtime) object_value_with_identity(value Value) Value {
 		}
 		return value
 	}
-	id := 'object:${runtime.object_next_id}'
+	id := runtime.runtime_identity('object', runtime.object_next_id)
 	runtime.object_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[object_identity_key] = string_value(id)

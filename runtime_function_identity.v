@@ -14,7 +14,7 @@ fn (mut runtime Runtime) function_value_with_identity(value Value) Value {
 		}
 		return function_value_with_self_constructor_if_stored(value)
 	}
-	id := 'function:${runtime.function_next_id}'
+	id := runtime.runtime_identity('function', runtime.function_next_id)
 	runtime.function_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[function_identity_key] = string_value(id)

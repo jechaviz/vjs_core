@@ -8,6 +8,24 @@ fn test_runtime_default_import_reads_virtual_module_default_export() {
 	assert result.value.display() == '7'
 }
 
+fn test_runtime_default_import_reads_anonymous_default_function_and_class() {
+	result := run_with_modules('import fn from "func"; import Box from "class"; fn(4) + ":" + new Box().value();', {
+		'func':  'export default function (x) { return x + 5; }'
+		'class': 'export default class { value() { return 21; } }'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '9:21'
+}
+
+fn test_runtime_module_identity_ids_do_not_alias_across_modules() {
+	result := run_with_modules('import { bag as left } from "left"; import { bag as right } from "right"; left.value = 1; right.value = 2; (left === right) + ":" + left.value + ":" + right.value;', {
+		'left':  'export const bag = {};'
+		'right': 'export const bag = {};'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:1:2'
+}
+
 fn test_runtime_dynamic_import_reads_virtual_module_namespace() {
 	result := run_with_modules('var out = 0; import("dep").then(ns => { out = ns.value; }); out;', {
 		'dep': 'export const value = 8;'

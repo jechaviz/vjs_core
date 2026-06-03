@@ -7,7 +7,7 @@ fn (mut runtime Runtime) regexp_value_with_identity(value Value) Value {
 	if object_identity(value) != none {
 		return value
 	}
-	id := 'regexp:${runtime.regexp_next_id}'
+	id := runtime.runtime_identity('regexp', runtime.regexp_next_id)
 	runtime.regexp_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[object_identity_key] = string_value('object:RegExp:${id}')
