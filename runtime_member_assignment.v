@@ -211,7 +211,9 @@ fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, pro
 		return
 	}
 	if property == 'lastIndex' {
-		runtime.assign_name(name, regexp_with_last_index(base, int(to_number(value))))
+		runtime.assign_name(name,
+			runtime.regexp_value_preserve_identity(base,
+				regexp_with_last_index(base, int(to_number(value)))))
 		return
 	}
 	mut fields := base.fields.clone()

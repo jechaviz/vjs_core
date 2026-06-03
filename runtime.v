@@ -85,6 +85,7 @@ mut:
 	function_next_id               int
 	collection_next_id             int
 	date_next_id                   int
+	regexp_next_id                 int
 	array_buffer_detach_epoch      int
 	array_buffer_next_id           int
 	array_buffer_detached_ids      map[string]bool
@@ -382,7 +383,7 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			runtime.tagged_template(expr)!
 		}
 		.regexp {
-			regexp_literal_value(expr.value)!
+			runtime.regexp_value_with_identity(regexp_literal_value(expr.value)!)
 		}
 		.identifier {
 			runtime.resolve_identifier(expr.value) or {

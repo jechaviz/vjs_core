@@ -50,7 +50,8 @@ fn (mut runtime Runtime) write_regexp_last_index(receiver Expr, base Value, last
 	if receiver.kind != .identifier {
 		return
 	}
-	runtime.assign_name(receiver.value, regexp_with_last_index(base, last_index))
+	runtime.assign_name(receiver.value,
+		runtime.regexp_value_preserve_identity(base, regexp_with_last_index(base, last_index)))
 }
 
 fn compile_regexp(base Value) !pcre.Regex {

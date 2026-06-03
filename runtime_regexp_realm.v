@@ -44,6 +44,6 @@ fn other_realm_regexp_constructor() Value {
 	return ctor
 }
 
-fn other_realm_regexp_value(values []Value) !Value {
-	return regexp_with_realm(regexp_constructor_values(values)!, regexp_other_realm)
+fn (mut runtime Runtime) other_realm_regexp_value(values []Value) !Value {
+	return regexp_with_realm(runtime.regexp_constructor_runtime_values(values)!, regexp_other_realm)
 }

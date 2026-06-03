@@ -243,6 +243,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.Array' {
 		return runtime.array_constructor_values(args)
 	}
+	if func.text == 'Global.RegExp' {
+		return runtime.regexp_constructor_runtime_values(args)
+	}
 	if is_proxy_revoke_native(func.text) {
 		return runtime.proxy_revoke_native(func.text)
 	}
@@ -325,10 +328,10 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.dynamic_import_promise(args)
 	}
 	if func.text == 'OtherRealm.RegExp' {
-		return other_realm_regexp_value(args)!
+		return runtime.other_realm_regexp_value(args)!
 	}
 	if func.text == 'Velo.RegExpSubclass' {
-		return regexp_subclass_value(args)!
+		return runtime.regexp_subclass_value(args)!
 	}
 	if is_typed_array_native(func.text) {
 		return runtime.throw_type_error('${func.text.all_after('Global.')} constructor requires new')

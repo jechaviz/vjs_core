@@ -34,6 +34,9 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 		value := if values.len > 0 { values[0] } else { undefined_value() }
 		return runtime.object_constructor_value(value)
 	}
+	if name == 'RegExp' {
+		return runtime.regexp_constructor_runtime_values(runtime.eval_argument_values(args)!)
+	}
 	if name == 'import' {
 		return runtime.dynamic_import_promise(runtime.eval_argument_values(args)!)
 	}

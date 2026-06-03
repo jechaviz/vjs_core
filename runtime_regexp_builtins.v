@@ -367,10 +367,16 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 			if runtime.throwing {
 				return undefined_value()
 			}
-			updated := regexp_reinitialized_value(base, compiled)
-			reset := runtime.regexp_reset_last_index_or_throw(updated)
+			updated := runtime.regexp_value_preserve_identity(base,
+				regexp_reinitialized_value(base, compiled))
+			reset_value := runtime.regexp_reset_last_index_or_throw(updated)
+			reset := if runtime.throwing {
+				updated
+			} else {
+				runtime.regexp_value_preserve_identity(updated, reset_value)
+			}
 			if receiver.kind == .identifier {
-				runtime.assign_name(receiver.value, if runtime.throwing { updated } else { reset })
+				runtime.assign_name(receiver.value, reset)
 			}
 			return reset
 		}

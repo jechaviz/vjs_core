@@ -36,7 +36,7 @@ fn strict_equal(left Value, right Value) bool {
 			return false
 		}
 	}
-	if left.kind == .date {
+	if left.kind == .date || left.kind == .regexp {
 		if same_object_identity(left, right) {
 			return true
 		}

@@ -20,6 +20,6 @@ fn regexp_is_subclass(base Value) bool {
 	return marker.truthy()
 }
 
-fn regexp_subclass_value(values []Value) !Value {
-	return regexp_with_subclass(regexp_constructor_values(values)!)
+fn (mut runtime Runtime) regexp_subclass_value(values []Value) !Value {
+	return regexp_with_subclass(runtime.regexp_constructor_runtime_values(values)!)
 }

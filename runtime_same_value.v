@@ -11,7 +11,7 @@ fn same_value(left Value, right Value) bool {
 		.number { same_value_number(left.number, right.number) }
 		.array { same_value_array(left, right) }
 		.object { same_value_object(left, right) }
-		.date { same_value_object(left, right) }
+		.date, .regexp { same_value_object(left, right) }
 		.func { same_value_function(left, right) }
 		.set, .map { same_collection_identity(left, right) }
 		else { strict_equal(left, right) }
