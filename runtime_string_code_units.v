@@ -54,6 +54,60 @@ fn string_from_utf16_units(units []f64) string {
 	return out.str()
 }
 
+fn string_is_well_formed_utf16(text string) bool {
+	if is_ascii_text(text) {
+		return true
+	}
+	units := utf16_code_units(text)
+	mut index := 0
+	for index < units.len {
+		code := int(units[index])
+		if is_high_surrogate(code) {
+			if index + 1 >= units.len || !is_low_surrogate(int(units[index + 1])) {
+				return false
+			}
+			index += 2
+			continue
+		}
+		if is_low_surrogate(code) {
+			return false
+		}
+		index++
+	}
+	return true
+}
+
+fn string_to_well_formed_utf16(text string) string {
+	if string_is_well_formed_utf16(text) {
+		return text
+	}
+	units := utf16_code_units(text)
+	mut out := strings.new_builder(runtime_saturating_product(units.len, 4,
+		runtime_join_builder_max_capacity))
+	mut index := 0
+	for index < units.len {
+		code := int(units[index])
+		if is_high_surrogate(code) {
+			if index + 1 < units.len && is_low_surrogate(int(units[index + 1])) {
+				out.write_string(string_from_utf16_units(units[index..index + 2]))
+				index += 2
+				continue
+			}
+			out.write_string(utf32_to_str(u32(0xfffd)))
+			index++
+			continue
+		}
+		if is_low_surrogate(code) {
+			out.write_string(utf32_to_str(u32(0xfffd)))
+			index++
+			continue
+		}
+		out.write_string(utf32_to_str(u32(code)))
+		index++
+	}
+	return out.str()
+}
+
 fn string_utf16_len_fast(text string) int {
 	if is_ascii_text(text) {
 		return text.len

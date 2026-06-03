@@ -185,10 +185,10 @@ fn (mut runtime Runtime) call_string_prototype_value_method(name string, text st
 			string_value(text.to_upper())
 		}
 		'isWellFormed' {
-			bool_value(true)
+			bool_value(string_is_well_formed_utf16(text))
 		}
 		'toWellFormed' {
-			string_value(text)
+			string_value(string_to_well_formed_utf16(text))
 		}
 		else {
 			error('unsupported String.prototype.${name}')

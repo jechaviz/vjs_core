@@ -198,10 +198,10 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			return string_value(base.text.to_upper())
 		}
 		'isWellFormed' {
-			return bool_value(true)
+			return bool_value(string_is_well_formed_utf16(base.text))
 		}
 		'toWellFormed' {
-			return string_value(base.text)
+			return string_value(string_to_well_formed_utf16(base.text))
 		}
 		else {
 			return error('unsupported String.prototype.${name}')

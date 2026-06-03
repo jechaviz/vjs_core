@@ -29,10 +29,10 @@ fn test_runtime_string_symbol_methods_call_custom_matchers() {
 }
 
 fn test_runtime_string_well_formed_seed() {
-	result := run('"velo".isWellFormed() + ":" + ("velo".toWellFormed() === "velo");', empty_dom(),
-		strict_policy())
+	result := run('var high = String.fromCharCode(0xd800); var low = String.fromCharCode(0xdc00); var pair = String.fromCharCode(0xd83d, 0xde00); "velo".isWellFormed() + ":" + ("velo".toWellFormed() === "velo") + ":" + pair.isWellFormed() + ":" + high.isWellFormed() + ":" + low.isWellFormed() + ":" + high.toWellFormed().charCodeAt(0) + ":" + ("a" + low + "b").toWellFormed().charCodeAt(1);',
+		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'true:true'
+	assert result.value.display() == 'true:true:true:false:false:65533:65533'
 }
 
 fn test_runtime_string_locale_case_aliases_seed() {
