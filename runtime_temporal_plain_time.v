@@ -50,9 +50,29 @@ fn temporal_plain_time_prototype_hidden() map[string]Value {
 		'constructor': global_native_function('Temporal.PlainTime')
 		tag_key:       string_value(temporal_plain_time_name)
 	}
+	temporal_plain_time_add_prototype_methods(mut hidden)
 	temporal_plain_time_add_prototype_getters(mut hidden)
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return hidden
+}
+
+fn temporal_plain_time_add_prototype_methods(mut hidden map[string]Value) {
+	for name in ['equals', 'toJSON', 'toLocaleString', 'toString', 'valueOf'] {
+		hidden[name] = temporal_plain_time_prototype_method(name,
+			temporal_plain_time_prototype_method_length(name))
+	}
+}
+
+fn temporal_plain_time_prototype_method(name string, length int) Value {
+	return function_with_metadata(native_function_value('${temporal_plain_time_name}.prototype.${name}',
+		0), name, length)
+}
+
+fn temporal_plain_time_prototype_method_length(name string) int {
+	return match name {
+		'equals' { 1 }
+		else { 0 }
+	}
 }
 
 fn temporal_plain_time_add_prototype_getters(mut hidden map[string]Value) {
@@ -151,9 +171,31 @@ fn (mut runtime Runtime) current_temporal_plain_time_prototype() Value {
 		builtin_temporal_plain_time_prototype_reference())
 }
 
-fn (mut runtime Runtime) call_temporal_plain_time_prototype_native_values(func Value, receiver Value, _args []Value) !Value {
+fn (mut runtime Runtime) call_temporal_plain_time_prototype_native_values(func Value, receiver Value, args []Value) !Value {
 	parts := temporal_plain_time_parts(receiver) or {
 		return runtime.throw_type_error('${func.text} receiver is not a Temporal.PlainTime')
+	}
+	if func.text == '${temporal_plain_time_name}.prototype.equals' {
+		other := if args.len > 0 { args[0] } else { undefined_value() }
+		other_parts := runtime.to_temporal_plain_time_parts(other, TemporalPlainTimeFromOptions{})!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return bool_value(temporal_plain_time_day_nanoseconds(parts) == temporal_plain_time_day_nanoseconds(other_parts))
+	}
+	if func.text == '${temporal_plain_time_name}.prototype.toString' {
+		runtime.temporal_plain_time_to_string_options_guard(args)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return string_value(temporal_plain_time_iso_string(parts))
+	}
+	if func.text == '${temporal_plain_time_name}.prototype.toJSON'
+		|| func.text == '${temporal_plain_time_name}.prototype.toLocaleString' {
+		return string_value(temporal_plain_time_iso_string(parts))
+	}
+	if func.text == '${temporal_plain_time_name}.prototype.valueOf' {
+		return runtime.throw_type_error('Temporal.PlainTime cannot be converted to a primitive')
 	}
 	method := func.text.all_after('${temporal_plain_time_name}.prototype.get.')
 	return match method {
