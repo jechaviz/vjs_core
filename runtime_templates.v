@@ -120,9 +120,20 @@ fn (mut runtime Runtime) eval_template_expr(source string) !Value {
 
 fn (mut runtime Runtime) cache_template_expr(source string, expr Expr) {
 	if runtime.template_expr_cache.len >= runtime_template_cache_limit {
-		return
+		runtime.evict_oldest_template_expr_cache_entry()
 	}
 	runtime.template_expr_cache[source] = expr
+	runtime.template_expr_cache_order << source
+}
+
+fn (mut runtime Runtime) evict_oldest_template_expr_cache_entry() {
+	if runtime.template_expr_cache_order.len == 0 {
+		runtime.template_expr_cache = map[string]Expr{}
+		return
+	}
+	key := runtime.template_expr_cache_order[0]
+	runtime.template_expr_cache_order.delete(0)
+	runtime.template_expr_cache.delete(key)
 }
 
 fn (mut runtime Runtime) cached_template_parts(raw string) !TemplateParts {
@@ -136,7 +147,18 @@ fn (mut runtime Runtime) cached_template_parts(raw string) !TemplateParts {
 
 fn (mut runtime Runtime) cache_template_parts(raw string, parts TemplateParts) {
 	if runtime.template_parts_cache.len >= runtime_template_cache_limit {
-		return
+		runtime.evict_oldest_template_parts_cache_entry()
 	}
 	runtime.template_parts_cache[raw] = parts
+	runtime.template_parts_cache_order << raw
+}
+
+fn (mut runtime Runtime) evict_oldest_template_parts_cache_entry() {
+	if runtime.template_parts_cache_order.len == 0 {
+		runtime.template_parts_cache = map[string]TemplateParts{}
+		return
+	}
+	key := runtime.template_parts_cache_order[0]
+	runtime.template_parts_cache_order.delete(0)
+	runtime.template_parts_cache.delete(key)
 }

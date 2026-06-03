@@ -83,7 +83,9 @@ mut:
 	current_module_url                    string
 	strict_modules                        bool
 	template_parts_cache                  map[string]TemplateParts
+	template_parts_cache_order            []string
 	template_expr_cache                   map[string]Expr
+	template_expr_cache_order             []string
 	symbol_counter                        int
 	array_next_id                         int
 	object_next_id                        int
@@ -138,7 +140,9 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		module_source_cache:           map[string]Value{}
 		module_defer_cache:            map[string]Value{}
 		template_parts_cache:          map[string]TemplateParts{}
+		template_parts_cache_order:    []string{cap: runtime_template_cache_limit}
 		template_expr_cache:           map[string]Expr{}
+		template_expr_cache_order:     []string{cap: runtime_template_cache_limit}
 		array_buffer_detached_ids:     map[string]bool{}
 		array_buffer_current_by_id:    map[string]Value{}
 		object_current_by_id:          map[string]Value{}

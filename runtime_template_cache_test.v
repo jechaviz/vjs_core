@@ -12,6 +12,8 @@ fn test_template_expression_cache_is_bounded() {
 	}
 	assert value.display() == '${runtime_template_cache_limit + 1}'
 	assert runtime.template_expr_cache.len == runtime_template_cache_limit
+	assert_template_expr_cached(runtime, '${runtime_template_cache_limit + 1}', true)
+	assert_template_expr_cached(runtime, '0', false)
 }
 
 fn test_template_expression_cache_reuses_existing_entry_at_limit() {
@@ -40,6 +42,8 @@ fn test_template_parts_cache_is_bounded() {
 	value := runtime.expand_template(r'extra${1 + 2}') or { panic(err.msg()) }
 	assert value == 'extra3'
 	assert runtime.template_parts_cache.len == runtime_template_cache_limit
+	assert_template_parts_cached(runtime, r'extra${1 + 2}', true)
+	assert_template_parts_cached(runtime, r'slot0${1}', false)
 }
 
 fn test_template_parts_cache_reuses_existing_entry_at_limit() {
@@ -57,4 +61,20 @@ fn test_template_parts_cache_reuses_existing_entry_at_limit() {
 	assert first == 'hot3'
 	assert second == 'hot3'
 	assert runtime.template_parts_cache.len == runtime_template_cache_limit
+}
+
+fn assert_template_expr_cached(runtime Runtime, source string, expected bool) {
+	if _ := runtime.template_expr_cache[source] {
+		assert expected
+		return
+	}
+	assert !expected
+}
+
+fn assert_template_parts_cached(runtime Runtime, raw string, expected bool) {
+	if _ := runtime.template_parts_cache[raw] {
+		assert expected
+		return
+	}
+	assert !expected
 }
