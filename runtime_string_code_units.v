@@ -115,6 +115,44 @@ fn string_utf16_len_fast(text string) int {
 	return utf16_code_units(text).len
 }
 
+fn string_utf16_unit_at(text string, index int) ?f64 {
+	if index < 0 {
+		return none
+	}
+	if is_ascii_text(text) {
+		if index < text.len {
+			return f64(text[index])
+		}
+		return none
+	}
+	mut unit_index := 0
+	mut offset := 0
+	for offset < text.len {
+		code := utf8_code_point_at(text, offset)
+		if code <= 0xffff {
+			if unit_index == index {
+				return f64(code)
+			}
+			unit_index++
+		} else {
+			adjusted := code - 0x10000
+			if unit_index == index {
+				return f64(0xd800 + (adjusted >> 10))
+			}
+			if unit_index + 1 == index {
+				return f64(0xdc00 + (adjusted & 0x3ff))
+			}
+			unit_index += 2
+		}
+		offset += utf8_char_len(text[offset])
+	}
+	return none
+}
+
+fn string_from_utf16_unit(unit f64) string {
+	return utf32_to_str(u32(int(unit)))
+}
+
 fn is_ascii_text(text string) bool {
 	for index in 0 .. text.len {
 		if text[index] >= 0x80 {
@@ -122,6 +160,23 @@ fn is_ascii_text(text string) bool {
 		}
 	}
 	return true
+}
+
+fn utf8_code_point_at(text string, offset int) int {
+	length := utf8_char_len(text[offset])
+	if length == 1 || offset + length > text.len {
+		return int(text[offset])
+	}
+	lead := u32(text[offset])
+	if length == 2 {
+		return int(((lead & 0x1f) << 6) | (u32(text[offset + 1]) & 0x3f))
+	}
+	if length == 3 {
+		return int(((lead & 0x0f) << 12) | ((u32(text[offset + 1]) & 0x3f) << 6) |
+			(u32(text[offset + 2]) & 0x3f))
+	}
+	return int(((lead & 0x07) << 18) | ((u32(text[offset + 1]) & 0x3f) << 12) |
+		((u32(text[offset + 2]) & 0x3f) << 6) | (u32(text[offset + 3]) & 0x3f))
 }
 
 fn utf16_code_point_at(units []f64, index int) f64 {

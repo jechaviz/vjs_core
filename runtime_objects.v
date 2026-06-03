@@ -299,12 +299,8 @@ fn (mut runtime Runtime) read_index(base Value, key Value) !Value {
 				return undefined_value()
 			}
 			index := int(key.number)
-			units := utf16_code_units(base.text)
-			if index >= 0 && index < units.len {
-				string_value(string_from_utf16_units([units[index]]))
-			} else {
-				undefined_value()
-			}
+			unit := string_utf16_unit_at(base.text, index) or { return undefined_value() }
+			string_value(string_from_utf16_unit(unit))
 		}
 		else {
 			undefined_value()
