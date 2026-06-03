@@ -27,6 +27,21 @@ fn (mut p Parser) parse_export_stmt() !Stmt {
 		return export_decl_stmt(p.parse_class_stmt()!)
 	}
 	if p.match_kind(.star) {
+		if p.match_name('as') {
+			exported := p.parse_module_export_name('export namespace name')!
+			source := p.consume_export_from()!
+			return Stmt{
+				kind:    .expr
+				mode:    'export_specifiers'
+				exports: [
+					ModuleExportSpec{
+						local:    '*'
+						exported: exported
+						source:   source
+					},
+				]
+			}
+		}
 		source := p.consume_export_from()!
 		return Stmt{
 			kind: .expr

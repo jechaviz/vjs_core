@@ -40,3 +40,12 @@ fn test_runtime_module_import_and_reexport_string_literal_names() {
 	assert result.ok, result.error
 	assert result.value.display() == '14'
 }
+
+fn test_runtime_module_export_star_as_namespace() {
+	result := run_with_modules('import { "ns-name" as ns } from "bar"; ns.value + ":" + ns.other;', {
+		'foo': 'export const value = 15; export const other = 16;'
+		'bar': 'export * as "ns-name" from "foo";'
+	}, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '15:16'
+}
