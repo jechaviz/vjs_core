@@ -88,7 +88,11 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string, obje
 				temporal_plain_date_time_prototype_method_length(name))
 		}
 		hidden['toPlainDate'] = temporal_calendar_carrier_prototype_method(tag, 'toPlainDate', 0)
+		hidden['toPlainMonthDay'] = temporal_calendar_carrier_prototype_method(tag,
+			'toPlainMonthDay', 0)
 		hidden['toPlainTime'] = temporal_calendar_carrier_prototype_method(tag, 'toPlainTime', 0)
+		hidden['toPlainYearMonth'] = temporal_calendar_carrier_prototype_method(tag,
+			'toPlainYearMonth', 0)
 		hidden['toZonedDateTime'] = temporal_calendar_carrier_prototype_method(tag,
 			'toZonedDateTime', 1)
 		for field in temporal_plain_date_time_accessor_names() {
@@ -336,8 +340,14 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 	if func.text == '${temporal_plain_date_time_name}.prototype.toPlainDate' {
 		return runtime.temporal_plain_date_time_to_plain_date_value(receiver)!
 	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.toPlainMonthDay' {
+		return runtime.temporal_plain_date_time_to_plain_month_day_value(receiver)!
+	}
 	if func.text == '${temporal_plain_date_time_name}.prototype.toPlainTime' {
 		return runtime.temporal_plain_date_time_to_plain_time_value(receiver)!
+	}
+	if func.text == '${temporal_plain_date_time_name}.prototype.toPlainYearMonth' {
+		return runtime.temporal_plain_date_time_to_plain_year_month_value(receiver)!
 	}
 	if func.text == '${temporal_plain_date_time_name}.prototype.toZonedDateTime' {
 		return runtime.temporal_plain_date_time_to_zoned_date_time_value(receiver, _args)!

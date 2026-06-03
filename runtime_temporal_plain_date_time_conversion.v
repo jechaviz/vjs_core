@@ -23,6 +23,24 @@ fn (mut runtime Runtime) temporal_plain_date_time_to_plain_time_value(receiver V
 		runtime.current_temporal_plain_time_prototype())
 }
 
+fn (mut runtime Runtime) temporal_plain_date_time_to_plain_year_month_value(receiver Value) !Value {
+	return runtime.temporal_calendar_carrier_object({
+		'year':     number_value(temporal_plain_date_time_hidden_int(receiver, 'year'))
+		'month':    number_value(temporal_plain_date_time_hidden_int(receiver, 'month'))
+		'calendar': temporal_calendar_id_value(receiver)
+	}, temporal_plain_year_month_name,
+		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_year_month_name))
+}
+
+fn (mut runtime Runtime) temporal_plain_date_time_to_plain_month_day_value(receiver Value) !Value {
+	return runtime.temporal_calendar_carrier_object({
+		'month':    number_value(temporal_plain_date_time_hidden_int(receiver, 'month'))
+		'day':      number_value(temporal_plain_date_time_hidden_int(receiver, 'day'))
+		'calendar': temporal_calendar_id_value(receiver)
+	}, temporal_plain_month_day_name,
+		runtime.current_temporal_calendar_carrier_prototype(temporal_plain_month_day_name))
+}
+
 fn (mut runtime Runtime) temporal_plain_date_time_with_plain_time_value(receiver Value, args []Value) !Value {
 	value := if args.len > 0 { args[0] } else { undefined_value() }
 	time := if value.kind == .undefined {
