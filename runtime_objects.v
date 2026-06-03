@@ -48,6 +48,10 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				return function_with_metadata(native_function_value('Global.import.source', 0),
 					'source', 1)
 			}
+			if base.text == 'Global.import' && name == 'defer' {
+				return function_with_metadata(native_function_value('Global.import.defer', 0),
+					'defer', 1)
+			}
 			value := runtime.object_get_property_value(base, name)!
 			if value.kind == .undefined {
 				prototype_value := runtime.current_function_prototype_member(name)

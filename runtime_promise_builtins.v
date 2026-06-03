@@ -333,6 +333,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.import.source' {
 		return runtime.dynamic_import_source_promise(args)
 	}
+	if func.text == 'Global.import.defer' {
+		return runtime.dynamic_import_defer_promise(args)
+	}
 	if func.text == 'OtherRealm.RegExp' {
 		return runtime.other_realm_regexp_value(args)!
 	}
