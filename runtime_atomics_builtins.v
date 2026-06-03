@@ -194,8 +194,15 @@ fn (mut runtime Runtime) atomics_array_access(values []Value, write bool) !Atomi
 }
 
 fn atomics_supports_array(value Value) bool {
-	return value.text in ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array', 'Int32Array',
-		'Uint32Array', 'BigInt64Array', 'BigUint64Array']
+	return match value.text {
+		'Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array',
+		'BigInt64Array', 'BigUint64Array' {
+			true
+		}
+		else {
+			false
+		}
+	}
 }
 
 fn atomics_value_arg(values []Value, index int) Value {

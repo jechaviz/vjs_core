@@ -79,27 +79,53 @@ fn call_receiver_writeback_name(expr Expr) string {
 	if expr.kind != .identifier {
 		return ''
 	}
-	if expr.value in ['true', 'false', 'null', 'undefined', 'NaN', 'Infinity'] {
+	if is_unassignable_call_receiver_name(expr.value) {
 		return ''
 	}
 	return expr.value
 }
 
+fn is_unassignable_call_receiver_name(name string) bool {
+	return match name {
+		'true', 'false', 'null', 'undefined', 'NaN', 'Infinity' { true }
+		else { false }
+	}
+}
+
 fn should_write_back_call_receiver(target Value) bool {
 	return target.kind == .native_func
-		&& target.text in ['Array.prototype.fill', 'Array.prototype.copyWithin']
+		&& (target.text == 'Array.prototype.fill' || target.text == 'Array.prototype.copyWithin')
 }
 
 fn native_call_updates_this(target Value) bool {
-	return target.kind == .native_func
-		&& (target.text in ['Array.prototype.pop', 'Array.prototype.push', 'Array.prototype.reverse', 'Array.prototype.shift', 'Array.prototype.sort', 'Array.prototype.splice', 'Array.prototype.unshift']
+	return target.kind == .native_func && (array_native_call_updates_this(target.text)
 		|| typed_array_native_call_updates_this(target.text)
 		|| date_native_call_updates_this(target.text))
 }
 
+fn array_native_call_updates_this(name string) bool {
+	return match name {
+		'Array.prototype.pop', 'Array.prototype.push', 'Array.prototype.reverse',
+		'Array.prototype.shift', 'Array.prototype.sort', 'Array.prototype.splice',
+		'Array.prototype.unshift' {
+			true
+		}
+		else {
+			false
+		}
+	}
+}
+
 fn typed_array_native_call_updates_this(name string) bool {
 	return is_typed_array_prototype_native(name)
-		&& typed_array_prototype_native_name(name) in ['copyWithin', 'fill', 'reverse', 'set', 'sort']
+		&& typed_array_native_method_updates_this(typed_array_prototype_native_name(name))
+}
+
+fn typed_array_native_method_updates_this(name string) bool {
+	return match name {
+		'copyWithin', 'fill', 'reverse', 'set', 'sort' { true }
+		else { false }
+	}
 }
 
 fn date_native_call_updates_this(name string) bool {
@@ -240,7 +266,7 @@ fn function_lazy_metadata_key(value Value, key string) bool {
 }
 
 fn function_virtual_metadata_key(value Value, key string) bool {
-	return value.kind == .native_func && key in ['length', 'name']
+	return value.kind == .native_func && (key == 'length' || key == 'name')
 }
 
 fn function_lazy_metadata_property_value(value Value, key string) Value {

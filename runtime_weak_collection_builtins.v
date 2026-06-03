@@ -40,7 +40,8 @@ fn weak_collection_prototype_reference(name string) Value {
 }
 
 fn weak_collection_prototype_is_reference(value Value) bool {
-	return value.kind == .object && value.text in ['WeakMap.prototype', 'WeakSet.prototype']
+	return value.kind == .object
+		&& (value.text == 'WeakMap.prototype' || value.text == 'WeakSet.prototype')
 }
 
 fn weak_collection_prototype_owner(value Value) string {

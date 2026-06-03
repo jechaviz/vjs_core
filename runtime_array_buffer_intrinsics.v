@@ -9,8 +9,7 @@ fn is_array_buffer_constructor(name string) bool {
 }
 
 fn is_array_buffer_native(name string) bool {
-	return array_buffer_native_constructor_name(name) in ['ArrayBuffer', 'SharedArrayBuffer',
-		'DataView']
+	return is_array_buffer_native_constructor_name(array_buffer_native_constructor_name(name))
 }
 
 fn array_buffer_native_constructor_name(name string) string {
@@ -247,7 +246,12 @@ fn array_buffer_constructor_virtual_species_key(value Value, key string) bool {
 	if value.kind != .native_func || key != property_key(symbol_species_value()) {
 		return false
 	}
-	return array_buffer_native_constructor_name(value.text) in ['ArrayBuffer', 'SharedArrayBuffer']
+	constructor_name := array_buffer_native_constructor_name(value.text)
+	return constructor_name == 'ArrayBuffer' || constructor_name == 'SharedArrayBuffer'
+}
+
+fn is_array_buffer_native_constructor_name(name string) bool {
+	return name == 'ArrayBuffer' || name == 'SharedArrayBuffer' || name == 'DataView'
 }
 
 fn array_buffer_prototype_getter(name string) Value {
