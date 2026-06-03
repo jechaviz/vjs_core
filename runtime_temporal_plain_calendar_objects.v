@@ -98,6 +98,14 @@ fn temporal_calendar_carrier_prototype(constructor_name string, tag string, obje
 		for field in temporal_plain_date_time_accessor_names() {
 			hidden[accessor_get_key(field)] = temporal_calendar_carrier_prototype_getter(tag, field)
 		}
+	} else if tag == temporal_plain_month_day_name {
+		for field in temporal_plain_month_day_accessor_names() {
+			hidden[accessor_get_key(field)] = temporal_calendar_carrier_prototype_getter(tag, field)
+		}
+	} else if tag == temporal_plain_year_month_name {
+		for field in temporal_plain_year_month_accessor_names() {
+			hidden[accessor_get_key(field)] = temporal_calendar_carrier_prototype_getter(tag, field)
+		}
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden, object_prototype, '${tag}.prototype',
@@ -108,6 +116,15 @@ fn temporal_plain_date_time_accessor_names() []string {
 	return ['year', 'month', 'monthCode', 'day', 'hour', 'minute', 'second', 'millisecond',
 		'microsecond', 'nanosecond', 'era', 'eraYear', 'dayOfWeek', 'dayOfYear', 'weekOfYear',
 		'yearOfWeek', 'daysInWeek', 'daysInMonth', 'daysInYear', 'monthsInYear', 'inLeapYear']
+}
+
+fn temporal_plain_month_day_accessor_names() []string {
+	return ['monthCode', 'day']
+}
+
+fn temporal_plain_year_month_accessor_names() []string {
+	return ['year', 'month', 'monthCode', 'era', 'eraYear', 'daysInMonth', 'daysInYear',
+		'monthsInYear', 'inLeapYear']
 }
 
 fn temporal_plain_date_time_prototype_method_length(name string) int {
@@ -217,7 +234,7 @@ fn (mut runtime Runtime) temporal_plain_month_day_construct_values(values []Valu
 	day := runtime.temporal_calendar_carrier_number(values, 1)!
 	calendar := if values.len > 2 { values[2] } else { string_value('iso8601') }
 	return runtime.temporal_calendar_carrier_object({
-		'month':    number_value(month)
+		'isoMonth': number_value(month)
 		'day':      number_value(day)
 		'calendar': calendar
 	}, temporal_plain_month_day_name,
@@ -366,7 +383,11 @@ fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(
 		}
 		'dayOfWeek', 'dayOfYear', 'daysInWeek', 'daysInMonth', 'daysInYear', 'monthsInYear',
 		'inLeapYear', 'weekOfYear', 'yearOfWeek', 'era', 'eraYear' {
-			temporal_plain_date_time_iso_calendar_field_value(receiver, method)
+			if receiver.text == temporal_plain_year_month_name {
+				temporal_plain_year_month_iso_calendar_field_value(receiver, method)
+			} else {
+				temporal_plain_date_time_iso_calendar_field_value(receiver, method)
+			}
 		}
 		else {
 			error('unsupported ${func.text}')
@@ -397,11 +418,19 @@ fn temporal_calendar_carrier_hidden_value(value Value, name string) Value {
 }
 
 fn temporal_plain_date_time_month_code_value(value Value) Value {
-	month := temporal_plain_date_time_hidden_int(value, 'month')
+	month := temporal_calendar_carrier_month_code_month(value)
 	if month < 1 || month > 12 {
 		return undefined_value()
 	}
 	return string_value('M${pad_int(month, 2)}')
+}
+
+fn temporal_calendar_carrier_month_code_month(value Value) int {
+	month := temporal_plain_date_time_hidden_int(value, 'month')
+	if month != 0 {
+		return month
+	}
+	return temporal_plain_date_time_hidden_int(value, 'isoMonth')
 }
 
 fn temporal_plain_date_time_iso_calendar_field_value(value Value, name string) Value {
@@ -420,6 +449,19 @@ fn temporal_plain_date_time_iso_calendar_field_value(value Value, name string) V
 		'inLeapYear' { bool_value(temporal_plain_date_is_leap_year(date.year)) }
 		'weekOfYear' { number_value(temporal_iso_week_of_year(date).week) }
 		'yearOfWeek' { number_value(temporal_iso_week_of_year(date).year) }
+		'era', 'eraYear' { undefined_value() }
+		else { undefined_value() }
+	}
+}
+
+fn temporal_plain_year_month_iso_calendar_field_value(value Value, name string) Value {
+	year := temporal_plain_date_time_hidden_int(value, 'year')
+	month := temporal_plain_date_time_hidden_int(value, 'month')
+	return match name {
+		'daysInMonth' { number_value(temporal_plain_date_days_in_month(year, month)) }
+		'daysInYear' { number_value(temporal_iso_days_in_year(year)) }
+		'monthsInYear' { number_value(12) }
+		'inLeapYear' { bool_value(temporal_plain_date_is_leap_year(year)) }
 		'era', 'eraYear' { undefined_value() }
 		else { undefined_value() }
 	}

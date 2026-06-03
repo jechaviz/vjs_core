@@ -34,7 +34,7 @@ fn (mut runtime Runtime) temporal_plain_date_time_to_plain_year_month_value(rece
 
 fn (mut runtime Runtime) temporal_plain_date_time_to_plain_month_day_value(receiver Value) !Value {
 	return runtime.temporal_calendar_carrier_object({
-		'month':    number_value(temporal_plain_date_time_hidden_int(receiver, 'month'))
+		'isoMonth': number_value(temporal_plain_date_time_hidden_int(receiver, 'month'))
 		'day':      number_value(temporal_plain_date_time_hidden_int(receiver, 'day'))
 		'calendar': temporal_calendar_id_value(receiver)
 	}, temporal_plain_month_day_name,
