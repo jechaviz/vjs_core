@@ -9,20 +9,20 @@ fn is_date_constructor(name string) bool {
 
 fn (mut runtime Runtime) new_date(args []Expr) !Value {
 	if args.len == 0 {
-		return date_value(f64(time.now().unix_milli()))
+		return runtime.date_value_with_identity(date_value(f64(time.now().unix_milli())))
 	}
 	if args.len > 1 {
 		ms := runtime.date_utc_ms_from_values(runtime.eval_argument_values(args)!)!
 		if runtime.throwing {
 			return undefined_value()
 		}
-		return date_value(ms)
+		return runtime.date_value_with_identity(date_value(ms))
 	}
 	ms := runtime.date_ms_from_value(runtime.eval_expr(args[0])!)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return date_value(ms)
+	return runtime.date_value_with_identity(date_value(ms))
 }
 
 fn (mut runtime Runtime) call_date_static(name string, args []Expr) !Value {

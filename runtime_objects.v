@@ -531,7 +531,8 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 				return undefined_value()
 			}
 			if target.args[0].kind == .identifier {
-				runtime.assign_name(target.args[0].value, date_value(result.number))
+				runtime.assign_name(target.args[0].value,
+					runtime.date_value_preserve_identity(base, date_value(result.number)))
 			}
 			return result
 		}

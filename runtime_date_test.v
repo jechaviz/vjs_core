@@ -7,6 +7,13 @@ fn test_runtime_date_numeric_constructor_and_iso() {
 	assert result.value.display() == '0:0:1970-01-01T00:00:00.000Z'
 }
 
+fn test_runtime_date_identity_and_setters_preserve_aliases() {
+	source := 'var a = new Date(0); var same = a; var b = new Date(0); var r = Reflect.construct(Date, [0]); var s = Reflect.construct(Date, [0]); var before = [a === same, a === b, Object.is(a, same), Object.is(a, b), r === s].join(":"); a.setTime(5); before + ":" + same.getTime() + ":" + (a === same);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:true:false:false:5:true'
+}
+
 fn test_runtime_new_expression_accepts_postfix_member_call() {
 	result := run('new Date(0).toISOString();', empty_dom(), strict_policy())
 	assert result.ok

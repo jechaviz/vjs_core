@@ -13,6 +13,9 @@ fn value_identity(value Value) ?string {
 	if value.kind == .set || value.kind == .map {
 		return collection_identity(value)
 	}
+	if value.kind == .date {
+		return object_identity(value)
+	}
 	return none
 }
 

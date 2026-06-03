@@ -477,13 +477,13 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 
 fn (mut runtime Runtime) reflect_construct_date_values(args []Value) !Value {
 	if args.len == 0 {
-		return date_value(f64(time.now().unix_milli()))
+		return runtime.date_value_with_identity(date_value(f64(time.now().unix_milli())))
 	}
 	ms := runtime.date_ms_from_value(args[0])!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return date_value(ms)
+	return runtime.date_value_with_identity(date_value(ms))
 }
 
 fn (mut runtime Runtime) reflect_construct_set_values(args []Value) !Value {
