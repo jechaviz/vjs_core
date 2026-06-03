@@ -373,8 +373,7 @@ fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, ne
 	if target.kind == .func {
 		return match target.text {
 			'Date' { runtime.reflect_construct_date_values(args) }
-			'Set' { runtime.reflect_construct_set_values(args)! }
-			'Map' { runtime.reflect_construct_map_values(args)! }
+			'Set', 'Map' { runtime.new_collection_values(target.text, args)! }
 			'Promise' { runtime.reflect_construct_promise_values(args)! }
 			else { runtime.reflect_construct_user_function(target, args, new_target)! }
 		}
@@ -420,6 +419,8 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		result = runtime.reflect_construct_date_values(args)!
 	} else if name == 'RegExp' {
 		result = runtime.regexp_constructor_runtime_values(args)!
+	} else if collection_constructor_is_lazy(target) {
+		result = runtime.new_collection_values(name, args)!
 	} else if target.text == 'OtherRealm.Function' {
 		result = runtime.other_realm_function_value(args)!
 	} else if is_typed_array_native(target.text) {
@@ -488,32 +489,6 @@ fn (mut runtime Runtime) reflect_construct_date_values(args []Value) !Value {
 		return undefined_value()
 	}
 	return runtime.date_value_with_identity(date_value(ms))
-}
-
-fn (mut runtime Runtime) reflect_construct_set_values(args []Value) !Value {
-	if args.len == 0 || args[0].kind == .undefined || args[0].kind == .null {
-		return runtime.collection_value_with_identity(set_value([]))
-	}
-	mut items := []Value{}
-	for item in runtime.iterable_items_value(args[0])! {
-		set_insert(mut items, item)
-	}
-	return runtime.collection_value_with_identity(set_value(items))
-}
-
-fn (mut runtime Runtime) reflect_construct_map_values(args []Value) !Value {
-	if args.len == 0 || args[0].kind == .undefined || args[0].kind == .null {
-		return runtime.collection_value_with_identity(map_value([]))
-	}
-	mut entries := []Value{}
-	for entry in runtime.iterable_items_value(args[0])! {
-		pair := runtime.iterable_entry_key_value_pair(entry, 'Map constructor')!
-		if runtime.throwing {
-			return undefined_value()
-		}
-		map_upsert(mut entries, pair.key, pair.value)
-	}
-	return runtime.collection_value_with_identity(map_value(entries))
 }
 
 fn (mut runtime Runtime) reflect_construct_promise_values(args []Value) !Value {

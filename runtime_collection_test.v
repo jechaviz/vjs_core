@@ -42,6 +42,13 @@ fn test_runtime_collection_constructors_consume_custom_iterables() {
 	assert result.value.display() == '1-0:1:2:2'
 }
 
+fn test_runtime_collection_constructors_work_when_stored_in_variables() {
+	source := 'var SetCtor = Set; var MapCtor = Map; var s = new SetCtor([1, 1, 2]); var m = new MapCtor([["a", 7]]); var caught = ""; try { Set(); } catch (err) { caught = err.name; } Array.from(s).join("-") + ":" + m.get("a") + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '1-2:7:TypeError'
+}
+
 fn test_runtime_map_constructor_reads_array_like_entry_pairs() {
 	source := 'var pair = {0: "a", 1: 7}; var missing = ["b"]; var m = new Map([pair, missing]); m.get("a") + ":" + m.has("b") + ":" + m.get("b") + ":" + m.size;'
 	result := run(source, empty_dom(), strict_policy())

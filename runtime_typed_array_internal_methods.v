@@ -249,13 +249,13 @@ fn typed_array_ordered_property_keys(view Value, fallback []string, symbols bool
 }
 
 fn typed_array_own_string_property_keys(view Value) []string {
-	mut keys := []string{}
-	for key in view.fields.keys() {
+	mut keys := []string{cap: view.fields.len + view.hidden.len}
+	for key, _ in view.fields {
 		if typed_array_own_key_is_ordinary_string(key) {
 			keys << key
 		}
 	}
-	for key in view.hidden.keys() {
+	for key, _ in view.hidden {
 		if is_internal_storage_key(key) {
 			continue
 		}
@@ -274,13 +274,13 @@ fn typed_array_own_string_property_keys(view Value) []string {
 }
 
 fn typed_array_own_symbol_property_keys(view Value) []string {
-	mut keys := []string{}
-	for key in view.fields.keys() {
+	mut keys := []string{cap: view.fields.len + view.hidden.len}
+	for key, _ in view.fields {
 		if is_symbol_property_key(key) {
 			keys << key
 		}
 	}
-	for key in view.hidden.keys() {
+	for key, _ in view.hidden {
 		if is_internal_storage_key(key) {
 			continue
 		}

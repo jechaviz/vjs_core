@@ -218,7 +218,7 @@ fn object_key_names(base Value) ![]string {
 
 fn array_hidden_enumerable_property_keys(base Value) []string {
 	mut keys := []string{cap: base.hidden.len}
-	for key in base.hidden.keys() {
+	for key, _ in base.hidden {
 		if is_internal_storage_key(key) {
 			continue
 		}
@@ -263,7 +263,7 @@ fn ordered_property_keys(base Value, fallback []string) []string {
 
 fn string_property_keys(fields map[string]Value) []string {
 	mut keys := []string{cap: fields.len}
-	for key in fields.keys() {
+	for key, _ in fields {
 		if !is_symbol_property_key(key) {
 			keys << key
 		}
@@ -272,28 +272,23 @@ fn string_property_keys(fields map[string]Value) []string {
 }
 
 fn sorted_property_keys(keys []string) []string {
-	mut indexes := []string{cap: keys.len}
+	mut indexes := []i64{cap: keys.len}
 	mut names := []string{cap: keys.len}
 	for key in keys {
 		if is_array_index_property_key(key) {
-			insert_array_index_key(mut indexes, key)
+			indexes << key.i64()
 		} else {
 			names << key
 		}
 	}
+	indexes.sort()
 	names.sort()
-	mut ordered := indexes.clone()
+	mut ordered := []string{cap: keys.len}
+	for index in indexes {
+		ordered << index.str()
+	}
 	ordered << names
 	return ordered
-}
-
-fn insert_array_index_key(mut keys []string, key string) {
-	mut index := 0
-	key_index := key.i64()
-	for index < keys.len && keys[index].i64() < key_index {
-		index++
-	}
-	keys.insert(index, key)
 }
 
 fn is_array_index_property_key(key string) bool {

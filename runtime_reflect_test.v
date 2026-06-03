@@ -21,6 +21,13 @@ fn test_runtime_reflect_own_keys_orders_array_index_names_numerically() {
 	assert result.value.display() == '1-2-10-a:1-2-3-10-a'
 }
 
+fn test_runtime_reflect_own_keys_keeps_uint32_max_as_named_property() {
+	source := 'var obj = {}; obj[4294967294] = "max"; obj[2] = "two"; obj[4294967295] = "named"; obj.a = "a"; Object.keys(obj).join("-") + ":" + Reflect.ownKeys(obj).join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '2-4294967294-4294967295-a:2-4294967294-4294967295-a'
+}
+
 fn test_runtime_reflect_own_keys_preserves_order_after_delete_and_append() {
 	result := run('var obj = {a: 1, b: 2, c: 3}; delete obj.b; obj.d = 4; Reflect.ownKeys(obj).join("-") + ":" + Object.keys(obj).join("-");',
 		empty_dom(), strict_policy())
@@ -96,6 +103,13 @@ fn test_runtime_reflect_construct_collections_consume_custom_iterables() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
 	assert result.value.display() == '1-0:1:2:2'
+}
+
+fn test_runtime_reflect_construct_weak_collections_consume_iterables() {
+	source := 'var key = {}; var ws = Reflect.construct(WeakSet, [[key]]); var wm = Reflect.construct(WeakMap, [[{0: key, 1: 9}]]); ws.has(key) + ":" + wm.get(key);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:9'
 }
 
 fn test_runtime_reflect_construct_error_messages_use_to_string() {

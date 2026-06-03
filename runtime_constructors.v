@@ -25,6 +25,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 		if is_array_buffer_native(func.text) {
 			return runtime.new_array_buffer_like_values(func.text, []Value{})!
 		}
+		if collection_constructor_is_lazy(func) {
+			return runtime.new_collection_values(func.text.all_after('Global.'), []Value{})!
+		}
 		return runtime.call_native_function(func, []Expr{})
 	}
 	if func.kind != .func {
@@ -105,6 +108,10 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 			return runtime.new_array_buffer_like_values(func.text,
 				runtime.eval_argument_values(target.args[1..])!)!
 		}
+		if collection_constructor_is_lazy(func) {
+			return runtime.new_collection_values(func.text.all_after('Global.'),
+				runtime.eval_argument_values(target.args[1..])!)!
+		}
 		return runtime.call_native_function(func, target.args[1..])
 	}
 	if func.kind != .func {
@@ -174,6 +181,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 		if is_array_buffer_native(func.text) {
 			return runtime.new_array_buffer_like_values(func.text, []Value{})!
 		}
+		if collection_constructor_is_lazy(func) {
+			return runtime.new_collection_values(func.text.all_after('Global.'), []Value{})!
+		}
 		return runtime.call_native_function(func, []Expr{})
 	}
 	if func.kind != .func {
@@ -197,12 +207,14 @@ fn is_global_object_array_constructor(name string) bool {
 }
 
 fn is_constructible_global_native(name string) bool {
-	return name == 'Global.Object' || name == 'Global.Array' || name == 'Global.Error'
-		|| name == 'Global.AggregateError' || name == 'Global.EvalError'
-		|| name == 'Global.RangeError' || name == 'Global.ReferenceError'
-		|| name == 'Global.SyntaxError' || name == 'Global.TypeError' || name == 'Global.URIError'
-		|| name == 'Global.SuppressedError' || name == 'Global.RegExp' || name == 'Global.Proxy'
-		|| name == 'Global.Iterator' || name == 'Global.Date' || name == 'OtherRealm.RegExp'
+	return name == 'Global.Object' || name == 'Global.Array'
+		|| name == 'Global.Error' || name == 'Global.AggregateError'
+		|| name == 'Global.EvalError' || name == 'Global.RangeError'
+		|| name == 'Global.ReferenceError' || name == 'Global.SyntaxError'
+		|| name == 'Global.TypeError' || name == 'Global.URIError'
+		|| name == 'Global.SuppressedError' || name == 'Global.RegExp'
+		|| name == 'Global.Proxy' || name == 'Global.Iterator'
+		|| name == 'Global.Date' || name == 'OtherRealm.RegExp'
 		|| name == 'Velo.RegExpSubclass' || name == 'Global.Function'
 		|| name == async_function_constructor_native
 		|| name == other_realm_async_function_constructor_native
@@ -210,6 +222,8 @@ fn is_constructible_global_native(name string) bool {
 		|| name == other_realm_async_generator_function_constructor_native
 		|| name == 'OtherRealm.Function' || is_typed_array_native(name)
 		|| is_array_buffer_native(name) || name == 'Global.DisposableStack'
-		|| name == 'Global.AsyncDisposableStack' || is_weak_ref_native_constructor(name)
+		|| name == 'Global.AsyncDisposableStack'
+		|| is_weak_ref_native_constructor(name)
 		|| is_temporal_native_constructor(name)
+		|| (name.starts_with('Global.') && is_collection_constructor(name.all_after('Global.')))
 }
