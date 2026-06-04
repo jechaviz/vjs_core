@@ -9,7 +9,7 @@ pub enum ScriptBackend {
 pub enum EvalDecision {
 	run
 	deny
-	fallback
+	full_backend
 }
 
 pub struct EvalRequest {
@@ -47,9 +47,9 @@ pub fn plan(request EvalRequest, policy RuntimePolicy) EvalPlan {
 			'veloscript.plan=deny',
 		])
 	}
-	if contains_fallback_syntax(lower) {
-		return eval_plan(.fallback, .veloscript_full, 'unsupported syntax for VeloScript', [
-			'veloscript.plan=fallback',
+	if contains_full_engine_syntax(lower) {
+		return eval_plan(.full_backend, .veloscript_full, 'full VeloScript backend required', [
+			'veloscript.plan=full',
 		])
 	}
 	return eval_plan(.run, .veloscript, 'supported VeloScript subset', [
@@ -65,15 +65,15 @@ pub fn eval_with_plan(request EvalRequest, policy RuntimePolicy, eval_plan_resul
 	if eval_plan_result.decision == .deny {
 		return error_result(eval_plan_result.reason, eval_plan_result.diagnostics)
 	}
-	if eval_plan_result.decision == .fallback {
-		return error_result('fallback required: ${eval_plan_result.reason}',
+	if eval_plan_result.decision == .full_backend {
+		return error_result('full backend required: ${eval_plan_result.reason}',
 			eval_plan_result.diagnostics)
 	}
 	return run_module_source(request.source, request.url, request.modules, request.module,
 		request.dom, policy)
 }
 
-fn contains_fallback_syntax(lower string) bool {
+fn contains_full_engine_syntax(lower string) bool {
 	needles := [
 		' eval(',
 	]
