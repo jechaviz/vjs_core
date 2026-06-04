@@ -400,6 +400,10 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: property_descriptor_configurable(base, key, true)
 				}
 			}
+			array_prototype_property := array_prototype_reference_own_property(base, key)
+			if array_prototype_property.exists {
+				return array_prototype_property
+			}
 			constructor_property := lazy_constructor_static_own_property(base, key)
 			if constructor_property.exists {
 				return constructor_property

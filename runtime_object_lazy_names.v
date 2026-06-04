@@ -165,6 +165,7 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 	if date_prototype_is_reference(base) {
 		append_unique_property_key(mut keys, date_symbol_to_primitive_key(), mut index)
 	}
+	append_array_prototype_reference_symbol_keys(base, mut keys, mut index)
 }
 
 fn lazy_visible_own_property_key(base Value, key string) bool {
@@ -180,6 +181,7 @@ fn lazy_virtual_own_property_key(base Value, key string) bool {
 		|| global_object_lazy_builtin_property_exists(base, key)
 		|| lazy_constructor_static_has_property(base, key)
 		|| lazy_reference_object_has_property(base, key)
+		|| array_prototype_reference_has_own_property(base, key)
 }
 
 fn append_missing_property_names(mut keys []string, names []string) {

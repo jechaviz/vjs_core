@@ -502,6 +502,9 @@ fn has_own_property(base Value, key string) bool {
 			if key in base.fields {
 				return true
 			}
+			if array_prototype_reference_has_own_property(base, key) {
+				return true
+			}
 			return key in base.hidden
 		}
 		.regexp {
