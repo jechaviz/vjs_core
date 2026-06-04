@@ -91,6 +91,9 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 			if runtime.throwing {
 				return undefined_value()
 			}
+			if args.len >= 3 {
+				runtime.sync_global_defined_property(args[0], args[1], args[2], outcome.value)
+			}
 			return outcome.value
 		}
 		if method == 'fromEntries' {
