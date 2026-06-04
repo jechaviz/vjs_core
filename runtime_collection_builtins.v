@@ -167,15 +167,9 @@ fn (mut runtime Runtime) call_collection_prototype_native_values(native_name str
 	owner := native_name.all_before('.prototype.')
 	method := native_name.all_after('.prototype.')
 	if owner == 'Map' && receiver.kind == .map && receiver.text == '' {
-		if array_value := collection_detached_iteration_array_value(owner, method, receiver) {
-			return array_value
-		}
 		return runtime.call_map_prototype_value_method(method, receiver, values)
 	}
 	if owner == 'Set' && receiver.kind == .set && receiver.text == '' {
-		if array_value := collection_detached_iteration_array_value(owner, method, receiver) {
-			return array_value
-		}
 		if is_set_composition_method(method) {
 			return runtime.call_set_composition_value_method(method, receiver, values)
 		}
@@ -188,29 +182,6 @@ fn (mut runtime Runtime) call_collection_prototype_native_values(native_name str
 		return runtime.call_weak_set_prototype_value_method(method, receiver, values)
 	}
 	return runtime.throw_type_error('${owner}.prototype.${method} receiver has incompatible type')
-}
-
-fn collection_detached_iteration_array_value(owner string, method string, receiver Value) ?Value {
-	return match owner {
-		'Map' {
-			match method {
-				'keys' { map_keys(receiver.items) }
-				'values' { map_values(receiver.items) }
-				'entries' { map_entries(receiver.items) }
-				else { return none }
-			}
-		}
-		'Set' {
-			match method {
-				'keys', 'values' { array_value_owned(receiver.items.clone()) }
-				'entries' { set_entries(receiver.items) }
-				else { return none }
-			}
-		}
-		else {
-			none
-		}
-	}
 }
 
 fn (mut runtime Runtime) call_set_prototype_value_method(method string, receiver Value, values []Value) !Value {
