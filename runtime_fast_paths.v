@@ -4,6 +4,9 @@ fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := regexp_bmp_escape_program_fast_result(source) {
 		return fast
 	}
+	if fast := string_substr_start_length_numbers_fast_result(source, policy) {
+		return fast
+	}
 	if fast := array_buffer_slice_to_immutable_argument_coercion_fast_result(source) {
 		return fast
 	}

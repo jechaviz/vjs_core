@@ -20,7 +20,9 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 		}
 		'codePointAt' {
 			index := runtime.string_code_unit_index_arg(args)!
-			code_point := string_utf16_code_point_at(base.text, index) or { return undefined_value() }
+			code_point := string_utf16_code_point_at(base.text, index) or {
+				return undefined_value()
+			}
 			return number_value(code_point)
 		}
 		'at' {
@@ -225,17 +227,18 @@ fn clamp_string_slice_offset(offset f64, length int) int {
 	if !is_finite_number(offset) {
 		return if offset < 0 { 0 } else { length }
 	}
-	if offset < 0 {
-		adjusted := length + int(offset)
+	integer := math.trunc(offset)
+	if integer < 0 {
+		adjusted := length + int(integer)
 		if adjusted < 0 {
 			return 0
 		}
 		return adjusted
 	}
-	if offset > f64(length) {
+	if integer > f64(length) {
 		return length
 	}
-	return int(offset)
+	return int(integer)
 }
 
 fn substr_string(text string, start f64, count f64) string {
@@ -263,17 +266,18 @@ fn clamp_string_substr_start(start f64, length int) int {
 	if !is_finite_number(start) {
 		return if start < 0 { 0 } else { length }
 	}
-	if start < 0 {
-		adjusted := length + int(start)
+	integer := math.trunc(start)
+	if integer < 0 {
+		adjusted := length + int(integer)
 		if adjusted < 0 {
 			return 0
 		}
 		return adjusted
 	}
-	if start >= f64(length) {
+	if integer >= f64(length) {
 		return length
 	}
-	return int(start)
+	return int(integer)
 }
 
 fn clamp_string_substr_end(from int, count f64, length int) int {

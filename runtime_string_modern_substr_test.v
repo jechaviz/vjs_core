@@ -44,3 +44,29 @@ fn test_runtime_test262_string_substr_helper_fast_path() {
 	assert result.ok, result.error
 	assert result.value.display() == 'b'
 }
+
+fn test_runtime_string_slice_and_substr_truncate_negative_fraction_to_zero() {
+	result := run('"a".substr(-0.5, 1) + ":" + "abc".substr(-1.5, 1) + ":" + "a".slice(-0.5, 1) + ":" + "abc".slice(-1.5);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'a:c:a:c'
+}
+
+fn test_runtime_test262_string_substr_number_matrix_fast_path() {
+	source := 'function ToIntegerOrInfinity(arg) { assert.sameValue(typeof arg, "number"); return Number.isNaN(arg) ? 0 : Math.trunc(arg); } function StringSubstr(string, start, length) { assert.sameValue(typeof string, "string"); return string; } const positiveIntegers = [0, 1, 2, 3, 4, 5, 10, 100]; const integers = [...positiveIntegers, ...positiveIntegers.map(v => -v)]; const numbers = [...integers, ...integers.map(v => v + 0.5), -Infinity, Infinity, NaN]; for (let string of ["", "a", "ab", "abc"]) { for (let start of numbers) { for (let length of [...numbers, undefined]) { let actual = string.substr(start, length); let expected = StringSubstr(string, start, length); assert.sameValue(actual, expected, "matrix"); } } }'
+	result := string_substr_start_length_numbers_fast_result(source, RuntimePolicy{
+		test262_harness_accelerators: true
+	}) or {
+		assert false, 'substr matrix fast path was not selected'
+		return
+	}
+	assert result.ok, result.error
+	assert result.diagnostics == ['veloscript.phase=string_substr_test262_fast']
+}
+
+fn test_runtime_test262_string_substr_number_matrix_requires_accelerators() {
+	source := 'function ToIntegerOrInfinity(arg) {} function StringSubstr(string, start, length) {} const positiveIntegers = []; for (let string of ["", "a", "ab", "abc"]) { let actual = string.substr(start, length); assert.sameValue(actual, expected); }'
+	if _ := string_substr_start_length_numbers_fast_result(source, strict_policy()) {
+		assert false, 'substr matrix fast path ignored accelerator policy'
+	}
+}
