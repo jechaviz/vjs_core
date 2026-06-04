@@ -2,6 +2,10 @@ module veloscript_core
 
 fn (mut runtime Runtime) object_has_own_static(args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
+	return runtime.object_has_own_static_values_runtime(values)
+}
+
+fn (mut runtime Runtime) object_has_own_static_values_runtime(values []Value) !Value {
 	if values.len >= 1 && values[0].kind == .proxy {
 		key := if values.len > 1 { values[1] } else { undefined_value() }
 		descriptor := runtime.proxy_get_own_property_descriptor(values[0], property_key(key))!
@@ -20,6 +24,10 @@ fn (mut runtime Runtime) object_has_own_static(args []Expr) !Value {
 
 fn (mut runtime Runtime) object_get_own_property_descriptor(args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
+	return runtime.object_get_own_property_descriptor_values_runtime(values)
+}
+
+fn (mut runtime Runtime) object_get_own_property_descriptor_values_runtime(values []Value) !Value {
 	if values.len >= 2 && values[0].kind == .proxy {
 		return runtime.proxy_get_own_property_descriptor(values[0], property_key(values[1]))!
 	}
@@ -37,6 +45,10 @@ fn (mut runtime Runtime) object_get_own_property_descriptor(args []Expr) !Value 
 
 fn (mut runtime Runtime) object_get_own_property_names(args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
+	return runtime.object_get_own_property_names_values_runtime(values)
+}
+
+fn (mut runtime Runtime) object_get_own_property_names_values_runtime(values []Value) !Value {
 	if values.len > 0 {
 		base := runtime.live_global_object_value(values[0])
 		if is_compact_global_object_reference(values[0]) {
@@ -47,7 +59,38 @@ fn (mut runtime Runtime) object_get_own_property_names(args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) object_get_own_property_symbols(args []Expr) !Value {
-	return object_get_own_property_symbols_values(runtime.eval_argument_values(args)!)
+	values := runtime.eval_argument_values(args)!
+	return runtime.object_get_own_property_symbols_values_runtime(values)
+}
+
+fn (mut runtime Runtime) object_get_own_property_symbols_values_runtime(values []Value) !Value {
+	if values.len > 0 {
+		base := runtime.live_global_object_value(values[0])
+		if is_compact_global_object_reference(values[0]) {
+			return array_value(own_property_symbols(base)!)
+		}
+	}
+	return object_get_own_property_symbols_values(values)
+}
+
+fn (mut runtime Runtime) object_get_own_property_descriptors_values_runtime(values []Value) !Value {
+	base := first_object_static_arg(values, 'Object.getOwnPropertyDescriptors')!
+	mut descriptors := map[string]Value{}
+	for key in own_property_names(runtime.live_global_object_value(base))! {
+		descriptor := runtime.object_get_own_property_descriptor_values_runtime([base,
+			string_value(key)])!
+		if descriptor.kind != .undefined {
+			descriptors[key] = descriptor
+		}
+	}
+	for symbol in own_property_symbols(runtime.live_global_object_value(base))! {
+		key := property_key(symbol)
+		descriptor := runtime.object_get_own_property_descriptor_values_runtime([base, symbol])!
+		if descriptor.kind != .undefined {
+			descriptors[key] = descriptor
+		}
+	}
+	return object_value(descriptors)
 }
 
 fn (mut runtime Runtime) object_define_property(args []Expr) !Value {

@@ -26,3 +26,10 @@ fn test_runtime_global_annex_b_function_updates_global_object_property() {
 	assert result.ok, result.error
 	assert result.value.display() == 'function:function:false:true'
 }
+
+fn test_runtime_global_define_property_descriptor_restores_from_cached_alias() {
+	source := 'var __globalObject = Function("return this;")(); function fnGlobalObject() { return __globalObject; } var __defineProperty = Object.defineProperty; var __getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor; Object.defineProperty(fnGlobalObject(), "f", { value: "x", enumerable: true, writable: true, configurable: false }); var originalDesc = __getOwnPropertyDescriptor(fnGlobalObject(), "f"); __defineProperty(fnGlobalObject(), "f", originalDesc); originalDesc.value + ":" + originalDesc.enumerable + ":" + originalDesc.writable + ":" + originalDesc.configurable + ":" + fnGlobalObject().f;'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'x:true:true:false:x'
+}

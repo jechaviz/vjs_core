@@ -49,7 +49,7 @@ fn (runtime Runtime) capture_names_resolve_in_active_scope(names []string) bool 
 	}
 	for name in names {
 		if _ := runtime.scopes[active_index].values[name] {
-			continue
+			return false
 		}
 		if _ := runtime.scopes[0].values[name] {
 			continue

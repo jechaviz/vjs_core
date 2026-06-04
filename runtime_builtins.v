@@ -35,9 +35,14 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 		'fromEntries' {
 			return runtime.object_from_entries_values(runtime.eval_argument_values(args)!)
 		}
-		'is', 'isFrozen', 'isSealed', 'isExtensible', 'getOwnPropertyDescriptors',
-		'getOwnPropertySymbols' {
+		'is', 'isFrozen', 'isSealed', 'isExtensible' {
 			return call_object_static_values(name, runtime.eval_argument_values(args)!)
+		}
+		'getOwnPropertyDescriptors' {
+			return runtime.object_get_own_property_descriptors_values_runtime(runtime.eval_argument_values(args)!)
+		}
+		'getOwnPropertySymbols' {
+			return runtime.object_get_own_property_symbols(args)
 		}
 		'freeze' {
 			return runtime.object_freeze(args)

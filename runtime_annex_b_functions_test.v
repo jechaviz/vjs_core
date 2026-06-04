@@ -28,6 +28,21 @@ fn test_runtime_annex_b_direct_eval_global_block_function_keeps_block_binding() 
 	assert result.value.display() == 'decl:123:decl'
 }
 
+fn test_runtime_annex_b_direct_eval_global_block_function_keeps_test262_binding() {
+	source := [
+		'var initialBV, currentBV;',
+		'eval("{ function f() { initialBV = f; f = 123; currentBV = f; return \\"decl\\"; } }");',
+		'f();',
+		'assert.sameValue(initialBV(), "decl");',
+		'assert.sameValue(currentBV, 123);',
+		'assert.sameValue(f(), "decl");',
+		'"ok";',
+	].join('')
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
 fn test_runtime_annex_b_nested_block_function_does_not_replace_outer_var_binding() {
 	source := '(function() { { function f() { return 1; } { function f() { return 2; } } } return f(); }());'
 	result := run(source, empty_dom(), strict_policy())

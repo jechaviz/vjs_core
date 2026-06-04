@@ -71,6 +71,21 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		if method == 'groupBy' {
 			return runtime.object_group_by_values(args)
 		}
+		if method == 'hasOwn' {
+			return runtime.object_has_own_static_values_runtime(args)
+		}
+		if method == 'getOwnPropertyDescriptor' {
+			return runtime.object_get_own_property_descriptor_values_runtime(args)
+		}
+		if method == 'getOwnPropertyDescriptors' {
+			return runtime.object_get_own_property_descriptors_values_runtime(args)
+		}
+		if method == 'getOwnPropertyNames' {
+			return runtime.object_get_own_property_names_values_runtime(args)
+		}
+		if method == 'getOwnPropertySymbols' {
+			return runtime.object_get_own_property_symbols_values_runtime(args)
+		}
 		if method == 'defineProperty' {
 			outcome := runtime.object_define_property_values_runtime([]Expr{}, args, true)!
 			if runtime.throwing {
