@@ -7,6 +7,13 @@ fn test_runtime_date_prototype_methods_are_exposed_and_detachable() {
 	assert result.value.display() == 'true:2020:1:3:4:5:6:7:2020-02-03T04:05:06.007Z:true'
 }
 
+fn test_runtime_date_annex_b_methods_are_own_lazy_properties() {
+	source := 'var has = Function.prototype.call.bind(Object.prototype.hasOwnProperty); var g = Object.getOwnPropertyDescriptor(Date.prototype, "getYear"); var s = Object.getOwnPropertyDescriptor(Date.prototype, "setYear"); [has(Date.prototype, "getYear"), has(Date.prototype, "setYear"), g.enumerable, g.writable, g.configurable, s.enumerable, s.writable, s.configurable].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:false:true:true:false:true:true'
+}
+
 fn test_runtime_date_prototype_set_full_year_is_detachable() {
 	source := 'var d = new Date(Date.UTC(2020, 1, 3, 4, 5, 6, 7)); var same = d; var p = Date.prototype; var readable = typeof p.setFullYear === "function" && typeof p.setUTCFullYear === "function"; var result = p.setUTCFullYear.call(d, 2022, 11, 31); readable + ":" + result + ":" + same.toISOString() + ":" + (d === same) + ":" + p.setFullYear.length + ":" + p.setUTCFullYear.length;'
 	result := run(source, empty_dom(), strict_policy())

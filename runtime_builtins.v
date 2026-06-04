@@ -449,6 +449,9 @@ fn has_own_property(base Value, key string) bool {
 			if temporal_object_is_lazy(base) && temporal_object_has_property(key) {
 				return true
 			}
+			if lazy_reference_object_has_property(base, key) {
+				return true
+			}
 			if accessor_get_key(key) in base.hidden {
 				return true
 			}
