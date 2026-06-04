@@ -118,7 +118,7 @@ fn test_lexer_reads_control_string_escapes() {
 	assert tokens[0].lit == [u8(0x08), 0x09, 0x0a, 0x0b, 0x0c, 0x0d].bytestr()
 }
 
-fn test_lexer_reads_legacy_octal_string_escapes() {
+fn test_lexer_reads_annex_b_octal_string_escapes() {
 	tokens := lex("'\\07';") or { panic(err.msg()) }
 	assert tokens[0].lit == string_from_utf16_units([f64(7)])
 }

@@ -2,8 +2,8 @@ module veloscript_core
 
 import strings
 
-const regexp_legacy_get_prefix = 'RegExp.legacy.get.'
-const regexp_legacy_set_prefix = 'RegExp.legacy.set.'
+const regexp_annex_b_get_prefix = 'RegExp.annexB.get.'
+const regexp_annex_b_set_prefix = 'RegExp.annexB.set.'
 
 fn builtin_regexp_constructor() Value {
 	mut hidden := {
@@ -23,21 +23,21 @@ fn regexp_constructor_property_value(key string) Value {
 	}
 	if key.starts_with(accessor_get_prefix) {
 		visible := accessor_visible_key(key)
-		if visible in regexp_legacy_accessor_names() {
-			return regexp_legacy_accessor_function(regexp_legacy_get_prefix, visible)
+		if visible in regexp_annex_b_accessor_names() {
+			return regexp_annex_b_accessor_function(regexp_annex_b_get_prefix, visible)
 		}
 	}
 	if key.starts_with(accessor_set_prefix) {
 		visible := accessor_visible_key(key)
 		if visible == 'input' || visible == '$_' {
-			return regexp_legacy_accessor_function(regexp_legacy_set_prefix, visible)
+			return regexp_annex_b_accessor_function(regexp_annex_b_set_prefix, visible)
 		}
 	}
 	return undefined_value()
 }
 
 fn regexp_constructor_has_property(key string) bool {
-	return key == 'escape' || key in regexp_legacy_accessor_names()
+	return key == 'escape' || key in regexp_annex_b_accessor_names()
 		|| regexp_constructor_property_value(key).kind != .undefined
 }
 
@@ -166,28 +166,29 @@ fn is_regexp_prototype_native(name string) bool {
 	return name.starts_with('RegExp.prototype.') || name.starts_with('OtherRealm.RegExp.prototype.')
 }
 
-fn regexp_legacy_accessor_names() []string {
+fn regexp_annex_b_accessor_names() []string {
 	return ['input', '$_', 'lastMatch', '$&', 'lastParen', '$+', 'leftContext', '$`', 'rightContext',
 		"$'", '$1', '$2', '$3', '$4', '$5', '$6', '$7', '$8', '$9']
 }
 
-fn regexp_legacy_accessor_function(prefix string, key string) Value {
-	return function_with_metadata(native_function_value('${prefix}${key}', 0), if prefix == regexp_legacy_get_prefix {
+fn regexp_annex_b_accessor_function(prefix string, key string) Value {
+	return function_with_metadata(native_function_value('${prefix}${key}', 0), if prefix == regexp_annex_b_get_prefix {
 		'get ${key}'
 	} else {
 		'set ${key}'
 	}, 0)
 }
 
-fn is_regexp_legacy_accessor_native(name string) bool {
-	return name.starts_with(regexp_legacy_get_prefix) || name.starts_with(regexp_legacy_set_prefix)
+fn is_regexp_annex_b_accessor_native(name string) bool {
+	return name.starts_with(regexp_annex_b_get_prefix)
+		|| name.starts_with(regexp_annex_b_set_prefix)
 }
 
-fn (mut runtime Runtime) call_regexp_legacy_accessor(func Value, receiver Value, values []Value) !Value {
+fn (mut runtime Runtime) call_regexp_annex_b_accessor(func Value, receiver Value, values []Value) !Value {
 	if receiver.kind != .native_func || receiver.text != 'Global.RegExp' {
-		return runtime.throw_type_error('RegExp legacy accessor receiver must be RegExp')
+		return runtime.throw_type_error('RegExp Annex B accessor receiver must be RegExp')
 	}
-	if func.text.starts_with(regexp_legacy_set_prefix) {
+	if func.text.starts_with(regexp_annex_b_set_prefix) {
 		return values[0] or { undefined_value() }
 	}
 	return string_value('')

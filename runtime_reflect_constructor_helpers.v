@@ -43,7 +43,8 @@ fn (mut runtime Runtime) reflect_apply_new_target_with_prototype(value Value, ta
 }
 
 fn reflect_constructed_value_accepts_new_target(value Value) bool {
-	return value.kind == .object || value.kind == .func || is_typed_array_value(value)
+	return value.kind == .object || value.kind == .func || value.kind == .regexp
+		|| is_typed_array_value(value)
 }
 
 fn reflect_same_constructor(left Value, right Value) bool {
@@ -67,6 +68,9 @@ fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target
 fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, new_target Value, prototype Value) !Value {
 	if is_typed_array_value(value) {
 		return runtime.reflect_typed_array_with_constructor_prototype(value, new_target, prototype)
+	}
+	if value.kind == .regexp {
+		return runtime.reflect_regexp_with_constructor_prototype(value, prototype)
 	}
 	has_proto := is_object_like_prototype(prototype)
 	mut hidden := value.hidden.clone()
@@ -153,6 +157,30 @@ fn (mut runtime Runtime) reflect_typed_array_with_constructor_prototype(value Va
 		flags:        value.flags
 	}
 	return runtime.array_value_with_identity(result)
+}
+
+fn (mut runtime Runtime) reflect_regexp_with_constructor_prototype(value Value, prototype Value) Value {
+	has_proto := is_object_like_prototype(prototype)
+	mut hidden := value.hidden.clone()
+	if has_proto {
+		hidden[object_prototype_storage_key] = prototype
+	}
+	result := Value{
+		...value
+		hidden:       hidden
+		has_proto:    has_proto
+		proto_fields: if has_proto {
+			inherited_fields(prototype)
+		} else {
+			value.proto_fields.clone()
+		}
+		proto_hidden: if has_proto {
+			inherited_hidden(prototype)
+		} else {
+			value.proto_hidden.clone()
+		}
+	}
+	return runtime.regexp_value_preserve_identity(value, result)
 }
 
 fn reflect_result_name(value Value, new_target Value) string {

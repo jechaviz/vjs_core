@@ -34,7 +34,7 @@ fn test_runtime_regexp_annex_b_invalid_control_escape_class() {
 	assert result.value.display() == 'true:true:true'
 }
 
-fn test_runtime_regexp_annex_b_legacy_identity_and_octal_escapes() {
+fn test_runtime_regexp_annex_b_identity_and_octal_escapes() {
 	source := '/\\8/.exec("8")[0] + ":" + (/\\30/.exec("\\x18")[0] === "\\x18") + ":" + /\\400/.exec("\\x200")[0] + ":" + (/\\00/.exec("\\x00")[0] === "\\x00") + ":" + /\\300/.exec("\\xc0")[0];'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
@@ -62,7 +62,7 @@ fn test_runtime_regexp_annex_b_decimal_escape_prefers_simple_backreference() {
 	assert result.value.display() == 'aa'
 }
 
-fn test_runtime_regexp_legacy_accessors_reject_subclass_constructor_receiver() {
+fn test_runtime_regexp_annex_b_accessors_reject_subclass_constructor_receiver() {
 	source := [
 		'class MyRegExp extends RegExp {} var dollar = String.fromCharCode(36); var out = []; ',
 		'for (var i = 1; i <= 9; i++) { try { MyRegExp[dollar + i]; } catch (e) { out.push(e.name); } } ',

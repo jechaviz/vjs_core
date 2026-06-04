@@ -29,6 +29,10 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 			base := runtime.data_view_constructor_values(arg_values)!
 			return runtime.reflect_object_with_constructor(base, func)!
 		}
+		if native_super.text == 'Global.RegExp' {
+			base := regexp_with_subclass(runtime.regexp_constructor_runtime_values(arg_values)!)
+			return runtime.reflect_apply_new_target(base, native_super, func)!
+		}
 		if is_array_buffer_native(native_super.text) {
 			base := runtime.new_array_buffer_like_values(native_super.text, arg_values)!
 			return runtime.reflect_object_with_constructor(base, func)!

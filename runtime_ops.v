@@ -442,6 +442,12 @@ fn relational_number(value Value) f64 {
 }
 
 fn instanceof_match(left Value, right Value) bool {
+	if right.kind in [.func, .native_func] {
+		prototype := object_property_lookup(right, 'prototype')
+		if object_prototype_chain_contains(prototype, left) {
+			return true
+		}
+	}
 	if temporal_instanceof_prototype_chain(left, right) {
 		return true
 	}

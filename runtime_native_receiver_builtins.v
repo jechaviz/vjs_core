@@ -130,8 +130,8 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 		}
 		return runtime.call_regexp_prototype_native_values(name, this_arg, args)
 	}
-	if is_regexp_legacy_accessor_native(func.text) {
-		return runtime.call_regexp_legacy_accessor(func, this_arg, args)
+	if is_regexp_annex_b_accessor_native(func.text) {
+		return runtime.call_regexp_annex_b_accessor(func, this_arg, args)
 	}
 	if func.text == iterator_next_native {
 		return runtime.call_iterator_next_with_receiver(func, this_arg)

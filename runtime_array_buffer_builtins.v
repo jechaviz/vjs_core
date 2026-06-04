@@ -195,18 +195,18 @@ fn array_buffer_detached(base Value) bool {
 	return array_buffer_metadata_bool(base, array_buffer_detached_key, 'detached')
 }
 
-fn array_buffer_metadata_bool(base Value, internal_key string, legacy_key string) bool {
+fn array_buffer_metadata_bool(base Value, internal_key string, public_key string) bool {
 	if marker := base.hidden[internal_key] {
 		return marker.truthy()
 	}
-	return object_property_lookup(base, legacy_key).truthy()
+	return object_property_lookup(base, public_key).truthy()
 }
 
-fn array_buffer_metadata_number(base Value, internal_key string, legacy_key string) Value {
+fn array_buffer_metadata_number(base Value, internal_key string, public_key string) Value {
 	if marker := base.hidden[internal_key] {
 		return marker
 	}
-	return object_property_lookup(base, legacy_key)
+	return object_property_lookup(base, public_key)
 }
 
 fn is_array_buffer_value(value Value) bool {

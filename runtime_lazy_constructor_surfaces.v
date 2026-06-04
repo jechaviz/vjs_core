@@ -72,7 +72,7 @@ fn lazy_constructor_static_has_property(base Value, key string) bool {
 }
 
 fn lazy_constructor_static_own_property(base Value, key string) OwnProperty {
-	if regexp_constructor_is_lazy(base) && key in regexp_legacy_accessor_names() {
+	if regexp_constructor_is_lazy(base) && key in regexp_annex_b_accessor_names() {
 		return OwnProperty{}
 	}
 	value := lazy_constructor_static_property_value(base, key)
@@ -135,7 +135,7 @@ fn lazy_constructor_static_property_names(base Value) []string {
 	}
 	if regexp_constructor_is_lazy(base) {
 		mut names := ['escape']
-		names << regexp_legacy_accessor_names()
+		names << regexp_annex_b_accessor_names()
 		return names
 	}
 	if symbol_constructor_is_lazy(base) {

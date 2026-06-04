@@ -262,7 +262,7 @@ fn read_string(source string, start int) !(string, int) {
 				continue
 			}
 			if is_octal_escape_digit(escaped) {
-				code, next := read_legacy_octal_escape(source, i)
+				code, next := read_annex_b_octal_escape(source, i)
 				bytes << string_from_utf16_units([f64(code)]).bytes()
 				i = next
 				continue

@@ -13,9 +13,13 @@ fn user_function_virtual_prototype_value(value Value, key string) Value {
 	if !user_function_virtual_prototype_key(value, key) {
 		return undefined_value()
 	}
-	return object_value_with_hidden({}, {
+	mut hidden := {
 		'constructor': value
-	}, '')
+	}
+	if id := function_identity(value) {
+		hidden[object_identity_key] = string_value('object:Function.prototype:${id}')
+	}
+	return object_value_with_hidden({}, hidden, '')
 }
 
 fn user_function_virtual_prototype_own_property(value Value, key string) OwnProperty {

@@ -7,7 +7,7 @@ fn test_runtime_template_literals_expand_expressions() {
 	assert result.value.display() == 'Hello Velo:3:2-4-6'
 }
 
-fn test_runtime_template_expression_preserves_legacy_octal_string_escape() {
+fn test_runtime_template_expression_preserves_annex_b_octal_string_escape() {
 	source := '`' + '$' + '{' + "'\\07'" + '}` === String.fromCharCode(7);'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok

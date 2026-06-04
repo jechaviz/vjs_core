@@ -69,6 +69,16 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		}
 		return result
 	}
+	if parent.kind == .native_func && parent.text == 'Global.RegExp' {
+		constructor := runtime.lookup(new_target_binding_name) or { parent }
+		base :=
+			regexp_with_subclass(runtime.regexp_constructor_runtime_values(runtime.eval_argument_values(args)!)!)
+		result := runtime.reflect_apply_new_target(base, parent, constructor)!
+		if !runtime.throwing {
+			runtime.assign_name('this', result)
+		}
+		return result
+	}
 	if is_array_buffer_native(parent.text) {
 		constructor := runtime.lookup(new_target_binding_name) or { parent }
 		base := runtime.new_array_buffer_like_values(parent.text,

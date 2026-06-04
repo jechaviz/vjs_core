@@ -324,12 +324,13 @@ fn own_property(base Value, key string) OwnProperty {
 				return constructor_property
 			}
 			if regexp_constructor_is_lazy(base) {
-				if key in regexp_legacy_accessor_names() {
+				if key in regexp_annex_b_accessor_names() {
 					return OwnProperty{
 						exists:       true
-						get:          regexp_legacy_accessor_function(regexp_legacy_get_prefix, key)
+						get:          regexp_annex_b_accessor_function(regexp_annex_b_get_prefix,
+							key)
 						set:          if key == 'input' || key == '$_' {
-							regexp_legacy_accessor_function(regexp_legacy_set_prefix, key)
+							regexp_annex_b_accessor_function(regexp_annex_b_set_prefix, key)
 						} else {
 							undefined_value()
 						}

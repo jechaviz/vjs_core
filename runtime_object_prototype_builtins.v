@@ -240,14 +240,12 @@ fn object_prototype_chain_contains(prototype Value, value Value) bool {
 	if value.kind in [.func, .native_func] {
 		return function_object_prototype_chain_contains(prototype)
 	}
-	if value.kind !in [.object, .array] || !value.has_proto {
+	if !is_ecmascript_object_value(value) || !value.has_proto {
 		return false
 	}
 	mut cursor := value
 	for _ in 0 .. 1024 {
-		stored := direct_prototype_value(cursor) or {
-			return object_prototype_chain_contains_legacy(prototype, value)
-		}
+		stored := direct_prototype_value(cursor) or { return false }
 		if stored.kind == .null {
 			return false
 		}
@@ -294,27 +292,6 @@ fn same_prototype_reference(left Value, right Value) bool {
 		}
 	}
 	return strict_equal(left, right)
-}
-
-fn object_prototype_chain_contains_legacy(prototype Value, value Value) bool {
-	fields := inherited_fields(prototype)
-	hidden := inherited_hidden(prototype)
-	if fields.len == 0 && hidden.len == 0 {
-		return value.proto_fields.len == 0 && value.proto_hidden.len == 0
-	}
-	for key, expected in fields {
-		actual := value.proto_fields[key] or { return false }
-		if !strict_equal(actual, expected) {
-			return false
-		}
-	}
-	for key, expected in hidden {
-		actual := value.proto_hidden[key] or { return false }
-		if !strict_equal(actual, expected) {
-			return false
-		}
-	}
-	return true
 }
 
 fn function_object_prototype_chain_contains(prototype Value) bool {

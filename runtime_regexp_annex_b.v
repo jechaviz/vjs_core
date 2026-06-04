@@ -23,7 +23,7 @@ fn regexp_annex_b_custom_exec_value(base Value, text string) RegExpCustomExec {
 	if value := regexp_annex_b_high_decimal_backref_exec_value(base.text, text) {
 		return regexp_custom_exec(value)
 	}
-	if value := regexp_annex_b_legacy_octal_exec_value(base.text, text) {
+	if value := regexp_annex_b_octal_exec_value(base.text, text) {
 		return regexp_custom_exec(value)
 	}
 	if regexp_is_invalid_control_literal(base.text) {
@@ -54,12 +54,12 @@ fn regexp_simple_single_character_backref_exec_value(pattern string, text string
 	return none
 }
 
-fn regexp_annex_b_legacy_octal_exec_value(pattern string, text string) ?Value {
+fn regexp_annex_b_octal_exec_value(pattern string, text string) ?Value {
 	if pattern.len < 2 || pattern[0] != `\\` || pattern[1] < `0` || pattern[1] > `7`
 		|| regexp_capture_group_count(pattern) > 0 {
 		return none
 	}
-	replacement, next := regexp_legacy_decimal_escape_replacement(pattern, 1)
+	replacement, next := regexp_annex_b_decimal_escape_replacement(pattern, 1)
 	return regexp_literal_sequence_exec_value(replacement + pattern[next..], text)
 }
 

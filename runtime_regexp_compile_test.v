@@ -34,3 +34,15 @@ fn test_runtime_regexp_compile_rejects_subclass_receivers() {
 	assert result.ok
 	assert result.value.display() == 'true:true'
 }
+
+fn test_runtime_regexp_subclass_instances_keep_regexp_prototype_chain() {
+	source := 'class R extends RegExp { marker() { return "m"; } } var r = new R("a"); ' +
+		'typeof r.compile + ":" + typeof r.marker +
+		":" +
+		(r instanceof R) +
+		":" +
+		(r instanceof RegExp);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:function:true:true'
+}
