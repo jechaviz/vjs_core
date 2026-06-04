@@ -500,7 +500,7 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		super_constructor = parent
 		instance_super = class_instance_super(parent)
 		static_super = object_value(parent.hidden)
-		class_prototype = class_derived_prototype(parent)
+		class_prototype = runtime.class_derived_prototype(parent)!
 		for name, method in parent.methods {
 			methods[name] = method
 		}

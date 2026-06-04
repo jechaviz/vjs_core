@@ -20,3 +20,17 @@ fn test_runtime_class_extends_is_html_dda_throws_type_error() {
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError:0'
 }
+
+fn test_runtime_class_extends_user_function_with_is_html_dda_prototype() {
+	source := 'function Superclass() {} Superclass.prototype = $262.IsHTMLDDA; class C extends Superclass {} var c = new C(); (c instanceof C) + ":" + (c instanceof Superclass);'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_class_extends_rejects_non_object_prototype() {
+	source := 'function Superclass() {} Superclass.prototype = 1; var caught = ""; try { class C extends Superclass {} } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}

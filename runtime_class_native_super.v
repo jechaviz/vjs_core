@@ -7,11 +7,24 @@ fn class_instance_super(parent Value) Value {
 	return object_value(parent.methods)
 }
 
-fn class_derived_prototype(parent Value) Value {
+fn (mut runtime Runtime) class_derived_prototype(parent Value) !Value {
 	if prototype := class_native_super_prototype(parent) {
-		return object_value_with_prototype({}, {}, prototype, '')
+		return class_prototype_with_parent(prototype)
 	}
-	return object_value({})
+	prototype := runtime.object_get_property_value(parent, 'prototype')!
+	if prototype.kind == .null || is_object_like_prototype(prototype) {
+		return class_prototype_with_parent(prototype)
+	}
+	return runtime.throw_type_error('parent prototype is not an object or null')
+}
+
+fn class_prototype_with_parent(prototype Value) Value {
+	if prototype.kind == .null {
+		return object_value_with_hidden({}, {
+			null_prototype_object_key: bool_value(true)
+		}, '')
+	}
+	return object_value_with_prototype({}, {}, prototype, '')
 }
 
 fn class_native_super_prototype(parent Value) ?Value {
