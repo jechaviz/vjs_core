@@ -61,3 +61,21 @@ fn test_runtime_regexp_annex_b_decimal_escape_prefers_simple_backreference() {
 	assert result.ok, result.error
 	assert result.value.display() == 'aa'
 }
+
+fn test_runtime_regexp_legacy_accessors_reject_subclass_constructor_receiver() {
+	source := [
+		'class MyRegExp extends RegExp {} var dollar = String.fromCharCode(36); var out = []; ',
+		'for (var i = 1; i <= 9; i++) { try { MyRegExp[dollar + i]; } catch (e) { out.push(e.name); } } ',
+		'try { MyRegExp.input; } catch (e) { out.push(e.name); } ',
+		'try { MyRegExp.input = ""; } catch (e) { out.push(e.name); } ',
+		'try { MyRegExp[dollar + "_"]; } catch (e) { out.push(e.name); } ',
+		'try { MyRegExp[dollar + "_"] = ""; } catch (e) { out.push(e.name); } out.join(":");',
+	].join('')
+	mut expected := []string{}
+	for _ in 0 .. 13 {
+		expected << 'TypeError'
+	}
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == expected.join(':')
+}

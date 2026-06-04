@@ -20,3 +20,12 @@ fn test_runtime_class_static_methods_inherit_through_extends() {
 	assert result.ok
 	assert result.value.display() == 'b:c:b'
 }
+
+fn test_runtime_class_static_inheritance_uses_constructor_prototype_chain() {
+	source := 'class Base { static base() { return "b"; } } class Child extends Base {} ' +
+		'Child.base() + ":" + Object.hasOwn(Child, "base") + ":" +
+		(Object.getPrototypeOf(Child) === Base);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'b:false:true'
+}

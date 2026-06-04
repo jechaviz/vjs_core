@@ -504,18 +504,6 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		for name, method in parent.methods {
 			methods[name] = method
 		}
-		for name, method in parent.hidden {
-			static_methods[name] = method
-		}
-		if promise_constructor_is_lazy(parent) {
-			for name in promise_constructor_static_method_names() {
-				static_methods[name] = promise_constructor_static_property_value(name)
-			}
-		}
-		if parent.kind == .native_func && is_typed_array_native(parent.text) {
-			static_methods[accessor_get_key(property_key(symbol_species_value()))] =
-				typed_array_species_getter()
-		}
 		for name, value in parent.fields {
 			static_fields[name] = value
 		}
@@ -548,8 +536,15 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		}
 	}
 	mut ctor := function_value_with_methods(base, methods)
+	if super_constructor.kind != .undefined {
+		ctor = function_value_with_static_super(ctor, super_constructor)
+	}
 	if static_methods.len > 0 {
-		ctor = ctor.with_hidden_static_methods(static_methods)
+		mut hidden := ctor.hidden.clone()
+		for name, method in static_methods {
+			hidden[name] = method
+		}
+		ctor = ctor.with_hidden_static_methods(hidden)
 	}
 	if static_fields.len > 0 {
 		ctor = value_with_fields(ctor, static_fields)

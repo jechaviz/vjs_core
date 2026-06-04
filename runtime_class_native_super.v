@@ -35,6 +35,19 @@ fn function_value_with_class_prototype(value Value, prototype Value) Value {
 	return value.with_hidden_static_methods(hidden)
 }
 
+fn function_value_with_static_super(value Value, parent Value) Value {
+	if !is_object_like_prototype(parent) {
+		return value
+	}
+	mut hidden := value.hidden.clone()
+	hidden[object_prototype_storage_key] = parent
+	return Value{
+		...value
+		hidden:    hidden
+		has_proto: true
+	}
+}
+
 fn constructor_extends_native_iterator(constructor Value) bool {
 	if constructor.kind != .func {
 		return false
