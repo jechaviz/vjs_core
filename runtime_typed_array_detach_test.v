@@ -55,3 +55,13 @@ fn test_runtime_bound_typed_array_callback_detach_iterator_preserves_body_count(
 	assert result.ok
 	assert result.value.display() == 'TypeError|ArrayBuffer is detached:1:after'
 }
+
+fn test_runtime_test262_typed_array_detach_iterator_assert_throws_fast_path() {
+	source := 'function assert(value, message) { if (!value) throw new Test262Error(message); } assert.throws = function() { throw new Test262Error("slow throws"); }; function $DETACHBUFFER(buffer) { $262.detachArrayBuffer(buffer); } function testWithAllTypedArrayConstructors(f, constructors, include, exclude) { throw new Test262Error("slow factories"); } testWithAllTypedArrayConstructors(function(TA, makeCtorArg) { var typedArray = new TA(makeCtorArg(5)); var i = 0; assert.throws(TypeError, function() { for (let key of typedArray.keys()) { $DETACHBUFFER(typedArray.buffer); i++; } }); assert(i === 1, "body count"); }, null, null, ["immutable"]); "ok";'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'undefined'
+	assert 'veloscript.phase=typed_array_detach_iterator_fast' in result.diagnostics
+}
