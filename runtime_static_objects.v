@@ -29,7 +29,7 @@ fn array_constructor_static_method_names() []string {
 }
 
 fn builtin_json_object() Value {
-	return object_value_with_hidden({}, {}, 'JSON')
+	return builtin_static_object({}, {}, 'JSON')
 }
 
 fn json_object_is_lazy(value Value) bool {
@@ -52,7 +52,7 @@ fn json_static_method_names() []string {
 }
 
 fn builtin_reflect_object() Value {
-	return object_value_with_hidden({}, {}, 'Reflect')
+	return builtin_static_object({}, {}, 'Reflect')
 }
 
 fn reflect_object_is_lazy(value Value) bool {
@@ -93,8 +93,8 @@ fn builtin_atomics_object() Value {
 	mut hidden := map[string]Value{}
 	hidden[tag_key] = string_value('Atomics')
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return object_value_with_shallow_prototype({}, hidden, builtin_object_prototype_reference(),
-		'Atomics')
+	return builtin_static_object_with_shallow_prototype({}, hidden,
+		builtin_object_prototype_reference(), 'Atomics')
 }
 
 fn atomics_object_is_lazy(value Value) bool {
@@ -415,7 +415,7 @@ fn builtin_promise_prototype_object() Value {
 }
 
 fn builtin_math_object() Value {
-	return object_value_with_hidden({}, {
+	return builtin_static_object({}, {
 		'E':       number_value(math.e)
 		'LN2':     number_value(math.ln2)
 		'LN10':    number_value(math.ln10)
@@ -425,6 +425,14 @@ fn builtin_math_object() Value {
 		'SQRT1_2': number_value(1.0 / math.sqrt2)
 		'SQRT2':   number_value(math.sqrt2)
 	}, 'Math')
+}
+
+fn builtin_static_object(fields map[string]Value, hidden map[string]Value, text string) Value {
+	return builtin_object_with_identity(fields, hidden, text, text)
+}
+
+fn builtin_static_object_with_shallow_prototype(fields map[string]Value, hidden map[string]Value, prototype Value, text string) Value {
+	return builtin_object_with_shallow_prototype_identity(fields, hidden, prototype, text, text)
 }
 
 fn math_object_is_lazy(value Value) bool {

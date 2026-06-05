@@ -40,6 +40,13 @@ fn test_runtime_array_callback_helpers_bind_this_arg() {
 	assert result.value.display() == '13-15:11-12:3-4:11|13|:true:true:2:1:2:3'
 }
 
+fn test_runtime_array_filter_binds_global_singleton_this_arg() {
+	source := 'var accessed = false; function callbackfn(value) { accessed = true; return this === Math; } var out = [11].filter(callbackfn, Math); accessed + ":" + out[0];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:11'
+}
+
 fn test_runtime_array_callbacks_accept_native_functions_seed() {
 	result := run('[1, 2.5, 3].filter(Number.isInteger).join("-") + ":" + [1, 2, 3].map(String).join("") + ":" + [1, 2].reduce(Number.isInteger) + ":" + [1, 2].reduceRight(Number.isInteger);',
 		empty_dom(), strict_policy())

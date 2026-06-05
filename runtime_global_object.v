@@ -362,14 +362,11 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 
 fn builtin_document_object(dom DomSnapshot) Value {
 	if dom.title == '' {
-		return Value{
-			kind: .object
-			text: 'Document'
-		}
+		return builtin_object_with_identity({}, {}, 'Document', 'document')
 	}
-	return object_value_with_hidden({}, {
+	return builtin_object_with_identity({}, {
 		'title': string_value(dom.title)
-	}, 'Document')
+	}, 'Document', 'document')
 }
 
 fn document_object_is_lazy(value Value) bool {
@@ -387,13 +384,13 @@ fn (runtime Runtime) document_object_property_value(base Value, key string) ?Val
 }
 
 fn builtin_262_object() Value {
-	return object_value_with_hidden({}, {
+	return builtin_object_with_identity({}, {
 		'IsHTMLDDA':         native_function_value('Test262.IsHTMLDDA', 0)
 		'createRealm':       native_function_value('Test262.createRealm', 0)
 		'detachArrayBuffer': native_function_value('Test262.detachArrayBuffer', 0)
 		'evalScript':        function_with_metadata(native_function_value('Test262.evalScript', 0),
 			'evalScript', 1)
-	}, '$262')
+	}, '$262', '$262')
 }
 
 fn test262_object_is_lazy(value Value) bool {

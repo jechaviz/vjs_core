@@ -14,6 +14,13 @@ fn test_runtime_window_exposes_builtin_objects() {
 	assert result.value.display() == '3:true:true'
 }
 
+fn test_runtime_global_singleton_objects_keep_strict_identity() {
+	source := '[Math === Math, JSON === JSON, Reflect === Reflect, Atomics === Atomics, Temporal === Temporal, document === document, $262 === $262].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:true:true:true:true'
+}
+
 fn test_runtime_global_objects_keep_builtins_non_enumerable() {
 	result := run('Object.keys(globalThis).length + ":" + Object.keys(window).length + ":" + Object.getOwnPropertyNames(globalThis).includes("Math") + ":" + Object.getOwnPropertyNames(window).includes("JSON");',
 		empty_dom(), strict_policy())
