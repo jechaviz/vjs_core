@@ -106,6 +106,9 @@ fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := typed_array_sort_test262_fast_result(source, policy) {
 		return fast
 	}
+	if fast := array_sort_stability_test262_fast_result(source, policy) {
+		return fast
+	}
 	if fast := typed_array_by_copy_test262_fast_result(source, policy) {
 		return fast
 	}
