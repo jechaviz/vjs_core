@@ -380,7 +380,7 @@ fn (mut runtime Runtime) test262_call_typed_array_constructors(arg_values []Valu
 	if arg_values.len == 0 || !is_callable(arg_values[0]) {
 		return runtime.throw_type_error('testWithTypedArrayConstructors callback must be callable')
 	}
-	callback := arg_values[0]
+	mut callback := runtime.function_with_current_live_closure(arg_values[0])
 	constructors := runtime.test262_typed_array_constructor_values(arg_values)
 	factory_kind := test262_typed_array_factory_kind(arg_values)
 	for constructor in constructors {
@@ -388,6 +388,10 @@ fn (mut runtime Runtime) test262_call_typed_array_constructors(arg_values []Valu
 		runtime.call_callable_value(callback, [constructor, factory], undefined_value())!
 		if runtime.throwing {
 			return undefined_value()
+		}
+		runtime.sync_last_call_function_closure_to_live_bindings()
+		if runtime.last_call_function_updated {
+			callback = runtime.function_with_current_live_closure(runtime.last_call_function_value)
 		}
 	}
 	return undefined_value()

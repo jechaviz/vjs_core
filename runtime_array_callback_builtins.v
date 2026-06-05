@@ -526,7 +526,10 @@ fn (mut runtime Runtime) call_array_callback_number(callback Value, this_arg Val
 }
 
 fn (mut runtime Runtime) call_array_callback_values(callback Value, args []Value, this_arg Value) !Value {
-	return runtime.call_callable_value_preserving_this_update(callback, args, this_arg)
+	live_callback := runtime.function_with_current_live_closure(callback)
+	result := runtime.call_callable_value_preserving_this_update(live_callback, args, this_arg)!
+	runtime.sync_last_call_function_closure_to_live_bindings()
+	return result
 }
 
 fn (runtime Runtime) array_callback_receiver(value Value) Value {
