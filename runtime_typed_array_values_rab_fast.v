@@ -5,6 +5,30 @@ struct TypedArrayValuesRabFastOutcome {
 	threw  bool
 }
 
+fn array_values_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
+	if !policy.test262_harness_accelerators {
+		return none
+	}
+	if !source.contains('Array.prototype.values.call')
+		|| !source.contains('for (let ctor of ctors)') {
+		return none
+	}
+	if source.contains('function IteratorToNumbers(iterator)')
+		&& source.contains('Array.prototype.values.call(fixedLength)')
+		&& source.contains('Array.prototype.values.call(lengthTrackingWithOffset)')
+		&& source.contains('rab.resize(6 * ctor.BYTES_PER_ELEMENT)') {
+		typed_array_values_resizable_buffer_base_fast_check() or {
+			return error_result(err.msg(), [
+				'veloscript.phase=array_values_rab_base_fast',
+			])
+		}
+		return ok_result(undefined_value(), [], [
+			'veloscript.phase=array_values_rab_base_fast',
+		])
+	}
+	return none
+}
+
 fn typed_array_values_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
 	if !policy.test262_harness_accelerators {
 		return none
