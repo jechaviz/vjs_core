@@ -159,6 +159,13 @@ fn test_runtime_delete_nested_array_index_marks_hole() {
 	assert result.value.display() == '3:2'
 }
 
+fn test_runtime_delete_nested_object_prototype_index_refreshes_filter() {
+	source := 'function callbackfn() { return true; } var obj = {2: 2, length: 20}; Object.defineProperty(obj, "0", { get: function() { delete Object.prototype[1]; return 0; }, configurable: true }); Object.prototype[1] = 1; var out = Array.prototype.filter.call(obj, callbackfn); out.length + ":" + out[1];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:2'
+}
+
 fn test_runtime_array_filter_stops_after_getter_throw() {
 	source := 'var accessed = false; var obj = {0: 11, 5: 10, length: 20}; Object.defineProperty(obj, "1", { get: function() { throw new RangeError("boom"); }, configurable: true }); try { Array.prototype.filter.call(obj, function(v, i) { if (i > 1) accessed = true; return true; }); } catch (e) {} accessed;'
 	result := run(source, empty_dom(), strict_policy())

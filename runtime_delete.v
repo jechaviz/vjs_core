@@ -62,9 +62,27 @@ fn (mut runtime Runtime) delete_nested_property(root string, props []string) !Va
 	base := runtime.lookup(root)!
 	outcome := runtime.delete_nested_member_property(base, props)!
 	if outcome.updated {
+		runtime.track_nested_deleted_object_identity(outcome.value, props)
 		runtime.assign_name(root, outcome.value)
 	}
 	return runtime.delete_boolean_result(outcome.ok)
+}
+
+fn (mut runtime Runtime) track_nested_deleted_object_identity(root Value, props []string) {
+	runtime.track_object_identity_tree(root)
+	if props.len < 2 {
+		return
+	}
+	mut current := root
+	for prop in props[..props.len - 1] {
+		current = object_property_lookup(current, prop)
+		if current.kind == .undefined {
+			return
+		}
+	}
+	if id := object_identity(current) {
+		runtime.object_current_by_id[id] = current
+	}
 }
 
 fn (mut runtime Runtime) delete_nested_member_property(base Value, props []string) !DeleteMemberOutcome {
