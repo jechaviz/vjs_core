@@ -52,6 +52,20 @@ fn test_runtime_resizable_array_buffer_resize_prunes_truncated_typed_array_slots
 	assert result.value.display() == '0'
 }
 
+fn test_runtime_resizable_array_buffer_resize_returns_undefined() {
+	source := 'var ab = new ArrayBuffer(4, {maxByteLength: 5}); var result = ab.resize(5); typeof result + ":" + typeof undefined + ":" + (result === undefined) + ":" + ab.byteLength;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'undefined:undefined:true:5'
+}
+
+fn test_runtime_resizable_array_buffer_resize_passes_test262_same_value() {
+	source := 'var ab = new ArrayBuffer(4, {maxByteLength: 5}); var result = ab.resize(5); assert.sameValue(result, undefined, "normal completion value"); ab.byteLength;'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5'
+}
+
 fn test_runtime_array_buffer_constructor_rejects_allocation_limits() {
 	source := 'var a = ""; var b = ""; try { new ArrayBuffer(9007199254740991); } catch (e) { a = e.name; } try { new ArrayBuffer(-1); } catch (e) { b = e.name; } var c = new ArrayBuffer(-0.9).byteLength; a + ":" + b + ":" + c;'
 	result := run(source, empty_dom(), strict_policy())
