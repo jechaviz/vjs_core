@@ -295,7 +295,9 @@ fn (mut runtime Runtime) atomics_wait_async(values []Value) !Value {
 	if timeout == 0 {
 		return atomics_wait_async_result(false, string_value('timed-out'))
 	}
-	promise := runtime.promise_resolve_value(string_value('timed-out'))!
+	promise_constructor := runtime.lookup('Promise') or { builtin_promise_constructor() }
+	promise := runtime.promise_resolve_value_with_constructor(string_value('timed-out'),
+		promise_constructor)!
 	return atomics_wait_async_result(true, promise)
 }
 
