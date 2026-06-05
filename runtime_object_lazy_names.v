@@ -118,8 +118,8 @@ fn append_lazy_own_property_names(base Value, mut keys []string) {
 			index)
 	}
 	if disposable_stack_prototype_is_reference(base) {
-		append_unique_property_keys(mut keys, ['adopt', 'defer', 'move', 'use', 'disposed'], mut
-			index)
+		append_unique_property_keys(mut keys, ['constructor', 'adopt', 'defer', 'move', 'use',
+			'disposed'], mut index)
 		dispose_name := if base.text == 'AsyncDisposableStack' {
 			'disposeAsync'
 		} else {
@@ -161,6 +161,14 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 	}
 	if weak_collection_prototype_is_reference(base) {
 		append_unique_property_key(mut keys, to_string_tag_key, mut index)
+	}
+	if disposable_stack_prototype_is_reference(base) {
+		append_unique_property_key(mut keys, to_string_tag_key, mut index)
+		if base.text == 'AsyncDisposableStack' {
+			append_unique_property_key(mut keys, property_key(symbol_async_dispose_value()), mut index)
+		} else {
+			append_unique_property_key(mut keys, property_key(symbol_dispose_value()), mut index)
+		}
 	}
 	if date_prototype_is_reference(base) {
 		append_unique_property_key(mut keys, date_symbol_to_primitive_key(), mut index)

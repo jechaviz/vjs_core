@@ -119,7 +119,35 @@ fn disposable_stack_prototype_reference_property_value(value Value, key string) 
 }
 
 fn disposable_stack_prototype_reference_has_property(value Value, key string) bool {
+	if key == 'disposed' {
+		return true
+	}
 	return disposable_stack_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn disposable_stack_prototype_own_property(value Value, key string) OwnProperty {
+	if lazy_own_property_deleted(value, key) {
+		return OwnProperty{}
+	}
+	if key == 'disposed' {
+		return OwnProperty{
+			exists:       true
+			get:          disposable_stack_accessor_getter(value.text)
+			set:          undefined_value()
+			configurable: true
+			accessor:     true
+		}
+	}
+	property_value := disposable_stack_prototype_reference_property_value(value, key)
+	if property_value.kind == .undefined {
+		return OwnProperty{}
+	}
+	return OwnProperty{
+		exists:       true
+		value:        property_value
+		writable:     key != property_key(symbol_to_string_tag_value())
+		configurable: true
+	}
 }
 
 fn disposable_stack_method_length(name string) int {

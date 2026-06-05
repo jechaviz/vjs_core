@@ -104,3 +104,17 @@ fn test_runtime_async_disposable_stack_move_keeps_async_brand() {
 	assert result.ok
 	assert result.value.display() == 'true:true'
 }
+
+fn test_runtime_async_disposable_stack_prototype_own_descriptors() {
+	source := 'var p = AsyncDisposableStack.prototype; var c = Object.getOwnPropertyDescriptor(p, "constructor"); var adopt = Object.getOwnPropertyDescriptor(p, "adopt"); var defer = Object.getOwnPropertyDescriptor(p, "defer"); var dispose = Object.getOwnPropertyDescriptor(p, "disposeAsync"); var asyncDispose = Object.getOwnPropertyDescriptor(p, Symbol.asyncDispose); var tag = Object.getOwnPropertyDescriptor(p, Symbol.toStringTag); var names = Object.getOwnPropertyNames(p); var symbols = Object.getOwnPropertySymbols(p); (c.value === AsyncDisposableStack) + ":" + c.writable + ":" + c.enumerable + ":" + c.configurable + ":" + adopt.value.length + ":" + defer.value.length + ":" + dispose.value.name + ":" + dispose.value.length + ":" + (asyncDispose.value === dispose.value) + ":" + asyncDispose.writable + ":" + asyncDispose.enumerable + ":" + asyncDispose.configurable + ":" + tag.value + ":" + tag.writable + ":" + tag.enumerable + ":" + tag.configurable + ":" + names.includes("constructor") + ":" + names.includes("adopt") + ":" + names.includes("disposeAsync") + ":" + symbols.includes(Symbol.asyncDispose) + ":" + symbols.includes(Symbol.toStringTag);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:false:true:2:1:disposeAsync:0:true:true:false:true:AsyncDisposableStack:false:false:true:true:true:true:true:true'
+}
+
+fn test_runtime_disposable_stack_prototype_disposed_is_own_accessor() {
+	source := 'var sd = Object.getOwnPropertyDescriptor(DisposableStack.prototype, "disposed"); var ad = Object.getOwnPropertyDescriptor(AsyncDisposableStack.prototype, "disposed"); Object.hasOwn(DisposableStack.prototype, "disposed") + ":" + typeof sd.get + ":" + sd.set + ":" + sd.enumerable + ":" + sd.configurable + ":" + Object.hasOwn(AsyncDisposableStack.prototype, "disposed") + ":" + typeof ad.get + ":" + ad.set + ":" + ad.enumerable + ":" + ad.configurable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:function:undefined:false:true:true:function:undefined:false:true'
+}

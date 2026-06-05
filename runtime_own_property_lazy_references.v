@@ -7,6 +7,9 @@ fn lazy_reference_object_own_property(base Value, key string) OwnProperty {
 	if collection_prototype_is_reference(base) {
 		return collection_prototype_own_property(base, key)
 	}
+	if disposable_stack_prototype_is_reference(base) {
+		return disposable_stack_prototype_own_property(base, key)
+	}
 	value := lazy_reference_object_property_value(base, key)
 	if value.kind == .undefined {
 		return OwnProperty{}
@@ -56,6 +59,9 @@ fn lazy_reference_object_property_value(base Value, key string) Value {
 	if date_prototype_is_reference(base) {
 		return date_prototype_reference_property_value(key)
 	}
+	if disposable_stack_prototype_is_reference(base) {
+		return disposable_stack_prototype_reference_property_value(base, key)
+	}
 	return undefined_value()
 }
 
@@ -95,6 +101,9 @@ fn lazy_reference_object_has_property(base Value, key string) bool {
 	}
 	if date_prototype_is_reference(base) {
 		return date_prototype_reference_has_property(key)
+	}
+	if disposable_stack_prototype_is_reference(base) {
+		return disposable_stack_prototype_reference_has_property(base, key)
 	}
 	return false
 }
