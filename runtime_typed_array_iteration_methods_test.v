@@ -91,6 +91,27 @@ fn test_runtime_typed_array_to_locale_string_surface_and_primitive_dispatch() {
 	assert result.value.display() == 'toLocaleString:0:true:false:true:N1,N2:7/8'
 }
 
+fn test_runtime_array_to_locale_string_call_observes_resizable_typed_array_shrink() {
+	source := 'var rab = new ArrayBuffer(4, { maxByteLength: 8 }); var fixed = new Uint8Array(rab, 0, 4); var resizeAfter = 2; var old = Number.prototype.toLocaleString; Number.prototype.toLocaleString = function () { --resizeAfter; if (resizeAfter == 0) rab.resize(2); return old.call(this); }; var out = Array.prototype.toLocaleString.call(fixed); Number.prototype.toLocaleString = old; out + ":" + rab.byteLength + ":" + resizeAfter;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0,0,,:2:0'
+}
+
+fn test_runtime_array_to_locale_string_shrink_reads_constructor_bpe_in_callback() {
+	source := 'var ctor = Uint8Array; var rab = new ArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, { maxByteLength: 8 * ctor.BYTES_PER_ELEMENT }); var fixed = new ctor(rab, 0, 4); var resizeAfter = 2; var old = Number.prototype.toLocaleString; Number.prototype.toLocaleString = function () { --resizeAfter; if (resizeAfter == 0) rab.resize(2 * ctor.BYTES_PER_ELEMENT); return old.call(this); }; var out = Array.prototype.toLocaleString.call(fixed); Number.prototype.toLocaleString = old; out + ":" + rab.byteLength + ":" + resizeAfter;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0,0,,:2:0'
+}
+
+fn test_runtime_array_to_locale_string_shrink_supports_typed_array_subclass_ctor() {
+	source := 'var ctor = new Function("return class MyUint8Array extends Uint8Array {}")(); var rab = new ArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, { maxByteLength: 8 * ctor.BYTES_PER_ELEMENT }); var fixed = new ctor(rab, 0, 4); var resizeAfter = 2; var old = Number.prototype.toLocaleString; Number.prototype.toLocaleString = function () { --resizeAfter; if (resizeAfter == 0) rab.resize(2 * ctor.BYTES_PER_ELEMENT); return old.call(this); }; var out = Array.prototype.toLocaleString.call(fixed); Number.prototype.toLocaleString = old; out + ":" + rab.byteLength + ":" + resizeAfter + ":" + ctor.BYTES_PER_ELEMENT;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0,0,,:2:0:1'
+}
+
 fn test_runtime_typed_array_join_surface_and_resize_after_separator() {
 	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, "join"); var rab = new ArrayBuffer(3, {maxByteLength: 5}); var ta = new Int8Array(rab); var calls = 0; var sep = { toString: function(){ calls++; rab.resize(0); return "-"; } }; var out = ta.join(sep); var sample = new Uint8Array([1,2,3]); var detachSep = { toString: function(){ $262.detachArrayBuffer(sample.buffer); return ","; } }; var detached = sample.join(detachSep); d.value.name + ":" + d.value.length + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + calls + ":" + out + ":" + detached;'
 	result := run(source, empty_dom(), strict_policy())

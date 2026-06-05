@@ -6,6 +6,9 @@ fn (runtime Runtime) array_typed_to_locale_string_can_use_default_path(receiver 
 	if !is_typed_array_value(receiver) {
 		return false
 	}
+	if runtime.typed_array_has_resizable_backing_buffer(receiver) {
+		return false
+	}
 	object_prototype := runtime.current_constructor_prototype('Object',
 		builtin_object_prototype_object())
 	if !is_native_builtin_value(object_property_lookup(object_prototype, 'toLocaleString'),
@@ -16,6 +19,11 @@ fn (runtime Runtime) array_typed_to_locale_string_can_use_default_path(receiver 
 		return runtime.bigint_to_locale_string_uses_default_path()
 	}
 	return runtime.number_to_locale_string_uses_default_path()
+}
+
+fn (runtime Runtime) typed_array_has_resizable_backing_buffer(receiver Value) bool {
+	buffer := runtime.typed_array_backing_buffer(receiver) or { return false }
+	return array_buffer_resizable(buffer)
 }
 
 fn (runtime Runtime) number_to_locale_string_uses_default_path() bool {
