@@ -25,6 +25,18 @@ fn is_accessor_storage_key(key string) bool {
 	return key.starts_with(accessor_get_prefix) || key.starts_with(accessor_set_prefix)
 }
 
+fn virtual_getter_only_accessor_property(base Value, key string) bool {
+	return array_buffer_constructor_species_key(base, key)
+}
+
+fn virtual_species_accessor_receiver_value(base Value, key string, receiver Value) ?Value {
+	if typed_array_constructor_species_key(base, key)
+		|| array_buffer_constructor_species_key(base, key) {
+		return receiver
+	}
+	return none
+}
+
 fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Value {
 	if base.kind == .proxy {
 		return runtime.proxy_get(base, key)
@@ -289,6 +301,9 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 	if value := own_data_property_value(prototype, key) {
 		return value
 	}
+	if value := virtual_species_accessor_receiver_value(prototype, key, receiver) {
+		return value
+	}
 	getter_key := accessor_get_key(key)
 	getter := if getter_key in prototype.hidden {
 		prototype.hidden[getter_key]
@@ -438,6 +453,9 @@ fn (mut runtime Runtime) object_set_property_value(base Value, key string, value
 		runtime.call_callable_value(setter, [value], base)!
 		return true
 	}
+	if virtual_getter_only_accessor_property(base, key) {
+		return true
+	}
 	getter := object_property_lookup(base, accessor_get_key(key))
 	return getter.kind != .undefined
 }
@@ -446,6 +464,9 @@ fn (mut runtime Runtime) object_set_property_value_with_receiver(base Value, key
 	setter := object_property_lookup(base, accessor_set_key(key))
 	if is_callable(setter) {
 		runtime.call_callable_value(setter, [value], receiver)!
+		return true
+	}
+	if virtual_getter_only_accessor_property(base, key) {
 		return true
 	}
 	getter := object_property_lookup(base, accessor_get_key(key))

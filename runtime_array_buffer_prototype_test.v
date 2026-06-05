@@ -7,6 +7,20 @@ fn test_runtime_array_buffer_species_accessor_is_configurable() {
 	assert result.value.display() == 'true:true:false'
 }
 
+fn test_runtime_array_buffer_species_accessor_is_not_writable() {
+	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer, Symbol.species); var original = ArrayBuffer[Symbol.species]; ArrayBuffer[Symbol.species] = Symbol.species; var after = ArrayBuffer[Symbol.species]; (desc.set === undefined) + ":" + (typeof desc.get) + ":" + (after === original) + ":" + Object.hasOwn(ArrayBuffer, Symbol.species);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:function:true:true'
+}
+
+fn test_runtime_array_buffer_subclass_inherits_species_receiver() {
+	source := 'class BufferA extends ArrayBuffer { constructor() { super(...arguments); } } class BufferB extends SharedArrayBuffer {} (BufferA[Symbol.species] === BufferA) + ":" + (BufferB[Symbol.species] === BufferB);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
 fn test_runtime_array_buffer_species_symbols_and_override() {
 	source := 'var before = false; var syms = Object.getOwnPropertySymbols(ArrayBuffer); for (var i = 0; i < syms.length; i++) { if (syms[i] === Symbol.species) before = true; } var calls = 0; function C(length) { calls += 100; return new ArrayBuffer(length); } Object.defineProperty(ArrayBuffer, Symbol.species, { get: function() { calls += 1; return C; }, configurable: true }); var sliced = new ArrayBuffer(3).slice(1); before + ":" + calls + ":" + sliced.byteLength + ":" + Object.hasOwn(ArrayBuffer, Symbol.species);'
 	result := run(source, empty_dom(), strict_policy())
@@ -26,6 +40,13 @@ fn test_runtime_shared_array_buffer_species_accessor_is_lazy_own_symbol() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
 	assert result.value.display() == 'true:get [Symbol.species]:0:true'
+}
+
+fn test_runtime_shared_array_buffer_species_accessor_is_not_writable() {
+	source := 'var original = SharedArrayBuffer[Symbol.species]; SharedArrayBuffer[Symbol.species] = Symbol.species; (SharedArrayBuffer[Symbol.species] === original) + ":" + Object.hasOwn(SharedArrayBuffer, Symbol.species);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
 }
 
 fn test_runtime_array_buffer_prototype_detached_getter_metadata() {
