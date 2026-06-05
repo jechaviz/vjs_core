@@ -11,11 +11,6 @@ fn array_constructor_values(values []Value) Value {
 fn (mut runtime Runtime) array_constructor_values(values []Value) !Value {
 	if values.len == 1 && values[0].kind == .number {
 		if is_array_length(values[0].number) {
-			if values[0].number <= max_host_index_integer {
-				runtime.guard_array_items(int(values[0].number), 'Array constructor') or {
-					return runtime.throw_js_error('RangeError', err.msg())
-				}
-			}
 			return array_value_preserve_metadata_with_length_number(runtime.array_value([]), [],
 				values[0].number)
 		}

@@ -24,6 +24,9 @@ fn (mut runtime Runtime) array_fill_values(receiver Value, values []Value) !Valu
 	if is_typed_array_value(object_receiver) {
 		return runtime.array_fill_typed_array(object_receiver, value, start, final)
 	}
+	runtime.guard_array_items(int(count), 'Array.prototype.fill') or {
+		return runtime.throw_js_error('RangeError', err.msg())
+	}
 	if object_receiver.kind == .array {
 		return array_fill_array(object_receiver, value, start, final)
 	}
