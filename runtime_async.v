@@ -49,18 +49,6 @@ fn (mut runtime Runtime) await_value(value Value) !Value {
 	return slot.value
 }
 
-fn (mut runtime Runtime) await_iteration_values(iterable Value) ![]Value {
-	items := runtime.iterable_items_value(iterable)!
-	mut values := []Value{cap: items.len}
-	for item in items {
-		values << runtime.await_value(item)!
-		if runtime.throwing {
-			break
-		}
-	}
-	return values
-}
-
 fn (mut runtime Runtime) promise_from_async_result(value Value) !Value {
 	if value.kind != .promise {
 		return runtime.settled_promise(value, false)

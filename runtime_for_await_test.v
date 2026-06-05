@@ -14,6 +14,13 @@ fn test_runtime_for_await_of_rejection_is_catchable() {
 	assert result.value.display() == 'bad:ok'
 }
 
+fn test_runtime_for_await_of_rejected_sync_iterator_value_closes_iterator() {
+	source := 'async function f() { var returnCount = 0; var caught = false; var syncIterator = { [Symbol.iterator]: function() { return { next: function() { return { value: Promise.reject("reject"), done: false }; }, return: function() { returnCount += 1; } }; } }; try { for await (let _ of syncIterator) {} } catch (e) { caught = e === "reject"; } return returnCount + ":" + caught; } var seen = ""; f().then(function(value) { seen = value; }); seen;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:true'
+}
+
 fn test_runtime_for_await_of_consumes_custom_iterables() {
 	source := 'async function f() { var out = ""; var iterable = { [Symbol.iterator]: function(){ var i = 0; return { next: function(){ i++; return i > 2 ? {done: true} : {done: false, value: Promise.resolve(i)}; } }; } }; for await (let x of iterable) { out += x; } return out; } var seen = ""; f().then(v => { seen = v; }); seen;'
 	result := run(source, empty_dom(), strict_policy())

@@ -206,14 +206,13 @@ fn (mut runtime Runtime) eval_for_each(stmt Stmt) !Value {
 
 fn (mut runtime Runtime) eval_for_each_body(stmt Stmt) !Value {
 	iterable := runtime.eval_expr(stmt.value)!
+	if stmt.mode == 'await_of' {
+		return runtime.eval_for_await_each_body(stmt, iterable)
+	}
 	if stmt.mode == 'of' && is_lazy_for_of_iterator(iterable) {
 		return runtime.eval_for_each_iterator_body(stmt, iterable)
 	}
-	values := if stmt.mode == 'await_of' {
-		runtime.await_iteration_values(iterable)!
-	} else {
-		runtime.iteration_values(iterable, stmt.mode)!
-	}
+	values := runtime.iteration_values(iterable, stmt.mode)!
 	if runtime.throwing {
 		return undefined_value()
 	}
