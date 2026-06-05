@@ -143,7 +143,7 @@ fn own_property(base Value, key string) OwnProperty {
 					}
 				}
 			}
-			if data_view_prototype_is_reference(base) {
+			if data_view_prototype_is_reference(base) && !lazy_own_property_deleted(base, key) {
 				if is_data_view_accessor_name(key) {
 					return OwnProperty{
 						exists:       true
@@ -202,7 +202,7 @@ fn own_property(base Value, key string) OwnProperty {
 					}
 				}
 			}
-			if array_buffer_prototype_is_reference(base) {
+			if array_buffer_prototype_is_reference(base) && !lazy_own_property_deleted(base, key) {
 				if is_array_buffer_prototype_accessor_name(key) {
 					return OwnProperty{
 						exists:       true
@@ -222,7 +222,8 @@ fn own_property(base Value, key string) OwnProperty {
 					}
 				}
 			}
-			if shared_array_buffer_prototype_is_reference(base) {
+			if shared_array_buffer_prototype_is_reference(base)
+				&& !lazy_own_property_deleted(base, key) {
 				if is_shared_array_buffer_prototype_accessor_name(key) {
 					return OwnProperty{
 						exists:       true

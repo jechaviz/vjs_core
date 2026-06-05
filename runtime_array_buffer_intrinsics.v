@@ -126,6 +126,15 @@ fn shared_array_buffer_prototype_is_reference(value Value) bool {
 	return identity == 'object:SharedArrayBuffer.prototype'
 }
 
+fn array_buffer_reference_has_own_property(value Value, key string) bool {
+	if lazy_own_property_deleted(value, key) {
+		return false
+	}
+	return array_buffer_prototype_reference_has_property(value, key)
+		|| shared_array_buffer_prototype_reference_has_property(value, key)
+		|| data_view_prototype_reference_has_property(value, key)
+}
+
 fn array_buffer_prototype_method_names() []string {
 	return ['resize', 'slice', 'sliceToImmutable', 'transfer', 'transferToImmutable',
 		'transferToFixedLength']
@@ -171,6 +180,9 @@ fn array_buffer_prototype_reference_property_value(value Value, key string) Valu
 	if !array_buffer_prototype_is_reference(value) {
 		return undefined_value()
 	}
+	if lazy_own_property_deleted(value, key) {
+		return undefined_value()
+	}
 	if key == 'constructor' {
 		return global_native_function('ArrayBuffer')
 	}
@@ -187,6 +199,9 @@ fn array_buffer_prototype_reference_property_value(value Value, key string) Valu
 }
 
 fn array_buffer_prototype_reference_has_property(value Value, key string) bool {
+	if lazy_own_property_deleted(value, key) {
+		return false
+	}
 	return is_array_buffer_prototype_accessor_name(key)
 		|| array_buffer_prototype_reference_property_value(value, key).kind != .undefined
 }
@@ -223,6 +238,9 @@ fn shared_array_buffer_prototype_reference_property_value(value Value, key strin
 	if !shared_array_buffer_prototype_is_reference(value) {
 		return undefined_value()
 	}
+	if lazy_own_property_deleted(value, key) {
+		return undefined_value()
+	}
 	if key == 'constructor' {
 		return global_native_function('SharedArrayBuffer')
 	}
@@ -240,6 +258,9 @@ fn shared_array_buffer_prototype_reference_property_value(value Value, key strin
 }
 
 fn shared_array_buffer_prototype_reference_has_property(value Value, key string) bool {
+	if lazy_own_property_deleted(value, key) {
+		return false
+	}
 	return is_shared_array_buffer_prototype_accessor_name(key)
 		|| shared_array_buffer_prototype_reference_property_value(value, key).kind != .undefined
 }
@@ -421,6 +442,9 @@ fn data_view_prototype_reference_property_value(value Value, key string) Value {
 	if !data_view_prototype_is_reference(value) {
 		return undefined_value()
 	}
+	if lazy_own_property_deleted(value, key) {
+		return undefined_value()
+	}
 	if key == 'constructor' {
 		return global_native_function('DataView')
 	}
@@ -437,6 +461,9 @@ fn data_view_prototype_reference_property_value(value Value, key string) Value {
 }
 
 fn data_view_prototype_reference_has_property(value Value, key string) bool {
+	if lazy_own_property_deleted(value, key) {
+		return false
+	}
 	return data_view_prototype_reference_property_value(value, key).kind != .undefined
 }
 

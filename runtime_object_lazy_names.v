@@ -181,6 +181,7 @@ fn lazy_virtual_own_property_key(base Value, key string) bool {
 		|| global_object_lazy_builtin_property_exists(base, key)
 		|| lazy_constructor_static_has_property(base, key)
 		|| lazy_reference_object_has_property(base, key)
+		|| array_buffer_reference_has_own_property(base, key)
 		|| array_prototype_reference_has_own_property(base, key)
 }
 

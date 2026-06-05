@@ -56,6 +56,13 @@ fn test_runtime_array_buffer_prototype_detached_getter_metadata() {
 	assert result.value.display() == 'get detached:0:false:false:false'
 }
 
+fn test_runtime_array_buffer_prototype_accessors_are_configurable() {
+	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength"); var deleted = delete ArrayBuffer.prototype.byteLength; desc.configurable + ":" + deleted + ":" + Object.hasOwn(ArrayBuffer.prototype, "byteLength");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:false'
+}
+
 fn test_runtime_array_buffer_prototype_resize_function_is_extensible() {
 	source := 'Object.isExtensible(ArrayBuffer.prototype.resize);'
 	result := run(source, empty_dom(), strict_policy())
@@ -64,10 +71,10 @@ fn test_runtime_array_buffer_prototype_resize_function_is_extensible() {
 }
 
 fn test_runtime_array_buffer_prototype_symbol_to_string_tag_metadata() {
-	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, Symbol.toStringTag); ArrayBuffer.prototype[Symbol.toStringTag] + ":" + desc.writable + ":" + desc.enumerable + ":" + desc.configurable;'
+	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, Symbol.toStringTag); ArrayBuffer.prototype[Symbol.toStringTag] + ":" + desc.writable + ":" + desc.enumerable + ":" + desc.configurable + ":" + Object.hasOwn(ArrayBuffer.prototype, Symbol.toStringTag);'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'ArrayBuffer:false:false:true'
+	assert result.value.display() == 'ArrayBuffer:false:false:true:true'
 }
 
 fn test_runtime_array_buffer_prototype_constructor_metadata() {

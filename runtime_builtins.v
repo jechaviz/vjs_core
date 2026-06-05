@@ -457,6 +457,9 @@ fn has_own_property(base Value, key string) bool {
 			if lazy_reference_object_has_property(base, key) {
 				return true
 			}
+			if array_buffer_reference_has_own_property(base, key) {
+				return true
+			}
 			if accessor_get_key(key) in base.hidden {
 				return true
 			}
