@@ -301,6 +301,10 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 	if value := own_data_property_value(prototype, key) {
 		return value
 	}
+	virtual_data := virtual_prototype_data_property_value(prototype, key)
+	if virtual_data.kind != .undefined {
+		return virtual_data
+	}
 	if value := virtual_species_accessor_receiver_value(prototype, key, receiver) {
 		return value
 	}
@@ -411,6 +415,22 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 	}
 	if has_own_property(prototype, key) {
 		return undefined_value()
+	}
+	return undefined_value()
+}
+
+fn virtual_prototype_data_property_value(prototype Value, key string) Value {
+	if is_accessor_storage_key(key) {
+		return undefined_value()
+	}
+	if array_buffer_prototype_is_reference(prototype) {
+		return array_buffer_prototype_reference_property_value(prototype, key)
+	}
+	if shared_array_buffer_prototype_is_reference(prototype) {
+		return shared_array_buffer_prototype_reference_property_value(prototype, key)
+	}
+	if data_view_prototype_is_reference(prototype) {
+		return data_view_prototype_reference_property_value(prototype, key)
 	}
 	return undefined_value()
 }

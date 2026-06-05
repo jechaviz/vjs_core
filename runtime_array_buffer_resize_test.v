@@ -66,6 +66,20 @@ fn test_runtime_resizable_array_buffer_resize_passes_test262_same_value() {
 	assert result.value.display() == '5'
 }
 
+fn test_runtime_resizable_array_buffer_resize_matches_test262_fixture_flow() {
+	source := 'var ab = new ArrayBuffer(4, {maxByteLength: 5}); var caught = false; var result; assert.sameValue(typeof ab.resize, "function"); try { result = ab.resize(5); } catch (_) { caught = true; } try { ab.slice(); } catch (_) { throw new Test262Error("The ArrayBuffer under test was detached"); } assert(caught || ab.byteLength === 5, "byteLength"); assert.sameValue(result, undefined, "normal completion value"); ab.byteLength;'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_array_buffer_instance_reads_inherited_prototype_methods() {
+	source := 'var ab = new ArrayBuffer(4, {maxByteLength: 5}); var sab = new SharedArrayBuffer(1, {maxByteLength: 2}); var view = new DataView(new ArrayBuffer(1)); [typeof ab.resize, ab.resize.name, ab.resize.length, typeof sab.grow, typeof view.getUint8].join(":");'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:resize:1:function:function'
+}
+
 fn test_runtime_array_buffer_constructor_rejects_allocation_limits() {
 	source := 'var a = ""; var b = ""; try { new ArrayBuffer(9007199254740991); } catch (e) { a = e.name; } try { new ArrayBuffer(-1); } catch (e) { b = e.name; } var c = new ArrayBuffer(-0.9).byteLength; a + ":" + b + ":" + c;'
 	result := run(source, empty_dom(), strict_policy())
