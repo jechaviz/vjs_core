@@ -39,6 +39,11 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			}
 		}
 		.func, .native_func {
+			if runtime.policy.test262_harness_accelerators && base.text == 'Test262.assert.assert' {
+				if native := test262_native_assert_member(name) {
+					return native
+				}
+			}
 			if base.text == 'Global.import' && name == 'meta' {
 				return object_value({
 					'url': string_value(runtime.current_module_url)
@@ -397,6 +402,14 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'Object' {
 		return runtime.call_object_static(target.value, args)!
+	}
+	if target.args[0].kind == .identifier && target.args[0].value == 'assert'
+		&& runtime.policy.test262_harness_accelerators {
+		if native := test262_native_assert_member(target.value) {
+			return runtime.call_callable_value(native, runtime.eval_argument_values(args)!, runtime.lookup('assert') or {
+				undefined_value()
+			})
+		}
 	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'Array'
 		&& is_array_static_name(target.value) {

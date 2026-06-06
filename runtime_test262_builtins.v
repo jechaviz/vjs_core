@@ -162,7 +162,7 @@ fn (mut runtime Runtime) test262_assert_same_value(args []Value, expected bool) 
 	message := if args.len > 2 && args[2].kind != .undefined { args[2].display() + ' ' } else { '' }
 	suffix := if expected { 'to be true' } else { 'to be false' }
 	return runtime.throw_js_error('Test262Error',
-		'${message}Native Expected SameValue(${left.display()}, ${right.display()}) ${suffix}')
+		'${message}Expected SameValue(${left.display()}, ${right.display()}) ${suffix}')
 }
 
 fn (mut runtime Runtime) test262_assert_compare_array(args []Value) Value {
