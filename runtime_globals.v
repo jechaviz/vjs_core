@@ -149,7 +149,7 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 			bool_value(value.truthy())
 		}
 		'Date' {
-			date_function_call_value()
+			detached_date_function_call_value()
 		}
 		'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
 		'URIError' {

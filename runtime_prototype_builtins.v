@@ -40,6 +40,9 @@ fn (mut runtime Runtime) object_get_prototype_of_values(values []Value) !Value {
 		.promise {
 			builtin_promise_prototype_object()
 		}
+		.date {
+			object_prototype_value(base)
+		}
 		.set, .map {
 			object_prototype_value(base)
 		}

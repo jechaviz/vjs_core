@@ -183,8 +183,12 @@ pub fn regexp_value(pattern string, flags string) Value {
 
 pub fn date_value(ms f64) Value {
 	return Value{
-		kind:   .date
-		number: ms
-		text:   trim_number(ms)
+		kind:      .date
+		number:    ms
+		text:      trim_number(ms)
+		has_proto: true
+		hidden:    {
+			object_prototype_storage_key: builtin_date_prototype_reference()
+		}
 	}
 }

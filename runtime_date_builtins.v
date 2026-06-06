@@ -34,7 +34,7 @@ fn (mut runtime Runtime) date_function_call_value() !Value {
 	return runtime.call_date_member('toString', now, []Expr{})!
 }
 
-fn date_function_call_value() !Value {
+fn detached_date_function_call_value() !Value {
 	now := date_value(f64(time.now().unix_milli()))
 	return string_value(date_utc_string(now.number))
 }
@@ -196,11 +196,23 @@ fn date_ms_from_primitive_value(value Value) !f64 {
 }
 
 fn date_ms_from_string(text string) f64 {
-	if text.len == 4 && text.bytes().all(it >= `0` && it <= `9`) {
+	if date_string_is_four_digit_year(text) {
 		return date_utc_ms_from_parts(text.f64(), 0.0, 1.0, 0.0, 0.0, 0.0, 0.0)
 	}
 	parsed := time.parse_iso8601(text) or { return math.nan() }
 	return f64(parsed.unix_milli())
+}
+
+fn date_string_is_four_digit_year(text string) bool {
+	if text.len != 4 {
+		return false
+	}
+	for ch in text.bytes() {
+		if ch < `0` || ch > `9` {
+			return false
+		}
+	}
+	return true
 }
 
 fn time_clip(ms f64) f64 {

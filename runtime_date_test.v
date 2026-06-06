@@ -164,3 +164,10 @@ fn test_runtime_date_prototype_override_uses_live_method() {
 	assert result.ok, result.error
 	assert result.value.display() == '[object Date]'
 }
+
+fn test_runtime_date_instances_link_to_date_prototype() {
+	source := 'var d = new Date(0); Date.prototype.isPrototypeOf(d) + ":" + (Object.getPrototypeOf(d) === Date.prototype);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
