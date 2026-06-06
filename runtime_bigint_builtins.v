@@ -434,11 +434,11 @@ fn (mut runtime Runtime) bigint_as_uint_n(values []Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
-	value := runtime.bigint_static_i64_value(values)!
+	value := runtime.bigint_static_bigint_text(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return bigint_value(uint_n(bits, value).str())
+	return bigint_value(bigint_uint_n_text(bits, value)!)
 }
 
 fn (mut runtime Runtime) bigint_as_int_n(values []Value) !Value {
@@ -446,23 +446,11 @@ fn (mut runtime Runtime) bigint_as_int_n(values []Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
-	value := runtime.bigint_static_i64_value(values)!
+	value := runtime.bigint_static_bigint_text(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	unsigned := uint_n(bits, value)
-	if bits <= 0 {
-		return bigint_value('0')
-	}
-	if bits >= 63 {
-		return bigint_value(unsigned.str())
-	}
-	limit := i64(u64(1) << (bits - 1))
-	modulus := i64(u64(1) << bits)
-	if unsigned >= limit {
-		return bigint_value((unsigned - modulus).str())
-	}
-	return bigint_value(unsigned.str())
+	return bigint_value(bigint_int_n_text(bits, value)!)
 }
 
 fn (mut runtime Runtime) bigint_static_bits_value(values []Value) !int {
@@ -472,30 +460,6 @@ fn (mut runtime Runtime) bigint_static_bits_value(values []Value) !int {
 		return 0
 	}
 	return bits
-}
-
-fn (mut runtime Runtime) bigint_static_i64_value(values []Value) !i64 {
-	value := if values.len > 1 { values[1] } else { undefined_value() }
-	bigint := runtime.to_bigint_value(value)!
-	if runtime.throwing {
-		return 0
-	}
-	return to_bigint_i64(bigint)!
-}
-
-fn uint_n(bits int, value i64) i64 {
-	if bits <= 0 {
-		return 0
-	}
-	if bits >= 63 {
-		return value
-	}
-	modulus := i64(u64(1) << bits)
-	mut result := value % modulus
-	if result < 0 {
-		result += modulus
-	}
-	return result
 }
 
 fn bigint_binary_values(left Value, right Value, op string) !Value {

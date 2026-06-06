@@ -50,10 +50,10 @@ fn test_runtime_bigint_static_methods_are_hidden() {
 }
 
 fn test_runtime_bigint_as_int_uint_n() {
-	result := run('BigInt.asUintN(8, BigInt(-1)) + ":" + BigInt.asIntN(8, BigInt(255));',
+	result := run('BigInt.asUintN(8, BigInt(-1)) + ":" + BigInt.asIntN(8, BigInt(255)) + ":" + BigInt.asUintN(1, -3n) + ":" + BigInt.asIntN(1, 1n) + ":" + BigInt.asUintN(2, -1n) + ":" + BigInt.asIntN(2, 3n) + ":" + BigInt.asIntN(4, 12345678901234567890003n) + ":" + BigInt.asUintN(4, 12345678901234567890003n);',
 		empty_dom(), strict_policy())
-	assert result.ok
-	assert result.value.display() == '255:-1'
+	assert result.ok, result.error
+	assert result.value.display() == '255:-1:1:-1:3:-1:3:3'
 }
 
 fn test_runtime_bigint_static_methods_use_to_index_and_to_bigint() {
