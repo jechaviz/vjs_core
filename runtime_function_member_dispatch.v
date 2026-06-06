@@ -101,6 +101,12 @@ fn (mut runtime Runtime) call_function_call_member(target Value, args []Expr) !V
 	call_args := if values.len > 1 { values[1..] } else { []Value{} }
 	result, updated_this, updated := runtime.call_callable_value_with_this_update(target,
 		call_args, this_arg)!
+	if updated && native_call_updates_first_argument(target) && args.len > 1 {
+		name := call_receiver_writeback_name(args[1])
+		if name != '' {
+			runtime.assign_name(name, updated_this)
+		}
+	}
 	if this_name != '' && updated && function_call_updates_named_this(target) {
 		runtime.assign_name(this_name, updated_this)
 	}

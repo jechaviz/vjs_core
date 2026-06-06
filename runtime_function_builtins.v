@@ -159,6 +159,16 @@ fn (mut runtime Runtime) function_call_member_values(target Value, values []Valu
 	if runtime.throwing {
 		return result
 	}
+	if runtime.last_call_this_updated && native_call_updates_first_argument(target)
+		&& arg_exprs.len > 1 {
+		name := call_receiver_writeback_name(arg_exprs[1])
+		if name != '' {
+			runtime.assign_name(name, runtime.last_call_this_value)
+		}
+		runtime.last_call_this_updated = false
+		runtime.last_call_this_value = undefined_value()
+		return result
+	}
 	if runtime.last_call_this_updated && arg_exprs.len > 0 {
 		name := call_receiver_writeback_name(arg_exprs[0])
 		if name != '' {

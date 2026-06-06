@@ -23,7 +23,12 @@ fn (mut runtime Runtime) call_atomics_static(name string, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_atomics_static_values(name string, values []Value) !Value {
-	result, _, _ := runtime.atomics_static_values(name, values)!
+	runtime.clear_last_call_this_update()
+	result, updated, wrote := runtime.atomics_static_values(name, values)!
+	if wrote {
+		runtime.last_call_this_updated = true
+		runtime.last_call_this_value = updated
+	}
 	return result
 }
 

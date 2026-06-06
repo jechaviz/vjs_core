@@ -26,8 +26,10 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	}
 	value := runtime.eval_expr(target)!
 	if is_callable(value) {
-		return runtime.call_callable_value(value, runtime.eval_argument_values(expr.args[1..])!,
-			undefined_value())
+		result := runtime.call_callable_value(value, runtime.eval_argument_values(expr.args[1..])!,
+			undefined_value())!
+		runtime.write_back_first_argument_update(value, expr.args[1..])
+		return result
 	}
 	if function_prototype_callable_value(value) {
 		return runtime.call_function_prototype_object(expr.args[1..])
@@ -51,11 +53,26 @@ fn (mut runtime Runtime) optional_call(expr Expr) !Value {
 		return undefined_value()
 	}
 	if is_callable(value) {
-		return runtime.call_callable_value(value, runtime.eval_argument_values(expr.args[1..])!,
-			undefined_value())
+		result := runtime.call_callable_value(value, runtime.eval_argument_values(expr.args[1..])!,
+			undefined_value())!
+		runtime.write_back_first_argument_update(value, expr.args[1..])
+		return result
 	}
 	if function_prototype_callable_value(value) {
 		return runtime.call_function_prototype_object(expr.args[1..])
 	}
 	return runtime.throw_type_error('value is not callable')
+}
+
+fn (mut runtime Runtime) write_back_first_argument_update(target Value, arg_exprs []Expr) {
+	if !runtime.last_call_this_updated || !native_call_updates_first_argument(target)
+		|| arg_exprs.len == 0 {
+		return
+	}
+	name := call_receiver_writeback_name(arg_exprs[0])
+	if name != '' {
+		runtime.assign_name(name, runtime.last_call_this_value)
+	}
+	runtime.last_call_this_updated = false
+	runtime.last_call_this_value = undefined_value()
 }
