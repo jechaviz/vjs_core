@@ -36,7 +36,7 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 			name = p.advance().lit
 		}
 		params := p.parse_params()!
-		body := p.parse_block()!
+		body := p.parse_function_block_with_yield(mode == '__async_generator__')!
 		expr = Expr{
 			kind:     .literal
 			value:    mode
@@ -56,7 +56,7 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 			name = p.advance().lit
 		}
 		params := p.parse_params()!
-		body := p.parse_block()!
+		body := p.parse_function_block_with_yield(mode == '__generator__')!
 		expr = Expr{
 			kind:     .literal
 			value:    mode
@@ -487,7 +487,8 @@ fn (mut p Parser) object_method_expr(params ParamList, start int) !Expr {
 }
 
 fn (mut p Parser) object_method_expr_with_value(params ParamList, value string, start int) !Expr {
-	body := p.parse_block()!
+	body := p.parse_function_block_with_yield(value == '__generator__'
+		|| value == '__async_generator__')!
 	return Expr{
 		kind:     .literal
 		value:    value

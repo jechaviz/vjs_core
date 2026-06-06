@@ -13,7 +13,7 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		mode := if p.match_kind(.star) { 'async_generator' } else { 'async' }
 		name := p.consume(.name, 'async function name')!.lit
 		params := p.parse_params()!
-		body := p.parse_block()!
+		body := p.parse_function_block_with_yield(mode == 'async_generator')!
 		return Stmt{
 			kind:     .func_decl
 			mode:     mode
@@ -31,7 +31,7 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		mode := if p.match_kind(.star) { 'generator' } else { '' }
 		name := p.consume(.name, 'function name')!.lit
 		params := p.parse_params()!
-		body := p.parse_block()!
+		body := p.parse_function_block_with_yield(mode == 'generator')!
 		return Stmt{
 			kind:     .func_decl
 			mode:     mode

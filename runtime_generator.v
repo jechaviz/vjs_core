@@ -17,24 +17,28 @@ const realm_global_binding_key = '__veloscript_realm_global__'
 
 struct GeneratorSlot {
 mut:
-	body              []Stmt
-	index             int
-	delegate          []Value
-	delegate_at       int
-	delegate_iterator Value
-	delegate_active   bool
-	async_executing   bool
-	async_queue       []AsyncGeneratorRequest
-	async_queue_head  int
-	param_scope       Scope
-	body_scope        Scope
-	closure           map[string]Value
-	strict_mode       bool
-	done              bool
-	executing         bool
-	loop_active       bool
-	loop_stmt_index   int
-	loop_body_index   int
+	body                 []Stmt
+	index                int
+	started              bool
+	delegate             []Value
+	delegate_at          int
+	delegate_iterator    Value
+	delegate_active      bool
+	async_executing      bool
+	async_queue          []AsyncGeneratorRequest
+	async_queue_head     int
+	param_scope          Scope
+	body_scope           Scope
+	closure              map[string]Value
+	strict_mode          bool
+	done                 bool
+	executing            bool
+	pending_return_yield bool
+	has_resume_value     bool
+	resume_value         Value
+	loop_active          bool
+	loop_stmt_index      int
+	loop_body_index      int
 }
 
 struct GeneratorControl {
@@ -150,10 +154,11 @@ fn (mut runtime Runtime) call_generator_native_function_values(func Value, args 
 	return runtime.call_generator_native_slot(func.text, int(func.number), args)
 }
 
-fn (mut runtime Runtime) resume_generator_slot(mut slot GeneratorSlot) !Value {
+fn (mut runtime Runtime) resume_generator_slot(mut slot GeneratorSlot, args []Value) !Value {
 	if slot.done {
 		return iterator_result(undefined_value(), true)
 	}
+	prepare_generator_next(mut slot, args)
 	saved := runtime.save_generator_control()
 	has_closure := slot.closure.len > 0
 	runtime.enter_generator_control(slot.strict_mode)
@@ -175,6 +180,9 @@ fn (mut runtime Runtime) resume_generator_slot(mut slot GeneratorSlot) !Value {
 
 fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl) !Value {
 	for {
+		if slot.pending_return_yield {
+			return runtime.complete_generator_return_yield(mut slot, has_closure, saved)
+		}
 		if slot.delegate_active {
 			value := runtime.generator_delegate_next(mut slot)!
 			if slot.delegate_active {
@@ -222,6 +230,9 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 			continue
 		}
 		slot.index++
+		if stmt.kind == .return_stmt && stmt.value.kind == .yield_expr {
+			return runtime.yield_generator_return_expr(mut slot, has_closure, saved, stmt.value)!
+		}
 		if stmt.kind == .yield_stmt {
 			if stmt.mode == 'delegate' {
 				runtime.start_generator_delegate(mut slot, runtime.eval_expr(stmt.value)!)!

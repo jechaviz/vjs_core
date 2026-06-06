@@ -72,7 +72,7 @@ fn (mut runtime Runtime) call_generator_native_slot_unchecked(native_name string
 	if native_name == generator_throw_native {
 		return runtime.throw_generator_slot(mut slot, args)!
 	}
-	return runtime.resume_generator_slot(mut slot)!
+	return runtime.resume_generator_slot(mut slot, args)!
 }
 
 fn generator_native_method_name(native_name string) string {

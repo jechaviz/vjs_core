@@ -21,6 +21,7 @@ pub enum ExprKind {
 	array
 	assignment
 	unary
+	yield_expr
 	binary
 	conditional
 }

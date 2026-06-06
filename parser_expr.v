@@ -282,6 +282,9 @@ fn (mut p Parser) parse_exponentiation() !Expr {
 }
 
 fn (mut p Parser) parse_unary() !Expr {
+	if p.allow_yield_expr && p.match_name('yield') {
+		return p.parse_yield_expr()
+	}
 	if p.check_name('new') && p.check_next_kind(.dot) && p.peek_at(2).kind == .name
 		&& p.peek_at(2).lit == 'target' {
 		p.advance()
@@ -343,6 +346,30 @@ fn (mut p Parser) parse_unary() !Expr {
 		}
 	}
 	return p.parse_primary()
+}
+
+fn (mut p Parser) parse_yield_expr() !Expr {
+	if p.match_kind(.star) {
+		return Expr{
+			kind:  .yield_expr
+			value: 'delegate'
+			args:  [p.parse_assignment()!]
+		}
+	}
+	if p.yield_expr_has_no_operand() {
+		return Expr{
+			kind: .yield_expr
+		}
+	}
+	return Expr{
+		kind: .yield_expr
+		args: [p.parse_assignment()!]
+	}
+}
+
+fn (p Parser) yield_expr_has_no_operand() bool {
+	return p.check(.semicolon) || p.check(.rbrace) || p.check(.rparen) || p.check(.rbracket)
+		|| p.check(.comma) || p.check(.colon) || p.check(.eof)
 }
 
 fn (mut p Parser) parse_new_member_target() !Expr {

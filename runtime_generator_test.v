@@ -21,6 +21,20 @@ fn test_runtime_generator_return_finishes_iteration() {
 	assert result.value.display() == '1:false:9:true:undefined:true'
 }
 
+fn test_runtime_generator_return_yield_uses_resume_value() {
+	result := run('function* gen() { return yield 1; } var it = gen(); var a = it.next(); var b = it.next(3); a.value + ":" + a.done + ":" + b.value + ":" + b.done;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:false:3:true'
+}
+
+fn test_runtime_generator_return_yield_defaults_resume_value() {
+	result := run('function* gen() { return yield 1; } var it = gen(); it.next(); var b = it.next(); b.value + ":" + b.done;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'undefined:true'
+}
+
 fn test_runtime_generator_delegates_yield_star_arrays_and_strings() {
 	result := run('function* gen() { yield 0; yield* [1, 2]; yield* "ab"; yield 3; } var it = gen(); var out = []; out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.join("-") + ":" + it.next().done;',
 		empty_dom(), strict_policy())

@@ -154,7 +154,7 @@ fn (mut runtime Runtime) run_async_generator_request_inner(mut slot GeneratorSlo
 	if request.native_name == async_generator_throw_native {
 		return runtime.throw_generator_slot(mut slot, request.args)!
 	}
-	return runtime.resume_generator_slot(mut slot)!
+	return runtime.resume_generator_slot(mut slot, request.args)!
 }
 
 fn (mut runtime Runtime) async_generator_completed_return_result(args []Value) !Value {

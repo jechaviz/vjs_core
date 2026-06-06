@@ -4,8 +4,9 @@ struct Parser {
 	tokens []Token
 	source string
 mut:
-	index    int
-	allow_in bool = true
+	index            int
+	allow_in         bool = true
+	allow_yield_expr bool
 }
 
 pub fn parse(source string) !Program {
@@ -137,4 +138,15 @@ fn (mut p Parser) consume(kind TokenKind, expected string) !Token {
 		return p.advance()
 	}
 	return error('expected ${expected} at ${p.peek().pos}')
+}
+
+fn (mut p Parser) parse_function_block_with_yield(allow_yield_expr bool) ![]Stmt {
+	previous := p.allow_yield_expr
+	p.allow_yield_expr = allow_yield_expr
+	body := p.parse_block() or {
+		p.allow_yield_expr = previous
+		return err
+	}
+	p.allow_yield_expr = previous
+	return body
 }

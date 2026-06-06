@@ -115,7 +115,8 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 			continue
 		}
 		params := p.parse_params()!
-		body := p.parse_block()!
+		body := p.parse_function_block_with_yield(method_mode == '__generator__'
+			|| method_mode == '__async_generator__')!
 		source := p.source_from(method_start)
 		if method_name == 'constructor' && !final_static {
 			constructor_params = params

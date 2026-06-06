@@ -471,6 +471,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		.unary {
 			return runtime.unary(expr)!
 		}
+		.yield_expr {
+			error('yield expression outside generator')
+		}
 		.binary {
 			return runtime.binary(expr)!
 		}

@@ -1,0 +1,46 @@
+module veloscript_core
+
+fn prepare_generator_next(mut slot GeneratorSlot, args []Value) {
+	if !slot.started {
+		slot.started = true
+		slot.has_resume_value = false
+		slot.resume_value = undefined_value()
+		return
+	}
+	slot.resume_value = if args.len > 0 { args[0] } else { undefined_value() }
+	slot.has_resume_value = true
+}
+
+fn take_generator_resume_value(mut slot GeneratorSlot) Value {
+	value := if slot.has_resume_value { slot.resume_value } else { undefined_value() }
+	slot.has_resume_value = false
+	slot.resume_value = undefined_value()
+	return value
+}
+
+fn (mut runtime Runtime) yield_generator_return_expr(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl, expr Expr) !Value {
+	value := runtime.generator_yield_expr_operand(expr)!
+	slot.pending_return_yield = true
+	return runtime.yield_generator_value(mut slot, has_closure, saved, value)
+}
+
+fn (mut runtime Runtime) complete_generator_return_yield(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl) Value {
+	value := take_generator_resume_value(mut slot)
+	slot.pending_return_yield = false
+	slot.done = true
+	slot.loop_active = false
+	runtime.persist_generator_scopes(mut slot)
+	runtime.leave_generator_scopes(has_closure)
+	runtime.restore_generator_control(saved, false)
+	return iterator_result(value, true)
+}
+
+fn (mut runtime Runtime) generator_yield_expr_operand(expr Expr) !Value {
+	if expr.value == 'delegate' {
+		return error('yield* expression continuation is not implemented')
+	}
+	if expr.args.len == 0 {
+		return undefined_value()
+	}
+	return runtime.eval_expr(expr.args[0])
+}
