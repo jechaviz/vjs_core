@@ -70,6 +70,13 @@ fn test_runtime_generator_return_skips_assignment_yield_and_runs_finally() {
 	assert result.value.display() == '1:true:not modified'
 }
 
+fn test_runtime_generator_throw_enters_suspended_try_catch() {
+	source := 'var hit = 0; var marker = {}; function* gen() { yield 1; try { yield 2; hit += 1; } catch (e) { yield e === marker; } yield 3; } var it = gen(); var a = it.next(); var b = it.next(); var c = it.throw(marker); var d = it.next(); a.value + ":" + b.value + ":" + c.value + ":" + c.done + ":" + d.value + ":" + d.done + ":" + hit;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:2:true:false:3:false:0'
+}
+
 fn test_runtime_generator_return_inside_throw_finally_discards_pending_throw() {
 	source := 'var fin = 0; var hit = 0; function* gen() { try { throw new Error(); } finally { fin += 1; yield; hit += 1; } hit += 100; } var it = gen(); it.next(); var done = it.return(45); done.value + ":" + done.done + ":" + fin + ":" + hit;'
 	result := run(source, empty_dom(), strict_policy())

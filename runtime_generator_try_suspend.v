@@ -13,6 +13,8 @@ mut:
 	pending_throw_value Value
 	has_catch           bool
 	catch_scope         bool
+	catch_had_previous  bool
+	catch_previous      Value
 }
 
 fn start_generator_try_frame(mut slot GeneratorSlot, stmt Stmt) {
@@ -35,6 +37,20 @@ fn generator_try_frame(stmt Stmt) GeneratorFrame {
 fn prepare_generator_abrupt_return(mut slot GeneratorSlot, value Value) {
 	slot.abrupt_return = true
 	slot.abrupt_return_value = value
+	if generator_top_frame_is_finally(slot) {
+		last := slot.frames.len - 1
+		mut frame := slot.frames[last]
+		frame.index = frame.body.len
+		slot.frames[last] = frame
+	}
+}
+
+fn prepare_generator_abrupt_throw(mut slot GeneratorSlot, value Value) {
+	slot.abrupt_throw = true
+	slot.abrupt_throw_value = value
+	if slot.pending_yield_stmt {
+		clear_generator_pending_yield_stmt(mut slot)
+	}
 	if generator_top_frame_is_finally(slot) {
 		last := slot.frames.len - 1
 		mut frame := slot.frames[last]
@@ -210,10 +226,6 @@ fn (mut runtime Runtime) route_generator_frame_throw(mut slot GeneratorSlot) ! {
 }
 
 fn (mut runtime Runtime) enter_generator_frame_catch(mut frame GeneratorFrame, thrown Value) ! {
-	runtime.scopes << Scope{
-		is_block:         true
-		disposable_start: runtime.using_disposables.len
-	}
 	if frame.catch_target.kind != .empty {
 		for name in binding_pattern_bound_names(frame.catch_target) {
 			runtime.scopes[runtime.scopes.len - 1].annex_b_blocked[name] = true
@@ -221,6 +233,13 @@ fn (mut runtime Runtime) enter_generator_frame_catch(mut frame GeneratorFrame, t
 		runtime.bind_pattern(frame.catch_target, thrown, true)!
 	} else if frame.catch_name != '' {
 		catch_scope := runtime.scopes.len - 1
+		if previous := runtime.scopes[catch_scope].values[frame.catch_name] {
+			frame.catch_had_previous = true
+			frame.catch_previous = previous
+		} else {
+			frame.catch_had_previous = false
+			frame.catch_previous = undefined_value()
+		}
 		runtime.scopes[catch_scope].values[frame.catch_name] = thrown
 		runtime.scopes[catch_scope].annex_b_catch_var[frame.catch_name] = true
 	}
@@ -234,9 +253,18 @@ fn (mut runtime Runtime) leave_generator_frame_catch(mut frame GeneratorFrame) !
 	if !frame.catch_scope {
 		return
 	}
-	runtime.dispose_scope_resources(runtime.scopes.len - 1)!
-	runtime.scopes.delete(runtime.scopes.len - 1)
+	if frame.catch_name != '' && runtime.scopes.len > 0 {
+		scope := runtime.scopes.len - 1
+		if frame.catch_had_previous {
+			runtime.scopes[scope].values[frame.catch_name] = frame.catch_previous
+		} else {
+			runtime.scopes[scope].values.delete(frame.catch_name)
+		}
+		runtime.scopes[scope].annex_b_catch_var.delete(frame.catch_name)
+	}
 	frame.catch_scope = false
+	frame.catch_had_previous = false
+	frame.catch_previous = undefined_value()
 }
 
 fn (mut runtime Runtime) unwind_generator_return(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl) !GeneratorResumeResult {
