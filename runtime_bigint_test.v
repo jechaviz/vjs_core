@@ -98,6 +98,13 @@ fn test_runtime_bigint_to_string_invalid_radix_throws_range_error() {
 	assert result.value.display() == 'RangeError:RangeError:RangeError:RangeError'
 }
 
+fn test_runtime_bigint_value_of_accepts_cross_realm_wrapper() {
+	source := 'var other = $262.createRealm().global; var wrapped = other.Object(other.BigInt(0)); BigInt.prototype.valueOf.call(wrapped);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0'
+}
+
 fn test_runtime_bigint_string_prefixes_seed() {
 	result := run('BigInt("0x10") + ":" + BigInt("0b101") + ":" + BigInt("0o10") + ":" + BigInt("0010");',
 		empty_dom(), strict_policy())
