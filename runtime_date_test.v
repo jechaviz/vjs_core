@@ -192,3 +192,17 @@ fn test_runtime_date_time_clip_normalizes_negative_zero() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true:true'
 }
+
+fn test_runtime_date_set_date_coerces_before_invalid_receiver_return() {
+	source := 'var d = new Date(NaN); var calls = 0; var arg = { valueOf: function() { calls++; return 0; } }; var r = d.setDate(arg); calls + ":" + String(r) + ":" + String(d.getTime());'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:NaN:NaN'
+}
+
+fn test_runtime_date_set_date_keeps_valueof_receiver_mutation_when_invalid() {
+	source := 'var d = new Date(NaN); var calls = 0; var arg = { valueOf: function() { calls++; d.setTime(0); return 1; } }; var r = d.setDate(arg); calls + ":" + String(r) + ":" + d.getTime();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:NaN:0'
+}

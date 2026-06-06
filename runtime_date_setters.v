@@ -39,6 +39,7 @@ fn is_date_setter_method(name string) bool {
 
 fn (mut runtime Runtime) date_setter_value(name string, receiver Value, values []Value) !Value {
 	runtime.clear_last_call_this_update()
+	invalid_receiver := is_nan_number(receiver.number)
 	result := match name {
 		'setDate', 'setUTCDate' {
 			runtime.date_set_date_value(receiver, values)!
@@ -75,10 +76,20 @@ fn (mut runtime Runtime) date_setter_value(name string, receiver Value, values [
 	if runtime.throwing {
 		return result
 	}
+	if invalid_receiver && date_setter_returns_without_update_on_invalid_receiver(name) {
+		return result
+	}
 	runtime.last_call_this_updated = true
 	runtime.last_call_this_value = runtime.date_value_preserve_identity(receiver,
 		date_value(result.number))
 	return result
+}
+
+fn date_setter_returns_without_update_on_invalid_receiver(name string) bool {
+	return match name {
+		'setDate', 'setUTCDate' { true }
+		else { false }
+	}
 }
 
 fn (mut runtime Runtime) date_set_year_value(base Value, values []Value) !Value {
@@ -132,14 +143,14 @@ fn (mut runtime Runtime) date_set_month_value(base Value, values []Value) !Value
 }
 
 fn (mut runtime Runtime) date_set_date_value(base Value, values []Value) !Value {
-	if is_nan_number(base.number) {
-		return number_value(math.nan())
-	}
-	t := time.unix_milli(i64(base.number))
 	day := runtime.date_set_arg(values, 0, math.nan())!
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if is_nan_number(base.number) {
+		return number_value(math.nan())
+	}
+	t := time.unix_milli(i64(base.number))
 	return number_value(time_clip(date_ms_from_full_year_parts(f64(t.year), f64(t.month - 1), day,
 		f64(t.hour), f64(t.minute), f64(t.second), f64(t.nanosecond / 1_000_000))))
 }
