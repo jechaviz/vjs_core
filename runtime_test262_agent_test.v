@@ -40,6 +40,40 @@ fn test_runtime_test262_agent_timer_drains_before_async_done_check() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_test262_agent_wait_async_promise_all_reaches_done() {
+	source := [
+		r'globalThis.__veloscript_test262_done = false;',
+		r'globalThis.$DONE = function $DONE(error) { if (error) { throw error; } globalThis.__veloscript_test262_done = true; };',
+		r'var $DONE = globalThis.$DONE;',
+		r'const i64a = new BigInt64Array(new SharedArrayBuffer(BigInt64Array.BYTES_PER_ELEMENT * 4));',
+		r'const valueOf = { valueOf() { return true; } };',
+		r'const toPrimitive = { [Symbol.toPrimitive]() { return true; } };',
+		r'let outcomes = [];',
+		r'(function wait() {',
+		r'  if (outcomes.length) {',
+		r'    if (outcomes[0] !== "timed-out" || outcomes[1] !== "timed-out" || outcomes[2] !== "timed-out") {',
+		r'      throw new Error("unexpected outcomes");',
+		r'    }',
+		r'    $DONE();',
+		r'    return;',
+		r'  }',
+		r'  $262.agent.setTimeout(wait, 0);',
+		r'})();',
+		r'Promise.all([',
+		r'  Atomics.waitAsync(i64a, 0, 0n, true).value,',
+		r'  Atomics.waitAsync(i64a, 0, 0n, valueOf).value,',
+		r'  Atomics.waitAsync(i64a, 0, 0n, toPrimitive).value',
+		r']).then(results => outcomes = results, $DONE);',
+		r'globalThis.__veloscript_test262_done === true;',
+	].join('\n')
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes: 8192
+		max_steps:        8192
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_test262_agent_broadcast_notifies_deferred_waiter() {
 	source := '$262.agent.start(`$262.agent.receiveBroadcast(function(sab) { const i32a = new Int32Array(sab); Atomics.add(i32a, 1, 1); $262.agent.report("A " + Atomics.wait(i32a, 0, 0)); $262.agent.leaving(); });`); var i32a = new Int32Array(new SharedArrayBuffer(8)); $262.agent.broadcast(i32a.buffer); Atomics.load(i32a, 1) + ":" + Atomics.notify(i32a, 0) + ":" + $262.agent.getReport();'
 	result := run(source, empty_dom(), RuntimePolicy{
