@@ -225,7 +225,7 @@ fn date_ms_from_full_year_parts(year_value f64, month_value f64, day_value f64, 
 	}
 	utc_year, month := normalized_utc_year_month(int(math.trunc(year_value)),
 		int(math.trunc(month_value)))
-	days := time.days_from_unix_epoch(utc_year, month, int(math.trunc(day_value)))
+	days := date_days_from_unix_epoch(utc_year, month, int(math.trunc(day_value)))
 	return f64(days) * 86_400_000.0 + math.trunc(hour_value) * 3_600_000.0 +
 		math.trunc(minute_value) * 60_000.0 + math.trunc(second_value) * 1_000.0 +
 		math.trunc(milli_value)

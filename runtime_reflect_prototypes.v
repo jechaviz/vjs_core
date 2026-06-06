@@ -21,6 +21,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'Boolean' {
 		return builtin_boolean_prototype_object()
 	}
+	if constructor_name == 'Date' && realm == other_realm_name {
+		return other_realm_date_prototype_object()
+	}
+	if constructor_name == 'Date' {
+		return builtin_date_prototype_object()
+	}
 	if constructor_name == 'ArrayBuffer' && realm == other_realm_name {
 		return other_realm_array_buffer_prototype_object()
 	}

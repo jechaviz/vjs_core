@@ -199,12 +199,121 @@ fn date_ms_from_string(text string) f64 {
 	if date_string_is_four_digit_year(text) {
 		return date_utc_ms_from_parts(text.f64(), 0.0, 1.0, 0.0, 0.0, 0.0, 0.0)
 	}
+	if ms := date_parse_iso_utc_string(text) {
+		return time_clip(ms)
+	}
+	if ms := date_parse_utc_display_string(text) {
+		return time_clip(ms)
+	}
 	parsed := time.parse_iso8601(text) or { return math.nan() }
-	return f64(parsed.unix_milli())
+	return time_clip(f64(parsed.unix_milli()))
 }
 
 fn date_string_is_four_digit_year(text string) bool {
 	if text.len != 4 {
+		return false
+	}
+	for ch in text.bytes() {
+		if ch < `0` || ch > `9` {
+			return false
+		}
+	}
+	return true
+}
+
+fn date_parse_iso_utc_string(text string) ?f64 {
+	mut offset := 0
+	mut sign := 1
+	mut year_digits := 4
+	if text.len > 0 && (text[0] == `+` || text[0] == `-`) {
+		sign = if text[0] == `-` { -1 } else { 1 }
+		year_digits = 6
+		offset = 1
+	}
+	expected_len := offset + year_digits + 20
+	if text.len != expected_len {
+		return none
+	}
+	year_text := text[offset..offset + year_digits]
+	if !date_ascii_digits(year_text) || text[offset + year_digits] != `-` {
+		return none
+	}
+	mut pos := offset + year_digits + 1
+	month := date_parse_fixed_digits(text, pos, 2) or { return none }
+	pos += 2
+	if text[pos] != `-` {
+		return none
+	}
+	pos++
+	day := date_parse_fixed_digits(text, pos, 2) or { return none }
+	pos += 2
+	if text[pos] != `T` {
+		return none
+	}
+	pos++
+	hour := date_parse_fixed_digits(text, pos, 2) or { return none }
+	pos += 2
+	if text[pos] != `:` {
+		return none
+	}
+	pos++
+	minute := date_parse_fixed_digits(text, pos, 2) or { return none }
+	pos += 2
+	if text[pos] != `:` {
+		return none
+	}
+	pos++
+	second := date_parse_fixed_digits(text, pos, 2) or { return none }
+	pos += 2
+	if text[pos] != `.` {
+		return none
+	}
+	pos++
+	milli := date_parse_fixed_digits(text, pos, 3) or { return none }
+	pos += 3
+	if text[pos] != `Z` {
+		return none
+	}
+	year := sign * year_text.int()
+	return date_utc_ms_from_parts(f64(year), f64(month - 1), f64(day), f64(hour), f64(minute),
+		f64(second), f64(milli))
+}
+
+fn date_parse_utc_display_string(text string) ?f64 {
+	parts := text.split(' ')
+	if parts.len != 6 || !parts[0].ends_with(',') || parts[5] != 'GMT' {
+		return none
+	}
+	if !date_ascii_digits(parts[1]) || !date_ascii_digits(parts[3]) {
+		return none
+	}
+	month := date_month_index(parts[2]) or { return none }
+	time_parts := parts[4].split(':')
+	if time_parts.len != 3 {
+		return none
+	}
+	for item in time_parts {
+		if !date_ascii_digits(item) {
+			return none
+		}
+	}
+	return date_utc_ms_from_parts(parts[3].f64(), f64(month - 1), parts[1].f64(),
+		time_parts[0].f64(), time_parts[1].f64(), time_parts[2].f64(), 0.0)
+}
+
+fn date_parse_fixed_digits(text string, offset int, count int) ?int {
+	if offset < 0 || offset + count > text.len {
+		return none
+	}
+	part := text[offset..offset + count]
+	if !date_ascii_digits(part) {
+		return none
+	}
+	return part.int()
+}
+
+fn date_ascii_digits(text string) bool {
+	if text.len == 0 {
 		return false
 	}
 	for ch in text.bytes() {
@@ -264,9 +373,31 @@ fn date_utc_ms_from_parts(year_value f64, month_value f64, day_value f64, hour_v
 	minute := int(math.trunc(minute_value))
 	second := int(math.trunc(second_value))
 	milli := int(math.trunc(milli_value))
-	days := time.days_from_unix_epoch(utc_year, month, day)
+	days := date_days_from_unix_epoch(utc_year, month, day)
 	return f64(days) * 86_400_000.0 + f64(hour) * 3_600_000.0 + f64(minute) * 60_000.0 +
 		f64(second) * 1_000.0 + f64(milli)
+}
+
+fn date_days_from_unix_epoch(year int, month int, day int) int {
+	mut adjusted_year := year
+	if month <= 2 {
+		adjusted_year--
+	}
+	era := date_floor_div(adjusted_year, 400)
+	year_of_era := adjusted_year - era * 400
+	month_phase := if month > 2 { month - 3 } else { month + 9 }
+	day_of_year := (153 * month_phase + 2) / 5 + day - 1
+	day_of_era := year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year
+	return era * 146097 + day_of_era - 719468
+}
+
+fn date_floor_div(a int, b int) int {
+	mut quotient := a / b
+	remainder := a % b
+	if remainder != 0 && (remainder < 0) != (b < 0) {
+		quotient--
+	}
+	return quotient
 }
 
 fn date_parts_are_finite(year_value f64, month_value f64, day_value f64, hour_value f64, minute_value f64, second_value f64, milli_value f64) bool {
@@ -307,8 +438,8 @@ fn normalized_utc_year_month(year int, month_index int) (int, int) {
 fn date_iso_string(ms f64) string {
 	t := time.unix_milli(i64(ms))
 	milli := t.nanosecond / 1_000_000
-	return '${pad_int(t.year, 4)}-${pad_int(t.month, 2)}-${pad_int(t.day, 2)}T${pad_int(t.hour, 2)}:${pad_int(t.minute,
-		2)}:${pad_int(t.second, 2)}.${pad_int(milli, 3)}Z'
+	return '${date_iso_year_string(t.year)}-${pad_int(t.month, 2)}-${pad_int(t.day, 2)}T${pad_int(t.hour,
+		2)}:${pad_int(t.minute, 2)}:${pad_int(t.second, 2)}.${pad_int(milli, 3)}Z'
 }
 
 fn date_utc_string(ms f64) string {
@@ -361,6 +492,26 @@ fn is_leap_year(year int) bool {
 
 fn date_month_name(index int) string {
 	return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][index - 1]
+}
+
+fn date_month_index(name string) ?int {
+	months := ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+	for index, month in months {
+		if month == name {
+			return index + 1
+		}
+	}
+	return none
+}
+
+fn date_iso_year_string(year int) string {
+	if year < 0 {
+		return '-' + pad_int(-year, 6)
+	}
+	if year > 9999 {
+		return '+' + pad_int(year, 6)
+	}
+	return pad_int(year, 4)
 }
 
 fn pad_int(value int, width int) string {

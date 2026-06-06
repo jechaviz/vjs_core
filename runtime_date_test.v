@@ -171,3 +171,17 @@ fn test_runtime_date_instances_link_to_date_prototype() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true:true'
 }
+
+fn test_runtime_date_parse_own_formats_and_range_limits() {
+	source := 'var zero = new Date(0); var min = "-271821-04-20T00:00:00.000Z"; var max = "+275760-09-13T00:00:00.000Z"; [Date.parse(zero.toString()), Date.parse(zero.toUTCString()), Date.parse(zero.toISOString()), Date.parse(min), Date.parse(max), String(Date.parse("-271821-04-19T23:59:59.999Z")), String(Date.parse("+275760-09-13T00:00:00.001Z")), new Date(8640000000000000).toISOString()].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '0:0:0:-8640000000000000:8640000000000000:NaN:NaN:+275760-09-13T00:00:00.000Z'
+}
+
+fn test_runtime_date_reflect_construct_uses_other_realm_default_prototype() {
+	source := 'var other = $262.createRealm().global; var C = new other.Function(); C.prototype = null; var o = Reflect.construct(Date, [0], C); Object.getPrototypeOf(o) === other.Date.prototype;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}

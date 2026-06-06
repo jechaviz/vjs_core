@@ -44,7 +44,7 @@ fn (mut runtime Runtime) reflect_apply_new_target_with_prototype(value Value, ta
 
 fn reflect_constructed_value_accepts_new_target(value Value) bool {
 	return value.kind == .object || value.kind == .func || value.kind == .regexp
-		|| is_typed_array_value(value)
+		|| value.kind == .date || is_typed_array_value(value)
 }
 
 fn reflect_same_constructor(left Value, right Value) bool {
@@ -76,6 +76,23 @@ fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, 
 	mut hidden := value.hidden.clone()
 	if has_proto {
 		hidden[object_prototype_storage_key] = prototype
+	}
+	if value.kind == .date {
+		return Value{
+			...value
+			hidden:       hidden
+			has_proto:    has_proto
+			proto_fields: if has_proto {
+				inherited_fields(prototype)
+			} else {
+				value.proto_fields.clone()
+			}
+			proto_hidden: if has_proto {
+				inherited_hidden(prototype)
+			} else {
+				value.proto_hidden.clone()
+			}
+		}
 	}
 	if value.kind == .func {
 		return Value{
@@ -124,6 +141,9 @@ fn reflect_constructed_fallback_prototype_name(value Value) string {
 	}
 	if is_async_generator_function(value) {
 		return 'AsyncGeneratorFunction'
+	}
+	if value.kind == .date {
+		return 'Date'
 	}
 	return value.text
 }
