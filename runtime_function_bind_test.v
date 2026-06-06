@@ -13,6 +13,13 @@ fn test_runtime_native_function_bind_preserves_bound_args() {
 	assert result.value.display() == '5'
 }
 
+fn test_runtime_native_constructors_inherit_function_bind() {
+	result := run('var n = Number.bind(null)(42); var s = String.bind(null)("hello"); var o = Object.bind(null)(42); n + ":" + s + ":" + (o == 42);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '42:hello:true'
+}
+
 fn test_runtime_bound_function_ignores_later_call_this_arg() {
 	result := run('function add(a) { return this.base + a; } var bound = add.bind({base: 8}); bound.call({base: 0}, 2);',
 		empty_dom(), strict_policy())

@@ -342,6 +342,12 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args[0].kind == .identifier && target.args[0].value == 'Math' {
 		return runtime.call_math(target.value, args)!
 	}
+	if target.args[0].kind == .identifier && has_function_member(target.value) {
+		base := runtime.lookup(target.args[0].value)!
+		if base.kind in [.func, .native_func] {
+			return runtime.call_function_like_member(target, base, args, optional_method)
+		}
+	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'Object' {
 		return runtime.call_object_static(target.value, args)!
 	}
