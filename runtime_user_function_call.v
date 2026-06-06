@@ -135,7 +135,14 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 		runtime.predeclare_annex_b_functions(func.body)
 		runtime.hoist_functions(func.body)
 	}
+	runtime.function_call_stack << FunctionActivation{
+		func:   func
+		strict: function_strict
+	}
 	runtime.eval_function_body(func.body)!
+	if runtime.function_call_stack.len > 0 {
+		runtime.function_call_stack.delete(runtime.function_call_stack.len - 1)
+	}
 	scope_index := runtime.scopes.len - 1
 	constructed := runtime.scopes[scope_index].values['this'] or { this_value }
 	updated_this := runtime.scopes[scope_index].values['this'] or { effective_this }

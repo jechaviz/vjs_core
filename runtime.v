@@ -56,6 +56,7 @@ mut:
 	promise_capabilities                  []PromiseCapability
 	promise_finally_callbacks             []PromiseFinallyCallbackSlot
 	bound_functions                       []BoundFunctionSlot
+	function_call_stack                   []FunctionActivation
 	test262_agent_reports                 []Value
 	test262_agent_report_head             int
 	test262_agent_timers                  []Test262AgentTimer
@@ -151,6 +152,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		proxy_revoked_ids:             map[string]bool{}
 		function_closure_envs:         map[string]map[string]Value{}
 		function_registry:             map[string]Value{}
+		function_call_stack:           []FunctionActivation{}
 		eval_var_bindings:             map[string]bool{}
 		annex_b_param_blocked:         map[string]bool{}
 		global_object_aliases:         ['this', 'globalThis', 'window']

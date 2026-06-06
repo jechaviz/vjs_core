@@ -14,6 +14,13 @@ fn test_runtime_function_constructor_rejects_strict_duplicate_params() {
 	assert result.value.display() == 'SyntaxError:SyntaxError'
 }
 
+fn test_runtime_function_caller_rejects_strict_caller() {
+	source := 'function g() { return g.caller; } function f() { "use strict"; return g(); } var seen = ""; try { f(); } catch (e) { seen = e.name + ":" + (e instanceof TypeError); } seen;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:true'
+}
+
 fn test_runtime_for_loop_updates_state() {
 	result := run('var sum = 0; for (var i = 0; i < 4; i = i + 1) { sum = sum + i; } sum;',
 		empty_dom(), strict_policy())
