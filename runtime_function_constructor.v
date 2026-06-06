@@ -125,6 +125,16 @@ fn async_generator_function_constructor_value(values []Value) !Value {
 		map[string]Value{})
 }
 
+fn generator_function_constructor_value(values []Value) !Value {
+	return generator_function_constructor_value_with_realm(values, default_realm_name,
+		map[string]Value{})
+}
+
+fn generator_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
+	return generator_function_constructor_from_texts_with_realm(dynamic_function_texts(values),
+		realm, closure)!
+}
+
 fn async_function_constructor_value(values []Value) !Value {
 	return async_function_constructor_value_with_realm(values, default_realm_name,
 		map[string]Value{})
@@ -199,8 +209,47 @@ fn async_generator_function_constructor_from_texts_with_realm(texts []string, re
 	return function_with_source_text(result, source)
 }
 
+fn generator_function_constructor_from_texts_with_realm(texts []string, realm string, closure map[string]Value) !Value {
+	params := if texts.len > 0 {
+		dynamic_generator_function_params_source(texts[..texts.len - 1])!
+	} else {
+		''
+	}
+	body := if texts.len == 0 {
+		''
+	} else {
+		normalized_function_constructor_body(normalize_dynamic_function_text(texts[texts.len - 1]))
+	}
+	source := dynamic_function_source_text('function*', params, body)
+	program := parse(source)!
+	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl
+		|| program.stmts[0].mode != 'generator' {
+		return error('GeneratorFunction constructor parse failed')
+	}
+	stmt := program.stmts[0]
+	validate_dynamic_function_params(stmt)!
+	validate_dynamic_function_strict_params(stmt)!
+	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
+		stmt.rest, stmt.body, closure), generator_function_flag)
+	mut result := function_with_metadata(function_value_with_name(function_value_with_generator_prototype_for_realm(base,
+		realm), 'anonymous'), 'anonymous', function_parameter_length(stmt.params, stmt.defaults))
+	result = value_with_realm(result, realm)
+	mut hidden := result.hidden.clone()
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	result = value_with_own_properties(result, result.fields, hidden)
+	return function_with_source_text(result, source)
+}
+
 fn async_generator_dynamic_param_forbidden(param string) bool {
 	return param.contains('await') || param.contains('yield')
+}
+
+fn dynamic_generator_function_params_source(texts []string) !string {
+	params := dynamic_function_params_source(texts, false)!
+	if params.contains('yield') {
+		return error('GeneratorFunction parameter contains forbidden yield')
+	}
+	return params
 }
 
 fn validate_dynamic_function_params(stmt Stmt) ! {
@@ -247,6 +296,16 @@ fn (mut runtime Runtime) async_generator_function_constructor_value(values []Val
 		return undefined_value()
 	}
 	result := async_generator_function_constructor_from_texts_with_realm(texts, default_realm_name,
+		map[string]Value{}) or { return runtime.throw_syntax_error(err.msg()) }
+	return result
+}
+
+fn (mut runtime Runtime) generator_function_constructor_value(values []Value) !Value {
+	texts := runtime.dynamic_function_texts(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	result := generator_function_constructor_from_texts_with_realm(texts, default_realm_name,
 		map[string]Value{}) or { return runtime.throw_syntax_error(err.msg()) }
 	return result
 }

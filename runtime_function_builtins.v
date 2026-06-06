@@ -149,7 +149,7 @@ fn (mut runtime Runtime) call_function_member_values(name string, target Value, 
 	return match name {
 		'apply' { runtime.function_apply_values(target, values) }
 		'bind' { runtime.function_bind_values(target, values) }
-		'toString' { function_to_string_value(target) }
+		'toString' { runtime.function_to_string_value(target) }
 		else { error('unsupported Function.prototype.${name}') }
 	}
 }
@@ -234,7 +234,10 @@ fn date_native_call_updates_this(name string) bool {
 		&& is_date_setter_method(name.all_after('Date.prototype.'))
 }
 
-fn function_to_string_value(target Value) Value {
+fn (mut runtime Runtime) function_to_string_value(target Value) !Value {
+	if !is_callable(target) && !function_prototype_callable_value(target) {
+		return runtime.throw_type_error('Function.prototype.toString receiver is not callable')
+	}
 	return string_value(function_source_text(target))
 }
 

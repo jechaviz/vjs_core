@@ -231,6 +231,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.Function' {
 		return runtime.function_constructor_value(args)
 	}
+	if func.text == generator_function_constructor_native {
+		return runtime.generator_function_constructor_value(args)
+	}
 	if func.text == async_function_constructor_native {
 		return runtime.async_function_constructor_value(args)
 	}

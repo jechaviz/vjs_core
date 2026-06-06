@@ -23,9 +23,10 @@ fn (mut runtime Runtime) scoped_arrow_function_value(params []string, defaults [
 }
 
 fn (mut runtime Runtime) scoped_generator_function_value(params []string, defaults []Expr, rest string, body []Stmt) Value {
-	return runtime.function_value_with_identity(function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
+	value := function_value_with_flags(function_value_with_body_strict(function_value_with_closure(params,
 		defaults, rest, body, runtime.capture_function_closure(params, defaults, rest, body)),
-		runtime.strict_mode), generator_function_flag))
+		runtime.strict_mode), generator_function_flag)
+	return runtime.function_value_with_identity(function_value_with_generator_prototype(value))
 }
 
 fn (mut runtime Runtime) scoped_named_generator_function_value(name string, params []string, defaults []Expr, rest string, body []Stmt) Value {

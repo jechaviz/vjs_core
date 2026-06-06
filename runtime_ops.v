@@ -508,6 +508,9 @@ fn instanceof_match(left Value, right Value) bool {
 	if async_function_instanceof(left, right) {
 		return true
 	}
+	if generator_function_instanceof(left, right) {
+		return true
+	}
 	if async_generator_function_instanceof(left, right) {
 		return true
 	}

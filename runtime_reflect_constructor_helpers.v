@@ -142,6 +142,9 @@ fn reflect_constructed_fallback_prototype_name(value Value) string {
 	if is_async_function(value) {
 		return 'AsyncFunction'
 	}
+	if is_generator_function(value) {
+		return 'GeneratorFunction'
+	}
 	if is_async_generator_function(value) {
 		return 'AsyncGeneratorFunction'
 	}

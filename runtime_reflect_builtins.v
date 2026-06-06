@@ -401,6 +401,8 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 			builtin_iterator_prototype_reference(), 'Iterator'))
 	} else if target.text == async_function_constructor_native {
 		result = runtime.async_function_constructor_value(args)!
+	} else if target.text == generator_function_constructor_native {
+		result = runtime.generator_function_constructor_value(args)!
 	} else if target.text == other_realm_async_function_constructor_native {
 		result = runtime.other_realm_async_function_constructor_value(target, args)!
 	} else if target.text == async_generator_function_constructor_native {

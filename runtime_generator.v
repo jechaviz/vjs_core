@@ -76,7 +76,7 @@ fn (mut runtime Runtime) call_generator_function_values(func Value, arg_values [
 		closure:     func.closure.clone()
 		strict_mode: runtime.strict_mode || has_strict_directive(func.body)
 	}
-	return generator_object(slot)
+	return generator_object_with_prototype(slot, object_property_lookup(func, 'prototype'))
 }
 
 fn (mut runtime Runtime) call_async_generator_function_values(func Value, arg_values []Value, this_value Value) !Value {
@@ -93,15 +93,8 @@ fn (mut runtime Runtime) call_async_generator_function_values(func Value, arg_va
 }
 
 fn generator_object(slot int) Value {
-	mut hidden := {
-		'next':   native_function_value(generator_next_native, slot)
-		'return': native_function_value(generator_return_native, slot)
-		'throw':  native_function_value(generator_throw_native, slot)
-	}
-	hidden[property_key(symbol_iterator_value())] =
-		native_function_value(generator_iterator_native, slot)
-	return object_value_with_prototype({}, hidden, builtin_iterator_prototype_reference(),
-		'Generator')
+	return generator_object_with_prototype(slot,
+		generator_function_instance_prototype_for_realm(default_realm_name))
 }
 
 fn (mut runtime Runtime) generator_scopes(func Value, arg_values []Value, this_value Value) !(Scope, Scope) {
@@ -146,31 +139,14 @@ fn clone_scope(scope Scope) Scope {
 }
 
 fn (mut runtime Runtime) call_generator_native_function_values(func Value, args []Value) !Value {
-	slot_index := int(func.number)
 	if func.text in [async_generator_next_native, async_generator_return_native,
 		async_generator_throw_native] {
-		return runtime.call_async_generator_native_slot(func.text, slot_index, args)
-	}
-	if slot_index < 0 || slot_index >= runtime.generator_slots.len {
-		return error('invalid generator slot')
-	}
-	if func.text == generator_iterator_native {
-		return generator_object(slot_index)
+		return runtime.call_async_generator_native_slot(func.text, int(func.number), args)
 	}
 	if func.text == async_generator_iterator_native {
-		return async_generator_object(slot_index)
+		return async_generator_object(int(func.number))
 	}
-	mut slot := runtime.generator_slots[slot_index]
-	result := if func.text == generator_return_native {
-		runtime.return_generator_slot(mut slot, args)!
-	} else if func.text == generator_throw_native {
-		runtime.throw_generator_slot(mut slot, args)!
-	} else {
-		runtime.resume_generator_slot(mut slot)!
-	}
-	runtime.generator_slots[slot_index] = slot
-	runtime.clear_last_call_this_update()
-	return result
+	return runtime.call_generator_native_slot(func.text, int(func.number), args)
 }
 
 fn (mut runtime Runtime) resume_generator_slot(mut slot GeneratorSlot) !Value {

@@ -35,7 +35,8 @@ fn (mut runtime Runtime) scoped_class_method_value(method ClassMethod, super_val
 		method.body, closure)
 	match method.mode {
 		'__generator__' {
-			value = function_value_with_flags(value, generator_function_flag)
+			value = function_value_with_generator_prototype(function_value_with_flags(value,
+				generator_function_flag))
 		}
 		'__async_function__' {
 			value = function_value_with_async_prototype(function_value_with_flags(value,

@@ -7,7 +7,7 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 			'call' { runtime.function_call_values(this_arg, args) }
 			'apply' { runtime.function_apply_values(this_arg, args) }
 			'bind' { runtime.function_bind_values(this_arg, args) }
-			'toString' { function_to_string_value(this_arg) }
+			'toString' { runtime.function_to_string_value(this_arg) }
 			else { runtime.call_function_member_values(name, this_arg, args) }
 		}
 	}
@@ -156,6 +156,9 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	}
 	if func.text == generator_iterator_native || func.text == async_generator_iterator_native {
 		return this_arg
+	}
+	if func.text in [generator_next_native, generator_return_native, generator_throw_native] {
+		return runtime.call_generator_native_with_receiver(func, this_arg, args)
 	}
 	if func.text in [async_generator_next_native, async_generator_return_native,
 		async_generator_throw_native] {
