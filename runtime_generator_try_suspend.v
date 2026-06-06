@@ -57,6 +57,15 @@ fn (mut runtime Runtime) resume_generator_frames(mut slot GeneratorSlot, has_clo
 			}
 			continue
 		}
+		if slot.pending_yield_stmt {
+			if slot.abrupt_return {
+				clear_generator_pending_yield_stmt(mut slot)
+				continue
+			}
+			runtime.complete_generator_pending_yield_stmt(mut slot)!
+			runtime.normalize_generator_frame_completion(mut slot)!
+			continue
+		}
 		if slot.abrupt_return && !generator_top_frame_is_finally(slot) {
 			result := runtime.unwind_generator_return(mut slot, has_closure, saved)!
 			if result.has_value {
@@ -76,6 +85,12 @@ fn (mut runtime Runtime) resume_generator_frames(mut slot GeneratorSlot, has_clo
 		if generator_stmt_is_suspendable_try(stmt) {
 			slot.frames << generator_try_frame(stmt)
 			continue
+		}
+		if generator_stmt_has_suspendable_yield_expr(stmt) {
+			return GeneratorResumeResult{
+				has_value: true
+				value:     runtime.yield_generator_expr_stmt(mut slot, has_closure, saved, stmt)!
+			}
 		}
 		if stmt.kind == .yield_stmt {
 			if stmt.mode == 'delegate' {
@@ -271,5 +286,62 @@ fn generator_body_has_suspendable_try(body []Stmt) bool {
 }
 
 fn generator_stmt_is_suspendable_try(stmt Stmt) bool {
-	return stmt.kind == .try_stmt && stmt_contains_yield(stmt, true)
+	return stmt.kind == .try_stmt && (stmt_contains_yield(stmt, true)
+		|| stmt_contains_yield_expr(stmt))
+}
+
+fn stmt_contains_yield_expr(stmt Stmt) bool {
+	if expr_contains_yield_expr(stmt.value) || expr_contains_yield_expr(stmt.target) {
+		return true
+	}
+	for child in stmt.body {
+		if stmt_contains_yield_expr(child) {
+			return true
+		}
+	}
+	for child in stmt.else_body {
+		if stmt_contains_yield_expr(child) {
+			return true
+		}
+	}
+	for child in stmt.init {
+		if stmt_contains_yield_expr(child) {
+			return true
+		}
+	}
+	for child in stmt.post {
+		if stmt_contains_yield_expr(child) {
+			return true
+		}
+	}
+	for item in stmt.cases {
+		for child in item.body {
+			if stmt_contains_yield_expr(child) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+fn expr_contains_yield_expr(expr Expr) bool {
+	if expr.kind == .yield_expr {
+		return true
+	}
+	for arg in expr.args {
+		if expr_contains_yield_expr(arg) {
+			return true
+		}
+	}
+	for item in expr.key_exprs {
+		if expr_contains_yield_expr(item) {
+			return true
+		}
+	}
+	for item in expr.defaults {
+		if expr_contains_yield_expr(item) {
+			return true
+		}
+	}
+	return false
 }

@@ -35,6 +35,37 @@ fn (mut runtime Runtime) complete_generator_return_yield(mut slot GeneratorSlot,
 	return iterator_result(value, true)
 }
 
+fn generator_stmt_has_suspendable_yield_expr(stmt Stmt) bool {
+	return stmt.kind == .expr && stmt.value.kind == .assignment && stmt.value.args.len >= 2
+		&& stmt.value.args[1].kind == .yield_expr
+}
+
+fn (mut runtime Runtime) yield_generator_expr_stmt(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl, stmt Stmt) !Value {
+	value := runtime.generator_yield_expr_operand(stmt.value.args[1])!
+	slot.pending_yield_stmt = true
+	slot.pending_yield_stmt_value = stmt
+	return runtime.yield_generator_value(mut slot, has_closure, saved, value)
+}
+
+fn (mut runtime Runtime) complete_generator_pending_yield_stmt(mut slot GeneratorSlot) ! {
+	if !slot.pending_yield_stmt {
+		return
+	}
+	stmt := slot.pending_yield_stmt_value
+	slot.pending_yield_stmt = false
+	slot.pending_yield_stmt_value = Stmt{}
+	if generator_stmt_has_suspendable_yield_expr(stmt) {
+		runtime.assign(stmt.value.args[0], take_generator_resume_value(mut slot))!
+	}
+}
+
+fn clear_generator_pending_yield_stmt(mut slot GeneratorSlot) {
+	slot.pending_yield_stmt = false
+	slot.pending_yield_stmt_value = Stmt{}
+	slot.has_resume_value = false
+	slot.resume_value = undefined_value()
+}
+
 fn (mut runtime Runtime) generator_yield_expr_operand(expr Expr) !Value {
 	if expr.value == 'delegate' {
 		return error('yield* expression continuation is not implemented')

@@ -35,6 +35,13 @@ fn test_runtime_generator_return_yield_defaults_resume_value() {
 	assert result.value.display() == 'undefined:true'
 }
 
+fn test_runtime_generator_assignment_yield_uses_resume_value() {
+	source := 'var obj = { foo: 0 }; function* gen() { obj.foo = yield 1; return obj.foo; } var it = gen(); var a = it.next(); var b = it.next(7); a.value + ":" + a.done + ":" + b.value + ":" + b.done + ":" + obj.foo;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:false:7:true:7'
+}
+
 fn test_runtime_generator_return_skips_try_after_yield() {
 	source := 'var hit = 0; function* gen() { try { yield; hit += 1; } catch (e) { hit += 10; } hit += 100; } var it = gen(); it.next(); var done = it.return(44); done.value + ":" + done.done + ":" + hit;'
 	result := run(source, empty_dom(), strict_policy())
@@ -54,6 +61,13 @@ fn test_runtime_generator_finally_return_overrides_return_method_value() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
 	assert result.value.display() == '1:true'
+}
+
+fn test_runtime_generator_return_skips_assignment_yield_and_runs_finally() {
+	source := 'var obj = { foo: "not modified" }; function* gen() { try { obj.foo = yield; } finally { return 1; } } var it = gen(); it.next(); var done = it.return(45); done.value + ":" + done.done + ":" + obj.foo;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:true:not modified'
 }
 
 fn test_runtime_generator_return_inside_throw_finally_discards_pending_throw() {

@@ -17,32 +17,34 @@ const realm_global_binding_key = '__veloscript_realm_global__'
 
 struct GeneratorSlot {
 mut:
-	body                 []Stmt
-	index                int
-	started              bool
-	delegate             []Value
-	delegate_at          int
-	delegate_iterator    Value
-	delegate_active      bool
-	async_executing      bool
-	async_queue          []AsyncGeneratorRequest
-	async_queue_head     int
-	param_scope          Scope
-	body_scope           Scope
-	closure              map[string]Value
-	strict_mode          bool
-	done                 bool
-	executing            bool
-	pending_return_yield bool
-	has_resume_value     bool
-	resume_value         Value
-	frame_active         bool
-	frames               []GeneratorFrame
-	abrupt_return        bool
-	abrupt_return_value  Value
-	loop_active          bool
-	loop_stmt_index      int
-	loop_body_index      int
+	body                     []Stmt
+	index                    int
+	started                  bool
+	delegate                 []Value
+	delegate_at              int
+	delegate_iterator        Value
+	delegate_active          bool
+	async_executing          bool
+	async_queue              []AsyncGeneratorRequest
+	async_queue_head         int
+	param_scope              Scope
+	body_scope               Scope
+	closure                  map[string]Value
+	strict_mode              bool
+	done                     bool
+	executing                bool
+	pending_return_yield     bool
+	pending_yield_stmt       bool
+	pending_yield_stmt_value Stmt
+	has_resume_value         bool
+	resume_value             Value
+	frame_active             bool
+	frames                   []GeneratorFrame
+	abrupt_return            bool
+	abrupt_return_value      Value
+	loop_active              bool
+	loop_stmt_index          int
+	loop_body_index          int
 }
 
 struct GeneratorControl {
@@ -191,6 +193,13 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 			}
 			continue
 		}
+		if slot.pending_yield_stmt {
+			runtime.complete_generator_pending_yield_stmt(mut slot)!
+			if completion := runtime.generator_completion_value(mut slot, has_closure, saved) {
+				return completion
+			}
+			continue
+		}
 		if slot.pending_return_yield {
 			return runtime.complete_generator_return_yield(mut slot, has_closure, saved)
 		}
@@ -253,6 +262,9 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 		slot.index++
 		if stmt.kind == .return_stmt && stmt.value.kind == .yield_expr {
 			return runtime.yield_generator_return_expr(mut slot, has_closure, saved, stmt.value)!
+		}
+		if generator_stmt_has_suspendable_yield_expr(stmt) {
+			return runtime.yield_generator_expr_stmt(mut slot, has_closure, saved, stmt)!
 		}
 		if stmt.kind == .yield_stmt {
 			if stmt.mode == 'delegate' {
@@ -379,6 +391,9 @@ fn (mut runtime Runtime) return_generator_slot(mut slot GeneratorSlot, args []Va
 	if slot.frame_active {
 		prepare_generator_abrupt_return(mut slot, value)
 		return runtime.resume_generator_slot(mut slot, [])!
+	}
+	if slot.pending_yield_stmt {
+		clear_generator_pending_yield_stmt(mut slot)
 	}
 	slot.done = true
 	slot.delegate_active = false
