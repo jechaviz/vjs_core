@@ -21,7 +21,19 @@ fn function_prototype_is_reference(value Value) bool {
 		return false
 	}
 	identity := object_identity(value) or { return false }
-	return identity == 'object:Function.prototype'
+	return identity == 'object:Function.prototype' || identity == 'object:other.Function.prototype'
+}
+
+fn function_prototype_callable_value(value Value) bool {
+	return function_prototype_is_reference(value)
+}
+
+fn (mut runtime Runtime) call_function_prototype_object(args []Expr) !Value {
+	runtime.eval_argument_values(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return undefined_value()
 }
 
 fn function_prototype_reference_property_value(value Value, key string) Value {

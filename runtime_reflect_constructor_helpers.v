@@ -142,6 +142,9 @@ fn reflect_constructed_fallback_prototype_name(value Value) string {
 	if is_async_generator_function(value) {
 		return 'AsyncGeneratorFunction'
 	}
+	if value.kind == .func {
+		return 'Function'
+	}
 	if value.kind == .date {
 		return 'Date'
 	}

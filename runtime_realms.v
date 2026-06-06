@@ -23,7 +23,34 @@ fn value_with_realm(base Value, realm string) Value {
 }
 
 fn other_realm_function_constructor() Value {
-	return function_with_metadata(native_function_value('OtherRealm.Function', 0), 'Function', 1)
+	return other_realm_function_constructor_with_global(undefined_value())
+}
+
+fn other_realm_function_constructor_with_global(global Value) Value {
+	mut constructor := other_realm_function_constructor_reference_with_global(global)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = other_realm_function_prototype_object_with_global(global)
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return value_with_realm(constructor.with_hidden_static_methods(hidden), other_realm_name)
+}
+
+fn other_realm_function_constructor_reference_with_global(global Value) Value {
+	mut constructor := function_with_metadata(native_function_value('OtherRealm.Function', 0),
+		'Function', 1)
+	if global.kind == .undefined {
+		return value_with_realm(constructor, other_realm_name)
+	}
+	mut hidden := constructor.hidden.clone()
+	hidden[realm_global_binding_key] = global
+	return value_with_realm(constructor.with_hidden_static_methods(hidden), other_realm_name)
+}
+
+fn other_realm_function_prototype_object_with_global(global Value) Value {
+	mut hidden := builtin_function_prototype_object().hidden.clone()
+	hidden['constructor'] = other_realm_function_constructor_reference_with_global(global)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'Function', 'other.Function.prototype')
 }
 
 fn other_realm_array_constructor() Value {
@@ -108,8 +135,13 @@ fn test262_create_realm_object() Value {
 }
 
 fn (mut runtime Runtime) test262_create_realm_object() Value {
+	mut global := runtime.object_value_with_identity(object_value(test262_create_realm_globals()))
+	mut fields := global.fields.clone()
+	fields['Function'] = other_realm_function_constructor_with_global(global)
+	global = runtime.object_value_preserve_identity(global, value_with_own_properties(global,
+		fields, global.hidden))
 	return object_value({
-		'global': runtime.object_value_with_identity(object_value(test262_create_realm_globals()))
+		'global': global
 	})
 }
 
@@ -360,8 +392,21 @@ fn is_array_constructor_intrinsic(value Value) bool {
 	return value.kind == .native_func && value.text == 'Global.Array'
 }
 
-fn (mut runtime Runtime) other_realm_function_value(args []Value) !Value {
-	return value_with_realm(runtime.function_constructor_value(args)!, other_realm_name)
+fn (mut runtime Runtime) other_realm_function_value(func Value, args []Value) !Value {
+	texts := runtime.dynamic_function_texts(args)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	global := func.hidden[realm_global_binding_key] or { undefined_value() }
+	closure := if global.kind == .undefined {
+		map[string]Value{}
+	} else {
+		runtime.realm_global_closure(global)
+	}
+	result := function_constructor_from_texts_with_closure(texts, closure) or {
+		return runtime.throw_syntax_error(err.msg())
+	}
+	return runtime.function_value_with_identity(value_with_realm(result, other_realm_name))
 }
 
 fn other_realm_array_buffer_constructor() Value {

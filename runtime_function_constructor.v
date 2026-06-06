@@ -7,8 +7,13 @@ fn function_constructor_value(values []Value) !Value {
 }
 
 fn function_constructor_from_texts(texts []string) !Value {
+	return function_constructor_from_texts_with_closure(texts, map[string]Value{})!
+}
+
+fn function_constructor_from_texts_with_closure(texts []string, closure map[string]Value) !Value {
 	if texts.len == 0 {
-		return function_value_with_name(function_value([], []), 'anonymous')
+		return function_value_with_name(function_value_with_closure([], [], '', [], closure),
+			'anonymous')
 	}
 	if texts.len == 1 {
 		if alias := function_constructor_typed_array_subclass_alias_body(texts[0]) {
@@ -27,7 +32,7 @@ fn function_constructor_from_texts(texts []string) !Value {
 	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
 	return function_value_with_name(function_value_with_closure(stmt.params, stmt.defaults,
-		stmt.rest, stmt.body, {}), 'anonymous')
+		stmt.rest, stmt.body, closure), 'anonymous')
 }
 
 fn dynamic_function_texts(values []Value) []string {

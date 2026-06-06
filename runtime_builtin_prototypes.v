@@ -4,6 +4,8 @@ fn builtin_function_object() Value {
 	mut value := function_with_metadata(global_native_function('Function'), 'Function', 1)
 	mut hidden := value.hidden.clone()
 	hidden['prototype'] = builtin_function_prototype_reference()
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
 	return value.with_hidden_static_methods(hidden)
 }
 

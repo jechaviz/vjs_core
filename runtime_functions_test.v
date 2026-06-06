@@ -22,10 +22,17 @@ fn test_runtime_dynamic_function_inherits_function_constructor() {
 }
 
 fn test_runtime_function_constructor_metadata_and_reserved_params() {
-	source := 'var caught = ""; try { new Function(null, "return true;"); } catch (e) { caught = e.name + ":" + (e instanceof SyntaxError); } Function.hasOwnProperty("length") + ":" + Function.length + ":" + Function.prototype.constructor.length + ":" + caught;'
+	source := 'var caught = ""; try { new Function(null, "return true;"); } catch (e) { caught = e.name + ":" + (e instanceof SyntaxError); } var d = Object.getOwnPropertyDescriptor(Function, "prototype"); var side = 0; var protoCall = Function.prototype(side = 1); Function.hasOwnProperty("length") + ":" + Function.length + ":" + Function.prototype.constructor.length + ":" + d.writable + ":" + d.configurable + ":" + protoCall + ":" + side + ":" + caught;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'true:1:1:SyntaxError:true'
+	assert result.value.display() == 'true:1:1:false:false:undefined:1:SyntaxError:true'
+}
+
+fn test_runtime_dynamic_function_reflect_construct_cross_realm_prototypes() {
+	source := 'var realmA = $262.createRealm().global; realmA.calls = 0; var realmB = $262.createRealm().global; var newTarget = new realmB.Function(); newTarget.prototype = null; var fn = Reflect.construct(realmA.Function, ["calls += 1;"], newTarget); (Object.getPrototypeOf(fn) === realmB.Function.prototype) + ":" + (Object.getPrototypeOf(fn.prototype) === realmA.Object.prototype) + ":" + (new fn() instanceof realmA.Object) + ":" + realmA.calls;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:1'
 }
 
 fn test_runtime_function_caller_rejects_strict_caller() {

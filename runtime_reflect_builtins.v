@@ -426,7 +426,7 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	} else if collection_constructor_is_lazy(target) {
 		result = runtime.new_collection_values(name, args)!
 	} else if target.text == 'OtherRealm.Function' {
-		result = runtime.other_realm_function_value(args)!
+		result = runtime.other_realm_function_value(target, args)!
 	} else if is_typed_array_native(target.text) {
 		result = runtime.typed_array_constructor_values(name, args)!
 	} else if is_array_buffer_native(target.text) {

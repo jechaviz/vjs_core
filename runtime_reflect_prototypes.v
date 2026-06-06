@@ -15,6 +15,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'Object' {
 		return builtin_object_prototype_object()
 	}
+	if constructor_name == 'Function' && realm == other_realm_name {
+		return other_realm_function_prototype_object_with_global(undefined_value())
+	}
+	if constructor_name == 'Function' {
+		return builtin_function_prototype_object()
+	}
 	if constructor_name == 'Boolean' && realm == other_realm_name {
 		return other_realm_boolean_prototype_object()
 	}

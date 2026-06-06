@@ -19,6 +19,9 @@ fn (mut runtime Runtime) call_function_like_member(target Expr, base Value, args
 			return runtime.call_native_function_values_with_this(method,
 				runtime.eval_argument_values(args)!, base)
 		}
+		if function_prototype_callable_value(method) {
+			return runtime.call_function_prototype_object(args)
+		}
 		if optional_method && method.is_nullish() {
 			return undefined_value()
 		}
@@ -35,6 +38,9 @@ fn (mut runtime Runtime) call_function_like_member(target Expr, base Value, args
 		if method.kind == .native_func {
 			return runtime.call_native_function_values_with_this(method,
 				runtime.eval_argument_values(args)!, base)
+		}
+		if function_prototype_callable_value(method) {
+			return runtime.call_function_prototype_object(args)
 		}
 		if optional_method && method.is_nullish() {
 			return undefined_value()

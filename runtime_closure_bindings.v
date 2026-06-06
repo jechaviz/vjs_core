@@ -222,6 +222,7 @@ fn (mut runtime Runtime) sync_closure_to_live_bindings(closure map[string]Value)
 		}
 		runtime.update_live_binding_if_present(name, value)
 	}
+	runtime.sync_realm_global_closure(closure)
 }
 
 fn (mut runtime Runtime) update_live_binding_if_present(name string, value Value) {

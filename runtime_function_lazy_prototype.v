@@ -19,7 +19,8 @@ fn user_function_virtual_prototype_value(value Value, key string) Value {
 	if id := function_identity(value) {
 		hidden[object_identity_key] = string_value('object:Function.prototype:${id}')
 	}
-	return object_value_with_hidden({}, hidden, '')
+	return object_value_with_prototype({}, hidden, default_realm_prototype(value_realm(value),
+		'Object'), '')
 }
 
 fn user_function_virtual_prototype_own_property(value Value, key string) OwnProperty {

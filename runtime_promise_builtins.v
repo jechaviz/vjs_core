@@ -250,7 +250,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.proxy_revoke_native(func.text)
 	}
 	if func.text == 'OtherRealm.Function' {
-		return runtime.other_realm_function_value(args)
+		return runtime.other_realm_function_value(func, args)
 	}
 	if func.text == 'OtherRealm.eval' {
 		if args.len == 0 || args[0].kind != .str {
