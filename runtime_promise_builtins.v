@@ -581,7 +581,3 @@ fn (runtime Runtime) promise_slot_index(value Value) !int {
 	}
 	return slot
 }
-
-fn is_callable(value Value) bool {
-	return value.kind == .func || value.kind == .native_func
-}

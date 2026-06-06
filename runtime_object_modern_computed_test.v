@@ -26,3 +26,10 @@ fn test_runtime_object_async_computed_method_name() {
 	assert result.ok
 	assert result.value.display() == 'function'
 }
+
+fn test_runtime_object_computed_function_key_uses_to_property_key() {
+	source := 'let g = { [ { a(){} }.a ](){ } }["a(){}"]; typeof g + ":" + Function.prototype.toString.call(g);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:[ { a(){} }.a ](){ }'
+}

@@ -508,6 +508,9 @@ fn (mut runtime Runtime) call_callable_value(target Value, args []Value, this_ar
 	if target.kind == .native_func {
 		return runtime.call_native_function_values_with_this(target, args, effective_this)
 	}
+	if target.kind == .proxy {
+		return runtime.call_proxy_value(target, args, effective_this)
+	}
 	return runtime.throw_type_error('target is not callable')
 }
 

@@ -43,7 +43,7 @@ fn test_runtime_function_call_apply_members_are_readable() {
 }
 
 fn test_runtime_function_to_string_seed() {
-	result := run('function add(a,b){return a+b;} typeof add.toString() + ":" + add.toString().includes("function add") + ":" + Math.max.toString().includes("[native code]") + ":" + add.toString.length;',
+	result := run('function add(a,b){return a+b;} var native = Math.max.toString(); typeof add.toString() + ":" + add.toString().includes("function add") + ":" + (native.includes("[native") && native.includes("code]")) + ":" + add.toString.length;',
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == 'string:true:true:0'

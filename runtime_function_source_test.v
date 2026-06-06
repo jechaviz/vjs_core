@@ -34,3 +34,17 @@ fn test_runtime_function_to_string_preserves_class_declaration_source() {
 	assert result.ok, result.error
 	assert result.value.display() == 'class /* a */ A /* b */ { /* c */ }'
 }
+
+fn test_runtime_function_to_string_accepts_callable_proxy_as_native() {
+	source := 'var source = Function.prototype.toString.call(new Proxy(() => {}, {})); source.indexOf("[native") >= 0 && source.indexOf("=>") < 0;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
+fn test_runtime_function_to_string_accepts_proxy_function_apply_member() {
+	source := 'var fn = new Proxy(() => {}, { apply() {} }).apply; Function.prototype.toString.call(fn).indexOf("[native") >= 0;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}

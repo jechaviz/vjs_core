@@ -42,10 +42,7 @@ fn (mut runtime Runtime) call_index_member_with_mode(target Expr, args []Expr, o
 	if optional_method && method.is_nullish() {
 		return undefined_value()
 	}
-	if method.kind == .func {
-		return runtime.call_user_function(method, args, base, false)
-	}
-	if method.kind == .native_func {
+	if is_callable(method) {
 		result, updated_this, updated := runtime.call_callable_value_with_this_update(method,
 			runtime.eval_argument_values(args)!, base)!
 		if updated && target.args[0].kind == .identifier {

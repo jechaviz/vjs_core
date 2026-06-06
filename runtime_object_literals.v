@@ -68,7 +68,11 @@ fn (mut runtime Runtime) computed_object_entry_key(expr Expr, index int) !string
 	if index >= expr.key_exprs.len {
 		return error('computed object key missing')
 	}
-	return property_key(runtime.eval_expr(expr.key_exprs[index])!)
+	key := runtime.eval_expr(expr.key_exprs[index])!
+	if runtime.throwing {
+		return ''
+	}
+	return runtime.property_key_value(key)!
 }
 
 fn (mut runtime Runtime) array(expr Expr) !Value {

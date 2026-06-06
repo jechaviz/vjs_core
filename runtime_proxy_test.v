@@ -48,3 +48,17 @@ fn test_runtime_array_is_array_observes_proxy_target_and_revocation() {
 	assert result.ok
 	assert result.value.display() == 'true:TypeError'
 }
+
+fn test_runtime_callable_proxy_forwards_to_target_without_apply_trap() {
+	result := run('var p = new Proxy(function(x) { return x + 1; }, {}); p(4);', empty_dom(),
+		strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '5'
+}
+
+fn test_runtime_callable_proxy_uses_apply_trap() {
+	source := 'var seen = ""; var p = new Proxy(function() { return 1; }, { apply: function(t, thisArg, args) { seen = String(thisArg) + ":" + args[0] + ":" + args[1]; return 9; } }); p(2, 3) + ":" + seen;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '9:undefined:2:3'
+}

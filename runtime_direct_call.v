@@ -25,11 +25,9 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 		return runtime.call_super_constructor(expr.args[1..])!
 	}
 	value := runtime.eval_expr(target)!
-	if value.kind == .func {
-		return runtime.call_user_function(value, expr.args[1..], undefined_value(), false)!
-	}
-	if value.kind == .native_func {
-		return runtime.call_native_function(value, expr.args[1..])!
+	if is_callable(value) {
+		return runtime.call_callable_value(value, runtime.eval_argument_values(expr.args[1..])!,
+			undefined_value())
 	}
 	if function_prototype_callable_value(value) {
 		return runtime.call_function_prototype_object(expr.args[1..])
@@ -52,11 +50,9 @@ fn (mut runtime Runtime) optional_call(expr Expr) !Value {
 	if value.is_nullish() {
 		return undefined_value()
 	}
-	if value.kind == .func {
-		return runtime.call_user_function(value, expr.args[1..], undefined_value(), false)!
-	}
-	if value.kind == .native_func {
-		return runtime.call_native_function(value, expr.args[1..])!
+	if is_callable(value) {
+		return runtime.call_callable_value(value, runtime.eval_argument_values(expr.args[1..])!,
+			undefined_value())
 	}
 	if function_prototype_callable_value(value) {
 		return runtime.call_function_prototype_object(expr.args[1..])

@@ -142,11 +142,27 @@ fn (mut runtime Runtime) proxy_trap_value(handler Value, name string) !Value {
 }
 
 fn is_proxy_trap_callable(trap Value) bool {
-	return trap.kind == .func || trap.kind == .native_func
+	return is_callable(trap)
 }
 
 fn (mut runtime Runtime) call_proxy_trap_value(trap Value, args []Value) !Value {
 	return runtime.call_callable_value_preserving_this_update(trap, args, undefined_value())
+}
+
+fn (mut runtime Runtime) call_proxy_value(base Value, args []Value, this_arg Value) !Value {
+	if runtime.proxy_is_revoked(base) {
+		return runtime.throw_type_error('Proxy has been revoked')
+	}
+	target := runtime.proxy_target_live(base)
+	if !is_callable(target) {
+		return runtime.throw_type_error('Proxy target is not callable')
+	}
+	handler := proxy_handler(base)
+	trap := runtime.proxy_trap_value(handler, 'apply')!
+	if is_proxy_trap_callable(trap) {
+		return runtime.call_proxy_trap_value(trap, [target, this_arg, array_value(args)])
+	}
+	return runtime.call_callable_value(target, args, this_arg)
 }
 
 fn (mut runtime Runtime) proxy_get(base Value, key string) !Value {
@@ -252,14 +268,11 @@ fn (mut runtime Runtime) proxy_delete_property(base Value, key string) !bool {
 
 fn (mut runtime Runtime) call_proxy_member(target Expr, base Value, args []Expr, optional_method bool) !Value {
 	method := runtime.proxy_get(base, target.value)!
-	if method.kind == .func {
-		return runtime.call_user_function(method, args, base, false)
-	}
-	if method.kind == .native_func {
-		return runtime.call_native_function(method, args)
-	}
 	if optional_method && method.is_nullish() {
 		return undefined_value()
+	}
+	if is_callable(method) {
+		return runtime.call_callable_value(method, runtime.eval_argument_values(args)!, base)
 	}
 	return error('unsupported Proxy member call ${target.value}')
 }
