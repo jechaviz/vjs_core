@@ -49,6 +49,13 @@ fn test_runtime_bigint_static_methods_are_hidden() {
 	assert result.value.display() == 'function:function:0:true'
 }
 
+fn test_runtime_bigint_constructor_and_prototype_metadata() {
+	source := 'function isConstructor(f) { try { Reflect.construct(function(){}, [], f); return true; } catch (e) { return false; } } var newName = ""; try { new BigInt({ valueOf: function() { throw new Test262Error(); } }); } catch (e) { newName = e.name; } var desc = Object.getOwnPropertyDescriptor(BigInt.prototype, Symbol.toStringTag); isConstructor(BigInt) + ":" + newName + ":" + (Object.getPrototypeOf(BigInt.prototype) === Object.prototype) + ":" + desc.value + ":" + desc.writable + ":" + desc.enumerable + ":" + desc.configurable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:TypeError:true:BigInt:false:false:true'
+}
+
 fn test_runtime_bigint_as_int_uint_n() {
 	result := run('BigInt.asUintN(8, BigInt(-1)) + ":" + BigInt.asIntN(8, BigInt(255)) + ":" + BigInt.asUintN(1, -3n) + ":" + BigInt.asIntN(1, 1n) + ":" + BigInt.asUintN(2, -1n) + ":" + BigInt.asIntN(2, 3n) + ":" + BigInt.asIntN(4, 12345678901234567890003n) + ":" + BigInt.asUintN(4, 12345678901234567890003n);',
 		empty_dom(), strict_policy())

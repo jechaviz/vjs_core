@@ -10,6 +10,9 @@ fn lazy_reference_object_own_property(base Value, key string) OwnProperty {
 	if disposable_stack_prototype_is_reference(base) {
 		return disposable_stack_prototype_own_property(base, key)
 	}
+	if bigint_prototype_is_reference(base) {
+		return bigint_prototype_own_property(base, key)
+	}
 	value := lazy_reference_object_property_value(base, key)
 	if value.kind == .undefined {
 		return OwnProperty{}

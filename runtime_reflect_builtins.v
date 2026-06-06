@@ -386,7 +386,9 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	mut result := undefined_value()
 	mut prechecked_prototype := undefined_value()
 	mut has_prechecked_prototype := false
-	if name == 'Iterator' {
+	if name == 'BigInt' {
+		return runtime.throw_type_error('BigInt is not a constructor')
+	} else if name == 'Iterator' {
 		if reflect_same_constructor(target, new_target) {
 			return runtime.throw_type_error('Iterator constructor requires a distinct newTarget')
 		}

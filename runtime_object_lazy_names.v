@@ -156,6 +156,9 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 	if promise_prototype_is_reference(base) {
 		append_unique_property_key(mut keys, to_string_tag_key, mut index)
 	}
+	if bigint_prototype_is_reference(base) {
+		append_unique_property_key(mut keys, to_string_tag_key, mut index)
+	}
 	if collection_prototype_is_reference(base) {
 		append_unique_property_key(mut keys, to_string_tag_key, mut index)
 	}
@@ -165,7 +168,8 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 	if disposable_stack_prototype_is_reference(base) {
 		append_unique_property_key(mut keys, to_string_tag_key, mut index)
 		if base.text == 'AsyncDisposableStack' {
-			append_unique_property_key(mut keys, property_key(symbol_async_dispose_value()), mut index)
+			append_unique_property_key(mut keys, property_key(symbol_async_dispose_value()), mut
+				index)
 		} else {
 			append_unique_property_key(mut keys, property_key(symbol_dispose_value()), mut index)
 		}

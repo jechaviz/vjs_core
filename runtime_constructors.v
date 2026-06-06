@@ -13,6 +13,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 	}
 	func := runtime.eval_expr(target)!
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		if func.text == 'Global.BigInt' {
+			return runtime.throw_type_error('BigInt is not a constructor')
+		}
 		if is_temporal_native_constructor(func.text) {
 			return runtime.temporal_construct_values(func.text, []Value{})!
 		}
@@ -42,6 +45,9 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 	}
 	if target.args[0].kind == .identifier {
 		name := target.args[0].value
+		if name == 'BigInt' {
+			return runtime.throw_type_error('BigInt is not a constructor')
+		}
 		if is_global_object_array_constructor(name) {
 			return runtime.call_global_builtin(name, target.args[1..])
 		}
@@ -164,8 +170,14 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	if is_disposable_stack_constructor(name) {
 		return runtime.new_disposable_stack(name, []Expr{})!
 	}
+	if name == 'BigInt' {
+		return runtime.throw_type_error('BigInt is not a constructor')
+	}
 	func := runtime.lookup(name)!
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
+		if func.text == 'Global.BigInt' {
+			return runtime.throw_type_error('BigInt is not a constructor')
+		}
 		if is_temporal_native_constructor(func.text) {
 			return runtime.temporal_construct_values(func.text, []Value{})!
 		}
@@ -208,15 +220,15 @@ fn is_global_object_array_constructor(name string) bool {
 
 fn is_constructible_global_native(name string) bool {
 	return name == 'Global.Object' || name == 'Global.Array'
-		|| name == 'Global.Error' || name == 'Global.AggregateError'
-		|| name == 'Global.EvalError' || name == 'Global.RangeError'
-		|| name == 'Global.ReferenceError' || name == 'Global.SyntaxError'
-		|| name == 'Global.TypeError' || name == 'Global.URIError'
-		|| name == 'Global.SuppressedError' || name == 'Global.RegExp'
-		|| name == 'Global.Proxy' || name == 'Global.Iterator'
-		|| name == 'Global.Date' || name == 'OtherRealm.RegExp'
-		|| name == 'Velo.RegExpSubclass' || name == 'Global.Function'
-		|| name == async_function_constructor_native
+		|| name == 'Global.BigInt' || name == 'Global.Error'
+		|| name == 'Global.AggregateError' || name == 'Global.EvalError'
+		|| name == 'Global.RangeError' || name == 'Global.ReferenceError'
+		|| name == 'Global.SyntaxError' || name == 'Global.TypeError'
+		|| name == 'Global.URIError' || name == 'Global.SuppressedError'
+		|| name == 'Global.RegExp' || name == 'Global.Proxy'
+		|| name == 'Global.Iterator' || name == 'Global.Date'
+		|| name == 'OtherRealm.RegExp' || name == 'Velo.RegExpSubclass'
+		|| name == 'Global.Function' || name == async_function_constructor_native
 		|| name == other_realm_async_function_constructor_native
 		|| name == async_generator_function_constructor_native
 		|| name == other_realm_async_generator_function_constructor_native

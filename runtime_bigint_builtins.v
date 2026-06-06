@@ -263,22 +263,22 @@ fn (mut runtime Runtime) call_bigint_member(name string, base Value, args []Expr
 }
 
 fn builtin_bigint_prototype_object() Value {
-	return builtin_object_with_identity({}, {
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := {
 		'constructor':    global_native_function('BigInt')
 		'toLocaleString': bigint_prototype_native_function('toLocaleString', 0)
 		'toString':       bigint_prototype_native_function('toString', 1)
 		'valueOf':        bigint_prototype_native_function('valueOf', 0)
-	}, 'BigInt', 'BigInt.prototype')
+	}
+	hidden[tag_key] = string_value('BigInt')
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_reference(),
+		'BigInt', 'BigInt.prototype')
 }
 
 fn builtin_bigint_prototype_reference() Value {
-	return Value{
-		kind:   .object
-		text:   'BigInt'
-		hidden: {
-			object_identity_key: string_value('object:BigInt.prototype')
-		}
-	}
+	return builtin_object_with_shallow_prototype_identity({}, {},
+		builtin_object_prototype_reference(), 'BigInt', 'BigInt.prototype')
 }
 
 fn bigint_prototype_is_reference(value Value) bool {
@@ -295,12 +295,26 @@ fn bigint_prototype_reference_property_value(value Value, key string) Value {
 	}
 	return match key {
 		'constructor' { global_native_function('BigInt') }
+		property_key(symbol_to_string_tag_value()) { string_value('BigInt') }
 		else { bigint_prototype_member_value(key) }
 	}
 }
 
 fn bigint_prototype_reference_has_property(value Value, key string) bool {
 	return bigint_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn bigint_prototype_own_property(value Value, key string) OwnProperty {
+	property := bigint_prototype_reference_property_value(value, key)
+	if property.kind == .undefined {
+		return OwnProperty{}
+	}
+	return OwnProperty{
+		exists:       true
+		value:        property
+		writable:     key != property_key(symbol_to_string_tag_value())
+		configurable: true
+	}
 }
 
 fn bigint_prototype_method_names() []string {
