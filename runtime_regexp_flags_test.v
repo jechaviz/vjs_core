@@ -56,6 +56,19 @@ fn test_runtime_regexp_unicode_and_sticky_flags() {
 	assert result.value.display() == 'true:true:u:uy:true:a@2'
 }
 
+fn test_runtime_regexp_unicode_and_hex_escape_sequences() {
+	assert regexp_pcre_unicode_escapes('\\u0066') == 'f'
+	assert regexp_pcre_unicode_escapes('[\\u0066]') == '[f]'
+	assert regexp_pcre_unicode_escapes('\\u002e') == '\\.'
+	re := compile_regexp(regexp_value('\\u0066', '')) or { panic(err.msg()) }
+	compiled_match := re.find('f') or { panic('missing compiled unicode escape match') }
+	assert compiled_match.start == 0
+	source := '(/\\u0066/.test("f")) + ":" + (/[\\u0066]/.test("f")) + ":" + (/\\x66/.test("f")) + ":" + (/[\\u0009\\u000B\\u000C\\u0020\\u00A0\\uFEFF]/.test(" ")) + ":" + (/\\u002e/.test(".") && !/\\u002e/.test("x")) + ":" + (/[\\u002d]/.test("-")) + ":" + (/\\uD800[\\uDC00-\\uDC0B]/.test("[") === false);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:true:true:true:true'
+}
+
 fn test_runtime_regexp_unicode_sets_flag_seed() {
 	result := run('var v = /a/v; var ordered = new RegExp("x", "yv"); v.test("a") + ":" + v.unicodeSets + ":" + v.unicode + ":" + v.flags + ":" + ordered.flags;',
 		empty_dom(), strict_policy())

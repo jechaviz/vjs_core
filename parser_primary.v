@@ -67,8 +67,10 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 			body:     with_param_prologue(body, params)
 			source:   p.source_from(start)
 		}
-	} else if p.match_name('class') {
-		expr = p.parse_class_expression_after_class()!
+	} else if p.check_name('class') {
+		start := p.peek().pos
+		p.advance()
+		expr = p.parse_class_expression_after_class(start)!
 	} else if p.match_kind(.name) {
 		expr = identifier(p.previous().lit)
 	} else if p.match_kind(.lparen) {
@@ -87,7 +89,7 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 	return expr
 }
 
-fn (mut p Parser) parse_class_expression_after_class() !Expr {
+fn (mut p Parser) parse_class_expression_after_class(start int) !Expr {
 	mut name := ''
 	if p.check(.name) && !p.check_name('extends') {
 		name = p.advance().lit
@@ -109,6 +111,7 @@ fn (mut p Parser) parse_class_expression_after_class() !Expr {
 		methods:  parsed.methods
 		fields:   parsed.fields
 		post:     parsed.post
+		source:   p.source_from(start)
 	}
 }
 

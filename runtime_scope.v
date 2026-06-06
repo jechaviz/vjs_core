@@ -155,9 +155,9 @@ fn (mut runtime Runtime) assign_identifier(name string, value Value) !Value {
 }
 
 fn (mut runtime Runtime) assign_name(name string, value Value) Value {
-	bound := runtime.bound_value_for_name(name, value)
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		if previous := runtime.scopes[offset].values[name] {
+			bound := runtime.bound_value_for_existing_name(name, value, previous)
 			runtime.scopes[offset].values[name] = bound
 			runtime.sync_scope_closure_binding(offset, name, bound)
 			if runtime.scopes[offset].is_closure {
@@ -172,6 +172,7 @@ fn (mut runtime Runtime) assign_name(name string, value Value) Value {
 			return bound
 		}
 	}
+	bound := runtime.bound_value_for_name(name, value)
 	runtime.declare_var(name, bound)
 	return bound
 }
@@ -194,16 +195,22 @@ fn (mut runtime Runtime) sync_scope_closure_binding(offset int, name string, bou
 
 fn (mut runtime Runtime) propagate_closure_assignment(name string, value Value, start int) {
 	for offset := start; offset >= 0; offset-- {
-		if runtime.scopes[offset].is_closure {
-			continue
-		}
-		if _ := runtime.scopes[offset].values[name] {
+		if current := runtime.scopes[offset].values[name] {
+			if !binding_identity_matches_or_untracked(current, value) {
+				continue
+			}
 			runtime.scopes[offset].values[name] = value
+			if runtime.scopes[offset].is_closure {
+				continue
+			}
 			runtime.sync_scope_closure_binding(offset, name, value)
 			if offset == 0 {
 				runtime.sync_global_binding_property(name, value)
 			}
 			return
+		}
+		if !runtime.scopes[offset].is_closure {
+			continue
 		}
 	}
 }

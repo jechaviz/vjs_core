@@ -11,20 +11,26 @@ struct ParsedClassBody {
 }
 
 fn (mut p Parser) parse_class_stmt() !Stmt {
+	start := p.previous().pos
+	return p.parse_class_stmt_with_start(start)
+}
+
+fn (mut p Parser) parse_class_stmt_with_start(start int) !Stmt {
 	name := p.consume(.name, 'class name')!.lit
-	return p.parse_class_stmt_with_name(name)
+	return p.parse_class_stmt_with_name(name, start)
 }
 
 fn (mut p Parser) parse_class_stmt_with_default_name(default_name string) !Stmt {
+	start := p.previous().pos
 	name := if p.check(.name) && !p.check_name('extends') {
 		p.advance().lit
 	} else {
 		default_name
 	}
-	return p.parse_class_stmt_with_name(name)
+	return p.parse_class_stmt_with_name(name, start)
 }
 
-fn (mut p Parser) parse_class_stmt_with_name(name string) !Stmt {
+fn (mut p Parser) parse_class_stmt_with_name(name string, start int) !Stmt {
 	parent := if p.match_name('extends') {
 		p.parse_class_extends_expr()!
 	} else {
@@ -42,6 +48,7 @@ fn (mut p Parser) parse_class_stmt_with_name(name string) !Stmt {
 		methods:  parsed.methods
 		fields:   parsed.fields
 		post:     parsed.post
+		source:   p.source_from(start)
 	}
 }
 

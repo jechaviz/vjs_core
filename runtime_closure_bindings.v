@@ -1,10 +1,8 @@
 module veloscript_core
 
 fn (mut runtime Runtime) bound_value_for_name(name string, value Value) Value {
-	reference := runtime.binding_reference_value(value)
-	bound := runtime.value_with_closure_binding(reference, name, reference)
-	runtime.refresh_bound_root_identity(bound)
-	return bound
+	binding_id := binding_identity(value) or { runtime.next_binding_identity() }
+	return runtime.bound_value_for_name_with_binding(name, value, binding_id)
 }
 
 fn (mut runtime Runtime) refresh_bound_root_identity(value Value) {
@@ -228,15 +226,22 @@ fn (mut runtime Runtime) sync_closure_to_live_bindings(closure map[string]Value)
 fn (mut runtime Runtime) update_live_binding_if_present(name string, value Value) {
 	bound := runtime.bound_value_for_name(name, value)
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
-		if runtime.scopes[offset].is_closure {
-			continue
-		}
-		if _ := runtime.scopes[offset].values[name] {
+		if current := runtime.scopes[offset].values[name] {
+			if !binding_identity_matches_or_untracked(current, bound) {
+				continue
+			}
 			runtime.scopes[offset].values[name] = bound
+			if runtime.scopes[offset].is_closure {
+				continue
+			}
+			runtime.sync_scope_closure_binding(offset, name, bound)
 			if offset == 0 {
 				runtime.sync_global_binding_property(name, bound)
 			}
 			return
+		}
+		if !runtime.scopes[offset].is_closure {
+			continue
 		}
 	}
 }

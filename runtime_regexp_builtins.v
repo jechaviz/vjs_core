@@ -65,7 +65,8 @@ fn regexp_compiled_pattern(pattern string, flags string) !string {
 	} else {
 		regexp_annex_b_extended_pattern_chars(class_pattern)
 	}
-	compiled_pattern := regexp_pattern_without_named_groups(extended_pattern)
+	compiled_pattern :=
+		regexp_pcre_unicode_escapes(regexp_pattern_without_named_groups(extended_pattern))
 	if compiled_flags == '' {
 		return compiled_pattern
 	}
@@ -367,8 +368,8 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 			if runtime.throwing {
 				return undefined_value()
 			}
-			updated := runtime.regexp_value_preserve_identity(base,
-				regexp_reinitialized_value(base, compiled))
+			updated := runtime.regexp_value_preserve_identity(base, regexp_reinitialized_value(base,
+				compiled))
 			reset_value := runtime.regexp_reset_last_index_or_throw(updated)
 			reset := if runtime.throwing {
 				updated

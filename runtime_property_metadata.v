@@ -49,6 +49,7 @@ fn is_core_internal_storage_key(key string) bool {
 		array_identity_key,
 		object_identity_key,
 		function_identity_key,
+		binding_identity_key,
 		collection_identity_key,
 		array_buffer_identity_key,
 		arrow_function_this_key,

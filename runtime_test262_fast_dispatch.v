@@ -17,6 +17,9 @@ fn test262_handled_fast_path(value Value) Test262FastPathResult {
 }
 
 fn (mut runtime Runtime) call_test262_user_function_fast_path(func Value, arg_values []Value) !Test262FastPathResult {
+	if func.text == 'validateNativeFunctionSource' {
+		return test262_handled_fast_path(runtime.test262_validate_native_function_source(arg_values)!)
+	}
 	if func.text == 'StringSubstr' && test262_string_substr_args(arg_values) {
 		text := arg_values[0].text
 		return test262_handled_fast_path(runtime.string_substr_value(text, arg_values[1..])!)

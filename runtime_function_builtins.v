@@ -249,13 +249,24 @@ fn function_source_text(target Value) string {
 	}
 	if target.kind == .native_func {
 		name := if is_bound_function(target) { '' } else { function_display_name(target) }
-		return 'function ${name}() { [native code] }'
+		return native_function_source_text(name)
 	}
 	if target.kind != .func {
-		return 'function () { [native code] }'
+		return native_function_source_text('')
 	}
 	name := function_display_name(target)
-	return 'function ${name}() { [native code] }'
+	return native_function_source_text(name)
+}
+
+fn native_function_source_text(name string) string {
+	if name == '' {
+		return 'function(){[native/* */code]}'
+	}
+	return 'function/* */${native_function_source_name(name)}(){[native/* */code]}'
+}
+
+fn native_function_source_name(name string) string {
+	return name.replace(' ', '/* */')
 }
 
 fn (mut runtime Runtime) function_call_values(target Value, values []Value) !Value {

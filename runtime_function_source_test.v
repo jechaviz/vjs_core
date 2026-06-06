@@ -27,3 +27,10 @@ fn test_runtime_function_to_string_preserves_static_async_generator_class_method
 	assert result.ok, result.error
 	assert result.value.display() == 'async /* a */ * /* b */ f /* c */ ( /* d */ ) /* e */ { /* f */ }'
 }
+
+fn test_runtime_function_to_string_preserves_class_declaration_source() {
+	source := '/* before */class /* a */ A /* b */ { /* c */ }/* after */ A.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'class /* a */ A /* b */ { /* c */ }'
+}

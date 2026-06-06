@@ -21,6 +21,13 @@ fn test_runtime_closure_state_persists_between_calls() {
 	assert result.value.display() == '1:2'
 }
 
+fn test_runtime_nested_closure_mutation_updates_active_sibling_closure() {
+	source := 'function outer() { var pos = 18; var bump = function() { pos = 23; }; var read = function() { bump(); return pos; }; var eat = function() { if (read() === 23) { pos += 4; return pos; } return -1; }; return eat() + ":" + pos; } outer();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '27:27'
+}
+
 fn test_runtime_function_declaration_closure_sees_final_var_binding() {
 	result := run('(function(){ var x = 7; function read(){ return x; } return read; })()();',
 		empty_dom(), strict_policy())

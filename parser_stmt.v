@@ -43,8 +43,10 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			source:   p.source_from(start)
 		}
 	}
-	if p.match_name('class') {
-		return p.parse_class_stmt()
+	if p.check_name('class') {
+		start := p.peek().pos
+		p.advance()
+		return p.parse_class_stmt_with_start(start)
 	}
 	if p.match_name('export') {
 		return p.parse_export_stmt()

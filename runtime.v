@@ -93,6 +93,7 @@ mut:
 	array_next_id                         int
 	object_next_id                        int
 	function_next_id                      int
+	binding_next_id                       int
 	collection_next_id                    int
 	date_next_id                          int
 	regexp_next_id                        int
@@ -245,7 +246,8 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			runtime.eval_expr(stmt.value)!
 		}
 		.var_decl {
-			value := runtime.eval_expr(stmt.value)!
+			raw_value := runtime.eval_expr(stmt.value)!
+			value := inferred_binding_initializer_value(stmt.name, stmt.value, raw_value)
 			if stmt.mode == 'using' {
 				return runtime.declare_using(stmt.name, value)
 			}
@@ -322,8 +324,8 @@ fn (mut runtime Runtime) eval_stmt(stmt Stmt) !Value {
 			undefined_value()
 		}
 		.class_decl {
-			runtime.declare(stmt.name, function_value_with_name(runtime.scoped_class_value(stmt)!,
-				stmt.name))
+			value := function_value_with_name(runtime.scoped_class_value(stmt)!, stmt.name)
+			runtime.declare(stmt.name, function_with_parsed_source(value, stmt.source))
 			undefined_value()
 		}
 		.block {
@@ -394,8 +396,9 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 				methods:  expr.methods
 				fields:   expr.fields
 				post:     expr.post
+				source:   expr.source
 			}
-			runtime.scoped_class_value(stmt)!
+			function_with_parsed_source(runtime.scoped_class_value(stmt)!, expr.source)
 		}
 		.template {
 			runtime.template(expr)!
