@@ -56,6 +56,13 @@ fn test_runtime_function_apply_boxes_non_strict_primitive_this_arg() {
 	assert result.value.display() == 'undefined:true:[object Number]'
 }
 
+fn test_runtime_function_prototype_arguments_is_restricted_accessor() {
+	source := 'var d = Object.getOwnPropertyDescriptor(Function.prototype, "arguments"); var callee = (function(){ "use strict"; return Object.getOwnPropertyDescriptor(arguments, "callee").get; })(); var getErr = ""; try { Function.prototype.arguments; } catch(e) { getErr = e.name + ":" + (e instanceof TypeError); } var setErr = ""; try { Function.prototype.arguments = 1; } catch(e) { setErr = e.name + ":" + (e instanceof TypeError); } typeof d.get + ":" + (d.get === d.set) + ":" + (d.get === callee) + ":" + d.enumerable + ":" + d.configurable + ":" + getErr + ":" + setErr;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:true:true:false:true:TypeError:true:TypeError:true'
+}
+
 fn test_runtime_function_caller_rejects_strict_caller() {
 	source := 'function g() { return g.caller; } function f() { "use strict"; return g(); } var seen = ""; try { f(); } catch (e) { seen = e.name + ":" + (e instanceof TypeError); } seen;'
 	result := run(source, empty_dom(), strict_policy())

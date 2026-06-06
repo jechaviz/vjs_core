@@ -111,12 +111,22 @@ pub fn array_value(items []Value) Value {
 }
 
 pub fn arguments_value(items []Value) Value {
+	return arguments_value_with_strict(items, false)
+}
+
+pub fn arguments_value_with_strict(items []Value, strict bool) Value {
+	mut hidden := {
+		'length': number_value(items.len)
+	}
+	if strict {
+		thrower := restricted_function_thrower_value()
+		hidden[accessor_get_key('callee')] = thrower
+		hidden[accessor_set_key('callee')] = thrower
+	}
 	return Value{
 		kind:   .array
 		text:   'Arguments'
-		hidden: {
-			'length': number_value(items.len)
-		}
+		hidden: hidden
 		items:  items.clone()
 	}
 }

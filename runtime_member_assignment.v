@@ -36,6 +36,14 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		runtime.assign_named_object_member(base_expr.value, base, target.value, value)!
 		return handled_member_assign(value)
 	}
+	if base_expr.kind != .identifier && is_ecmascript_object_value(base) {
+		if runtime.object_set_property_value(base, target.value, value)! {
+			return handled_member_assign(value)
+		}
+		if runtime.throwing {
+			return handled_member_assign(undefined_value())
+		}
+	}
 	if base_expr.kind == .identifier && base.kind == .date {
 		runtime.assign_named_own_member(base_expr.value, base, target.value, value)!
 		return handled_member_assign(value)

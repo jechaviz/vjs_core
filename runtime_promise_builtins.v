@@ -210,6 +210,9 @@ fn (mut runtime Runtime) call_native_function(func Value, args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !Value {
+	if func.text == restricted_function_thrower_native {
+		return runtime.throw_type_error('restricted function property')
+	}
 	if is_bound_function(func) {
 		return runtime.call_bound_function_values(func, args)
 	}

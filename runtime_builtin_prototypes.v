@@ -10,12 +10,17 @@ fn builtin_function_object() Value {
 }
 
 fn builtin_function_prototype_object() Value {
+	thrower := restricted_function_thrower_value()
 	mut hidden := {
-		'constructor': global_native_function('Function')
-		'call':        function_member_value('call')
-		'apply':       function_member_value('apply')
-		'bind':        function_member_value('bind')
-		'toString':    function_member_value('toString')
+		'constructor':                 global_native_function('Function')
+		'call':                        function_member_value('call')
+		'apply':                       function_member_value('apply')
+		'bind':                        function_member_value('bind')
+		'toString':                    function_member_value('toString')
+		accessor_get_key('caller'):    thrower
+		accessor_set_key('caller'):    thrower
+		accessor_get_key('arguments'): thrower
+		accessor_set_key('arguments'): thrower
 	}
 	has_instance_key := function_symbol_has_instance_key()
 	hidden[has_instance_key] = function_member_value(has_instance_key)

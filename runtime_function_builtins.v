@@ -1,6 +1,7 @@
 module veloscript_core
 
 const bound_function_native = '__bound_function__'
+const restricted_function_thrower_native = 'Intrinsic.ThrowTypeError'
 
 struct BoundFunctionSlot {
 	target   Value
@@ -15,6 +16,11 @@ fn has_function_member(name string) bool {
 
 fn function_prototype_method_names() []string {
 	return ['constructor', 'call', 'apply', 'bind', 'toString']
+}
+
+fn restricted_function_thrower_value() Value {
+	return function_with_metadata(native_function_value(restricted_function_thrower_native, 0), '',
+		0)
 }
 
 fn function_symbol_has_instance_key() string {
@@ -62,6 +68,9 @@ fn function_prototype_reference_property_value(value Value, key string) Value {
 	if !function_prototype_is_reference(value) {
 		return undefined_value()
 	}
+	if function_prototype_restricted_accessor_storage_key(key) {
+		return restricted_function_thrower_value()
+	}
 	if key == 'constructor' {
 		return global_native_function('Function')
 	}
@@ -72,7 +81,19 @@ fn function_prototype_reference_property_value(value Value, key string) Value {
 }
 
 fn function_prototype_reference_has_property(value Value, key string) bool {
+	if function_prototype_restricted_accessor_name(key) {
+		return function_prototype_is_reference(value)
+	}
 	return function_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn function_prototype_restricted_accessor_name(key string) bool {
+	return key == 'caller' || key == 'arguments'
+}
+
+fn function_prototype_restricted_accessor_storage_key(key string) bool {
+	return key == accessor_get_key('caller') || key == accessor_set_key('caller')
+		|| key == accessor_get_key('arguments') || key == accessor_set_key('arguments')
 }
 
 fn function_member_value(name string) Value {
@@ -247,6 +268,9 @@ fn (mut runtime Runtime) function_apply_values(target Value, values []Value) !Va
 }
 
 fn (mut runtime Runtime) function_bind_values(target Value, values []Value) !Value {
+	if !is_callable(target) {
+		return runtime.throw_type_error('Function.prototype.bind target is not callable')
+	}
 	this_arg := if values.len > 0 { values[0] } else { undefined_value() }
 	bound_args := if values.len > 1 { values[1..] } else { []Value{} }
 	slot := runtime.bound_functions.len
@@ -451,6 +475,16 @@ fn (mut runtime Runtime) call_callable_value_with_this_update(target Value, args
 fn function_prototype_own_property(base Value, key string) OwnProperty {
 	if !function_prototype_is_reference(base) || lazy_own_property_deleted(base, key) {
 		return OwnProperty{}
+	}
+	if function_prototype_restricted_accessor_name(key) {
+		thrower := restricted_function_thrower_value()
+		return OwnProperty{
+			exists:       true
+			get:          thrower
+			set:          thrower
+			configurable: true
+			accessor:     true
+		}
 	}
 	value := function_prototype_reference_property_value(base, key)
 	if value.kind == .undefined {

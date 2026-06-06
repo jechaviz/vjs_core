@@ -250,7 +250,8 @@ fn (mut runtime Runtime) function_call_bindings(func Value, arg_values []Value, 
 		}
 	}
 	if func.uses_arguments {
-		values['arguments'] = runtime.binding_reference_value(arguments_value(arg_values))
+		values['arguments'] = runtime.binding_reference_value(arguments_value_with_strict(arg_values,
+			func.body_strict))
 	}
 	for index, param in func.params {
 		value := if index < arg_values.len {

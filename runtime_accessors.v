@@ -476,6 +476,9 @@ fn own_data_property_value(base Value, key string) ?Value {
 }
 
 fn own_accessor_getter_value(base Value, key string) ?Value {
+	if function_prototype_is_reference(base) && function_prototype_restricted_accessor_name(key) {
+		return restricted_function_thrower_value()
+	}
 	getter_key := accessor_get_key(key)
 	if getter_key in base.hidden {
 		return base.hidden[getter_key]

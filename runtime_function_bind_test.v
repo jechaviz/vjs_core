@@ -33,3 +33,10 @@ fn test_runtime_bound_function_exposes_name_and_length() {
 	assert result.ok
 	assert result.value.display() == 'bound sum:2:0:length,name'
 }
+
+fn test_runtime_function_bind_rejects_non_callable_targets() {
+	source := 'function Foo(){} Foo.prototype = Function.prototype; var f = new Foo(); var a = ""; try { f.bind(); } catch(e) { a = e.name + ":" + (e instanceof TypeError); } var b = ""; try { Function.prototype.bind.call(undefined); } catch(e) { b = e.name + ":" + (e instanceof TypeError); } var c = ""; try { Function.prototype.bind.call(null); } catch(e) { c = e.name + ":" + (e instanceof TypeError); } a + ":" + b + ":" + c;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:true:TypeError:true:TypeError:true'
+}
