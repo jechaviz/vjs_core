@@ -151,6 +151,9 @@ fn reflect_constructed_fallback_prototype_name(value Value) string {
 	if value.kind == .date {
 		return 'Date'
 	}
+	if value.kind == .object && value.text == '' {
+		return 'Object'
+	}
 	return value.text
 }
 

@@ -421,13 +421,11 @@ fn object_with_updated_prototype(target Value, prototype Value) Value {
 	hidden.delete(array_indexed_prototype_storage_key)
 	if prototype.kind == .null {
 		return Value{
-			kind:       .object
-			text:       target.text
-			fields:     target.fields.clone()
-			hidden:     hidden
-			extensible: target.extensible
-			sealed:     target.sealed
-			frozen:     target.frozen
+			...target
+			hidden:       hidden
+			has_proto:    false
+			proto_fields: map[string]Value{}
+			proto_hidden: map[string]Value{}
 		}
 	}
 	hidden[object_prototype_storage_key] = prototype
@@ -435,15 +433,10 @@ fn object_with_updated_prototype(target Value, prototype Value) Value {
 		hidden[array_indexed_prototype_storage_key] = prototype
 	}
 	return Value{
-		kind:         .object
-		text:         target.text
-		fields:       target.fields.clone()
+		...target
 		hidden:       hidden
 		has_proto:    true
 		proto_fields: inherited_fields(prototype)
 		proto_hidden: inherited_hidden(prototype)
-		extensible:   target.extensible
-		sealed:       target.sealed
-		frozen:       target.frozen
 	}
 }

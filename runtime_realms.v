@@ -58,7 +58,16 @@ fn other_realm_array_constructor() Value {
 }
 
 fn other_realm_object_constructor() Value {
-	return value_with_realm(builtin_object_object(), other_realm_name)
+	mut constructor := value_with_realm(builtin_object_object(), other_realm_name)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = other_realm_object_prototype_object()
+	return value_with_own_properties(constructor, constructor.fields, hidden)
+}
+
+fn other_realm_object_prototype_object() Value {
+	mut hidden := builtin_object_prototype_object().hidden.clone()
+	hidden['constructor'] = value_with_realm(global_native_function('Object'), other_realm_name)
+	return builtin_object_with_identity({}, hidden, 'Object', 'other.Object.prototype')
 }
 
 fn other_realm_string_constructor() Value {

@@ -12,6 +12,9 @@ fn (mut runtime Runtime) reflect_new_target_prototype(new_target Value, construc
 }
 
 fn default_realm_prototype(realm string, constructor_name string) Value {
+	if constructor_name == 'Object' && realm == other_realm_name {
+		return other_realm_object_prototype_object()
+	}
 	if constructor_name == 'Object' {
 		return builtin_object_prototype_object()
 	}

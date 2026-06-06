@@ -207,7 +207,7 @@ fn object_prototype_is_reference(value Value) bool {
 		return false
 	}
 	identity := object_identity(value) or { return false }
-	return identity == 'object:Object.prototype'
+	return identity == 'object:Object.prototype' || identity == 'object:other.Object.prototype'
 }
 
 fn object_prototype_reference_property_value(value Value, key string) Value {
@@ -215,6 +215,10 @@ fn object_prototype_reference_property_value(value Value, key string) Value {
 		return undefined_value()
 	}
 	if key == 'constructor' {
+		identity := object_identity(value) or { '' }
+		if identity == 'object:other.Object.prototype' {
+			return value_with_realm(global_native_function('Object'), other_realm_name)
+		}
 		return global_native_function('Object')
 	}
 	if is_object_prototype_method_name(key) {

@@ -75,3 +75,17 @@ fn test_runtime_reflect_construct_bound_function_uses_supplied_new_target() {
 	assert result.ok, result.error
 	assert result.value.display() == '7:true:false'
 }
+
+fn test_runtime_bound_new_target_uses_target_function_realm() {
+	source := 'var realm1 = $262.createRealm().global; var realm2 = $262.createRealm().global; var realm3 = $262.createRealm().global; var realm4 = $262.createRealm().global; var newTarget = new realm1.Function(); newTarget.prototype = 1; var boundNewTarget = realm2.Function.prototype.bind.call(newTarget); var boundBoundNewTarget = realm3.Function.prototype.bind.call(boundNewTarget); var object = Reflect.construct(realm4.Object, [], boundBoundNewTarget); (object instanceof realm1.Object) + ":" + (Object.getPrototypeOf(object) === realm1.Object.prototype);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_bind_preserves_callable_after_set_prototype_of() {
+	source := 'function bar(a, b) {} Object.setPrototypeOf(bar, {length: 42}); delete bar.length; var bound = Function.prototype.bind.call(bar, null, 1); typeof bar + ":" + bound.length;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:0'
+}

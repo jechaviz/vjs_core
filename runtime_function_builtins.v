@@ -287,9 +287,14 @@ fn (mut runtime Runtime) function_bind_values(target Value, values []Value) !Val
 		this_arg: this_arg
 		args:     bound_args.clone()
 	}
+	length := runtime.bound_function_length(target, bound_args.len)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	mut result := function_with_metadata(native_function_value(bound_function_native, slot),
-		'bound ${function_display_name(target)}', bound_function_length(target, bound_args.len))
-	return function_value_with_internal_prototype_for_realm(result, value_realm(target))
+		'bound ${function_display_name(target)}', length)
+	realm := value_realm(target)
+	return value_with_realm(function_value_with_internal_prototype_for_realm(result, realm), realm)
 }
 
 fn function_with_metadata(value Value, name string, length int) Value {
@@ -299,12 +304,26 @@ fn function_with_metadata(value Value, name string, length int) Value {
 	return value.with_hidden_static_methods(hidden)
 }
 
-fn bound_function_length(target Value, bound_arg_count int) int {
-	length := function_declared_length(target) - bound_arg_count
+fn (mut runtime Runtime) bound_function_length(target Value, bound_arg_count int) !int {
+	if !own_property(target, 'length').exists {
+		return 0
+	}
+	length_value := runtime.object_get_property_value(target, 'length')!
+	if runtime.throwing || length_value.kind != .number {
+		return 0
+	}
+	length := bound_function_length_number(length_value.number) - bound_arg_count
 	if length < 0 {
 		return 0
 	}
 	return length
+}
+
+fn bound_function_length_number(number f64) int {
+	if is_nan_number(number) || number <= 0 {
+		return 0
+	}
+	return int(number)
 }
 
 fn function_declared_length(value Value) int {
