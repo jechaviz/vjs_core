@@ -55,3 +55,14 @@ fn test_runtime_global_lazy_builtin_writes_keep_non_enumerable_shape() {
 	assert result.ok, result.error
 	assert result.value.display() == 'false:false:7:false:false:true'
 }
+
+fn test_runtime_global_dollar_named_properties_are_live_bindings() {
+	source := [
+		r'globalThis.$DONE = function() { return "ok"; };',
+		r'var $DONE = globalThis.$DONE;',
+		r'typeof globalThis.$DONE + ":" + typeof $DONE + ":" + $DONE();',
+	].join('\n')
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:function:ok'
+}
