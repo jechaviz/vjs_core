@@ -59,7 +59,7 @@ fn (mut runtime Runtime) reflect_construct_user_function(raw_func Value, arg_val
 	result := if runtime.returning && is_constructor_return_object(runtime.return_value) {
 		runtime.return_value
 	} else {
-		runtime.reflect_object_with_constructor(constructed, new_target)!
+		constructed
 	}
 	updated_closure := if has_closure {
 		runtime.scopes[runtime.scopes.len - 2].values.clone()

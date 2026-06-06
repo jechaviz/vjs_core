@@ -1,5 +1,7 @@
 module veloscript_core
 
+import math
+
 const bound_function_native = '__bound_function__'
 const restricted_function_thrower_native = 'Intrinsic.ThrowTypeError'
 
@@ -281,30 +283,38 @@ fn (mut runtime Runtime) function_bind_values(target Value, values []Value) !Val
 	}
 	this_arg := if values.len > 0 { values[0] } else { undefined_value() }
 	bound_args := if values.len > 1 { values[1..] } else { []Value{} }
+	length := runtime.bound_function_length(target, bound_args.len)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	name := runtime.bound_function_name(target)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	slot := runtime.bound_functions.len
 	runtime.bound_functions << BoundFunctionSlot{
 		target:   target
 		this_arg: this_arg
 		args:     bound_args.clone()
 	}
-	length := runtime.bound_function_length(target, bound_args.len)!
-	if runtime.throwing {
-		return undefined_value()
-	}
-	mut result := function_with_metadata(native_function_value(bound_function_native, slot),
-		'bound ${function_display_name(target)}', length)
+	mut result := function_with_metadata_number(native_function_value(bound_function_native, slot),
+		'bound ${name}', length)
 	realm := value_realm(target)
 	return value_with_realm(function_value_with_internal_prototype_for_realm(result, realm), realm)
 }
 
 fn function_with_metadata(value Value, name string, length int) Value {
+	return function_with_metadata_number(value, name, f64(length))
+}
+
+fn function_with_metadata_number(value Value, name string, length f64) Value {
 	mut hidden := value.hidden.clone()
 	hidden['name'] = string_value(name)
 	hidden['length'] = number_value(length)
 	return value.with_hidden_static_methods(hidden)
 }
 
-fn (mut runtime Runtime) bound_function_length(target Value, bound_arg_count int) !int {
+fn (mut runtime Runtime) bound_function_length(target Value, bound_arg_count int) !f64 {
 	if !own_property(target, 'length').exists {
 		return 0
 	}
@@ -312,18 +322,33 @@ fn (mut runtime Runtime) bound_function_length(target Value, bound_arg_count int
 	if runtime.throwing || length_value.kind != .number {
 		return 0
 	}
-	length := bound_function_length_number(length_value.number) - bound_arg_count
+	target_len := bound_function_length_number(length_value.number)
+	if target_len == math.inf(1) {
+		return target_len
+	}
+	length := target_len - f64(bound_arg_count)
 	if length < 0 {
 		return 0
 	}
 	return length
 }
 
-fn bound_function_length_number(number f64) int {
+fn bound_function_length_number(number f64) f64 {
 	if is_nan_number(number) || number <= 0 {
 		return 0
 	}
-	return int(number)
+	if number == math.inf(1) {
+		return math.inf(1)
+	}
+	return math.floor(number)
+}
+
+fn (mut runtime Runtime) bound_function_name(target Value) !string {
+	name_value := runtime.object_get_property_value(target, 'name')!
+	if runtime.throwing || name_value.kind != .str {
+		return ''
+	}
+	return name_value.text
 }
 
 fn function_declared_length(value Value) int {

@@ -77,10 +77,10 @@ fn test_runtime_reflect_construct_bound_function_uses_supplied_new_target() {
 }
 
 fn test_runtime_bound_new_target_uses_target_function_realm() {
-	source := 'var realm1 = $262.createRealm().global; var realm2 = $262.createRealm().global; var realm3 = $262.createRealm().global; var realm4 = $262.createRealm().global; var newTarget = new realm1.Function(); newTarget.prototype = 1; var boundNewTarget = realm2.Function.prototype.bind.call(newTarget); var boundBoundNewTarget = realm3.Function.prototype.bind.call(boundNewTarget); var object = Reflect.construct(realm4.Object, [], boundBoundNewTarget); (object instanceof realm1.Object) + ":" + (Object.getPrototypeOf(object) === realm1.Object.prototype);'
+	source := 'var realm1 = $262.createRealm().global; var realm2 = $262.createRealm().global; var realm3 = $262.createRealm().global; var realm4 = $262.createRealm().global; var newTarget = new realm1.Function(); newTarget.prototype = 1; var boundNewTarget = realm2.Function.prototype.bind.call(newTarget); var boundBoundNewTarget = realm3.Function.prototype.bind.call(boundNewTarget); var object = Reflect.construct(realm4.Object, [], boundBoundNewTarget); var ctor = new realm1.Function(); ctor.prototype = null; var bound = function() {}.bind(); var constructed = Reflect.construct(bound, [], ctor); (object instanceof realm1.Object) + ":" + (Object.getPrototypeOf(object) === realm1.Object.prototype) + ":" + (Object.getPrototypeOf(constructed) === realm1.Object.prototype);'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'true:true'
+	assert result.value.display() == 'true:true:true'
 }
 
 fn test_runtime_bind_preserves_callable_after_set_prototype_of() {
@@ -88,4 +88,18 @@ fn test_runtime_bind_preserves_callable_after_set_prototype_of() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
 	assert result.value.display() == 'function:0'
+}
+
+fn test_runtime_bound_function_length_uses_to_integer_or_infinity() {
+	source := 'function fn() {} Object.defineProperty(fn, "length", {value: 2147483648}); var large = fn.bind().length; Object.defineProperty(fn, "length", {value: Number.MAX_SAFE_INTEGER}); var safe = fn.bind().length; Object.defineProperty(fn, "length", {value: Infinity}); var inf = fn.bind(0, 0).length; Object.defineProperty(fn, "length", {value: 3.66}); var truncated = fn.bind().length; large + ":" + safe + ":" + inf + ":" + truncated;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2147483648:9007199254740991:Infinity:3'
+}
+
+fn test_runtime_bound_function_name_uses_observable_string_name() {
+	source := 'function fn() {} Object.defineProperty(fn, "name", {value: undefined}); var undef = fn.bind().name; Object.defineProperty(fn, "name", {value: Symbol("s")}); var symbol = fn.bind().name; Object.defineProperty(fn, "name", {get: function(){ throw new RangeError("name"); }}); var caught = ""; try { fn.bind(); } catch (e) { caught = e.name; } undef + ":" + symbol + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'bound :bound :RangeError'
 }
