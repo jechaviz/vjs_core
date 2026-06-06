@@ -51,6 +51,11 @@ fn (runtime Runtime) live_global_object_value(base Value) Value {
 		if same_object_identity(base, live) && !is_compact_global_object_reference(live) {
 			return live
 		}
+		if current := runtime.current_object_value(base) {
+			if is_runtime_global_object(current) && !is_compact_global_object_reference(current) {
+				return current
+			}
+		}
 	}
 	return base
 }

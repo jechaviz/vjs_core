@@ -22,12 +22,13 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 	}
 	base_expr := target.args[0]
 	base := runtime.eval_expr(base_expr)!
+	base_name := member_base_assignment_name(base_expr)
 	if base_expr.kind == .identifier && base_expr.value == 'document' && target.value == 'title' {
 		runtime.ops << dom_op(.set_title, '', 'title', value.display(), 0)
 		return handled_member_assign(value)
 	}
-	if base_expr.kind == .identifier && is_runtime_global_object(base) {
-		runtime.assign_global_object_member(base_expr.value, base, target.value, value)!
+	if is_runtime_global_object(runtime.live_global_object_value(base)) {
+		runtime.assign_global_object_member(base_name, base, target.value, value)!
 		return handled_member_assign(value)
 	}
 	if base_expr.kind == .identifier
@@ -66,6 +67,13 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 	return unhandled_member_assign()
 }
 
+fn member_base_assignment_name(base_expr Expr) string {
+	if base_expr.kind != .identifier {
+		return ''
+	}
+	return base_expr.value
+}
+
 fn (mut runtime Runtime) assign_global_object_member(name string, base Value, property string, value Value) ! {
 	target := runtime.live_global_object_value(base)
 	if accessor_set_key(property) in target.hidden || accessor_get_key(property) in target.hidden {
@@ -91,8 +99,11 @@ fn (mut runtime Runtime) assign_global_object_member(name string, base Value, pr
 			runtime.scopes[0].values[property] = value
 		}
 	}
-	runtime.track_global_object_alias(name)
+	if name != '' {
+		runtime.track_global_object_alias(name)
+	}
 	runtime.replace_global_object_aliases(updated)
+	runtime.sync_identity_aliases(base, updated)
 }
 
 fn (mut runtime Runtime) assign_nested_index_member(target Expr, value Value) !MemberAssignResult {

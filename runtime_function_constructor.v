@@ -11,13 +11,18 @@ fn function_constructor_from_texts(texts []string) !Value {
 }
 
 fn function_constructor_from_texts_with_closure(texts []string, closure map[string]Value) !Value {
+	return function_constructor_from_texts_with_closure_for_realm(texts, closure,
+		default_realm_name)!
+}
+
+fn function_constructor_from_texts_with_closure_for_realm(texts []string, closure map[string]Value, realm string) !Value {
 	if texts.len == 0 {
-		return function_value_with_name(function_value_with_closure([], [], '', [], closure),
-			'anonymous')
+		return function_value_with_internal_prototype_for_realm(function_value_with_name(function_value_with_closure([],
+			[], '', [], closure), 'anonymous'), realm)
 	}
 	if texts.len == 1 {
 		if alias := function_constructor_typed_array_subclass_alias_body(texts[0]) {
-			return alias
+			return function_value_with_internal_prototype_for_realm(alias, realm)
 		}
 	}
 	params := dynamic_function_params_source(texts[..texts.len - 1], false)!
@@ -31,8 +36,8 @@ fn function_constructor_from_texts_with_closure(texts []string, closure map[stri
 	stmt := program.stmts[0]
 	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
-	return function_value_with_name(function_value_with_closure(stmt.params, stmt.defaults,
-		stmt.rest, stmt.body, closure), 'anonymous')
+	return function_value_with_internal_prototype_for_realm(function_value_with_name(function_value_with_closure(stmt.params,
+		stmt.defaults, stmt.rest, stmt.body, closure), 'anonymous'), realm)
 }
 
 fn dynamic_function_texts(values []Value) []string {

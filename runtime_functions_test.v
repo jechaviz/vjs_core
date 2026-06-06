@@ -42,6 +42,13 @@ fn test_runtime_function_symbol_has_instance_surface_and_semantics() {
 	assert result.value.display() == 'function:[Symbol.hasInstance]:1:false:false:false:false:true:[Symbol.hasInstance]:false:true:false:true:true:false:false:TypeError:Test262Error:true'
 }
 
+fn test_runtime_function_apply_inherits_from_function_prototype_and_binds_global_this() {
+	source := 'var proto = Function(); function FACTORY(){} FACTORY.prototype = proto; var obj = new FACTORY(); var inherited = typeof obj.apply; var thrown = ""; try { obj.apply(); } catch(e) { thrown = e.name + ":" + (e instanceof TypeError); } Function("this.field=\\"strawberry\\"").apply(); inherited + ":" + thrown + ":" + this.field;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:TypeError:true:strawberry'
+}
+
 fn test_runtime_function_caller_rejects_strict_caller() {
 	source := 'function g() { return g.caller; } function f() { "use strict"; return g(); } var seen = ""; try { f(); } catch (e) { seen = e.name + ":" + (e instanceof TypeError); } seen;'
 	result := run(source, empty_dom(), strict_policy())

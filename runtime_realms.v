@@ -403,9 +403,8 @@ fn (mut runtime Runtime) other_realm_function_value(func Value, args []Value) !V
 	} else {
 		runtime.realm_global_closure(global)
 	}
-	result := function_constructor_from_texts_with_closure(texts, closure) or {
-		return runtime.throw_syntax_error(err.msg())
-	}
+	result := function_constructor_from_texts_with_closure_for_realm(texts, closure,
+		other_realm_name) or { return runtime.throw_syntax_error(err.msg()) }
 	return runtime.function_value_with_identity(value_with_realm(result, other_realm_name))
 }
 

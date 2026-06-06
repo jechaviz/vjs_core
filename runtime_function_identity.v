@@ -3,23 +3,24 @@ module veloscript_core
 const function_identity_key = '__veloscript_function_id'
 
 fn (mut runtime Runtime) function_value_with_identity(value Value) Value {
-	if value.kind != .func {
-		return value
+	base := function_value_with_default_internal_prototype(value)
+	if base.kind != .func {
+		return base
 	}
-	if id := function_identity(value) {
-		if value.body.len == 0 {
+	if id := function_identity(base) {
+		if base.body.len == 0 {
 			if _ := runtime.function_registry[id] {
-				return value
+				return base
 			}
 		}
-		return function_value_with_self_constructor_if_stored(value)
+		return function_value_with_self_constructor_if_stored(base)
 	}
 	id := runtime.runtime_identity('function', runtime.function_next_id)
 	runtime.function_next_id++
-	mut hidden := value.hidden.clone()
+	mut hidden := base.hidden.clone()
 	hidden[function_identity_key] = string_value(id)
-	return function_value_with_self_constructor_if_stored(value_with_own_properties(value,
-		value.fields, hidden))
+	return function_value_with_self_constructor_if_stored(value_with_own_properties(base,
+		base.fields, hidden))
 }
 
 fn function_value_with_self_constructor_if_stored(value Value) Value {

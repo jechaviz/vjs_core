@@ -33,6 +33,23 @@ fn function_prototype_callable_value(value Value) bool {
 	return function_prototype_is_reference(value)
 }
 
+fn function_value_with_default_internal_prototype(value Value) Value {
+	return function_value_with_internal_prototype_for_realm(value, value_realm(value))
+}
+
+fn function_value_with_internal_prototype_for_realm(value Value, realm string) Value {
+	if !ordinary_function_needs_default_internal_prototype(value) {
+		return value
+	}
+	return function_value_with_internal_prototype(value, default_realm_prototype(realm, 'Function'))
+}
+
+fn ordinary_function_needs_default_internal_prototype(value Value) bool {
+	return value.kind == .func && !value.has_proto && object_prototype_storage_key !in value.hidden
+		&& !is_generator_function(value) && !is_async_function(value)
+		&& !is_async_generator_function(value)
+}
+
 fn (mut runtime Runtime) call_function_prototype_object(args []Expr) !Value {
 	runtime.eval_argument_values(args)!
 	if runtime.throwing {

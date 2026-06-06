@@ -144,6 +144,8 @@ fn (mut runtime Runtime) member_assignment_ref(target Expr) !AssignmentRef {
 		'document_title'
 	} else if base.kind == .dom_node && target.value == 'textContent' {
 		'dom_text'
+	} else if is_runtime_global_object(runtime.live_global_object_value(base)) {
+		'global_member'
 	} else if (base.kind == .object || base.kind == .func || base.kind == .native_func)
 		&& name != '' {
 		'object_member'
@@ -191,6 +193,11 @@ fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Val
 		}
 		'object_member' {
 			runtime.assign_named_object_member(reference.name, reference.base, reference.property,
+				value)!
+			return value
+		}
+		'global_member' {
+			runtime.assign_global_object_member(reference.name, reference.base, reference.property,
 				value)!
 			return value
 		}

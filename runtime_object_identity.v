@@ -10,7 +10,9 @@ fn (mut runtime Runtime) object_value_with_identity(value Value) Value {
 	}
 	if marker := value.hidden[object_identity_key] {
 		if marker.kind == .str {
-			runtime.object_current_by_id[marker.text] = value
+			if !is_compact_global_object_reference(value) {
+				runtime.object_current_by_id[marker.text] = value
+			}
 		}
 		return value
 	}
