@@ -37,6 +37,11 @@ fn function_value_with_self_constructor(value Value) Value {
 	}
 	mut prototype_hidden := prototype.hidden.clone()
 	prototype_hidden['constructor'] = value
+	if object_identity(prototype) == none {
+		if id := function_identity(value) {
+			prototype_hidden[object_identity_key] = string_value('object:${id}.prototype')
+		}
+	}
 	updated_prototype := value_with_own_properties(prototype, prototype.fields, prototype_hidden)
 	mut hidden := value.hidden.clone()
 	hidden['prototype'] = updated_prototype

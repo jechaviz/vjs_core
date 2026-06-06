@@ -28,6 +28,13 @@ fn test_runtime_iterator_from_wraps_direct_iterators_and_forwards_return() {
 	assert result.value.display() == '0:9:true:1:undefined:true'
 }
 
+fn test_runtime_iterator_from_result_prototype_chain() {
+	source := 'let iter = { next() { return { done: true, value: undefined }; } }; const wrap = Object.getPrototypeOf(Iterator.from(iter)); const helperParent = Object.getPrototypeOf(wrap) === Iterator.prototype; class SubIterator extends Iterator {} const subclassWrap = Object.getPrototypeOf(SubIterator.from(iter)) === wrap; function* g() {} const first = g(); const second = g(); const generatorPrototype = Object.getPrototypeOf(first); const stableGeneratorPrototype = Object.getPrototypeOf(second) === generatorPrototype; const fromSource = Iterator.from(second) === second; const generatorReturned = Object.getPrototypeOf(Iterator.from(g())) === generatorPrototype; helperParent + ":" + subclassWrap + ":" + stableGeneratorPrototype + ":" + fromSource + ":" + generatorReturned;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:true:true'
+}
+
 fn test_runtime_iterator_prototype_surface_accessors_and_dispose() {
 	source := 'var proto = Iterator.prototype; var ctor = Object.getOwnPropertyDescriptor(proto, "constructor"); var tag = Object.getOwnPropertyDescriptor(proto, Symbol.toStringTag); var disposed = 0; var iter = Object.create(proto); iter.return = function(){ disposed++; return {}; }; iter[Symbol.dispose](); var child = Object.create(proto); child.constructor = 7; child[Symbol.toStringTag] = "ChildIterator"; (ctor.get.call() === Iterator) + ":" + typeof ctor.set + ":" + tag.get.call() + ":" + typeof tag.set + ":" + child.constructor + ":" + child[Symbol.toStringTag] + ":" + disposed + ":" + proto[Symbol.iterator].call(4);'
 	result := run(source, empty_dom(), strict_policy())

@@ -43,6 +43,9 @@ fn iterator_from_returns_existing(iterator Value) bool {
 	if iterator_object_slot(iterator) or { -1 } >= 0 {
 		return true
 	}
+	if _ := generator_receiver_slot(iterator) {
+		return true
+	}
 	return iterator_inherits_from_builtin_iterator_prototype(iterator)
 }
 
