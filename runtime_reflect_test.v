@@ -52,21 +52,21 @@ fn test_runtime_reflect_has_uses_to_property_key() {
 fn test_runtime_reflect_apply_supports_native_functions() {
 	result := run('Reflect.apply(Math.max, null, [2, 5, 3]) + ":" + globalThis.Reflect.apply(Number.parseInt, null, ["42px"]);',
 		empty_dom(), strict_policy())
-	assert result.ok
+	assert result.ok, result.error
 	assert result.value.display() == '5:42'
 }
 
 fn test_runtime_reflect_apply_supports_user_functions_and_this_arg() {
 	result := run('function add(x) { return this.base + x; } Reflect.apply(add, {base: 4}, [3]);',
 		empty_dom(), strict_policy())
-	assert result.ok
+	assert result.ok, result.error
 	assert result.value.display() == '7'
 }
 
 fn test_runtime_reflect_apply_supports_array_like_arguments_seed() {
 	result := run('function join(a, b) { return this.prefix + a + b; } var args = {length: 2}; args[0] = "x"; args[1] = "y"; Reflect.apply(join, {prefix: ">"}, args);',
 		empty_dom(), strict_policy())
-	assert result.ok
+	assert result.ok, result.error
 	assert result.value.display() == '>xy'
 }
 

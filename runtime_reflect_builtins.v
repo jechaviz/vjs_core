@@ -369,6 +369,9 @@ fn (mut runtime Runtime) reflect_construct_values(values []Value) !Value {
 }
 
 fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, new_target Value) !Value {
+	if is_bound_function(target) {
+		return runtime.bound_function_construct_values(target, args, new_target)
+	}
 	if target.kind == .native_func {
 		return runtime.reflect_construct_native_target(target, args, new_target)!
 	}

@@ -48,6 +48,9 @@ fn reflect_constructed_value_accepts_new_target(value Value) bool {
 }
 
 fn reflect_same_constructor(left Value, right Value) bool {
+	if is_bound_function(left) || is_bound_function(right) {
+		return same_value(left, right)
+	}
 	return left.kind == right.kind && left.text == right.text
 }
 

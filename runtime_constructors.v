@@ -12,6 +12,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 		return runtime.new_identifier_target(target.value)
 	}
 	func := runtime.eval_expr(target)!
+	if is_bound_function(func) {
+		return runtime.bound_function_construct_values(func, []Value{}, func)
+	}
 	if func.kind == .native_func && is_constructible_global_native(func.text) {
 		if func.text == 'Global.BigInt' {
 			return runtime.throw_type_error('BigInt is not a constructor')
@@ -93,6 +96,10 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		}
 	}
 	func := runtime.eval_expr(target.args[0])!
+	if is_bound_function(func) {
+		return runtime.bound_function_construct_values(func,
+			runtime.eval_argument_values(target.args[1..])!, func)
+	}
 	if func.kind == .native_func && is_typed_array_native(func.text) {
 		return runtime.new_typed_array(func.text.all_after('Global.'), target.args[1..])!
 	}
@@ -197,6 +204,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 			return runtime.new_collection_values(func.text.all_after('Global.'), []Value{})!
 		}
 		return runtime.call_native_function(func, []Expr{})
+	}
+	if is_bound_function(func) {
+		return runtime.bound_function_construct_values(func, []Value{}, func)
 	}
 	if func.kind != .func {
 		return runtime.throw_type_error('new target is not a constructor')

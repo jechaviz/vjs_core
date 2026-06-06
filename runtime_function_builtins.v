@@ -434,6 +434,21 @@ fn (mut runtime Runtime) call_bound_function_values(func Value, args []Value) !V
 	return runtime.call_callable_value(bound.target, call_args, bound.this_arg)
 }
 
+fn (mut runtime Runtime) bound_function_construct_values(func Value, args []Value, new_target Value) !Value {
+	slot := int(func.number)
+	if slot < 0 || slot >= runtime.bound_functions.len {
+		return error('invalid bound function slot')
+	}
+	bound := runtime.bound_functions[slot]
+	if !runtime.reflect_is_constructor_value(bound.target) {
+		return runtime.throw_type_error('new target is not a constructor')
+	}
+	mut construct_args := bound.args.clone()
+	construct_args << args
+	effective_new_target := if same_value(func, new_target) { bound.target } else { new_target }
+	return runtime.reflect_construct_target(bound.target, construct_args, effective_new_target)
+}
+
 fn (mut runtime Runtime) call_callable_value(target Value, args []Value, this_arg Value) !Value {
 	effective_this := runtime.callable_this_value(this_arg)
 	if target.kind == .func {

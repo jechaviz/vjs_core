@@ -61,3 +61,17 @@ fn test_runtime_bound_function_inherits_function_prototype_accessors() {
 	assert result.ok, result.error
 	assert result.value.display() == '12'
 }
+
+fn test_runtime_bound_function_constructs_with_bound_args() {
+	source := 'var func = function(x, y, z) { var objResult = {}; objResult.returnValue = x + y + z; objResult.returnVerifyResult = arguments[0] === "a" && arguments.length === 3; return objResult; }; var NewFunc = Function.prototype.bind.call(func, {}, "a", "b", "c"); var newInstance = new NewFunc(); newInstance.returnValue + ":" + newInstance.returnVerifyResult;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'abc:true'
+}
+
+fn test_runtime_reflect_construct_bound_function_uses_supplied_new_target() {
+	source := 'function Box(x) { this.x = x; } function Other() {} var Bound = Box.bind(null, 7); var out = Reflect.construct(Bound, [], Other); out.x + ":" + (out instanceof Other) + ":" + (out instanceof Box);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '7:true:false'
+}
