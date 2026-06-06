@@ -46,16 +46,33 @@ fn (mut runtime Runtime) call_generator_native_slot(native_name string, slot_ind
 		return generator_object(slot_index)
 	}
 	mut slot := runtime.generator_slots[slot_index]
-	result := if native_name == generator_return_native {
-		runtime.return_generator_slot(mut slot, args)!
-	} else if native_name == generator_throw_native {
-		runtime.throw_generator_slot(mut slot, args)!
-	} else {
-		runtime.resume_generator_slot(mut slot)!
+	if slot.executing {
+		slot.done = true
+		slot.executing = false
+		runtime.generator_slots[slot_index] = slot
+		return runtime.throw_type_error('Generator is already executing')
 	}
+	slot.executing = true
+	runtime.generator_slots[slot_index] = slot
+	result := runtime.call_generator_native_slot_unchecked(native_name, mut slot, args) or {
+		slot.executing = false
+		runtime.generator_slots[slot_index] = slot
+		return err
+	}
+	slot.executing = false
 	runtime.generator_slots[slot_index] = slot
 	runtime.clear_last_call_this_update()
 	return result
+}
+
+fn (mut runtime Runtime) call_generator_native_slot_unchecked(native_name string, mut slot GeneratorSlot, args []Value) !Value {
+	if native_name == generator_return_native {
+		return runtime.return_generator_slot(mut slot, args)!
+	}
+	if native_name == generator_throw_native {
+		return runtime.throw_generator_slot(mut slot, args)!
+	}
+	return runtime.resume_generator_slot(mut slot)!
 }
 
 fn generator_native_method_name(native_name string) string {

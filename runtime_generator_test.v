@@ -28,6 +28,13 @@ fn test_runtime_generator_delegates_yield_star_arrays_and_strings() {
 	assert result.value.display() == '0-1-2-a-b-3:true'
 }
 
+fn test_runtime_generator_next_rejects_reentrant_resume_and_completes() {
+	source := 'var iter; function* gen(value) { iter.next(value); } iter = gen(); var first = ""; try { iter.next(42); } catch (e) { first = e.name; } var second = iter.next(); first + ":" + second.value + ":" + second.done;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:undefined:true'
+}
+
 fn test_runtime_generator_yield_star_consumes_custom_iterables() {
 	source := 'function* gen() { var iterable = { [Symbol.iterator]: function(){ var i = 0; return { next: function(){ i++; return i > 2 ? {done: true} : {done: false, value: i}; } }; } }; yield* iterable; } var it = gen(); it.next().value + ":" + it.next().value + ":" + it.next().done;'
 	result := run(source, empty_dom(), strict_policy())

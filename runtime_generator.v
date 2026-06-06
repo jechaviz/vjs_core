@@ -31,6 +31,7 @@ mut:
 	closure           map[string]Value
 	strict_mode       bool
 	done              bool
+	executing         bool
 	loop_active       bool
 	loop_stmt_index   int
 	loop_body_index   int
