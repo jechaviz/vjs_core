@@ -136,6 +136,9 @@ fn (mut runtime Runtime) binary_values(op string, left Value, right Value) !Valu
 	if op in ['<', '<=', '>', '>='] {
 		return runtime.relational_value(op, left, right)
 	}
+	if op in ['-', '*', '**', '/', '%'] {
+		return runtime.numeric_binary_value(op, left, right)
+	}
 	if op == 'in' {
 		return runtime.in_operator_value(left, right)
 	}
@@ -144,7 +147,10 @@ fn (mut runtime Runtime) binary_values(op string, left Value, right Value) !Valu
 		if runtime.throwing {
 			return undefined_value()
 		}
-		return bool_value(if op == '==' { equal } else { !equal })
+		if op == '==' {
+			return bool_value(equal)
+		}
+		return bool_value(!equal)
 	}
 	if op in ['&', '|', '^', '<<', '>>', '>>>'] {
 		return runtime.bitwise_binary_runtime_values(op, left, right)
@@ -173,7 +179,7 @@ fn (mut runtime Runtime) binary_plus_value(left Value, right Value) !Value {
 		return string_value(left_text + right_text)
 	}
 	if left_primitive.kind == .bigint || right_primitive.kind == .bigint {
-		return bigint_binary_values(left_primitive, right_primitive, '+')!
+		return runtime.bigint_binary_runtime_values(left_primitive, right_primitive, '+')!
 	}
 	left_number := runtime.to_number_value(left_primitive)!
 	if runtime.throwing {
@@ -184,6 +190,43 @@ fn (mut runtime Runtime) binary_plus_value(left Value, right Value) !Value {
 		return undefined_value()
 	}
 	return number_value(left_number + right_number)
+}
+
+fn (mut runtime Runtime) numeric_binary_value(op string, left Value, right Value) !Value {
+	left_primitive := runtime.to_primitive_value(left, 'number')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	right_primitive := runtime.to_primitive_value(right, 'number')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if left_primitive.kind == .bigint || right_primitive.kind == .bigint {
+		return runtime.bigint_binary_runtime_values(left_primitive, right_primitive, op)!
+	}
+	left_number := runtime.to_number_value(left_primitive)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	right_number := runtime.to_number_value(right_primitive)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return match op {
+		'-' { number_value(left_number - right_number) }
+		'*' { number_value(left_number * right_number) }
+		'**' { number_value(math.pow(left_number, right_number)) }
+		'/' { number_value(left_number / right_number) }
+		'%' { number_value(math.fmod(left_number, right_number)) }
+		else { error('unsupported numeric operator ${op}') }
+	}
+}
+
+fn (mut runtime Runtime) bigint_binary_runtime_values(left Value, right Value, op string) !Value {
+	if left.kind != .bigint || right.kind != .bigint {
+		return runtime.throw_type_error('cannot mix BigInt with non-BigInt')
+	}
+	return bigint_binary_values(left, right, op)!
 }
 
 fn (mut runtime Runtime) relational_value(op string, left Value, right Value) !Value {
