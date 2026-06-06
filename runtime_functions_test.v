@@ -49,6 +49,13 @@ fn test_runtime_function_apply_inherits_from_function_prototype_and_binds_global
 	assert result.value.display() == 'function:TypeError:true:strawberry'
 }
 
+fn test_runtime_function_apply_boxes_non_strict_primitive_this_arg() {
+	source := 'var obj = 1; var retobj = Function("this.touched = true; return this;").apply(obj); typeof obj.touched + ":" + retobj.touched + ":" + Object.prototype.toString.call(retobj);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'undefined:true:[object Number]'
+}
+
 fn test_runtime_function_caller_rejects_strict_caller() {
 	source := 'function g() { return g.caller; } function f() { "use strict"; return g(); } var seen = ""; try { f(); } catch (e) { seen = e.name + ":" + (e instanceof TypeError); } seen;'
 	result := run(source, empty_dom(), strict_policy())

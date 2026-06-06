@@ -83,8 +83,8 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	function_strict := func.body_strict
 	effective_this := if is_arrow_function(func) {
 		arrow_function_this(func)
-	} else if !function_strict && this_value.is_nullish() {
-		global_object_reference_value(runtime.global_this_value())
+	} else if !function_strict {
+		runtime.non_strict_function_this_value(this_value)
 	} else {
 		this_value
 	}
@@ -221,6 +221,13 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	runtime.strict_mode = saved_strict_mode
 	runtime.annex_b_param_blocked = saved_annex_b_param_blocked.clone()
 	return result
+}
+
+fn (mut runtime Runtime) non_strict_function_this_value(value Value) Value {
+	if value.is_nullish() {
+		return global_object_reference_value(runtime.global_this_value())
+	}
+	return runtime.object_constructor_value(value)
 }
 
 fn annex_b_param_blockers(func Value) map[string]bool {
