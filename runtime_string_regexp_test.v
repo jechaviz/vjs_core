@@ -19,6 +19,13 @@ fn test_runtime_string_replace_expands_tokens_for_global_regexp_matches() {
 	assert result.value.display() == 'ba-ab dc-cd'
 }
 
+fn test_runtime_string_match_global_regexp_returns_full_matches() {
+	result := run('var m = "ababa".match(/a./g); m.length + ":" + m[0] + ":" + m[1] + ":" + ("ababa".match(/z/g) === null);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:ab:ab:true'
+}
+
 fn test_runtime_string_replace_supports_callable_replacements_seed() {
 	result := run('var literal = "aba".replace("b", (m, offset, input) => m + offset + input.length); var regex = "a1 b2".replace(/([a-z])([0-9])/g, function (m, l, d, offset, input) { return d + l + offset + input.length; }); var named = "a1".replace(/(?<letter>[a-z])(?<digit>[0-9])/, function (m, l, d, offset, input, groups) { return groups.digit + groups.letter + ":" + input; }); var tokens = "ab".replace(/(a)(b)/, () => "$2$1"); literal + ":" + regex + ":" + named + ":" + tokens;',
 		empty_dom(), strict_policy())

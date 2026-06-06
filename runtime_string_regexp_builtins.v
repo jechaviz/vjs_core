@@ -3,6 +3,13 @@ module veloscript_core
 import regex.pcre
 import strings
 
+struct RegExpMatchSnapshot {
+	text   string
+	start  int
+	end    int
+	groups []string
+}
+
 fn (mut runtime Runtime) string_match(base Value, args []Expr) !Value {
 	return runtime.string_match_values(base, runtime.eval_argument_values(args)!)!
 }
@@ -20,10 +27,11 @@ fn (mut runtime Runtime) string_match_values(base Value, values []Value) !Value 
 		}
 		re := compile_regexp(pattern)!
 		if pattern.flags.contains('g') {
-			return regexp_global_match_array(re.find_all(base.text))
+			return regexp_global_match_array(regexp_find_all_matches(re, base.text))
 		}
 		matched := re.find(base.text) or { return null_value() }
-		return regexp_match_array(matched, base.text, pattern.flags.contains('d'), pattern.text)
+		return regexp_match_array(regexp_snapshot_match(matched), base.text,
+			pattern.flags.contains('d'), pattern.text)
 	}
 	needle := runtime.to_js_string_value(pattern)!
 	if runtime.throwing {
@@ -52,7 +60,7 @@ fn (mut runtime Runtime) string_match_all_values(base Value, values []Value) !Va
 			return error('String.prototype.matchAll requires global RegExp')
 		}
 		re := compile_regexp(pattern)!
-		return regexp_match_all_array(re.find_all(base.text), base.text, pattern.text,
+		return regexp_match_all_array(regexp_find_all_matches(re, base.text), base.text, pattern.text,
 			pattern.flags.contains('d'))
 	}
 	needle := runtime.to_js_string_value(pattern)!
@@ -105,7 +113,7 @@ fn (mut runtime Runtime) string_replace_values(base Value, values []Value) !Valu
 		re := compile_regexp(pattern)!
 		group_names := regexp_capture_group_names(pattern.text)
 		if pattern.flags.contains('g') {
-			matches := re.find_all(base.text)
+			matches := regexp_find_all_matches(re, base.text)
 			if matches.len == 0 {
 				return string_value(base.text)
 			}
@@ -144,7 +152,7 @@ fn (mut runtime Runtime) string_replace_all_values(base Value, values []Value) !
 			return error('String.prototype.replaceAll requires global RegExp')
 		}
 		re := compile_regexp(pattern)!
-		matches := re.find_all(base.text)
+		matches := regexp_find_all_matches(re, base.text)
 		if matches.len == 0 {
 			return string_value(base.text)
 		}
@@ -158,7 +166,7 @@ fn (mut runtime Runtime) string_replace_all_values(base Value, values []Value) !
 	return string_value(runtime.replace_all_string_matches(base.text, needle, replacement)!)
 }
 
-fn regexp_match_array(matched pcre.Match, input string, has_indices bool, pattern string) Value {
+fn regexp_match_array(matched RegExpMatchSnapshot, input string, has_indices bool, pattern string) Value {
 	mut items := [string_value(matched.text)]
 	for group in matched.groups {
 		items << string_value(group)
@@ -175,7 +183,7 @@ fn regexp_match_array(matched pcre.Match, input string, has_indices bool, patter
 	return array_value_with_fields(items, fields)
 }
 
-fn regexp_global_match_array(matches []pcre.Match) Value {
+fn regexp_global_match_array(matches []RegExpMatchSnapshot) Value {
 	if matches.len == 0 {
 		return null_value()
 	}
@@ -186,7 +194,27 @@ fn regexp_global_match_array(matches []pcre.Match) Value {
 	return array_value(items)
 }
 
-fn regexp_match_all_array(matches []pcre.Match, input string, pattern string, has_indices bool) Value {
+fn regexp_find_all_matches(re &pcre.Regex, text string) []RegExpMatchSnapshot {
+	mut matches := []RegExpMatchSnapshot{}
+	mut index := 0
+	for index <= text.len {
+		matched := re.find_from(text, index) or { break }
+		matches << regexp_snapshot_match(matched)
+		index = if matched.end > index { matched.end } else { index + 1 }
+	}
+	return matches
+}
+
+fn regexp_snapshot_match(matched pcre.Match) RegExpMatchSnapshot {
+	return RegExpMatchSnapshot{
+		text:   matched.text.clone()
+		start:  matched.start
+		end:    matched.end
+		groups: matched.groups.clone()
+	}
+}
+
+fn regexp_match_all_array(matches []RegExpMatchSnapshot, input string, pattern string, has_indices bool) Value {
 	mut items := []Value{cap: matches.len}
 	for matched in matches {
 		items << regexp_match_array(matched, input, has_indices, pattern)
@@ -194,7 +222,7 @@ fn regexp_match_all_array(matches []pcre.Match, input string, pattern string, ha
 	return array_value(items)
 }
 
-fn regexp_match_indices(matched pcre.Match, input string, group_names []string) Value {
+fn regexp_match_indices(matched RegExpMatchSnapshot, input string, group_names []string) Value {
 	mut indices := [
 		array_value([number_value(matched.start), number_value(matched.end)]),
 	]
@@ -224,7 +252,7 @@ fn regexp_named_groups(groups []string, names []string) Value {
 	return object_value(fields)
 }
 
-fn regexp_named_group_indices(matched pcre.Match, input string, names []string) Value {
+fn regexp_named_group_indices(matched RegExpMatchSnapshot, input string, names []string) Value {
 	if names.all(it == '') {
 		return undefined_value()
 	}
@@ -242,7 +270,7 @@ fn regexp_named_group_indices(matched pcre.Match, input string, names []string) 
 	return object_value(fields)
 }
 
-fn regexp_group_indices(matched pcre.Match, input string, group string) Value {
+fn regexp_group_indices(matched RegExpMatchSnapshot, input string, group string) Value {
 	if group == '' {
 		return undefined_value()
 	}
@@ -326,7 +354,7 @@ fn literal_match_array(text string, index int, input string) Value {
 	})
 }
 
-fn (mut runtime Runtime) replace_regexp_matches(text string, matches []pcre.Match, replacement Value, group_names []string) !string {
+fn (mut runtime Runtime) replace_regexp_matches(text string, matches []RegExpMatchSnapshot, replacement Value, group_names []string) !string {
 	mut out := strings.new_builder(text.len)
 	mut cursor := 0
 	for matched in matches {

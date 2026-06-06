@@ -354,7 +354,8 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 				}
 				return err
 			}
-			return regexp_match_array(matched, text, base.flags.contains('d'), base.text)
+			return regexp_match_array(regexp_snapshot_match(matched), text, base.flags.contains('d'),
+				base.text)
 		}
 		'toString' {
 			return string_value(regexp_to_string(base))
@@ -415,9 +416,13 @@ fn regexp_decimal_escape_class_range_exec(text string) Value {
 fn (mut runtime Runtime) call_regexp_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	return match name {
 		'[Symbol.match]' {
-			text := if values.len > 0 { runtime.to_js_string_value(values[0])! } else { 'undefined' }
+			text := runtime.regexp_text_argument(values)!
 			if runtime.throwing {
 				return undefined_value()
+			}
+			if receiver.flags.contains('g') {
+				re := compile_regexp(receiver)!
+				return regexp_global_match_array(regexp_find_all_matches(re, text))
 			}
 			runtime.regexp_exec_value(receiver, [string_value(text)])
 		}
@@ -441,7 +446,7 @@ fn (mut runtime Runtime) call_regexp_prototype_native_values(name string, receiv
 }
 
 fn (mut runtime Runtime) regexp_exec_value(receiver Value, values []Value) !Value {
-	text := if values.len > 0 { runtime.to_js_string_value(values[0])! } else { 'undefined' }
+	text := runtime.regexp_text_argument(values)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -449,13 +454,22 @@ fn (mut runtime Runtime) regexp_exec_value(receiver Value, values []Value) !Valu
 		return regexp_decimal_escape_class_range_exec(text)
 	}
 	if matched := runtime.regexp_exec_match(receiver, Expr{}, text) {
-		return regexp_match_array(matched, text, receiver.flags.contains('d'), receiver.text)
+		return regexp_match_array(regexp_snapshot_match(matched), text, receiver.flags.contains('d'),
+			receiver.text)
 	} else {
 		if err.msg() == regexp_no_match_error {
 			return null_value()
 		}
 		return err
 	}
+}
+
+fn (mut runtime Runtime) regexp_text_argument(values []Value) !string {
+	if values.len == 0 {
+		return 'undefined'
+	}
+	text := runtime.to_js_string_value(values[0])!
+	return text
 }
 
 fn regexp_compile_values(values []Value) !Value {
