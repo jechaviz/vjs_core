@@ -22,10 +22,10 @@ fn test_runtime_dynamic_function_inherits_function_constructor() {
 }
 
 fn test_runtime_function_constructor_metadata_and_reserved_params() {
-	source := 'var caught = ""; try { new Function(null, "return true;"); } catch (e) { caught = e.name + ":" + (e instanceof SyntaxError); } var d = Object.getOwnPropertyDescriptor(Function, "prototype"); var side = 0; var protoCall = Function.prototype(side = 1); Function.hasOwnProperty("length") + ":" + Function.length + ":" + Function.prototype.constructor.length + ":" + d.writable + ":" + d.configurable + ":" + protoCall + ":" + side + ":" + caught;'
+	source := 'var caught = ""; try { new Function(null, "return true;"); } catch (e) { caught = e.name + ":" + (e instanceof SyntaxError); } var d = Object.getOwnPropertyDescriptor(Function, "prototype"); var side = 0; var protoCall = Function.prototype(side = 1); Function.hasOwnProperty("length") + ":" + Function.length + ":" + Function.prototype.constructor.length + ":" + d.writable + ":" + d.configurable + ":" + protoCall + ":" + side + ":" + (Object.getPrototypeOf(Function.prototype) === Object.prototype) + ":" + Object.prototype.toString.call(Function.prototype) + ":" + caught;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'true:1:1:false:false:undefined:1:SyntaxError:true'
+	assert result.value.display() == 'true:1:1:false:false:undefined:1:true:[object Function]:SyntaxError:true'
 }
 
 fn test_runtime_dynamic_function_reflect_construct_cross_realm_prototypes() {

@@ -10,19 +10,19 @@ fn builtin_function_object() Value {
 }
 
 fn builtin_function_prototype_object() Value {
-	return builtin_object_with_identity({}, {
+	return builtin_object_with_prototype_identity({}, {
 		'constructor': global_native_function('Function')
 		'call':        function_member_value('call')
 		'apply':       function_member_value('apply')
 		'bind':        function_member_value('bind')
 		'toString':    function_member_value('toString')
-	}, 'Function', 'Function.prototype')
+	}, builtin_object_prototype_object(), 'Function', 'Function.prototype')
 }
 
 fn builtin_function_prototype_reference() Value {
-	return builtin_object_with_identity({}, {
+	return builtin_object_with_prototype_identity({}, {
 		'constructor': global_native_function('Function')
-	}, 'Function', 'Function.prototype')
+	}, builtin_object_prototype_reference(), 'Function', 'Function.prototype')
 }
 
 fn builtin_array_prototype_object() Value {

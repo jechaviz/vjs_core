@@ -201,6 +201,8 @@ fn (runtime Runtime) object_to_string_builtin_tag(base Value) string {
 		.object {
 			if is_error_object_value(base) {
 				base.text
+			} else if function_prototype_callable_value(base) {
+				'Function'
 			} else if base.text in ['Atomics', 'JSON', 'Math', 'Reflect', 'Boolean', 'Number',
 				'String'] {
 				base.text
