@@ -16,13 +16,13 @@ fn (mut runtime Runtime) new_date(args []Expr) !Value {
 		if runtime.throwing {
 			return undefined_value()
 		}
-		return runtime.date_value_with_identity(date_value(ms))
+		return runtime.date_value_with_identity(date_value(time_clip(ms)))
 	}
 	ms := runtime.date_ms_from_value(runtime.eval_expr(args[0])!)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return runtime.date_value_with_identity(date_value(ms))
+	return runtime.date_value_with_identity(date_value(time_clip(ms)))
 }
 
 fn (mut runtime Runtime) call_date_static(name string, args []Expr) !Value {
@@ -59,7 +59,7 @@ fn (mut runtime Runtime) call_date_static_values(name string, values []Value) !V
 			if runtime.throwing {
 				return undefined_value()
 			}
-			return number_value(ms)
+			return number_value(time_clip(ms))
 		}
 		else {
 			return error('unsupported Date.${name}')
@@ -328,7 +328,11 @@ fn time_clip(ms f64) f64 {
 	if !is_finite_number(ms) || math.abs(ms) > 8_640_000_000_000_000.0 {
 		return math.nan()
 	}
-	return math.trunc(ms)
+	clipped := math.trunc(ms)
+	if clipped == 0.0 {
+		return 0.0
+	}
+	return clipped
 }
 
 fn (mut runtime Runtime) date_utc_ms_from_values(values []Value) !f64 {

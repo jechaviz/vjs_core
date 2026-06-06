@@ -185,3 +185,10 @@ fn test_runtime_date_reflect_construct_uses_other_realm_default_prototype() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_date_time_clip_normalizes_negative_zero() {
+	source := 'Object.is(new Date(-0).getTime(), 0) + ":" + Object.is(Date.UTC(1970, 0, 1, 0, 0, 0, -0), 0);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}

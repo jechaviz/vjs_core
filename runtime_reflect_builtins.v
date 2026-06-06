@@ -492,7 +492,7 @@ fn (mut runtime Runtime) reflect_construct_date_values(args []Value) !Value {
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return runtime.date_value_with_identity(date_value(ms))
+	return runtime.date_value_with_identity(date_value(time_clip(ms)))
 }
 
 fn (mut runtime Runtime) reflect_construct_promise_values(args []Value) !Value {
