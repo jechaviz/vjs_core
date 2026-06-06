@@ -87,8 +87,14 @@ fn (mut runtime Runtime) date_setter_value(name string, receiver Value, values [
 
 fn date_setter_returns_without_update_on_invalid_receiver(name string) bool {
 	return match name {
-		'setDate', 'setUTCDate' { true }
-		else { false }
+		'setDate', 'setUTCDate', 'setHours', 'setUTCHours', 'setMilliseconds',
+		'setUTCMilliseconds', 'setMinutes', 'setUTCMinutes', 'setMonth', 'setUTCMonth',
+		'setSeconds', 'setUTCSeconds' {
+			true
+		}
+		else {
+			false
+		}
 	}
 }
 
@@ -129,15 +135,16 @@ fn (mut runtime Runtime) date_set_full_year_value(base Value, values []Value) !V
 }
 
 fn (mut runtime Runtime) date_set_month_value(base Value, values []Value) !Value {
+	month := runtime.date_set_arg(values, 0, math.nan())!
+	day_arg := if values.len > 1 { runtime.date_set_arg(values, 1, math.nan())! } else { math.nan() }
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if is_nan_number(base.number) {
 		return number_value(math.nan())
 	}
 	t := time.unix_milli(i64(base.number))
-	month := runtime.date_set_arg(values, 0, math.nan())!
-	day := runtime.date_set_arg(values, 1, f64(t.day))!
-	if runtime.throwing {
-		return undefined_value()
-	}
+	day := if values.len > 1 { day_arg } else { f64(t.day) }
 	return number_value(time_clip(date_ms_from_full_year_parts(f64(t.year), month, day,
 		f64(t.hour), f64(t.minute), f64(t.second), f64(t.nanosecond / 1_000_000))))
 }
@@ -156,56 +163,86 @@ fn (mut runtime Runtime) date_set_date_value(base Value, values []Value) !Value 
 }
 
 fn (mut runtime Runtime) date_set_hours_value(base Value, values []Value) !Value {
+	hour := runtime.date_set_arg(values, 0, math.nan())!
+	minute_arg := if values.len > 1 {
+		runtime.date_set_arg(values, 1, math.nan())!
+	} else {
+		math.nan()
+	}
+	second_arg := if values.len > 2 {
+		runtime.date_set_arg(values, 2, math.nan())!
+	} else {
+		math.nan()
+	}
+	milli_arg := if values.len > 3 {
+		runtime.date_set_arg(values, 3, math.nan())!
+	} else {
+		math.nan()
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if is_nan_number(base.number) {
 		return number_value(math.nan())
 	}
 	t := time.unix_milli(i64(base.number))
-	hour := runtime.date_set_arg(values, 0, math.nan())!
-	minute := runtime.date_set_arg(values, 1, f64(t.minute))!
-	second := runtime.date_set_arg(values, 2, f64(t.second))!
-	milli := runtime.date_set_arg(values, 3, f64(t.nanosecond / 1_000_000))!
-	if runtime.throwing {
-		return undefined_value()
-	}
+	minute := if values.len > 1 { minute_arg } else { f64(t.minute) }
+	second := if values.len > 2 { second_arg } else { f64(t.second) }
+	milli := if values.len > 3 { milli_arg } else { f64(t.nanosecond / 1_000_000) }
 	return runtime.date_set_time_parts_value(t, hour, minute, second, milli)
 }
 
 fn (mut runtime Runtime) date_set_minutes_value(base Value, values []Value) !Value {
+	minute := runtime.date_set_arg(values, 0, math.nan())!
+	second_arg := if values.len > 1 {
+		runtime.date_set_arg(values, 1, math.nan())!
+	} else {
+		math.nan()
+	}
+	milli_arg := if values.len > 2 {
+		runtime.date_set_arg(values, 2, math.nan())!
+	} else {
+		math.nan()
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if is_nan_number(base.number) {
 		return number_value(math.nan())
 	}
 	t := time.unix_milli(i64(base.number))
-	minute := runtime.date_set_arg(values, 0, math.nan())!
-	second := runtime.date_set_arg(values, 1, f64(t.second))!
-	milli := runtime.date_set_arg(values, 2, f64(t.nanosecond / 1_000_000))!
-	if runtime.throwing {
-		return undefined_value()
-	}
+	second := if values.len > 1 { second_arg } else { f64(t.second) }
+	milli := if values.len > 2 { milli_arg } else { f64(t.nanosecond / 1_000_000) }
 	return runtime.date_set_time_parts_value(t, f64(t.hour), minute, second, milli)
 }
 
 fn (mut runtime Runtime) date_set_seconds_value(base Value, values []Value) !Value {
+	second := runtime.date_set_arg(values, 0, math.nan())!
+	milli_arg := if values.len > 1 {
+		runtime.date_set_arg(values, 1, math.nan())!
+	} else {
+		math.nan()
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if is_nan_number(base.number) {
 		return number_value(math.nan())
 	}
 	t := time.unix_milli(i64(base.number))
-	second := runtime.date_set_arg(values, 0, math.nan())!
-	milli := runtime.date_set_arg(values, 1, f64(t.nanosecond / 1_000_000))!
-	if runtime.throwing {
-		return undefined_value()
-	}
+	milli := if values.len > 1 { milli_arg } else { f64(t.nanosecond / 1_000_000) }
 	return runtime.date_set_time_parts_value(t, f64(t.hour), f64(t.minute), second, milli)
 }
 
 fn (mut runtime Runtime) date_set_milliseconds_value(base Value, values []Value) !Value {
-	if is_nan_number(base.number) {
-		return number_value(math.nan())
-	}
-	t := time.unix_milli(i64(base.number))
 	milli := runtime.date_set_arg(values, 0, math.nan())!
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if is_nan_number(base.number) {
+		return number_value(math.nan())
+	}
+	t := time.unix_milli(i64(base.number))
 	return runtime.date_set_time_parts_value(t, f64(t.hour), f64(t.minute), f64(t.second), milli)
 }
 

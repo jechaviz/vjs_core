@@ -206,3 +206,10 @@ fn test_runtime_date_set_date_keeps_valueof_receiver_mutation_when_invalid() {
 	assert result.ok, result.error
 	assert result.value.display() == '1:NaN:0'
 }
+
+fn test_runtime_date_invalid_setters_coerce_present_args_before_nan_return() {
+	source := 'function arg(log, name) { return { valueOf: function() { log.push(name); return 0; } }; } var a = []; var b = []; var c = []; var dm = new Date(NaN); var ds = new Date(NaN); var dn = new Date(NaN); var rm = dm.setMonth(arg(a, "month"), arg(a, "date")); var rs = ds.setSeconds(arg(b, "sec"), arg(b, "ms")); var rn = dn.setMinutes({ valueOf: function() { c.push("min"); dn.setTime(0); return 1; } }); [a.join(","), String(rm), String(dm.getTime()), b.join(","), String(rs), String(ds.getTime()), c.join(","), String(rn), String(dn.getTime())].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'month,date:NaN:NaN:sec,ms:NaN:NaN:min:NaN:0'
+}
