@@ -21,6 +21,13 @@ fn test_runtime_function_apply_uses_array_like_args_seed() {
 	assert result.value.display() == 'x-y'
 }
 
+fn test_runtime_function_apply_creates_argument_list_like_spec() {
+	source := 'function Test262Error(){ this.name = "Test262Error"; } var primitive = ""; try { (function(){}).apply(null, true); } catch(e) { primitive = e.name + ":" + (e instanceof TypeError); } var lengthErr = ""; try { (function(){}).apply(null, { get length(){ throw new Test262Error(); } }); } catch(e) { lengthErr = e.name; } var indexErr = ""; try { (function(){}).apply(null, { length: 2, 0: 0, get 1(){ throw new Test262Error(); } }); } catch(e) { indexErr = e.name; } primitive + ":" + lengthErr + ":" + indexErr;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:true:Test262Error:Test262Error'
+}
+
 fn test_runtime_native_functions_support_call_and_apply() {
 	result := run('Math.max.call(null, 1, 5, 3) + ":" + Number.parseInt.apply(null, ["42px"]);',
 		empty_dom(), strict_policy())

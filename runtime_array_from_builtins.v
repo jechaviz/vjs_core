@@ -420,12 +420,22 @@ fn array_like_length(source Value) int {
 	return int(math.trunc(number))
 }
 
-fn array_argument_list_items(source Value) ![]Value {
-	if source.kind == .array {
-		return source.items.clone()
+fn (mut runtime Runtime) array_argument_list_items(source Value) ![]Value {
+	if !is_ecmascript_object_value(source) {
+		runtime.throw_type_error('argumentsList must be an object')
+		return []Value{}
 	}
-	if is_array_like_source(source) {
-		return array_like_items(source)
+	length := runtime.array_like_length_value(source)!
+	if runtime.throwing {
+		return []Value{}
 	}
-	return error('argumentsList must be array-like')
+	runtime.guard_array_items(length, 'argument list materialization')!
+	mut items := []Value{cap: length}
+	for index in 0 .. length {
+		items << runtime.array_like_index_value(source, index)!
+		if runtime.throwing {
+			return []Value{}
+		}
+	}
+	return items
 }

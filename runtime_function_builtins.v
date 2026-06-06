@@ -239,8 +239,9 @@ fn (mut runtime Runtime) function_apply_values(target Value, values []Value) !Va
 	if values.len < 2 || values[1].kind == .undefined || values[1].kind == .null {
 		return runtime.call_callable_value(target, []Value{}, this_arg)
 	}
-	call_args := array_argument_list_items(values[1]) or {
-		return error('Function.prototype.apply argumentsList must be array-like')
+	call_args := runtime.array_argument_list_items(values[1])!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	return runtime.call_callable_value(target, call_args, this_arg)
 }

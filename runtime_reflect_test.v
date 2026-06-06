@@ -127,9 +127,10 @@ fn test_runtime_reflect_construct_error_messages_use_to_string() {
 }
 
 fn test_runtime_reflect_construct_requires_array_arguments_list() {
-	result := run('function Box() {} Reflect.construct(Box, "bad");', empty_dom(), strict_policy())
-	assert !result.ok
-	assert result.error.contains('argumentsList must be array-like')
+	result := run('function Box() {} var caught = ""; try { Reflect.construct(Box, "bad"); } catch(e) { caught = e.name + ":" + (e instanceof TypeError); } caught;',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:true'
 }
 
 fn test_runtime_reflect_define_delete_extensible_and_set_seed() {

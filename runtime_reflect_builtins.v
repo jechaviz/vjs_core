@@ -342,8 +342,9 @@ fn (mut runtime Runtime) reflect_apply_values(values []Value) !Value {
 	if values.len < 3 {
 		return error('Reflect.apply requires target, thisArg, and argumentsList')
 	}
-	args := array_argument_list_items(values[2]) or {
-		return error('Reflect.apply argumentsList must be array-like')
+	args := runtime.array_argument_list_items(values[2])!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	return runtime.call_callable_value(values[0], args, values[1])
 }
@@ -353,8 +354,9 @@ fn (mut runtime Runtime) reflect_construct_values(values []Value) !Value {
 		return error('Reflect.construct requires target and argumentsList')
 	}
 	target := values[0]
-	args := array_argument_list_items(values[1]) or {
-		return error('Reflect.construct argumentsList must be array-like')
+	args := runtime.array_argument_list_items(values[1])!
+	if runtime.throwing {
+		return undefined_value()
 	}
 	new_target := if values.len > 2 { values[2] } else { target }
 	if !runtime.reflect_is_constructor_value(target) {
