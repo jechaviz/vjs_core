@@ -111,7 +111,7 @@ fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiv
 }
 
 fn (mut runtime Runtime) call_boolean_prototype_native_values(name string, receiver Value, _ []Value) !Value {
-	value := boolean_prototype_receiver_value(receiver, name)!
+	value := runtime.boolean_prototype_receiver_value(receiver, name)!
 	return match name {
 		'toString' { string_value(value.display()) }
 		'valueOf' { value }
@@ -132,7 +132,7 @@ fn (mut runtime Runtime) number_prototype_receiver_value(receiver Value, name st
 	return runtime.throw_type_error('Number.prototype.${name} receiver is not a Number')
 }
 
-fn boolean_prototype_receiver_value(receiver Value, name string) !Value {
+fn (mut runtime Runtime) boolean_prototype_receiver_value(receiver Value, name string) !Value {
 	if receiver.kind == .boolean {
 		return receiver
 	}
@@ -145,7 +145,7 @@ fn boolean_prototype_receiver_value(receiver Value, name string) !Value {
 			return value
 		}
 	}
-	return error('Boolean.prototype.${name} receiver is not a Boolean')
+	return runtime.throw_type_error('Boolean.prototype.${name} receiver is not a Boolean')
 }
 
 fn (mut runtime Runtime) number_radix_value(values []Value) !int {

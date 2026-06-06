@@ -42,6 +42,9 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 	if target.kind == .object && value.kind == .object {
 		value = runtime.object_value_preserve_identity(target, value)
 	}
+	if target.kind == .date && value.kind == .date {
+		value = runtime.date_value_preserve_identity(target, value)
+	}
 	return DefinePropertyRuntimeResult{
 		ok:    true
 		value: value

@@ -56,6 +56,20 @@ fn test_runtime_boolean_reflect_construct_uses_new_target_realm_default_prototyp
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_boolean_prototype_methods_throw_type_error_on_non_boolean_receivers() {
+	source := 'var caught = 0; for (var method of ["toString", "valueOf"]) { for (var receiver of [new String(), new Number(), new Date(0), {}, []]) { try { receiver.x = Boolean.prototype[method]; receiver.x(); } catch (e) { if (e.constructor === TypeError) caught++; } } } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '10'
+}
+
+fn test_runtime_date_define_property_allows_boolean_method_transfer_check() {
+	source := 'var d = new Date(0); Object.defineProperty(d, "toString", { value: Boolean.prototype.toString }); try { d.toString(); "none"; } catch (e) { e.name; }'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_string_prototype_value_of_uses_string_receiver_slot() {
 	source := 'var valueOf = String.prototype.valueOf; var caught = 0; try { valueOf.call(true); } catch (e) { if (e.name === "TypeError") caught++; } try { "x" + { valueOf: valueOf }; } catch (e) { if (e.name === "TypeError") caught++; } Object("").valueOf() + ":" + valueOf.call(new String("str")) + ":" + ("a" + new String("b")) + ":" + caught;'
 	result := run(source, empty_dom(), strict_policy())

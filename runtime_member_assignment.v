@@ -202,7 +202,12 @@ fn (mut runtime Runtime) assign_named_own_member(name string, base Value, proper
 	} else {
 		fields[property] = value
 	}
-	runtime.assign_name(name, value_with_own_properties_owned(target, fields, hidden))
+	updated := value_with_own_properties_owned(target, fields, hidden)
+	if target.kind == .date {
+		runtime.assign_name(name, runtime.date_value_preserve_identity(target, updated))
+		return
+	}
+	runtime.assign_name(name, updated)
 }
 
 fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, property string, value Value) ! {

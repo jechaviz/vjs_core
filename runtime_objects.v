@@ -548,6 +548,16 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return runtime.call_regexp_member(target.value, base, args, target.args[0])!
 	}
 	if base.kind == .date {
+		method := runtime.object_get_property_value(base, target.value)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if method.kind != .undefined || stored_own_property_exists(base, target.value) {
+			if optional_method && method.is_nullish() {
+				return undefined_value()
+			}
+			return runtime.call_callable_value(method, runtime.eval_argument_values(args)!, base)
+		}
 		if is_date_setter_method(target.value) {
 			values := runtime.eval_argument_values(args)!
 			result := runtime.date_setter_value(target.value, base, values)!
