@@ -213,3 +213,21 @@ fn test_runtime_date_invalid_setters_coerce_present_args_before_nan_return() {
 	assert result.ok, result.error
 	assert result.value.display() == 'month,date:NaN:NaN:sec,ms:NaN:NaN:min:NaN:0'
 }
+
+fn test_runtime_date_stringifies_negative_years_with_required_padding() {
+	source := 'new Date("-000001-07-01T00:00Z").toDateString().split(" ")[3] + ":" + new Date(-8640000000000001).toISOString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert !result.ok
+	assert result.error.contains('RangeError')
+	padded := run('new Date("-000001-07-01T00:00Z").toDateString().split(" ")[3];', empty_dom(),
+		strict_policy())
+	assert padded.ok, padded.error
+	assert padded.value.display() == '-0001'
+}
+
+fn test_runtime_date_to_json_is_generic() {
+	source := 'var calls = 0; var ctx = ""; var obj = { valueOf: function() { return 1; }, toISOString: function() { calls++; ctx = this === obj ? "obj" : "bad"; return "json"; } }; var n = new Number(-Infinity); n.toISOString = function() { return "bad"; }; Number.prototype.toISOString = function() { return "num"; }; [Date.prototype.toJSON.call(obj), calls, ctx, String(Date.prototype.toJSON.call(n)), Date.prototype.toJSON.call(10)].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'json:1:obj:null:num'
+}

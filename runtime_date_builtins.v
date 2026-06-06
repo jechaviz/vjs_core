@@ -112,7 +112,7 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 		'getYear' { number_value(t.year - 1900) }
 		'getUTCMonth', 'getMonth' { number_value(t.month - 1) }
 		'getUTCDate', 'getDate' { number_value(t.day) }
-		'getUTCDay', 'getDay' { number_value(t.day_of_week() % 7) }
+		'getUTCDay', 'getDay' { number_value(date_weekday_index(t.day_of_week())) }
 		'getUTCHours', 'getHours' { number_value(t.hour) }
 		'getUTCMinutes', 'getMinutes' { number_value(t.minute) }
 		'getUTCSeconds', 'getSeconds' { number_value(t.second) }
@@ -123,6 +123,9 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 }
 
 fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	if name == 'toJSON' {
+		return runtime.date_to_json_value(receiver)
+	}
 	if receiver.kind != .date {
 		runtime.throwing = true
 		runtime.throw_value = error_object_value('TypeError',
@@ -131,6 +134,9 @@ fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver
 	}
 	if name == date_symbol_to_primitive_native_name {
 		return runtime.date_to_primitive_value(receiver, values)
+	}
+	if name == 'toISOString' && is_nan_number(receiver.number) {
+		return runtime.throw_js_error('RangeError', 'Invalid Date')
 	}
 	if is_date_setter_method(name) {
 		return runtime.date_setter_value(name, receiver, values)!
@@ -151,6 +157,28 @@ fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver
 			error('unsupported Date.prototype.${name}')
 		}
 	}
+}
+
+fn (mut runtime Runtime) date_to_json_value(receiver Value) !Value {
+	if receiver.is_nullish() {
+		return runtime.throw_type_error('Date.prototype.toJSON receiver is not object coercible')
+	}
+	object_receiver := runtime.object_constructor_value(receiver)
+	primitive := runtime.to_primitive_value(object_receiver, 'number')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if primitive.kind == .number && !is_finite_number(primitive.number) {
+		return null_value()
+	}
+	method := runtime.object_get_property_value(object_receiver, 'toISOString')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !is_callable(method) {
+		return runtime.throw_type_error('Date.prototype.toJSON toISOString is not callable')
+	}
+	return runtime.call_callable_value(method, []Value{}, object_receiver)
 }
 
 fn date_get_year_value(base Value) Value {
@@ -230,8 +258,7 @@ fn date_parse_iso_utc_string(text string) ?f64 {
 		year_digits = 6
 		offset = 1
 	}
-	expected_len := offset + year_digits + 20
-	if text.len != expected_len {
+	if text.len < offset + year_digits + 11 {
 		return none
 	}
 	year_text := text[offset..offset + year_digits]
@@ -259,19 +286,31 @@ fn date_parse_iso_utc_string(text string) ?f64 {
 	pos++
 	minute := date_parse_fixed_digits(text, pos, 2) or { return none }
 	pos += 2
-	if text[pos] != `:` {
+	mut second := 0
+	mut milli := 0
+	if pos == text.len - 1 && text[pos] == `Z` {
+		year := sign * year_text.int()
+		return date_utc_ms_from_parts(f64(year), f64(month - 1), f64(day), f64(hour), f64(minute),
+			f64(second), f64(milli))
+	}
+	if pos >= text.len || text[pos] != `:` {
 		return none
 	}
 	pos++
-	second := date_parse_fixed_digits(text, pos, 2) or { return none }
+	second = date_parse_fixed_digits(text, pos, 2) or { return none }
 	pos += 2
-	if text[pos] != `.` {
+	if pos == text.len - 1 && text[pos] == `Z` {
+		year := sign * year_text.int()
+		return date_utc_ms_from_parts(f64(year), f64(month - 1), f64(day), f64(hour), f64(minute),
+			f64(second), f64(milli))
+	}
+	if pos >= text.len || text[pos] != `.` {
 		return none
 	}
 	pos++
-	milli := date_parse_fixed_digits(text, pos, 3) or { return none }
+	milli = date_parse_fixed_digits(text, pos, 3) or { return none }
 	pos += 3
-	if text[pos] != `Z` {
+	if pos != text.len - 1 || text[pos] != `Z` {
 		return none
 	}
 	year := sign * year_text.int()
@@ -448,16 +487,16 @@ fn date_iso_string(ms f64) string {
 
 fn date_utc_string(ms f64) string {
 	t := time.unix_milli(i64(ms))
-	weekday := date_weekday_name(t.day_of_week() % 7)
+	weekday := date_weekday_name(date_weekday_index(t.day_of_week()))
 	month := date_month_name(t.month)
-	return '${weekday}, ${pad_int(t.day, 2)} ${month} ${pad_int(t.year, 4)} ${pad_int(t.hour, 2)}:${pad_int(t.minute,
-		2)}:${pad_int(t.second, 2)} GMT'
+	return '${weekday}, ${pad_int(t.day, 2)} ${month} ${date_display_year_string(t.year)} ${pad_int(t.hour,
+		2)}:${pad_int(t.minute, 2)}:${pad_int(t.second, 2)} GMT'
 }
 
 fn date_date_string(ms f64) string {
 	t := time.unix_milli(i64(ms))
-	return '${date_weekday_name(t.day_of_week() % 7)} ${date_month_name(t.month)} ${pad_int(t.day,
-		2)} ${pad_int(t.year, 4)}'
+	return '${date_weekday_name(date_weekday_index(t.day_of_week()))} ${date_month_name(t.month)} ${pad_int(t.day,
+		2)} ${date_display_year_string(t.year)}'
 }
 
 fn date_time_string(ms f64) string {
@@ -467,6 +506,14 @@ fn date_time_string(ms f64) string {
 
 fn date_weekday_name(index int) string {
 	return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][index]
+}
+
+fn date_weekday_index(day int) int {
+	mut index := day % 7
+	if index < 0 {
+		index += 7
+	}
+	return index
 }
 
 fn utc_year_from_ms(ms f64) int {
@@ -514,6 +561,13 @@ fn date_iso_year_string(year int) string {
 	}
 	if year > 9999 {
 		return '+' + pad_int(year, 6)
+	}
+	return pad_int(year, 4)
+}
+
+fn date_display_year_string(year int) string {
+	if year < 0 {
+		return '-' + pad_int(-year, 4)
 	}
 	return pad_int(year, 4)
 }
