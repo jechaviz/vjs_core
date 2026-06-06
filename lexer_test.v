@@ -176,6 +176,15 @@ fn test_lexer_rejects_invalid_numeric_exponents() {
 	}
 }
 
+fn test_lexer_accepts_leading_dot_numeric_literals() {
+	tokens := lex('.1 + -.2e3 + obj.x') or { panic(err.msg()) }
+	assert tokens[0].kind == .number
+	assert tokens[0].lit == '.1'
+	assert tokens[3].kind == .number
+	assert tokens[3].lit == '.2e3'
+	assert tokens[6].kind == .dot
+}
+
 fn test_lexer_rejects_invalid_bigint_literals() {
 	for source in ['1n2', '1nn', '0x1n2', '1.0n'] {
 		lex(source) or {

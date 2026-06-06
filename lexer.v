@@ -68,6 +68,19 @@ pub fn lex(source string) ![]Token {
 			out << token(.number, source[start..i], start)
 			continue
 		}
+		if ch == `.` && i + 1 < source.len && source[i + 1] >= `0` && source[i + 1] <= `9` {
+			start := i
+			i++
+			i = read_decimal_digits(source, i)!
+			if i < source.len && (source[i] == `e` || source[i] == `E`) {
+				i = read_exponent_part(source, i)!
+			}
+			if i < source.len && is_name_part_at(source, i) {
+				return error('invalid numeric literal at ${i}')
+			}
+			out << token(.number, source[start..i], start)
+			continue
+		}
 		if op := lexer_compound_operator(source, i) {
 			out << token(op.kind, op.lit, i)
 			i += op.width

@@ -9,10 +9,15 @@ fn literal_value(value string) Value {
 		normalized := bigint_literal_text(clean) or { clean }
 		return bigint_value(normalized)
 	}
-	if value.len > 0 && value[0].is_digit() {
+	if value_is_number_literal_text(value) {
 		return number_value(number_literal_value(value))
 	}
 	return string_value(value)
+}
+
+fn value_is_number_literal_text(value string) bool {
+	return value.len > 0
+		&& (value[0].is_digit() || (value.len > 1 && value[0] == `.` && value[1].is_digit()))
 }
 
 fn number_literal_value(value string) f64 {

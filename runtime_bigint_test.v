@@ -56,6 +56,13 @@ fn test_runtime_bigint_constructor_and_prototype_metadata() {
 	assert result.value.display() == 'true:TypeError:true:BigInt:false:false:true'
 }
 
+fn test_runtime_bigint_rejects_leading_dot_non_integer_numbers() {
+	result := run('var names = []; for (var n of [.1, -.1]) { try { BigInt(n); } catch (e) { names.push(e.name); } } names.join(":");',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:RangeError'
+}
+
 fn test_runtime_bigint_as_int_uint_n() {
 	result := run('BigInt.asUintN(8, BigInt(-1)) + ":" + BigInt.asIntN(8, BigInt(255)) + ":" + BigInt.asUintN(1, -3n) + ":" + BigInt.asIntN(1, 1n) + ":" + BigInt.asUintN(2, -1n) + ":" + BigInt.asIntN(2, 3n) + ":" + BigInt.asIntN(4, 12345678901234567890003n) + ":" + BigInt.asUintN(4, 12345678901234567890003n);',
 		empty_dom(), strict_policy())
