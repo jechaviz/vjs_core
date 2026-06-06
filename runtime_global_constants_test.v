@@ -20,3 +20,10 @@ fn test_runtime_global_infinity_member_assignment_is_noop_in_sloppy_mode() {
 	assert result.ok, result.error
 	assert result.value.display() == 'number:Infinity'
 }
+
+fn test_runtime_global_infinity_delete_is_false() {
+	source := '(delete Infinity) + ":" + String(Infinity);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:Infinity'
+}

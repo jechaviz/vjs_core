@@ -7,6 +7,9 @@ struct DeleteMemberOutcome {
 }
 
 fn (mut runtime Runtime) delete_target(target Expr) !Value {
+	if target.kind == .identifier && runtime.is_readonly_global_constant_binding(target.value) {
+		return runtime.delete_boolean_result(false)
+	}
 	if target.kind == .member && target.args.len > 0 && target.args[0].kind != .identifier
 		&& member_chain_root(target) != '' {
 		props := runtime.member_assignment_properties(target)!
