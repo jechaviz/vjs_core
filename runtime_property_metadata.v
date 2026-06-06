@@ -106,11 +106,19 @@ fn stored_own_property_exists(base Value, key string) bool {
 }
 
 fn property_descriptor_writable(base Value, key string) bool {
+	if is_runtime_global_object(base) && is_readonly_global_constant_property_name(key)
+		&& !lazy_own_property_deleted(base, key) {
+		return false
+	}
 	marker := base.hidden[descriptor_writable_key(key)] or { return true }
 	return marker.truthy()
 }
 
 fn property_descriptor_configurable(base Value, key string, fallback bool) bool {
+	if is_runtime_global_object(base) && is_readonly_global_constant_property_name(key)
+		&& !lazy_own_property_deleted(base, key) {
+		return false
+	}
 	marker := base.hidden[descriptor_configurable_key(key)] or { return fallback }
 	return marker.truthy()
 }

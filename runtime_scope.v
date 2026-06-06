@@ -145,6 +145,12 @@ fn (mut runtime Runtime) declare_mode(mode string, name string, value Value) {
 }
 
 fn (mut runtime Runtime) assign_identifier(name string, value Value) !Value {
+	if runtime.is_readonly_global_constant_binding(name) {
+		if runtime.strict_mode {
+			return runtime.throw_type_error('Cannot assign to read-only global ${name}')
+		}
+		return value
+	}
 	if runtime.binding_is_const(name) {
 		return error('assignment to const name ${name}')
 	}
@@ -152,6 +158,11 @@ fn (mut runtime Runtime) assign_identifier(name string, value Value) !Value {
 		return error('strict mode assignment to undeclared name ${name}')
 	}
 	return runtime.assign_name(name, value)
+}
+
+fn (runtime Runtime) is_readonly_global_constant_binding(name string) bool {
+	return is_readonly_global_constant_property_name(name) && runtime.scopes.len > 0
+		&& name in runtime.scopes[0].values
 }
 
 fn (mut runtime Runtime) assign_name(name string, value Value) Value {

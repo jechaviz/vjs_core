@@ -74,8 +74,14 @@ const global_builtin_property_names = [
 	'$262',
 ]
 
+const global_readonly_constant_property_names = ['Infinity', 'NaN', 'undefined']
+
 fn is_global_builtin_property_name(name string) bool {
 	return name in global_builtin_property_names
+}
+
+fn is_readonly_global_constant_property_name(name string) bool {
+	return name in global_readonly_constant_property_names
 }
 
 fn global_object_lazy_builtin_property_exists(base Value, key string) bool {
