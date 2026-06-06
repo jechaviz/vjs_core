@@ -270,13 +270,9 @@ fn function_source_text(target Value) string {
 
 fn native_function_source_text(name string) string {
 	if name == '' {
-		return 'function(){[native/* */code]}'
+		return 'function () { [native code] }'
 	}
-	return 'function/* */${native_function_source_name(name)}(){[native/* */code]}'
-}
-
-fn native_function_source_name(name string) string {
-	return name.replace(' ', '/* */')
+	return 'function ${name}() { [native code] }'
 }
 
 fn (mut runtime Runtime) function_call_values(target Value, values []Value) !Value {

@@ -1,7 +1,7 @@
 module veloscript_core
 
 fn test_runtime_test262_native_function_source_fast_path_accepts_generated_native_text() {
-	source := 'const validateNativeFunctionSource = function(source) { throw new Test262Error("slow"); }; validateNativeFunctionSource("function/* */AggregateError(){[native/* */code]}");'
+	source := 'const validateNativeFunctionSource = function(source) { throw new Test262Error("slow"); }; validateNativeFunctionSource("function AggregateError() { [native code] }");'
 	result := run(source, empty_dom(), RuntimePolicy{
 		test262_harness_accelerators: true
 		max_runtime_ms:               1000
