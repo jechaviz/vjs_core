@@ -28,6 +28,13 @@ fn test_runtime_generator_function_instances_are_not_constructible() {
 	assert result.value.display() == 'TypeError'
 }
 
+fn test_runtime_generator_function_instances_inherit_restricted_function_accessors() {
+	source := 'var GF = Object.getPrototypeOf(function* () {}).constructor; var fn = GF(""); var out = [fn.hasOwnProperty("caller"), fn.hasOwnProperty("arguments")]; for (var key of ["caller", "arguments"]) { try { fn[key]; out.push("get-no"); } catch (e) { out.push("get-" + e.name); } try { fn[key] = 1; out.push("set-no"); } catch (e) { out.push("set-" + e.name); } } out.join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:false:get-TypeError:set-TypeError:get-TypeError:set-TypeError'
+}
+
 fn test_runtime_generator_prototype_methods_use_receiver_slot() {
 	source := 'var GF = Object.getPrototypeOf(function* () {}).constructor; var fn = GF("yield 1;"); var it = fn(); var protoNext = Object.getPrototypeOf(Object.getPrototypeOf(it)).next; var r = protoNext.call(it); (Object.getPrototypeOf(fn.prototype) === GF.prototype.prototype) + ":" + r.value + ":" + r.done;'
 	result := run(source, empty_dom(), strict_policy())

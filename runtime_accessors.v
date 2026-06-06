@@ -68,6 +68,7 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		return base
 	}
 	if key == 'caller' && base.kind in [.func, .native_func] && !is_bound_function(base)
+		&& !function_uses_restricted_caller_accessor(base)
 		&& accessor_get_key(key) !in base.hidden && accessor_set_key(key) !in base.hidden {
 		return runtime.function_caller_property_value(base)
 	}
@@ -178,6 +179,10 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		}
 	}
 	return value
+}
+
+fn function_uses_restricted_caller_accessor(value Value) bool {
+	return is_generator_function(value) || is_async_function(value) || is_async_generator_function(value)
 }
 
 fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key string, receiver Value) !Value {
