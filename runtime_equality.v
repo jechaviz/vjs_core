@@ -97,10 +97,10 @@ fn (mut runtime Runtime) loose_equal_value(left Value, right Value) !bool {
 		return true
 	}
 	if left.kind == .boolean {
-		return runtime.loose_equal_value(number_value(if left.boolean { 1 } else { 0 }), right)
+		return runtime.loose_equal_value(number_value(if left.boolean { 1 } else { 0 }), right)!
 	}
 	if right.kind == .boolean {
-		return runtime.loose_equal_value(left, number_value(if right.boolean { 1 } else { 0 }))
+		return runtime.loose_equal_value(left, number_value(if right.boolean { 1 } else { 0 }))!
 	}
 	if left.kind == .number && right.kind == .str {
 		return left.number == to_number(right)
@@ -127,14 +127,14 @@ fn (mut runtime Runtime) loose_equal_value(left Value, right Value) !bool {
 		if runtime.throwing {
 			return false
 		}
-		return runtime.loose_equal_value(left, primitive)
+		return runtime.loose_equal_value(left, primitive)!
 	}
 	if !is_primitive_value(left) && is_primitive_value(right) {
 		primitive := runtime.to_primitive_value(left, 'default')!
 		if runtime.throwing {
 			return false
 		}
-		return runtime.loose_equal_value(primitive, right)
+		return runtime.loose_equal_value(primitive, right)!
 	}
 	return false
 }
