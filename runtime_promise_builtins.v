@@ -267,6 +267,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 	if func.text == 'Global.Iterator' {
 		return runtime.throw_type_error('Iterator constructor requires a distinct newTarget')
 	}
+	if func.text.starts_with('Global.') && is_error_constructor(func.text.all_after('Global.')) {
+		return runtime.error_object_value_from_constructor_values(func, args)!
+	}
 	if is_temporal_global_getter_native(func.text) {
 		return temporal_global_property_value(func.text)
 	}

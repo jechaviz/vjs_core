@@ -125,6 +125,8 @@ fn test262_create_realm_globals() map[string]Value {
 		'Date':                 other_realm_date_constructor()
 		'DisposableStack':      other_realm_disposable_stack_constructor('DisposableStack')
 		'eval':                 native_function_value('OtherRealm.eval', 0)
+		'Error':                other_realm_error_constructor('Error')
+		'EvalError':            other_realm_error_constructor('EvalError')
 		'Function':             other_realm_function_constructor()
 		'FinalizationRegistry': other_realm_weak_ref_constructor('FinalizationRegistry')
 		'Iterator':             other_realm_iterator_constructor()
@@ -133,7 +135,11 @@ fn test262_create_realm_globals() map[string]Value {
 		'String':               other_realm_string_constructor()
 		'SuppressedError':      other_realm_suppressed_error_constructor()
 		'SharedArrayBuffer':    other_realm_shared_array_buffer_constructor()
-		'TypeError':            global_native_function('TypeError')
+		'RangeError':           other_realm_error_constructor('RangeError')
+		'ReferenceError':       other_realm_error_constructor('ReferenceError')
+		'SyntaxError':          other_realm_error_constructor('SyntaxError')
+		'TypeError':            other_realm_error_constructor('TypeError')
+		'URIError':             other_realm_error_constructor('URIError')
 		'WeakRef':              other_realm_weak_ref_constructor('WeakRef')
 	}
 	for name in typed_array_constructor_names {
@@ -448,27 +454,38 @@ fn other_realm_iterator_prototype_object() Value {
 }
 
 fn other_realm_aggregate_error_constructor() Value {
-	mut ctor := builtin_aggregate_error_constructor()
-	ctor = value_with_realm(ctor, other_realm_name)
-	mut hidden := ctor.hidden.clone()
-	hidden['prototype'] = other_realm_aggregate_error_prototype_object()
-	return ctor.with_hidden_static_methods(hidden)
+	return other_realm_error_constructor('AggregateError')
 }
 
 fn other_realm_aggregate_error_prototype_object() Value {
-	return builtin_object_with_prototype_identity({}, aggregate_error_prototype_object().hidden,
-		error_prototype_value('Error'), 'AggregateError', 'other.AggregateError.prototype')
+	return other_realm_error_prototype_object('AggregateError')
 }
 
 fn other_realm_suppressed_error_constructor() Value {
-	mut ctor := builtin_suppressed_error_constructor()
-	ctor = value_with_realm(ctor, other_realm_name)
-	mut hidden := ctor.hidden.clone()
-	hidden['prototype'] = other_realm_suppressed_error_prototype_object()
-	return ctor.with_hidden_static_methods(hidden)
+	return other_realm_error_constructor('SuppressedError')
 }
 
 fn other_realm_suppressed_error_prototype_object() Value {
-	return builtin_object_with_prototype_identity({}, suppressed_error_prototype_object().hidden,
-		error_prototype_value('Error'), 'SuppressedError', 'other.SuppressedError.prototype')
+	return other_realm_error_prototype_object('SuppressedError')
+}
+
+fn other_realm_error_constructor(name string) Value {
+	mut ctor := value_with_realm(error_constructor_function(name), other_realm_name)
+	mut hidden := ctor.hidden.clone()
+	hidden['prototype'] = other_realm_error_prototype_object(name)
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return ctor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_error_prototype_object(name string) Value {
+	prototype := if name == 'Error' {
+		builtin_object_prototype_object()
+	} else {
+		other_realm_error_prototype_object('Error')
+	}
+	mut hidden := error_prototype_hidden(name, other_realm_name)
+	hidden['constructor'] = value_with_realm(error_constructor_function(name), other_realm_name)
+	return builtin_object_with_prototype_identity({}, hidden, prototype, name,
+		'other.${name}.prototype')
 }

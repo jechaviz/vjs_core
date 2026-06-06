@@ -12,6 +12,13 @@ fn is_error_constructor(name string) bool {
 	}
 }
 
+const error_data_key = '__veloscript_error_data__'
+
+struct ErrorCause {
+	found bool
+	value Value
+}
+
 const cached_error_prototype_value = Value{
 	kind:   .object
 	text:   'Error'
@@ -84,24 +91,36 @@ const cached_uri_error_prototype_value = Value{
 }
 
 fn builtin_error_constructor() Value {
-	return global_native_function('Error')
+	return error_constructor_function('Error')
 }
 
 fn builtin_aggregate_error_constructor() Value {
-	return error_constructor_with_parent(global_native_function('AggregateError'))
+	return error_constructor_with_parent(error_constructor_function('AggregateError'))
 }
 
 fn builtin_native_error_constructor(name string) Value {
-	return error_constructor_with_parent(global_native_function(name))
+	return error_constructor_with_parent(error_constructor_function(name))
 }
 
 fn builtin_suppressed_error_constructor() Value {
-	return error_constructor_with_parent(global_native_function('SuppressedError'))
+	return error_constructor_with_parent(error_constructor_function('SuppressedError'))
+}
+
+fn error_constructor_function(name string) Value {
+	mut constructor := global_native_function(name)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = error_prototype_value(name)
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	if name == 'Error' {
+		hidden['isError'] = static_native_function('Error', 'isError')
+	}
+	return constructor.with_hidden_static_methods(hidden)
 }
 
 fn error_constructor_with_parent(constructor Value) Value {
 	parent := global_native_function('Error')
-	mut hidden := map[string]Value{}
+	mut hidden := constructor.hidden.clone()
 	hidden[object_prototype_storage_key] = parent
 	return Value{
 		kind:      constructor.kind
@@ -155,7 +174,7 @@ fn call_error_static_values(name string, values []Value) !Value {
 }
 
 fn is_error_object_value(value Value) bool {
-	return value.kind == .object && is_error_object_name(value.text)
+	return value.kind == .object && error_data_key in value.hidden
 }
 
 fn is_error_object_name(name string) bool {
@@ -192,7 +211,8 @@ fn (mut runtime Runtime) error_object_value_from_values_js(name string, values [
 
 fn error_object_value_with_options(name string, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
-	return error_object_value_with_message_text(name, text, options)
+	return error_object_value_with_message_text(name, text,
+		error_cause_from_options_legacy(options))
 }
 
 fn (mut runtime Runtime) error_object_value_with_options_from_js(name string, message Value, options Value) !Value {
@@ -200,47 +220,124 @@ fn (mut runtime Runtime) error_object_value_with_options_from_js(name string, me
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return error_object_value_with_message_text(name, text, options)
+	cause := runtime.error_options_cause(options)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	return error_object_value_with_message_text(name, text, cause)
 }
 
-fn error_object_value_with_message_text(name string, text string, options Value) Value {
+fn error_object_value_with_message_text(name string, text string, cause ErrorCause) Value {
+	return error_object_value_with_message_text_and_prototype(name, text, cause,
+		error_prototype_value(name))
+}
+
+fn error_object_value_with_message_text_and_prototype(name string, text string, cause ErrorCause, prototype Value) Value {
 	mut hidden := map[string]Value{}
-	if error_options_has_cause(options) {
-		hidden['cause'] = object_property_lookup(options, 'cause')
+	hidden[error_data_key] = bool_value(true)
+	if cause.found {
+		hidden['cause'] = cause.value
 	}
 	return object_value_with_shallow_prototype({
 		'name':    string_value(name)
 		'message': string_value(text)
-	}, hidden, error_prototype_value(name), name)
+	}, hidden, prototype, name)
+}
+
+fn (mut runtime Runtime) error_object_value_from_constructor_values(constructor Value, values []Value) !Value {
+	name := error_constructor_name_from_value(constructor)
+	if name == 'AggregateError' {
+		return runtime.aggregate_error_object_value_from_constructor_values(constructor, values)!
+	}
+	if name == 'SuppressedError' {
+		return runtime.suppressed_error_object_value_from_constructor_values(constructor, values)!
+	}
+	message := if values.len > 0 { values[0] } else { undefined_value() }
+	options := if values.len > 1 { values[1] } else { undefined_value() }
+	text := runtime.error_message_text(message)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	cause := runtime.error_options_cause(options)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	prototype := runtime.error_constructor_prototype(constructor, name)
+	return error_object_value_with_message_text_and_prototype(name, text, cause, prototype)
+}
+
+fn (runtime Runtime) error_constructor_prototype(constructor Value, name string) Value {
+	prototype := object_property_lookup(constructor, 'prototype')
+	if is_object_like_prototype(prototype) {
+		return prototype
+	}
+	return default_realm_prototype(value_realm(constructor), name)
+}
+
+fn error_constructor_name_from_value(constructor Value) string {
+	if constructor.kind == .native_func && constructor.text.starts_with('Global.') {
+		return constructor.text.all_after('Global.')
+	}
+	return constructor.text
 }
 
 fn error_prototype_value(name string) Value {
 	return match name {
 		'Error' {
-			cached_error_prototype_value
+			error_prototype_object('Error')
 		}
 		'EvalError' {
-			cached_eval_error_prototype_value
+			error_prototype_object('EvalError')
 		}
 		'RangeError' {
-			cached_range_error_prototype_value
+			error_prototype_object('RangeError')
 		}
 		'ReferenceError' {
-			cached_reference_error_prototype_value
+			error_prototype_object('ReferenceError')
 		}
 		'SyntaxError' {
-			cached_syntax_error_prototype_value
+			error_prototype_object('SyntaxError')
 		}
 		'TypeError' {
-			cached_type_error_prototype_value
+			error_prototype_object('TypeError')
 		}
 		'URIError' {
-			cached_uri_error_prototype_value
+			error_prototype_object('URIError')
+		}
+		'AggregateError' {
+			aggregate_error_prototype_object()
+		}
+		'SuppressedError' {
+			suppressed_error_prototype_object()
 		}
 		else {
-			builtin_object_with_identity({}, {}, name, '${name}.prototype')
+			error_prototype_object(name)
 		}
 	}
+}
+
+fn error_prototype_object(name string) Value {
+	prototype := if name == 'Error' {
+		builtin_object_prototype_reference()
+	} else {
+		error_prototype_value('Error')
+	}
+	return builtin_object_with_prototype_identity({}, error_prototype_hidden(name,
+		default_realm_name), prototype, name, '${name}.prototype')
+}
+
+fn error_prototype_hidden(name string, realm string) map[string]Value {
+	mut hidden := {
+		'constructor': global_native_function(name)
+		'message':     string_value('')
+		'name':        string_value(name)
+		'toString':    error_prototype_native_function('toString', 0)
+	}
+	if name == 'Error' {
+		hidden[accessor_get_key('stack')] = error_stack_accessor_function('get', realm)
+		hidden[accessor_set_key('stack')] = error_stack_accessor_function('set', realm)
+	}
+	return hidden
 }
 
 fn error_prototype_is_reference(value Value) bool {
@@ -256,7 +353,7 @@ fn error_prototype_reference_property_value(value Value, key string) Value {
 		return undefined_value()
 	}
 	return match key {
-		'constructor' { global_native_function(value.text) }
+		'constructor' { object_property_lookup(value, 'constructor') }
 		'message' { string_value('') }
 		'name' { string_value(value.text) }
 		'toString' { error_prototype_native_function('toString', 0) }
@@ -265,7 +362,38 @@ fn error_prototype_reference_property_value(value Value, key string) Value {
 }
 
 fn error_prototype_reference_has_property(value Value, key string) bool {
-	return error_prototype_reference_property_value(value, key).kind != .undefined
+	return key == 'stack' || error_prototype_reference_property_value(value, key).kind != .undefined
+}
+
+fn error_prototype_own_property(value Value, key string) OwnProperty {
+	if !error_prototype_is_reference(value) {
+		return OwnProperty{}
+	}
+	if value.text == 'Error' && key == 'stack' {
+		identity := object_identity(value) or { '' }
+		realm := if identity.starts_with('object:other.') {
+			other_realm_name
+		} else {
+			default_realm_name
+		}
+		return OwnProperty{
+			exists:       true
+			get:          error_stack_accessor_function('get', realm)
+			set:          error_stack_accessor_function('set', realm)
+			configurable: true
+			accessor:     true
+		}
+	}
+	property_value := error_prototype_reference_property_value(value, key)
+	if property_value.kind == .undefined {
+		return OwnProperty{}
+	}
+	return OwnProperty{
+		exists:       true
+		value:        property_value
+		writable:     true
+		configurable: true
+	}
 }
 
 fn error_prototype_native_function(name string, length int) Value {
@@ -276,7 +404,14 @@ fn is_error_prototype_native(name string) bool {
 	return name.starts_with('Error.prototype.')
 }
 
-fn (mut runtime Runtime) call_error_prototype_native_values(name string, receiver Value, _ []Value) !Value {
+fn (mut runtime Runtime) call_error_prototype_native_values(name string, receiver Value, values []Value) !Value {
+	if name == 'get.stack' {
+		return runtime.error_stack_getter(receiver)
+	}
+	if name == 'set.stack' {
+		value := if values.len > 0 { values[0] } else { undefined_value() }
+		return runtime.error_stack_setter(receiver, value)
+	}
 	if !is_constructor_return_object(receiver) {
 		return runtime.throw_type_error('Error.prototype.${name} receiver is not an object')
 	}
@@ -287,7 +422,7 @@ fn (mut runtime Runtime) call_error_prototype_native_values(name string, receive
 }
 
 fn aggregate_error_prototype_object() Value {
-	return builtin_object_with_shallow_prototype_identity({}, {
+	return builtin_object_with_prototype_identity({}, {
 		'constructor': global_native_function('AggregateError')
 		'message':     string_value('')
 		'name':        string_value('AggregateError')
@@ -295,7 +430,7 @@ fn aggregate_error_prototype_object() Value {
 }
 
 fn suppressed_error_prototype_object() Value {
-	return builtin_object_with_shallow_prototype_identity({}, {
+	return builtin_object_with_prototype_identity({}, {
 		'constructor': global_native_function('SuppressedError')
 		'message':     string_value('')
 		'name':        string_value('SuppressedError')
@@ -303,6 +438,11 @@ fn suppressed_error_prototype_object() Value {
 }
 
 fn (mut runtime Runtime) aggregate_error_object_value_from_values(values []Value) !Value {
+	return runtime.aggregate_error_object_value_from_constructor_values(global_native_function('AggregateError'),
+		values)!
+}
+
+fn (mut runtime Runtime) aggregate_error_object_value_from_constructor_values(constructor Value, values []Value) !Value {
 	source := if values.len > 0 { values[0] } else { undefined_value() }
 	message := if values.len > 1 { values[1] } else { undefined_value() }
 	options := if values.len > 2 { values[2] } else { undefined_value() }
@@ -314,17 +454,23 @@ fn (mut runtime Runtime) aggregate_error_object_value_from_values(values []Value
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return aggregate_error_object_value_with_message_text(errors, text, options,
-		message.kind != .undefined)
+	cause := runtime.error_options_cause(options)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	prototype := runtime.error_constructor_prototype(constructor, 'AggregateError')
+	return aggregate_error_object_value_with_message_text(errors, text, cause,
+		message.kind != .undefined, prototype)
 }
 
 fn aggregate_error_object_value(errors []Value, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
-	return aggregate_error_object_value_with_message_text(errors, text, options,
-		message.kind != .undefined)
+	return aggregate_error_object_value_with_message_text(errors, text,
+		error_cause_from_options_legacy(options), message.kind != .undefined,
+		error_prototype_value('AggregateError'))
 }
 
-fn aggregate_error_object_value_with_message_text(errors []Value, message string, options Value, include_message bool) Value {
+fn aggregate_error_object_value_with_message_text(errors []Value, message string, cause ErrorCause, include_message bool, prototype Value) Value {
 	mut fields := {
 		'name':   string_value('AggregateError')
 		'errors': array_value(errors)
@@ -333,11 +479,11 @@ fn aggregate_error_object_value_with_message_text(errors []Value, message string
 		fields['message'] = string_value(message)
 	}
 	mut hidden := map[string]Value{}
-	if error_options_has_cause(options) {
-		hidden['cause'] = object_property_lookup(options, 'cause')
+	hidden[error_data_key] = bool_value(true)
+	if cause.found {
+		hidden['cause'] = cause.value
 	}
-	return object_value_with_shallow_prototype(fields, hidden,
-		error_prototype_value('AggregateError'), 'AggregateError')
+	return object_value_with_shallow_prototype(fields, hidden, prototype, 'AggregateError')
 }
 
 fn (mut runtime Runtime) error_message_text(message Value) !string {
@@ -348,11 +494,17 @@ fn (mut runtime Runtime) error_message_text(message Value) !string {
 }
 
 fn (mut runtime Runtime) suppressed_error_object_value_from_values(values []Value) !Value {
+	return runtime.suppressed_error_object_value_from_constructor_values(global_native_function('SuppressedError'),
+		values)!
+}
+
+fn (mut runtime Runtime) suppressed_error_object_value_from_constructor_values(constructor Value, values []Value) !Value {
 	error_value := if values.len > 0 { values[0] } else { undefined_value() }
 	suppressed := if values.len > 1 { values[1] } else { undefined_value() }
 	message := if values.len > 2 { values[2] } else { undefined_value() }
 	mut hidden := map[string]Value{}
 	mut order := []string{}
+	hidden[error_data_key] = bool_value(true)
 	if message.kind != .undefined {
 		text := runtime.error_message_text(message)!
 		if runtime.throwing {
@@ -366,14 +518,38 @@ fn (mut runtime Runtime) suppressed_error_object_value_from_values(values []Valu
 	order << 'error'
 	order << 'suppressed'
 	hidden[property_order_storage_key] = string_value(order.join('|'))
+	prototype := runtime.error_constructor_prototype(constructor, 'SuppressedError')
 	return runtime.object_value_with_identity(object_value_with_shallow_prototype({}, hidden,
-		suppressed_error_prototype_object(), 'SuppressedError'))
+		prototype, 'SuppressedError'))
 }
 
-fn error_options_has_cause(options Value) bool {
-	return match options.kind {
-		.object, .func, .native_func { has_property(options, 'cause') }
-		else { false }
+fn (mut runtime Runtime) error_options_cause(options Value) !ErrorCause {
+	if !is_ecmascript_object_value(options) {
+		return ErrorCause{}
+	}
+	if !runtime.has_property_runtime(options, 'cause')! {
+		return ErrorCause{}
+	}
+	if runtime.throwing {
+		return ErrorCause{}
+	}
+	cause := runtime.object_get_property_value(options, 'cause')!
+	if runtime.throwing {
+		return ErrorCause{}
+	}
+	return ErrorCause{
+		found: true
+		value: cause
+	}
+}
+
+fn error_cause_from_options_legacy(options Value) ErrorCause {
+	if !is_ecmascript_object_value(options) || !has_property(options, 'cause') {
+		return ErrorCause{}
+	}
+	return ErrorCause{
+		found: true
+		value: object_property_lookup(options, 'cause')
 	}
 }
 

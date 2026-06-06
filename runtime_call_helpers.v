@@ -50,6 +50,17 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		}
 		return result
 	}
+	if parent.kind == .native_func && parent.text.starts_with('Global.')
+		&& is_error_constructor(parent.text.all_after('Global.')) {
+		constructor := runtime.lookup(new_target_binding_name) or { parent }
+		base := runtime.error_object_value_from_constructor_values(parent,
+			runtime.eval_argument_values(args)!)!
+		result := runtime.reflect_apply_new_target(base, parent, constructor)!
+		if !runtime.throwing {
+			runtime.assign_name('this', result)
+		}
+		return result
+	}
 	if is_temporal_native_constructor(parent.text) {
 		constructor := runtime.lookup(new_target_binding_name) or { parent }
 		result := runtime.temporal_construct_values_with_new_target(parent.text,

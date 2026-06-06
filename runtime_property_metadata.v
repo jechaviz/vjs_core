@@ -34,10 +34,10 @@ fn is_internal_storage_key(key string) bool {
 		|| key == typed_array_buffer_ref_key || key == typed_array_buffer_value_key
 		|| key == typed_array_byte_offset_key || key == typed_array_fixed_length_key
 		|| key.starts_with(typed_array_materialized_prefix)
-		|| key.starts_with(typed_array_buffer_materialized_prefix)
-		|| key == disposable_stack_disposed_key || key == disposable_stack_kind_key
-		|| key == iterator_detachment_sensitive_key || key == function_realm_key
-		|| key == async_generator_slot_key || key == array_identity_key
+		|| key.starts_with(typed_array_buffer_materialized_prefix) || key == error_data_key
+		|| key == error_stack_value_key || key == disposable_stack_disposed_key
+		|| key == disposable_stack_kind_key || key == iterator_detachment_sensitive_key
+		|| key == function_realm_key || key == async_generator_slot_key || key == array_identity_key
 		|| key == object_identity_key || key == function_identity_key
 		|| key == collection_identity_key || key == array_buffer_identity_key
 		|| key == arrow_function_this_key || key == array_length_storage_key

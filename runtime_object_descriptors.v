@@ -164,15 +164,7 @@ fn own_property(base Value, key string) OwnProperty {
 				}
 			}
 			if error_prototype_is_reference(base) {
-				value := error_prototype_reference_property_value(base, key)
-				if value.kind != .undefined {
-					return OwnProperty{
-						exists:       true
-						value:        value
-						writable:     true
-						configurable: true
-					}
-				}
+				return error_prototype_own_property(base, key)
 			}
 			if disposable_stack_prototype_is_reference(base) {
 				if key == 'disposed' {

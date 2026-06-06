@@ -76,6 +76,41 @@ fn test_runtime_error_is_error_static() {
 	assert result.value.display() == 'true:true:false:false:function:true'
 }
 
+fn test_runtime_error_prototype_surface_and_stack_accessor() {
+	source := 'var pd = Object.getOwnPropertyDescriptor(Error, "prototype"); var cd = Object.getOwnPropertyDescriptor(Error.prototype, "constructor"); var md = Object.getOwnPropertyDescriptor(Error.prototype, "message"); var nd = Object.getOwnPropertyDescriptor(Error.prototype, "name"); var sd = Object.getOwnPropertyDescriptor(Error.prototype, "stack"); var err = new Error("msg"); var plain = {}; [pd.writable, pd.configurable, Object.prototype.isPrototypeOf(Error.prototype), Object.prototype.toString.call(Error.prototype), cd.value === Error, cd.enumerable, cd.configurable, md.value, nd.value, typeof sd.get, sd.get.name, sd.get.length, sd.set.name, sd.set.length, typeof sd.get.call(err), typeof sd.get.call(plain), typeof Error.prototype.stack].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:false:true:[object Object]:true:false:true::Error:function:get stack:0:set stack:1:string:undefined:undefined'
+}
+
+fn test_runtime_error_constructor_prototype_delete_result() {
+	source := 'var proto = Error.prototype; var desc = Object.getOwnPropertyDescriptor(Error, "prototype"); var deleted = delete Error.prototype; [desc.writable, desc.configurable, deleted, Error.prototype === proto].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:false:false:true'
+}
+
+fn test_runtime_error_constructor_prototype_strict_delete_argument_abrupts() {
+	source := '"use strict"; function sameValue(a, b) { return "called"; } var proto = Error.prototype; var seen = ""; try { sameValue(delete Error.prototype, false); } catch (e) { seen = e.name + ":" + (e instanceof TypeError); } seen + ":" + (Error.prototype === proto);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:true:true'
+}
+
+fn test_runtime_error_cause_abrupts_and_order() {
+	source := 'function Test262Error() { this.name = "Test262Error"; } var order = []; var ok = ""; var hasErr = ""; var getErr = ""; try { new Error({ toString: function() { order.push("toString"); return "m"; } }, { get cause() { order.push("cause"); return 1; } }); } catch (e) { ok = e.name; } try { new Error("m", new Proxy({}, { has: function(t, p) { if (p === "cause") throw new Test262Error(); return false; } })); } catch (e) { hasErr = e.name; } try { new Error("m", { get cause() { throw new Test262Error(); } }); } catch (e) { getErr = e.name; } order.join(",") + ":" + ok + ":" + hasErr + ":" + getErr;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'toString,cause::Test262Error:Test262Error'
+}
+
+fn test_runtime_error_realm_new_target_and_subclass_keep_error_data() {
+	source := 'var other = $262.createRealm().global; var C = new other.Function(); C.prototype = null; var reflected = Reflect.construct(Error, [], C); class MyError extends Error {} var sub = new MyError("x"); var getA = Object.getOwnPropertyDescriptor(Error.prototype, "stack").get; var getB = Object.getOwnPropertyDescriptor(other.Error.prototype, "stack").get; [Object.getPrototypeOf(reflected) === other.Error.prototype, Error.isError(sub), Error.isError(new other.Error()), Error.prototype !== other.Error.prototype, getA !== getB, typeof getA.call(new other.Error()), typeof getA.call(other.Error.prototype)].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:true:true:string:undefined'
+}
+
 fn test_runtime_error_is_error_aggregate_error() {
 	result := run('var ok = ""; Promise.any([Promise.reject("a")]).catch(err => { ok = Error.isError(err) + ":" + err.name + ":" + err.errors[0]; }); ok;',
 		empty_dom(), strict_policy())

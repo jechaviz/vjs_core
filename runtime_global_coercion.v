@@ -83,13 +83,16 @@ fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string
 		}
 		'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
 		'URIError' {
-			runtime.error_object_value_from_values_js(name, values)!
+			runtime.error_object_value_from_constructor_values(error_constructor_function(name),
+				values)!
 		}
 		'AggregateError' {
-			runtime.aggregate_error_object_value_from_values(values)!
+			runtime.aggregate_error_object_value_from_constructor_values(error_constructor_function('AggregateError'),
+				values)!
 		}
 		'SuppressedError' {
-			runtime.suppressed_error_object_value_from_values(values)!
+			runtime.suppressed_error_object_value_from_constructor_values(error_constructor_function('SuppressedError'),
+				values)!
 		}
 		else {
 			call_global_builtin_values(name, values)!

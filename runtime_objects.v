@@ -406,9 +406,7 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args[0].kind == .identifier && target.args[0].value == 'assert'
 		&& runtime.policy.test262_harness_accelerators {
 		if native := test262_native_assert_member(target.value) {
-			return runtime.call_callable_value(native, runtime.eval_argument_values(args)!, runtime.lookup('assert') or {
-				undefined_value()
-			})
+			return runtime.call_test262_assert_member_fast(native, args)
 		}
 	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'Array'

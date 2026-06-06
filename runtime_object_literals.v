@@ -37,10 +37,9 @@ fn (mut runtime Runtime) object(expr Expr) !Value {
 		hidden[property_order_storage_key] = string_value(property_order.join('|'))
 	}
 	base := if prototype.kind == .undefined {
-		object_value_with_shallow_prototype(fields, hidden,
-			runtime.current_constructor_prototype_existing('Object') or {
-				builtin_object_prototype_reference()
-			}, '')
+		object_value_with_shallow_prototype(fields, hidden, runtime.current_constructor_prototype_existing('Object') or {
+			builtin_object_prototype_reference()
+		}, '')
 	} else if prototype.kind == .null {
 		mut null_hidden := hidden.clone()
 		null_hidden[null_prototype_object_key] = bool_value(true)
@@ -92,9 +91,17 @@ fn (mut runtime Runtime) eval_argument_values(args []Expr) ![]Value {
 	mut values := []Value{cap: args.len}
 	for arg in args {
 		if arg.kind == .spread {
-			values << runtime.iterable_items_value(runtime.eval_expr(arg.args[0])!)!
+			source := runtime.eval_expr(arg.args[0])!
+			if runtime.throwing {
+				return values
+			}
+			values << runtime.iterable_items_value(source)!
 		} else {
-			values << runtime.eval_expr(arg)!
+			value := runtime.eval_expr(arg)!
+			if runtime.throwing {
+				return values
+			}
+			values << value
 		}
 	}
 	return values

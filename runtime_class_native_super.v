@@ -31,6 +31,8 @@ fn class_native_super_prototype(parent Value) ?Value {
 	if parent.kind == .native_func
 		&& (is_typed_array_native(parent.text) || is_array_buffer_native(parent.text)
 		|| parent.text == 'Global.Iterator' || parent.text == 'Global.RegExp'
+		|| (parent.text.starts_with('Global.')
+		&& is_error_constructor(parent.text.all_after('Global.')))
 		|| is_temporal_native_constructor(parent.text)
 		|| parent.text == 'Global.DisposableStack'
 		|| parent.text == 'Global.AsyncDisposableStack') {

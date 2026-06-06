@@ -464,10 +464,10 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			}
 		}
 		.unary {
-			runtime.unary(expr)!
+			return runtime.unary(expr)!
 		}
 		.binary {
-			runtime.binary(expr)!
+			return runtime.binary(expr)!
 		}
 		.conditional {
 			if runtime.eval_expr(expr.args[0])!.truthy() {

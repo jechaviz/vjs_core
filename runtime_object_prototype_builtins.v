@@ -199,7 +199,7 @@ fn (runtime Runtime) object_to_string_builtin_tag(base Value) string {
 			runtime.proxy_object_to_string_tag(base)
 		}
 		.object {
-			if is_error_object_name(base.text) {
+			if is_error_object_value(base) {
 				base.text
 			} else if base.text in ['Atomics', 'JSON', 'Math', 'Reflect', 'Boolean', 'Number',
 				'String'] {

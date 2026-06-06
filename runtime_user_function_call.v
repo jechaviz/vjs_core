@@ -15,6 +15,11 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 		if constructor_extends_collection(func, 'Set') {
 			return runtime.new_set_values(arg_values, func)!
 		}
+		if native_super.text.starts_with('Global.')
+			&& is_error_constructor(native_super.text.all_after('Global.')) {
+			base := runtime.error_object_value_from_constructor_values(native_super, arg_values)!
+			return runtime.reflect_apply_new_target(base, native_super, func)!
+		}
 		if is_temporal_native_constructor(native_super.text) {
 			result := runtime.temporal_construct_values(native_super.text, arg_values)!
 			if runtime.throwing {

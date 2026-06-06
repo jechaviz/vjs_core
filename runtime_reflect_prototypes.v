@@ -45,6 +45,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'DataView' {
 		return builtin_data_view_prototype_object()
 	}
+	if is_error_constructor(constructor_name) && realm == other_realm_name {
+		return other_realm_error_prototype_object(constructor_name)
+	}
+	if is_error_constructor(constructor_name) {
+		return error_prototype_value(constructor_name)
+	}
 	if constructor_name == 'AggregateError' && realm == other_realm_name {
 		return other_realm_aggregate_error_prototype_object()
 	}
