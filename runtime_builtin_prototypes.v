@@ -17,6 +17,7 @@ fn builtin_function_prototype_object() Value {
 		'bind':        function_member_value('bind')
 		'toString':    function_member_value('toString')
 	}
+	add_function_prototype_metadata(mut hidden)
 	add_restricted_function_accessors(mut hidden)
 	has_instance_key := function_symbol_has_instance_key()
 	hidden[has_instance_key] = function_member_value(has_instance_key)
@@ -27,9 +28,20 @@ fn builtin_function_prototype_object() Value {
 }
 
 fn builtin_function_prototype_reference() Value {
-	return builtin_object_with_prototype_identity({}, {
+	mut hidden := {
 		'constructor': global_native_function('Function')
-	}, builtin_object_prototype_reference(), 'Function', 'Function.prototype')
+	}
+	add_function_prototype_metadata(mut hidden)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_reference(),
+		'Function', 'Function.prototype')
+}
+
+fn add_function_prototype_metadata(mut hidden map[string]Value) {
+	hidden['length'] = number_value(0)
+	hidden['name'] = string_value('')
+	hidden[descriptor_writable_key('length')] = bool_value(false)
+	hidden[descriptor_writable_key('name')] = bool_value(false)
+	hidden[property_order_storage_key] = property_order_value(['length', 'name'])
 }
 
 fn builtin_array_prototype_object() Value {
