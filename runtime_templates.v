@@ -20,7 +20,7 @@ fn (mut runtime Runtime) expand_template(raw string) !string {
 	for index, text in parts.strings {
 		if index > 0 {
 			source := parts.expressions[index - 1]
-			out.write_string(runtime.eval_template_expr(source)!.display())
+			out.write_string(runtime.to_js_string_value(runtime.eval_template_expr(source)!)!)
 		}
 		out.write_string(text)
 	}
