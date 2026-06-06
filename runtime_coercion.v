@@ -50,7 +50,10 @@ fn (mut runtime Runtime) to_primitive_value(value Value, hint string) !Value {
 	if is_primitive_value(value) {
 		return value
 	}
-	exotic := object_property_lookup(value, property_key(symbol_to_primitive_value()))
+	exotic := runtime.object_get_property_value(value, property_key(symbol_to_primitive_value()))!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if !exotic.is_nullish() && !is_callable(exotic) {
 		runtime.throw_type_error('@@toPrimitive is not callable')
 		return undefined_value()

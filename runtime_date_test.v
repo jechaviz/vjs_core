@@ -104,6 +104,13 @@ fn test_runtime_date_constructor_parse_and_utc_use_runtime_coercion() {
 	assert result.value.display() == '86400000:5:172800000:0:text:default,valueOf,parseToString,year,month:TypeError:TypeError'
 }
 
+fn test_runtime_date_constructor_propagates_symbol_to_primitive_getter_errors() {
+	source := 'function Test262Error() { this.name = "Test262Error"; } var poisoned = {}; Object.defineProperty(poisoned, Symbol.toPrimitive, { get: function() { throw new Test262Error(); } }); var date = new Date(); Object.defineProperty(date, Symbol.toPrimitive, { get: function() { throw new Test262Error(); } }); var objectError = ""; var dateError = ""; Date(poisoned); new Date(date); try { new Date(poisoned); } catch (e) { objectError = e.name; } try { new Date(date); } catch (e) { dateError = e.name; } objectError + ":" + dateError;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'Test262Error:'
+}
+
 fn test_runtime_date_utc_time_getters() {
 	result := run('var d = new Date("2024-02-29T23:58:57.123Z"); d.getUTCDay() + ":" + d.getUTCHours() + ":" + d.getUTCMinutes() + ":" + d.getUTCSeconds() + ":" + d.getUTCMilliseconds();',
 		empty_dom(), strict_policy())
@@ -177,6 +184,17 @@ fn test_runtime_date_parse_own_formats_and_range_limits() {
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
 	assert result.value.display() == '0:0:0:-8640000000000000:8640000000000000:NaN:NaN:+275760-09-13T00:00:00.000Z'
+}
+
+fn test_runtime_date_rejects_negative_zero_expanded_year() {
+	source := '[
+		String(+new Date("-000000-03-31T00:45Z")),
+		String(+new Date("-000000-03-31T01:45")),
+		String(+new Date("-000000-03-31T01:45:00+01:00")),
+	].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'NaN:NaN:NaN'
 }
 
 fn test_runtime_date_reflect_construct_uses_other_realm_default_prototype() {

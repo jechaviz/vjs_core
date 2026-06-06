@@ -224,6 +224,9 @@ fn date_ms_from_primitive_value(value Value) !f64 {
 }
 
 fn date_ms_from_string(text string) f64 {
+	if date_string_has_negative_zero_expanded_year(text) {
+		return math.nan()
+	}
 	if date_string_is_four_digit_year(text) {
 		return date_utc_ms_from_parts(text.f64(), 0.0, 1.0, 0.0, 0.0, 0.0, 0.0)
 	}
@@ -247,6 +250,10 @@ fn date_string_is_four_digit_year(text string) bool {
 		}
 	}
 	return true
+}
+
+fn date_string_has_negative_zero_expanded_year(text string) bool {
+	return text.len > 7 && text.starts_with('-000000') && text[7] == `-`
 }
 
 fn date_parse_iso_utc_string(text string) ?f64 {
