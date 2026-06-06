@@ -1,5 +1,71 @@
 module veloscript_core
 
+import strings
+
+struct NameTokenChunk {
+	ok   bool
+	lit  string
+	next int
+}
+
+fn can_start_name_token_at(source string, index int) bool {
+	return is_name_start_at(source, index) || is_unicode_identifier_escape_start_at(source, index)
+}
+
+fn read_name_token(source string, start int) !(string, int) {
+	first := read_name_token_chunk(source, start, true)!
+	if !first.ok {
+		return error('invalid identifier at ${start}')
+	}
+	mut out := strings.new_builder(first.lit.len + 8)
+	out.write_string(first.lit)
+	mut i := first.next
+	for i < source.len {
+		part := read_name_token_chunk(source, i, false)!
+		if !part.ok {
+			break
+		}
+		out.write_string(part.lit)
+		i = part.next
+	}
+	return out.str(), i
+}
+
+fn read_name_token_chunk(source string, index int, start bool) !NameTokenChunk {
+	if index >= source.len {
+		return NameTokenChunk{}
+	}
+	if is_unicode_identifier_escape_start_at(source, index) {
+		lit, next := read_unicode_escape(source, index + 1)!
+		valid := if start { is_name_start_at(lit, 0) } else { is_name_part_at(lit, 0) }
+		if !valid {
+			return error('invalid identifier unicode escape at ${index}')
+		}
+		return NameTokenChunk{
+			ok:   true
+			lit:  lit
+			next: next
+		}
+	}
+	next := if start {
+		read_name_start_end(source, index)
+	} else {
+		read_name_part_end(source, index)
+	}
+	if next == index {
+		return NameTokenChunk{}
+	}
+	return NameTokenChunk{
+		ok:   true
+		lit:  source[index..next]
+		next: next
+	}
+}
+
+fn is_unicode_identifier_escape_start_at(source string, index int) bool {
+	return index + 1 < source.len && source[index] == `\\` && source[index + 1] == `u`
+}
+
 fn is_name_start_at(source string, index int) bool {
 	if index >= source.len {
 		return false

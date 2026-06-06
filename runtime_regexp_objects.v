@@ -4,12 +4,14 @@ import strings
 
 const regexp_annex_b_get_prefix = 'RegExp.annexB.get.'
 const regexp_annex_b_set_prefix = 'RegExp.annexB.set.'
+const regexp_species_getter_native = 'RegExp.Symbol.species.get'
 
 fn builtin_regexp_constructor() Value {
 	mut hidden := {
 		'escape':    regexp_escape_static_function()
 		'prototype': builtin_regexp_prototype_reference()
 	}
+	hidden[accessor_get_key(symbol_species_property_key)] = regexp_species_getter()
 	return global_native_function('RegExp').with_hidden_static_methods(hidden)
 }
 
@@ -18,6 +20,9 @@ fn regexp_constructor_is_lazy(value Value) bool {
 }
 
 fn regexp_constructor_property_value(key string) Value {
+	if key == accessor_get_key(symbol_species_property_key) {
+		return regexp_species_getter()
+	}
 	if key == 'escape' {
 		return regexp_escape_static_function()
 	}
@@ -37,7 +42,8 @@ fn regexp_constructor_property_value(key string) Value {
 }
 
 fn regexp_constructor_has_property(key string) bool {
-	return key == 'escape' || key in regexp_annex_b_accessor_names()
+	return key == symbol_species_property_key || key == 'escape'
+		|| key in regexp_annex_b_accessor_names()
 		|| regexp_constructor_property_value(key).kind != .undefined
 }
 
@@ -45,22 +51,37 @@ fn regexp_escape_static_function() Value {
 	return static_native_function('RegExp', 'escape')
 }
 
+fn regexp_species_getter() Value {
+	return function_with_metadata(native_function_value(regexp_species_getter_native, 0),
+		'get [Symbol.species]', 0)
+}
+
+fn regexp_constructor_species_key(value Value, key string) bool {
+	return regexp_constructor_virtual_species_key(value, key)
+		&& !stored_own_property_exists(value, key) && !lazy_own_property_deleted(value, key)
+}
+
+fn regexp_constructor_virtual_species_key(value Value, key string) bool {
+	return regexp_constructor_is_lazy(value) && key == symbol_species_property_key
+}
+
 fn builtin_regexp_prototype_object() Value {
 	return builtin_object_with_identity({}, {
-		'compile':     regexp_prototype_native_function('compile', 2)
-		'exec':        regexp_prototype_native_function('exec', 1)
-		'test':        regexp_prototype_native_function('test', 1)
-		'toString':    regexp_prototype_native_function('toString', 0)
-		'flags':       regexp_accessor_placeholder('flags')
-		'dotAll':      regexp_accessor_placeholder('dotAll')
-		'global':      regexp_accessor_placeholder('global')
-		'hasIndices':  regexp_accessor_placeholder('hasIndices')
-		'ignoreCase':  regexp_accessor_placeholder('ignoreCase')
-		'multiline':   regexp_accessor_placeholder('multiline')
-		'source':      regexp_accessor_placeholder('source')
-		'sticky':      regexp_accessor_placeholder('sticky')
-		'unicode':     regexp_accessor_placeholder('unicode')
-		'unicodeSets': regexp_accessor_placeholder('unicodeSets')
+		'compile':                          regexp_prototype_native_function('compile', 2)
+		'exec':                             regexp_prototype_native_function('exec', 1)
+		'test':                             regexp_prototype_native_function('test', 1)
+		'toString':                         regexp_prototype_native_function('toString', 0)
+		property_key(symbol_match_value()): regexp_prototype_native_function('[Symbol.match]', 1)
+		'flags':                            regexp_accessor_placeholder('flags')
+		'dotAll':                           regexp_accessor_placeholder('dotAll')
+		'global':                           regexp_accessor_placeholder('global')
+		'hasIndices':                       regexp_accessor_placeholder('hasIndices')
+		'ignoreCase':                       regexp_accessor_placeholder('ignoreCase')
+		'multiline':                        regexp_accessor_placeholder('multiline')
+		'source':                           regexp_accessor_placeholder('source')
+		'sticky':                           regexp_accessor_placeholder('sticky')
+		'unicode':                          regexp_accessor_placeholder('unicode')
+		'unicodeSets':                      regexp_accessor_placeholder('unicodeSets')
 	}, 'RegExp', 'RegExp.prototype')
 }
 
@@ -91,12 +112,19 @@ fn regexp_prototype_property_names() []string {
 	return names
 }
 
+fn regexp_prototype_symbol_property_names() []string {
+	return [property_key(symbol_match_value())]
+}
+
 fn regexp_prototype_reference_property_value(value Value, key string) Value {
 	if !regexp_prototype_is_reference(value) {
 		return undefined_value()
 	}
 	if is_regexp_prototype_method_name(key) {
 		return regexp_prototype_member_value(key)
+	}
+	if key == property_key(symbol_match_value()) {
+		return regexp_prototype_native_function('[Symbol.match]', 1)
 	}
 	if is_regexp_prototype_placeholder_name(key) {
 		return regexp_accessor_placeholder(key)
@@ -114,13 +142,14 @@ fn regexp_prototype_member_value(name string) Value {
 		'exec' { regexp_prototype_native_function('exec', 1) }
 		'test' { regexp_prototype_native_function('test', 1) }
 		'toString' { regexp_prototype_native_function('toString', 0) }
+		'[Symbol.match]' { regexp_prototype_native_function('[Symbol.match]', 1) }
 		else { undefined_value() }
 	}
 }
 
 fn is_regexp_prototype_method_name(name string) bool {
 	return match name {
-		'compile', 'exec', 'test', 'toString' { true }
+		'compile', 'exec', 'test', 'toString', '[Symbol.match]' { true }
 		else { false }
 	}
 }

@@ -87,6 +87,9 @@ fn (mut runtime Runtime) runtime_get_prototype_of_value(value Value) !Value {
 		return runtime.current_constructor_prototype('RegExp', builtin_regexp_prototype_object())
 	}
 	if value.kind == .promise {
+		if prototype := runtime.live_stored_prototype(value) {
+			return prototype
+		}
 		return runtime.current_constructor_prototype('Promise', builtin_promise_prototype_object())
 	}
 	return runtime.object_get_prototype_of_values([value])

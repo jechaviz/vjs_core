@@ -147,6 +147,9 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 			to_string_tag_key,
 		], mut index)
 	}
+	if regexp_prototype_is_reference(base) {
+		append_unique_property_keys(mut keys, regexp_prototype_symbol_property_names(), mut index)
+	}
 	if typed_array_intrinsic_prototype_is_reference(base) {
 		append_unique_property_keys(mut keys, [
 			property_key(symbol_iterator_value()),
@@ -187,11 +190,13 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 fn lazy_visible_own_property_key(base Value, key string) bool {
 	return typed_array_constructor_species_key(base, key)
 		|| array_buffer_constructor_species_key(base, key)
+		|| regexp_constructor_species_key(base, key)
 }
 
 fn lazy_virtual_own_property_key(base Value, key string) bool {
 	return typed_array_constructor_virtual_species_key(base, key)
 		|| array_buffer_constructor_virtual_species_key(base, key)
+		|| regexp_constructor_virtual_species_key(base, key)
 		|| function_virtual_metadata_key(base, key)
 		|| user_function_virtual_prototype_key(base, key)
 		|| global_object_lazy_builtin_property_exists(base, key)

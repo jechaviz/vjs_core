@@ -11,8 +11,7 @@ mut:
 
 fn promise_value_with_constructor(slot int, constructor Value) Value {
 	mut promise := promise_value(slot)
-	mut hidden := promise.hidden.clone()
-	hidden['constructor'] = constructor
+	hidden := promise_hidden_with_constructor(promise.hidden, constructor)
 	return value_with_own_properties(promise, promise.fields, hidden)
 }
 
@@ -20,9 +19,18 @@ fn promise_with_constructor(value Value, constructor Value) Value {
 	if value.kind != .promise {
 		return value
 	}
-	mut hidden := value.hidden.clone()
-	hidden['constructor'] = constructor
+	hidden := promise_hidden_with_constructor(value.hidden, constructor)
 	return value_with_own_properties(value, value.fields, hidden)
+}
+
+fn promise_hidden_with_constructor(source map[string]Value, constructor Value) map[string]Value {
+	mut hidden := source.clone()
+	hidden['constructor'] = constructor
+	prototype := object_property_lookup(constructor, 'prototype')
+	if is_object_like_prototype(prototype) {
+		hidden[object_prototype_storage_key] = prototype
+	}
+	return hidden
 }
 
 fn promise_resolving_function(name string, slot int) Value {

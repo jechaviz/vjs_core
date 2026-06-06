@@ -149,6 +149,6 @@ fn test_runtime_promise_subclass_super_uses_new_target() {
 fn test_runtime_promise_resolve_uses_receiver_constructor() {
 	result := run('class P extends Promise { constructor(executor) { super(executor); } } var p = P.resolve(1); p.constructor === P && p instanceof P;',
 		empty_dom(), strict_policy())
-	assert result.ok
+	assert result.ok, result.error
 	assert result.value.display() == 'true'
 }

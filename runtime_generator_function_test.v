@@ -21,6 +21,13 @@ fn test_runtime_generator_function_constructor_preserves_to_string_source() {
 	assert result.value.display() == 'function* anonymous(a, /* a */ b, c /* b */ //\n) {\n/* c */ yield yield; /* d */ //\n}'
 }
 
+fn test_runtime_generator_function_instances_are_not_constructible() {
+	source := 'var GF = Object.getPrototypeOf(function* () {}).constructor; var fn = GF(""); var name = ""; try { new fn(); } catch (e) { name = e.name; } name;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
 fn test_runtime_generator_prototype_methods_use_receiver_slot() {
 	source := 'var GF = Object.getPrototypeOf(function* () {}).constructor; var fn = GF("yield 1;"); var it = fn(); var protoNext = Object.getPrototypeOf(Object.getPrototypeOf(it)).next; var r = protoNext.call(it); (Object.getPrototypeOf(fn.prototype) === GF.prototype.prototype) + ":" + r.value + ":" + r.done;'
 	result := run(source, empty_dom(), strict_policy())

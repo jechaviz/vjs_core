@@ -33,10 +33,11 @@ pub fn lex(source string) ![]Token {
 			i = next
 			continue
 		}
-		if is_name_start_at(source, i) {
+		if can_start_name_token_at(source, i) {
 			start := i
-			i = read_name_token_end(source, start)
-			out << token(.name, source[start..i], start)
+			name, next := read_name_token(source, start)!
+			i = next
+			out << token(.name, name, start)
 			continue
 		}
 		if ch >= `0` && ch <= `9` {

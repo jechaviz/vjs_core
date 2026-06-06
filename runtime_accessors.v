@@ -27,11 +27,13 @@ fn is_accessor_storage_key(key string) bool {
 
 fn virtual_getter_only_accessor_property(base Value, key string) bool {
 	return array_buffer_constructor_species_key(base, key)
+		|| regexp_constructor_species_key(base, key)
 }
 
 fn virtual_species_accessor_receiver_value(base Value, key string, receiver Value) ?Value {
 	if typed_array_constructor_species_key(base, key)
-		|| array_buffer_constructor_species_key(base, key) {
+		|| array_buffer_constructor_species_key(base, key)
+		|| regexp_constructor_species_key(base, key) {
 		return receiver
 	}
 	return none
@@ -60,6 +62,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		return base
 	}
 	if array_buffer_constructor_species_key(base, key) {
+		return base
+	}
+	if regexp_constructor_species_key(base, key) {
 		return base
 	}
 	if key == 'caller' && base.kind in [.func, .native_func] && !is_bound_function(base)
@@ -355,6 +360,10 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 	if lazy_reference_value.kind != .undefined {
 		return lazy_reference_value
 	}
+	constructor_static_value := lazy_constructor_static_property_value(prototype, key)
+	if constructor_static_value.kind != .undefined {
+		return constructor_static_value
+	}
 	inherited_getter := object_property_lookup(prototype, getter_key)
 	if is_callable(inherited_getter) {
 		value, updated := runtime.call_callable_value_with_this_result(inherited_getter, [],
@@ -497,6 +506,9 @@ fn own_accessor_getter_value(base Value, key string) ?Value {
 	}
 	if temporal_object_is_lazy(base) && temporal_object_has_property(key) {
 		return temporal_global_getter(key)
+	}
+	if regexp_constructor_species_key(base, key) {
+		return regexp_species_getter()
 	}
 	return none
 }

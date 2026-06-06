@@ -108,6 +108,13 @@ fn test_lexer_reads_utf8_identifier_names() {
 	assert tokens[9].lit == 'µs'
 }
 
+fn test_lexer_reads_unicode_escape_identifier_names() {
+	tokens := lex('function \\u0061(\\u{62}, \\u0063) { return b + c; }') or { panic(err.msg()) }
+	assert tokens[1].lit == 'a'
+	assert tokens[3].lit == 'b'
+	assert tokens[5].lit == 'c'
+}
+
 fn test_lexer_reads_hex_string_escapes_as_code_units() {
 	tokens := lex('"\\x41\\xfeZ";') or { panic(err.msg()) }
 	assert tokens[0].lit == 'A' + utf32_to_str(u32(0xfe)) + 'Z'

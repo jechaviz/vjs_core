@@ -48,3 +48,10 @@ fn test_runtime_function_to_string_accepts_proxy_function_apply_member() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_function_to_string_preserves_unicode_identifier_escapes() {
+	source := 'function \\u0061(\\u{62}, \\u0063) { \\u0062 = \\u{00063}; return b; } Function.prototype.toString.call(a);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function \\u0061(\\u{62}, \\u0063) { \\u0062 = \\u{00063}; return b; }'
+}

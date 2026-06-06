@@ -419,11 +419,8 @@ fn (mut runtime Runtime) adopt_promise(target int, source Value) ! {
 }
 
 fn (mut runtime Runtime) call_promise_callback(callback Value, args []Value) !Value {
-	if callback.kind == .func {
-		return runtime.call_user_function_values(callback, args, undefined_value(), false)
-	}
-	if callback.kind == .native_func {
-		return runtime.call_native_function_values(callback, args)
+	if is_callable(callback) {
+		return runtime.call_callable_value_preserving_this_update(callback, args, undefined_value())
 	}
 	return error('promise callback is not a function')
 }

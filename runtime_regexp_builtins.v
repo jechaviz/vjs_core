@@ -414,6 +414,13 @@ fn regexp_decimal_escape_class_range_exec(text string) Value {
 
 fn (mut runtime Runtime) call_regexp_prototype_native_values(name string, receiver Value, values []Value) !Value {
 	return match name {
+		'[Symbol.match]' {
+			text := if values.len > 0 { runtime.to_js_string_value(values[0])! } else { 'undefined' }
+			if runtime.throwing {
+				return undefined_value()
+			}
+			runtime.regexp_exec_value(receiver, [string_value(text)])
+		}
 		'compile' {
 			regexp_with_last_index(regexp_compile_values(values)!, 0)
 		}
