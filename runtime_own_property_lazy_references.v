@@ -50,6 +50,9 @@ fn lazy_reference_object_property_value(base Value, key string) Value {
 	if function_prototype_is_reference(base) {
 		return function_prototype_reference_property_value(base, key)
 	}
+	if iterator_prototype_is_reference(base) {
+		return iterator_prototype_reference_property_value(base, key)
+	}
 	if string_prototype_is_reference(base) {
 		return string_prototype_reference_property_value(key)
 	}
@@ -95,6 +98,9 @@ fn lazy_reference_object_has_property(base Value, key string) bool {
 	}
 	if function_prototype_is_reference(base) {
 		return function_prototype_reference_has_property(base, key)
+	}
+	if iterator_prototype_is_reference(base) {
+		return iterator_prototype_reference_has_property(base, key)
 	}
 	if string_prototype_is_reference(base) {
 		return string_prototype_reference_has_property(key)

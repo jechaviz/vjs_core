@@ -1,6 +1,7 @@
 module veloscript_core
 
 const generator_function_constructor_native = 'Global.GeneratorFunction'
+const other_realm_generator_function_constructor_native = 'OtherRealm.GeneratorFunction'
 
 fn builtin_generator_prototype_object() Value {
 	tag_key := property_key(symbol_to_string_tag_value())
@@ -61,11 +62,18 @@ fn generator_function_prototype_identity_reference() Value {
 		'GeneratorFunction.prototype')
 }
 
-fn generator_function_instance_prototype_for_realm(_realm string) Value {
+fn generator_function_instance_prototype_for_realm(realm string) Value {
+	if realm == other_realm_name {
+		return object_value_with_prototype({}, {}, other_realm_generator_prototype_object(),
+			'Generator')
+	}
 	return object_value_with_prototype({}, {}, builtin_generator_prototype_object(), 'Generator')
 }
 
-fn generator_function_intrinsic_prototype_for_realm(_realm string) Value {
+fn generator_function_intrinsic_prototype_for_realm(realm string) Value {
+	if realm == other_realm_name {
+		return other_realm_generator_function_prototype_object()
+	}
 	return builtin_generator_function_prototype_object()
 }
 
@@ -86,5 +94,5 @@ fn generator_prototype_method(native_name string, name string, length int) Value
 
 fn generator_function_instanceof(left Value, right Value) bool {
 	return left.kind == .func && is_generator_function(left) && right.kind == .native_func
-		&& right.text == generator_function_constructor_native
+		&& right.text in [generator_function_constructor_native, other_realm_generator_function_constructor_native]
 }

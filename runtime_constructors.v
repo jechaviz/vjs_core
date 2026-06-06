@@ -240,6 +240,7 @@ fn is_constructible_global_native(name string) bool {
 		|| name == 'Global.Date' || name == 'OtherRealm.RegExp'
 		|| name == 'Velo.RegExpSubclass' || name == 'Global.Function'
 		|| name == generator_function_constructor_native
+		|| name == other_realm_generator_function_constructor_native
 		|| name == async_function_constructor_native
 		|| name == other_realm_async_function_constructor_native
 		|| name == async_generator_function_constructor_native

@@ -310,6 +310,17 @@ fn (mut runtime Runtime) generator_function_constructor_value(values []Value) !V
 	return result
 }
 
+fn (mut runtime Runtime) generator_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
+	texts := runtime.dynamic_function_texts(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	result := generator_function_constructor_from_texts_with_realm(texts, realm, closure) or {
+		return runtime.throw_syntax_error(err.msg())
+	}
+	return result
+}
+
 fn (mut runtime Runtime) async_function_constructor_value(values []Value) !Value {
 	texts := runtime.dynamic_function_texts(values)!
 	if runtime.throwing {

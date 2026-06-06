@@ -24,6 +24,9 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'Function' {
 		return builtin_function_prototype_object()
 	}
+	if constructor_name == 'GeneratorFunction' && realm == other_realm_name {
+		return other_realm_generator_function_prototype_object()
+	}
 	if constructor_name == 'GeneratorFunction' {
 		return builtin_generator_function_prototype_object()
 	}

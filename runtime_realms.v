@@ -286,7 +286,7 @@ fn other_realm_async_generator_prototype_object() Value {
 	hidden[descriptor_writable_key('constructor')] = bool_value(false)
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return builtin_object_with_prototype_identity({}, hidden,
-		builtin_async_iterator_prototype_object(), 'AsyncGenerator',
+		other_realm_async_iterator_prototype_object(), 'AsyncGenerator',
 		'other.AsyncGenerator.prototype')
 }
 
@@ -313,6 +313,9 @@ fn (mut runtime Runtime) other_realm_async_function_constructor_value(func Value
 
 fn (mut runtime Runtime) other_realm_eval_source_text(source string, global Value) !Value {
 	result := runtime.eval_source_text(source)!
+	if is_generator_function(result) {
+		return runtime.other_realm_generator_function_value(result, global)
+	}
 	if is_async_function(result) {
 		return runtime.other_realm_async_function_value(result, global)
 	}
@@ -503,7 +506,13 @@ fn other_realm_iterator_constructor() Value {
 
 fn other_realm_iterator_prototype_object() Value {
 	return builtin_object_with_prototype_identity({}, builtin_iterator_prototype_object().hidden,
-		builtin_object_prototype_object(), 'Iterator', 'other.Iterator.prototype')
+		other_realm_object_prototype_object(), 'Iterator', 'other.Iterator.prototype')
+}
+
+fn other_realm_async_iterator_prototype_object() Value {
+	return builtin_object_with_prototype_identity({},
+		builtin_async_iterator_prototype_object().hidden, other_realm_object_prototype_object(),
+		'AsyncIterator', 'other.AsyncIterator.prototype')
 }
 
 fn other_realm_aggregate_error_constructor() Value {

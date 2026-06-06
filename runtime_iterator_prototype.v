@@ -5,8 +5,8 @@ const async_iterator_identity_native = '__veloscript_async_iterator_identity__'
 const async_iterator_async_dispose_native = '__veloscript_async_iterator_async_dispose__'
 
 fn builtin_iterator_prototype_object() Value {
-	return builtin_object_with_identity({}, iterator_unbound_prototype_hidden(), 'Iterator',
-		'Iterator.prototype')
+	return builtin_object_with_prototype_identity({}, iterator_unbound_prototype_hidden(),
+		builtin_object_prototype_object(), 'Iterator', 'Iterator.prototype')
 }
 
 fn builtin_iterator_prototype_reference() Value {
