@@ -1,22 +1,26 @@
 module veloscript_core
 
 fn builtin_function_object() Value {
-	return global_native_function('Function').with_hidden_static_methods({
-		'prototype': builtin_function_prototype_reference()
-	})
+	mut value := function_with_metadata(global_native_function('Function'), 'Function', 1)
+	mut hidden := value.hidden.clone()
+	hidden['prototype'] = builtin_function_prototype_reference()
+	return value.with_hidden_static_methods(hidden)
 }
 
 fn builtin_function_prototype_object() Value {
 	return builtin_object_with_identity({}, {
-		'call':     function_member_value('call')
-		'apply':    function_member_value('apply')
-		'bind':     function_member_value('bind')
-		'toString': function_member_value('toString')
+		'constructor': global_native_function('Function')
+		'call':        function_member_value('call')
+		'apply':       function_member_value('apply')
+		'bind':        function_member_value('bind')
+		'toString':    function_member_value('toString')
 	}, 'Function', 'Function.prototype')
 }
 
 fn builtin_function_prototype_reference() Value {
-	return builtin_object_with_identity({}, {}, 'Function', 'Function.prototype')
+	return builtin_object_with_identity({}, {
+		'constructor': global_native_function('Function')
+	}, 'Function', 'Function.prototype')
 }
 
 fn builtin_array_prototype_object() Value {

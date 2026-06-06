@@ -24,6 +24,7 @@ fn function_constructor_from_texts(texts []string) !Value {
 		return error('Function constructor parse failed')
 	}
 	stmt := program.stmts[0]
+	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
 	return function_value_with_name(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, {}), 'anonymous')
@@ -127,6 +128,7 @@ fn async_function_constructor_from_texts_with_realm(texts []string, realm string
 		return error('AsyncFunction constructor parse failed')
 	}
 	stmt := program.stmts[0]
+	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
 	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, closure), async_function_flag)
@@ -159,6 +161,7 @@ fn async_generator_function_constructor_from_texts_with_realm(texts []string, re
 		return error('AsyncGeneratorFunction constructor parse failed')
 	}
 	stmt := program.stmts[0]
+	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
 	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, closure), async_generator_function_flag)
@@ -173,6 +176,28 @@ fn async_generator_function_constructor_from_texts_with_realm(texts []string, re
 
 fn async_generator_dynamic_param_forbidden(param string) bool {
 	return param.contains('await') || param.contains('yield')
+}
+
+fn validate_dynamic_function_params(stmt Stmt) ! {
+	for param in stmt.params {
+		validate_dynamic_function_parameter_name(param)!
+	}
+	if stmt.rest != '' {
+		validate_dynamic_function_parameter_name(stmt.rest)!
+	}
+}
+
+fn validate_dynamic_function_parameter_name(name string) ! {
+	if dynamic_function_reserved_parameter_name(name) {
+		return error('reserved parameter name ${name}')
+	}
+}
+
+fn dynamic_function_reserved_parameter_name(name string) bool {
+	return name in ['break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default',
+		'delete', 'do', 'else', 'export', 'extends', 'false', 'finally', 'for', 'function', 'if',
+		'import', 'in', 'instanceof', 'new', 'null', 'return', 'super', 'switch', 'this', 'throw',
+		'true', 'try', 'typeof', 'var', 'void', 'while', 'with']
 }
 
 fn validate_dynamic_function_strict_params(stmt Stmt) ! {

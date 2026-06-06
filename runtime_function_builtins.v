@@ -13,7 +13,7 @@ fn has_function_member(name string) bool {
 }
 
 fn function_prototype_method_names() []string {
-	return ['call', 'apply', 'bind', 'toString']
+	return ['constructor', 'call', 'apply', 'bind', 'toString']
 }
 
 fn function_prototype_is_reference(value Value) bool {
@@ -25,7 +25,13 @@ fn function_prototype_is_reference(value Value) bool {
 }
 
 fn function_prototype_reference_property_value(value Value, key string) Value {
-	if !function_prototype_is_reference(value) || !has_function_member(key) {
+	if !function_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	if key == 'constructor' {
+		return global_native_function('Function')
+	}
+	if !has_function_member(key) {
 		return undefined_value()
 	}
 	return function_member_value(key)
@@ -245,8 +251,8 @@ fn native_function_declared_length(name string) int {
 			'parseInt', 'setTimeout' {
 				2
 			}
-			'Array', 'ArrayBuffer', 'BigInt', 'Boolean', 'DataView', 'Number', 'Object',
-			'SharedArrayBuffer', 'String' {
+			'Array', 'ArrayBuffer', 'BigInt', 'Boolean', 'DataView', 'Function', 'Number',
+			'Object', 'SharedArrayBuffer', 'String' {
 				1
 			}
 			'Date' {

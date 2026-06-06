@@ -14,6 +14,20 @@ fn test_runtime_function_constructor_rejects_strict_duplicate_params() {
 	assert result.value.display() == 'SyntaxError:SyntaxError'
 }
 
+fn test_runtime_dynamic_function_inherits_function_constructor() {
+	result := run('var f = new Function("x", "return x;"); (f.constructor === Function) + ":" + f(42);',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:42'
+}
+
+fn test_runtime_function_constructor_metadata_and_reserved_params() {
+	source := 'var caught = ""; try { new Function(null, "return true;"); } catch (e) { caught = e.name + ":" + (e instanceof SyntaxError); } Function.hasOwnProperty("length") + ":" + Function.length + ":" + Function.prototype.constructor.length + ":" + caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:1:1:SyntaxError:true'
+}
+
 fn test_runtime_function_caller_rejects_strict_caller() {
 	source := 'function g() { return g.caller; } function f() { "use strict"; return g(); } var seen = ""; try { f(); } catch (e) { seen = e.name + ":" + (e instanceof TypeError); } seen;'
 	result := run(source, empty_dom(), strict_policy())
