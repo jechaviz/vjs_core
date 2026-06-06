@@ -238,17 +238,8 @@ fn (mut runtime Runtime) replace_global_object_aliases(result Value) {
 }
 
 fn (runtime Runtime) global_object_alias_reference(result Value) Value {
-	if current := runtime.scopes[0].values['globalThis'] {
-		if is_compact_global_object_reference(current) && same_object_identity(current, result) {
-			return current
-		}
-	}
-	if current := runtime.scopes[0].values['window'] {
-		if is_compact_global_object_reference(current) && same_object_identity(current, result) {
-			return current
-		}
-	}
-	return global_object_reference_value(result)
+	_ = runtime
+	return result
 }
 
 fn (mut runtime Runtime) track_global_object_alias(name string) {
