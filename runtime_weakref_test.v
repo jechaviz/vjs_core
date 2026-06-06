@@ -103,6 +103,20 @@ fn test_runtime_finalization_registry_register_supports_prototype_call() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_finalization_registry_prototype_method_descriptors_are_own() {
+	source := 'var rd = Object.getOwnPropertyDescriptor(FinalizationRegistry.prototype, "register"); var ud = Object.getOwnPropertyDescriptor(FinalizationRegistry.prototype, "unregister"); Object.hasOwn(FinalizationRegistry.prototype, "register") + ":" + rd.writable + ":" + rd.enumerable + ":" + rd.configurable + ":" + Object.hasOwn(FinalizationRegistry.prototype, "unregister") + ":" + ud.writable + ":" + ud.enumerable + ":" + ud.configurable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:false:true:true:true:false:true'
+}
+
+fn test_runtime_finalization_registry_unregister_call_updates_receiver() {
+	source := 'var unregister = FinalizationRegistry.prototype.unregister; var registry = new FinalizationRegistry(function () {}); var target1 = {}; var target2 = {}; var target3 = {}; var token1 = {}; var token2 = {}; registry.register(target1, undefined, token1); registry.register(target2, undefined, token2); registry.register(target3, undefined, token2); [unregister.call(registry, token1), unregister.call(registry, token1), unregister.call(registry, token2), unregister.call(registry, token2)].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:true:false'
+}
+
 fn test_runtime_finalization_registry_rejects_same_target_and_held_value() {
 	result := run('var registry = new FinalizationRegistry(function () {}); var target = {}; registry.register(target, target);',
 		empty_dom(), strict_policy())

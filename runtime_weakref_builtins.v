@@ -68,7 +68,7 @@ fn weak_ref_prototype_owner(value Value) string {
 }
 
 fn weak_ref_prototype_property_value(value Value, key string) Value {
-	if !weak_ref_prototype_is_reference(value) {
+	if !weak_ref_prototype_is_reference(value) || lazy_own_property_deleted(value, key) {
 		return undefined_value()
 	}
 	owner := weak_ref_prototype_owner(value)
@@ -123,6 +123,11 @@ fn weak_ref_prototype_method_length(owner string, key string) int {
 fn is_weak_ref_prototype_native(name string) bool {
 	return name.starts_with('WeakRef.prototype.')
 		|| name.starts_with('FinalizationRegistry.prototype.')
+}
+
+fn weak_ref_native_call_updates_this(name string) bool {
+	return name == 'FinalizationRegistry.prototype.register'
+		|| name == 'FinalizationRegistry.prototype.unregister'
 }
 
 fn (mut runtime Runtime) call_weak_ref_prototype_native_values(native_name string, receiver Value, values []Value) !Value {

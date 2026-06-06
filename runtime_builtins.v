@@ -440,92 +440,10 @@ fn iterable_items(base Value) ![]Value {
 }
 
 fn has_own_property(base Value, key string) bool {
-	match base.kind {
-		.object {
-			if key in base.fields {
-				return true
-			}
-			if global_object_lazy_builtin_property_exists(base, key) {
-				return true
-			}
-			if lazy_static_object_has_own_property(base, key) {
-				return true
-			}
-			if temporal_object_is_lazy(base) && temporal_object_has_property(key) {
-				return true
-			}
-			if lazy_reference_object_has_property(base, key) {
-				return true
-			}
-			if array_buffer_reference_has_own_property(base, key) {
-				return true
-			}
-			if accessor_get_key(key) in base.hidden {
-				return true
-			}
-			if accessor_set_key(key) in base.hidden {
-				return true
-			}
-			return key in base.hidden
-		}
-		.func, .native_func {
-			if key in base.fields {
-				return true
-			}
-			if lazy_visible_own_property_key(base, key) {
-				return true
-			}
-			if lazy_constructor_static_has_property(base, key) {
-				return true
-			}
-			if user_function_virtual_prototype_key(base, key) {
-				return true
-			}
-			if function_lazy_metadata_key(base, key) {
-				return true
-			}
-			if accessor_get_key(key) in base.hidden {
-				return true
-			}
-			if accessor_set_key(key) in base.hidden {
-				return true
-			}
-			return key in base.hidden
-		}
-		.array {
-			if key == 'length' || array_index_exists(base, key) {
-				return true
-			}
-			if accessor_get_key(key) in base.hidden {
-				return true
-			}
-			if accessor_set_key(key) in base.hidden {
-				return true
-			}
-			if key in base.fields {
-				return true
-			}
-			if array_prototype_reference_has_own_property(base, key) {
-				return true
-			}
-			return key in base.hidden
-		}
-		.regexp {
-			return key == 'lastIndex' || stored_own_property_exists(base, key)
-		}
-		.date {
-			return stored_own_property_exists(base, key)
-		}
-		.proxy {
-			return has_property(proxy_target(base), key)
-		}
-		.str {
-			return key == 'length' || string_index_exists(base, key)
-		}
-		else {
-			return false
-		}
+	if base.kind == .proxy {
+		return has_property(proxy_target(base), key)
 	}
+	return own_property(base, key).exists
 }
 
 fn array_index_exists(base Value, key string) bool {

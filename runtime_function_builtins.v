@@ -68,6 +68,15 @@ fn (mut runtime Runtime) function_call_member_values(target Value, values []Valu
 	if runtime.throwing {
 		return result
 	}
+	if runtime.last_call_this_updated && arg_exprs.len > 0 {
+		name := call_receiver_writeback_name(arg_exprs[0])
+		if name != '' {
+			runtime.assign_name(name, runtime.last_call_this_value)
+		}
+		runtime.last_call_this_updated = false
+		runtime.last_call_this_value = undefined_value()
+		return result
+	}
 	if should_write_back_call_receiver(target) && arg_exprs.len > 0
 		&& call_receiver_writeback_name(arg_exprs[0]) != '' {
 		runtime.assign_name(arg_exprs[0].value, result)
@@ -100,7 +109,8 @@ fn should_write_back_call_receiver(target Value) bool {
 fn native_call_updates_this(target Value) bool {
 	return target.kind == .native_func && (array_native_call_updates_this(target.text)
 		|| typed_array_native_call_updates_this(target.text)
-		|| date_native_call_updates_this(target.text))
+		|| date_native_call_updates_this(target.text)
+		|| weak_ref_native_call_updates_this(target.text))
 }
 
 fn array_native_call_updates_this(name string) bool {

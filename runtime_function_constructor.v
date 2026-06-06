@@ -24,6 +24,7 @@ fn function_constructor_from_texts(texts []string) !Value {
 		return error('Function constructor parse failed')
 	}
 	stmt := program.stmts[0]
+	validate_dynamic_function_strict_params(stmt)!
 	return function_value_with_name(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, {}), 'anonymous')
 }
@@ -126,6 +127,7 @@ fn async_function_constructor_from_texts_with_realm(texts []string, realm string
 		return error('AsyncFunction constructor parse failed')
 	}
 	stmt := program.stmts[0]
+	validate_dynamic_function_strict_params(stmt)!
 	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, closure), async_function_flag)
 	mut result := function_with_metadata(function_value_with_name(function_value_with_async_prototype_for_realm(base,
@@ -157,6 +159,7 @@ fn async_generator_function_constructor_from_texts_with_realm(texts []string, re
 		return error('AsyncGeneratorFunction constructor parse failed')
 	}
 	stmt := program.stmts[0]
+	validate_dynamic_function_strict_params(stmt)!
 	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, closure), async_generator_function_flag)
 	mut result := function_with_metadata(function_value_with_name(function_value_with_async_generator_prototype_for_realm(base,
@@ -170,6 +173,22 @@ fn async_generator_function_constructor_from_texts_with_realm(texts []string, re
 
 fn async_generator_dynamic_param_forbidden(param string) bool {
 	return param.contains('await') || param.contains('yield')
+}
+
+fn validate_dynamic_function_strict_params(stmt Stmt) ! {
+	if !has_strict_directive(stmt.body) {
+		return
+	}
+	mut seen := map[string]bool{}
+	for param in stmt.params {
+		if seen[param] {
+			return error('duplicate parameter name in strict mode function')
+		}
+		seen[param] = true
+	}
+	if stmt.rest != '' && seen[stmt.rest] {
+		return error('duplicate parameter name in strict mode function')
+	}
 }
 
 fn (mut runtime Runtime) async_generator_function_constructor_value(values []Value) !Value {
