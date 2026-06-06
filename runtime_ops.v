@@ -576,11 +576,3 @@ fn instanceof_match(left Value, right Value) bool {
 	}
 	return false
 }
-
-fn (mut runtime Runtime) instanceof_value(left Value, right Value) !Value {
-	method := object_property_lookup(right, property_key(symbol_has_instance_value()))
-	if is_callable(method) {
-		return bool_value(runtime.call_callable_value(method, [left], right)!.truthy())
-	}
-	return bool_value(instanceof_match(left, right))
-}

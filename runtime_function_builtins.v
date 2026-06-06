@@ -10,10 +10,15 @@ struct BoundFunctionSlot {
 
 fn has_function_member(name string) bool {
 	return name == 'call' || name == 'apply' || name == 'bind' || name == 'toString'
+		|| name == function_symbol_has_instance_key()
 }
 
 fn function_prototype_method_names() []string {
 	return ['constructor', 'call', 'apply', 'bind', 'toString']
+}
+
+fn function_symbol_has_instance_key() string {
+	return property_key(symbol_has_instance_value())
 }
 
 fn function_prototype_is_reference(value Value) bool {
@@ -55,13 +60,16 @@ fn function_prototype_reference_has_property(value Value, key string) bool {
 
 fn function_member_value(name string) Value {
 	if has_function_member(name) {
-		return function_with_metadata(native_function_value('Function.prototype.${name}', 0), name,
-			function_member_length(name))
+		return function_with_metadata(native_function_value('Function.prototype.${name}', 0),
+			function_member_display_name(name), function_member_length(name))
 	}
 	return undefined_value()
 }
 
 fn function_member_length(name string) int {
+	if name == function_symbol_has_instance_key() {
+		return 1
+	}
 	return match name {
 		'apply' { 2 }
 		'call', 'bind' { 1 }
@@ -70,10 +78,27 @@ fn function_member_length(name string) int {
 	}
 }
 
+fn function_member_display_name(name string) string {
+	if name == function_symbol_has_instance_key() {
+		return '[Symbol.hasInstance]'
+	}
+	return name
+}
+
 fn (mut runtime Runtime) call_function_member(name string, target Value, args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!
 	return match name {
 		'call' { runtime.function_call_member_values(target, values, args) }
+		else { runtime.call_function_member_values(name, target, values) }
+	}
+}
+
+fn (mut runtime Runtime) call_function_member_values(name string, target Value, values []Value) !Value {
+	if name == function_symbol_has_instance_key() {
+		value := if values.len > 0 { values[0] } else { undefined_value() }
+		return bool_value(runtime.ordinary_has_instance(target, value)!)
+	}
+	return match name {
 		'apply' { runtime.function_apply_values(target, values) }
 		'bind' { runtime.function_bind_values(target, values) }
 		'toString' { function_to_string_value(target) }
@@ -310,7 +335,7 @@ fn function_display_name(value Value) string {
 
 fn native_function_display_name(name string) string {
 	if name.starts_with('Function.prototype.') {
-		return name.all_after('Function.prototype.')
+		return function_member_display_name(name.all_after('Function.prototype.'))
 	}
 	if name.starts_with('Global.') {
 		return name.all_after('Global.')
@@ -403,4 +428,28 @@ fn (mut runtime Runtime) call_callable_value_with_this_update(target Value, args
 	runtime.last_call_this_updated = saved_updated
 	runtime.last_call_this_value = saved_value
 	return result, updated_this, updated
+}
+
+fn function_prototype_own_property(base Value, key string) OwnProperty {
+	if !function_prototype_is_reference(base) || lazy_own_property_deleted(base, key) {
+		return OwnProperty{}
+	}
+	value := function_prototype_reference_property_value(base, key)
+	if value.kind == .undefined {
+		return OwnProperty{}
+	}
+	return OwnProperty{
+		exists:       true
+		value:        value
+		writable:     function_prototype_property_writable(key)
+		configurable: function_prototype_property_configurable(key)
+	}
+}
+
+fn function_prototype_property_writable(key string) bool {
+	return key != function_symbol_has_instance_key()
+}
+
+fn function_prototype_property_configurable(key string) bool {
+	return key != function_symbol_has_instance_key()
 }

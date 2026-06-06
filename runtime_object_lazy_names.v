@@ -156,6 +156,10 @@ fn append_lazy_own_property_symbols(base Value, mut keys []string) {
 	if promise_prototype_is_reference(base) {
 		append_unique_property_key(mut keys, to_string_tag_key, mut index)
 	}
+	if function_prototype_is_reference(base)
+		&& !lazy_own_property_deleted(base, function_symbol_has_instance_key()) {
+		append_unique_property_key(mut keys, function_symbol_has_instance_key(), mut index)
+	}
 	if bigint_prototype_is_reference(base) {
 		append_unique_property_key(mut keys, to_string_tag_key, mut index)
 	}

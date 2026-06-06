@@ -13,6 +13,9 @@ fn lazy_reference_object_own_property(base Value, key string) OwnProperty {
 	if error_prototype_is_reference(base) {
 		return error_prototype_own_property(base, key)
 	}
+	if function_prototype_is_reference(base) {
+		return function_prototype_own_property(base, key)
+	}
 	if bigint_prototype_is_reference(base) {
 		return bigint_prototype_own_property(base, key)
 	}

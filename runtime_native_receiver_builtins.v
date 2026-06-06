@@ -8,7 +8,7 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 			'apply' { runtime.function_apply_values(this_arg, args) }
 			'bind' { runtime.function_bind_values(this_arg, args) }
 			'toString' { function_to_string_value(this_arg) }
-			else { error('unsupported Function.prototype.${name}') }
+			else { runtime.call_function_member_values(name, this_arg, args) }
 		}
 	}
 	if is_array_prototype_native(func.text) {

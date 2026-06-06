@@ -35,6 +35,13 @@ fn test_runtime_dynamic_function_reflect_construct_cross_realm_prototypes() {
 	assert result.value.display() == 'true:true:true:1'
 }
 
+fn test_runtime_function_symbol_has_instance_surface_and_semantics() {
+	source := 'function Test262Error(){ this.name = "Test262Error"; } var h = Function.prototype[Symbol.hasInstance]; var d = Object.getOwnPropertyDescriptor(Function.prototype, Symbol.hasInstance); var ld = Object.getOwnPropertyDescriptor(h, "length"); var nd = Object.getOwnPropertyDescriptor(h, "name"); function C(){} var c = new C(); var bound = C.bind(); function N(){} N.prototype = null; var typeErr = ""; try { h.call(N, {}); } catch(e) { typeErr = e.name; } var proxyErr = ""; var proxy = new Proxy({}, { getPrototypeOf: function(){ throw new Test262Error(); } }); try { C[Symbol.hasInstance](proxy); } catch(e) { proxyErr = e.name; } [typeof h, h.name, h.length, d.writable, d.enumerable, d.configurable, ld.writable, ld.configurable, nd.value, nd.writable, nd.configurable, h.call({}, c), h.call(C, c), bound[Symbol.hasInstance](c), h.call(C, Object.create(null)), h.call(C, 1), typeErr, proxyErr, Object.getOwnPropertySymbols(Function.prototype)[0] === Symbol.hasInstance].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:[Symbol.hasInstance]:1:false:false:false:false:true:[Symbol.hasInstance]:false:true:false:true:true:false:false:TypeError:Test262Error:true'
+}
+
 fn test_runtime_function_caller_rejects_strict_caller() {
 	source := 'function g() { return g.caller; } function f() { "use strict"; return g(); } var seen = ""; try { f(); } catch (e) { seen = e.name + ":" + (e instanceof TypeError); } seen;'
 	result := run(source, empty_dom(), strict_policy())
