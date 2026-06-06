@@ -36,6 +36,10 @@ mut:
 	pending_return_yield bool
 	has_resume_value     bool
 	resume_value         Value
+	frame_active         bool
+	frames               []GeneratorFrame
+	abrupt_return        bool
+	abrupt_return_value  Value
 	loop_active          bool
 	loop_stmt_index      int
 	loop_body_index      int
@@ -180,6 +184,13 @@ fn (mut runtime Runtime) resume_generator_slot(mut slot GeneratorSlot, args []Va
 
 fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl) !Value {
 	for {
+		if slot.frame_active {
+			result := runtime.resume_generator_frames(mut slot, has_closure, saved)!
+			if result.has_value {
+				return result.value
+			}
+			continue
+		}
 		if slot.pending_return_yield {
 			return runtime.complete_generator_return_yield(mut slot, has_closure, saved)
 		}
@@ -207,7 +218,8 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 			continue
 		}
 		if slot.index == 0 && generator_has_nested_yield(slot.body) {
-			if !generator_body_has_suspendable_while(slot.body) {
+			if !generator_body_has_suspendable_while(slot.body)
+				&& !generator_body_has_suspendable_try(slot.body) {
 				slot.delegate = runtime.collect_generator_yields(slot.body)!
 				slot.delegate_at = 0
 				slot.index = slot.body.len
@@ -219,6 +231,15 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 		}
 		runtime.tick()!
 		stmt := slot.body[slot.index]
+		if generator_stmt_is_suspendable_try(stmt) {
+			slot.index++
+			start_generator_try_frame(mut slot, stmt)
+			result := runtime.resume_generator_frames(mut slot, has_closure, saved)!
+			if result.has_value {
+				return result.value
+			}
+			continue
+		}
 		if generator_stmt_is_suspendable_while(stmt) {
 			slot.loop_active = true
 			slot.loop_stmt_index = slot.index
@@ -354,6 +375,10 @@ fn (mut runtime Runtime) return_generator_slot(mut slot GeneratorSlot, args []Va
 				return runtime.throw_type_error('iterator return result is not an object')
 			}
 		}
+	}
+	if slot.frame_active {
+		prepare_generator_abrupt_return(mut slot, value)
+		return runtime.resume_generator_slot(mut slot, [])!
 	}
 	slot.done = true
 	slot.delegate_active = false

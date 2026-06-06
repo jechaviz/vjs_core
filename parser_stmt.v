@@ -351,6 +351,7 @@ fn (mut p Parser) parse_try_stmt() !Stmt {
 	mut catch_body := []Stmt{}
 	mut finally_body := []Stmt{}
 	mut has_catch := false
+	mut has_finally := false
 	if p.match_name('catch') {
 		has_catch = true
 		if p.match_kind(.lparen) {
@@ -364,9 +365,10 @@ fn (mut p Parser) parse_try_stmt() !Stmt {
 		catch_body = p.parse_block()!
 	}
 	if p.match_name('finally') {
+		has_finally = true
 		finally_body = p.parse_block()!
 	}
-	if !has_catch && finally_body.len == 0 {
+	if !has_catch && !has_finally {
 		return error('expected catch or finally after try at ${p.peek().pos}')
 	}
 	return Stmt{

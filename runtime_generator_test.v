@@ -35,6 +35,34 @@ fn test_runtime_generator_return_yield_defaults_resume_value() {
 	assert result.value.display() == 'undefined:true'
 }
 
+fn test_runtime_generator_return_skips_try_after_yield() {
+	source := 'var hit = 0; function* gen() { try { yield; hit += 1; } catch (e) { hit += 10; } hit += 100; } var it = gen(); it.next(); var done = it.return(44); done.value + ":" + done.done + ":" + hit;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '44:true:0'
+}
+
+fn test_runtime_generator_return_runs_pending_finally() {
+	source := 'var fin = 0; var hit = 0; function* gen() { try { yield; hit += 1; } finally { fin += 1; } hit += 100; } var it = gen(); it.next(); var done = it.return(45); done.value + ":" + done.done + ":" + fin + ":" + hit;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '45:true:1:0'
+}
+
+fn test_runtime_generator_finally_return_overrides_return_method_value() {
+	source := 'function* gen() { try { yield; } finally { return 1; } } var it = gen(); it.next(); var done = it.return(45); done.value + ":" + done.done;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1:true'
+}
+
+fn test_runtime_generator_return_inside_throw_finally_discards_pending_throw() {
+	source := 'var fin = 0; var hit = 0; function* gen() { try { throw new Error(); } finally { fin += 1; yield; hit += 1; } hit += 100; } var it = gen(); it.next(); var done = it.return(45); done.value + ":" + done.done + ":" + fin + ":" + hit;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '45:true:1:0'
+}
+
 fn test_runtime_generator_delegates_yield_star_arrays_and_strings() {
 	result := run('function* gen() { yield 0; yield* [1, 2]; yield* "ab"; yield 3; } var it = gen(); var out = []; out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.push(it.next().value); out.join("-") + ":" + it.next().done;',
 		empty_dom(), strict_policy())
