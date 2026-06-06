@@ -446,14 +446,16 @@ fn number_prototype_native_function(name string, length int) Value {
 }
 
 fn builtin_boolean_prototype_object() Value {
-	return builtin_object_with_identity({}, {
-		'toString': boolean_prototype_native_function('toString', 0)
-		'valueOf':  boolean_prototype_native_function('valueOf', 0)
-	}, 'Boolean', 'Boolean.prototype')
+	return builtin_object_with_prototype_identity({}, {
+		'constructor': global_native_function('Boolean')
+		'toString':    boolean_prototype_native_function('toString', 0)
+		'valueOf':     boolean_prototype_native_function('valueOf', 0)
+	}, builtin_object_prototype_reference(), 'Boolean', 'Boolean.prototype')
 }
 
 fn builtin_boolean_prototype_reference() Value {
-	return builtin_object_with_identity({}, {}, 'Boolean', 'Boolean.prototype')
+	return builtin_object_with_shallow_prototype_identity({}, {},
+		builtin_object_prototype_reference(), 'Boolean', 'Boolean.prototype')
 }
 
 fn boolean_prototype_is_reference(value Value) bool {
@@ -465,15 +467,34 @@ fn boolean_prototype_is_reference(value Value) bool {
 }
 
 fn boolean_prototype_method_names() []string {
-	return ['toString', 'valueOf']
+	return ['constructor', 'toString', 'valueOf']
 }
 
-fn boolean_prototype_reference_has_property(name string) bool {
-	return is_boolean_prototype_method_name(name)
+fn boolean_prototype_reference_has_property(value Value, key string) bool {
+	return boolean_prototype_reference_property_value(value, key).kind != .undefined
 }
 
-fn boolean_prototype_reference_property_value(name string) Value {
-	return boolean_prototype_member_value(name)
+fn boolean_prototype_reference_property_value(value Value, key string) Value {
+	if !boolean_prototype_is_reference(value) || lazy_own_property_deleted(value, key) {
+		return undefined_value()
+	}
+	return match key {
+		'constructor' { global_native_function('Boolean') }
+		else { boolean_prototype_member_value(key) }
+	}
+}
+
+fn boolean_prototype_own_property(value Value, key string) OwnProperty {
+	property := boolean_prototype_reference_property_value(value, key)
+	if property.kind == .undefined {
+		return OwnProperty{}
+	}
+	return OwnProperty{
+		exists:       true
+		value:        property
+		writable:     true
+		configurable: true
+	}
 }
 
 fn boolean_prototype_member_value(name string) Value {
@@ -486,7 +507,7 @@ fn boolean_prototype_member_value(name string) Value {
 
 fn is_boolean_prototype_method_name(name string) bool {
 	return match name {
-		'toString', 'valueOf' { true }
+		'constructor', 'toString', 'valueOf' { true }
 		else { false }
 	}
 }

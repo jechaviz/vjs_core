@@ -31,6 +31,9 @@ fn lazy_constructor_static_property_value(base Value, key string) Value {
 	if number_constructor_is_lazy(base) {
 		return number_constructor_static_property_value(key)
 	}
+	if boolean_constructor_is_lazy(base) {
+		return boolean_constructor_static_property_value(key)
+	}
 	if error_constructor_is_lazy(base) {
 		return error_constructor_static_property_value(base, key)
 	}
@@ -64,6 +67,7 @@ fn lazy_constructor_static_has_property(base Value, key string) bool {
 		|| (is_array_buffer_native(base.text)
 		&& array_buffer_constructor_static_has_property(base, key))
 		|| (number_constructor_is_lazy(base) && number_constructor_static_has_property(key))
+		|| (boolean_constructor_is_lazy(base) && boolean_constructor_static_has_property(key))
 		|| (error_constructor_is_lazy(base) && error_constructor_static_has_property(base, key))
 		|| (bigint_constructor_is_lazy(base) && bigint_constructor_static_has_property(key))
 		|| (iterator_constructor_is_lazy(base) && iterator_constructor_static_has_property(key))
@@ -74,6 +78,14 @@ fn lazy_constructor_static_has_property(base Value, key string) bool {
 fn lazy_constructor_static_own_property(base Value, key string) OwnProperty {
 	if regexp_constructor_is_lazy(base) && key in regexp_annex_b_accessor_names() {
 		return OwnProperty{}
+	}
+	if boolean_constructor_is_lazy(base) && key == 'prototype' {
+		return OwnProperty{
+			exists:       true
+			value:        boolean_constructor_static_property_value(key)
+			writable:     false
+			configurable: false
+		}
 	}
 	value := lazy_constructor_static_property_value(base, key)
 	if value.kind == .undefined {
@@ -123,6 +135,9 @@ fn lazy_constructor_static_property_names(base Value) []string {
 	}
 	if number_constructor_is_lazy(base) {
 		return number_constructor_static_property_names()
+	}
+	if boolean_constructor_is_lazy(base) {
+		return boolean_constructor_static_property_names()
 	}
 	if error_constructor_is_lazy(base) {
 		return error_constructor_static_property_names(base)

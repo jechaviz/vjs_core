@@ -15,6 +15,25 @@ fn (runtime Runtime) boolean_object_constructor_values(values []Value) Value {
 		'Boolean')
 }
 
+fn boolean_constructor_is_lazy(value Value) bool {
+	return value.kind == .native_func && value.text == 'Global.Boolean'
+}
+
+fn boolean_constructor_static_property_value(key string) Value {
+	return match key {
+		'prototype' { builtin_boolean_prototype_reference() }
+		else { undefined_value() }
+	}
+}
+
+fn boolean_constructor_static_has_property(key string) bool {
+	return key == 'prototype'
+}
+
+fn boolean_constructor_static_property_names() []string {
+	return ['prototype']
+}
+
 fn boolean_object_property_key(value Value) ?string {
 	if value.kind != .object || value.text != 'Boolean' {
 		return none

@@ -560,9 +560,12 @@ fn number_constructor_static_property_names() []string {
 }
 
 fn builtin_boolean_object() Value {
-	return global_native_function('Boolean').with_hidden_static_methods({
-		'prototype': builtin_boolean_prototype_reference()
-	})
+	mut hidden :=
+		function_with_metadata(global_native_function('Boolean'), 'Boolean', 1).hidden.clone()
+	hidden['prototype'] = builtin_boolean_prototype_reference()
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return global_native_function('Boolean').with_hidden_static_methods(hidden)
 }
 
 fn nan_value() Value {

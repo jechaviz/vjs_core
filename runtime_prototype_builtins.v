@@ -271,7 +271,7 @@ fn object_property_lookup(base Value, key string) Value {
 		}
 	}
 	if boolean_prototype_is_reference(base) {
-		boolean_property := boolean_prototype_reference_property_value(key)
+		boolean_property := boolean_prototype_reference_property_value(base, key)
 		if boolean_property.kind != .undefined {
 			return boolean_property
 		}
@@ -420,7 +420,7 @@ fn has_property(base Value, key string) bool {
 	if bigint_prototype_is_reference(base) && bigint_prototype_reference_has_property(base, key) {
 		return true
 	}
-	if boolean_prototype_is_reference(base) && boolean_prototype_reference_has_property(key) {
+	if boolean_prototype_is_reference(base) && boolean_prototype_reference_has_property(base, key) {
 		return true
 	}
 	if symbol_prototype_is_reference(base) && symbol_prototype_reference_has_property(base, key) {

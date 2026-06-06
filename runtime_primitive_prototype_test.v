@@ -28,6 +28,34 @@ fn test_runtime_boolean_primitive_calls_observe_prototype_chain() {
 	assert result.value.display() == 'true:boolean:boolean'
 }
 
+fn test_runtime_boolean_constructor_surface_and_deleted_to_string_fallback() {
+	source := 'function isConstructor(f) { try { Reflect.construct(function(){}, [], f); return true; } catch (e) { return false; } } var obj = new Boolean(); var before = typeof obj.constructor.prototype + ":" + Boolean.prototype.isPrototypeOf(obj) + ":" + (obj.constructor.prototype === Boolean.prototype) + ":" + isConstructor(Boolean); delete Boolean.prototype.toString; before + ":" + obj.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'object:true:true:true:[object Boolean]'
+}
+
+fn test_runtime_boolean_prototype_constructor_descriptor() {
+	source := 'var d = Object.getOwnPropertyDescriptor(Boolean.prototype, "constructor"); var p = Object.getOwnPropertyDescriptor(Boolean, "prototype"); var names = Object.getOwnPropertyNames(Boolean.prototype); (d.value === Boolean) + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + p.writable + ":" + p.enumerable + ":" + p.configurable + ":" + names.includes("constructor") + ":" + (Object.getPrototypeOf(Boolean.prototype) === Object.prototype);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:false:true:false:false:false:true:true'
+}
+
+fn test_runtime_boolean_prototype_is_false_wrapper_receiver() {
+	source := 'Boolean.prototype.toString() + ":" + Boolean.prototype.valueOf() + ":" + (Boolean.prototype == false);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:false:true'
+}
+
+fn test_runtime_boolean_reflect_construct_uses_new_target_realm_default_prototype() {
+	source := 'var other = $262.createRealm().global; var C = new other.Function(); C.prototype = null; var o = Reflect.construct(Boolean, [], C); Object.getPrototypeOf(o) === other.Boolean.prototype;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_string_prototype_value_of_uses_string_receiver_slot() {
 	source := 'var valueOf = String.prototype.valueOf; var caught = 0; try { valueOf.call(true); } catch (e) { if (e.name === "TypeError") caught++; } try { "x" + { valueOf: valueOf }; } catch (e) { if (e.name === "TypeError") caught++; } Object("").valueOf() + ":" + valueOf.call(new String("str")) + ":" + ("a" + new String("b")) + ":" + caught;'
 	result := run(source, empty_dom(), strict_policy())

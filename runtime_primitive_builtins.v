@@ -136,6 +136,9 @@ fn boolean_prototype_receiver_value(receiver Value, name string) !Value {
 	if receiver.kind == .boolean {
 		return receiver
 	}
+	if boolean_prototype_is_reference(receiver) {
+		return bool_value(false)
+	}
 	if receiver.kind == .object && receiver.text == 'Boolean' {
 		value := object_property_lookup(receiver, 'value')
 		if value.kind == .boolean {

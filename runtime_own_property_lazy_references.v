@@ -13,6 +13,9 @@ fn lazy_reference_object_own_property(base Value, key string) OwnProperty {
 	if bigint_prototype_is_reference(base) {
 		return bigint_prototype_own_property(base, key)
 	}
+	if boolean_prototype_is_reference(base) {
+		return boolean_prototype_own_property(base, key)
+	}
 	value := lazy_reference_object_property_value(base, key)
 	if value.kind == .undefined {
 		return OwnProperty{}
@@ -51,7 +54,7 @@ fn lazy_reference_object_property_value(base Value, key string) Value {
 		return bigint_prototype_reference_property_value(base, key)
 	}
 	if boolean_prototype_is_reference(base) {
-		return boolean_prototype_reference_property_value(key)
+		return boolean_prototype_reference_property_value(base, key)
 	}
 	if symbol_prototype_is_reference(base) {
 		return symbol_prototype_reference_property_value(base, key)
@@ -94,7 +97,7 @@ fn lazy_reference_object_has_property(base Value, key string) bool {
 		return bigint_prototype_reference_has_property(base, key)
 	}
 	if boolean_prototype_is_reference(base) {
-		return boolean_prototype_reference_has_property(key)
+		return boolean_prototype_reference_has_property(base, key)
 	}
 	if symbol_prototype_is_reference(base) {
 		return symbol_prototype_reference_has_property(base, key)

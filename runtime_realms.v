@@ -45,6 +45,22 @@ fn other_realm_bigint_constructor() Value {
 	return constructor.with_hidden_static_methods(hidden)
 }
 
+fn other_realm_boolean_constructor() Value {
+	mut constructor := value_with_realm(builtin_boolean_object(), other_realm_name)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = other_realm_boolean_prototype_object()
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	return constructor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_boolean_prototype_object() Value {
+	mut hidden := builtin_boolean_prototype_object().hidden.clone()
+	hidden['constructor'] = value_with_realm(builtin_boolean_object(), other_realm_name)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'Boolean', 'other.Boolean.prototype')
+}
+
 fn other_realm_bigint_prototype_object() Value {
 	mut hidden := builtin_bigint_prototype_object().hidden.clone()
 	hidden['constructor'] = value_with_realm(builtin_bigint_object(), other_realm_name)
@@ -88,6 +104,7 @@ fn test262_create_realm_globals() map[string]Value {
 		'ArrayBuffer':          other_realm_array_buffer_constructor()
 		'AsyncDisposableStack': other_realm_disposable_stack_constructor('AsyncDisposableStack')
 		'BigInt':               other_realm_bigint_constructor()
+		'Boolean':              other_realm_boolean_constructor()
 		'DataView':             other_realm_data_view_constructor()
 		'DisposableStack':      other_realm_disposable_stack_constructor('DisposableStack')
 		'eval':                 native_function_value('OtherRealm.eval', 0)
