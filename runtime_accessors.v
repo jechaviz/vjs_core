@@ -62,7 +62,7 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if array_buffer_constructor_species_key(base, key) {
 		return base
 	}
-	if key == 'caller' && base.kind in [.func, .native_func]
+	if key == 'caller' && base.kind in [.func, .native_func] && !is_bound_function(base)
 		&& accessor_get_key(key) !in base.hidden && accessor_set_key(key) !in base.hidden {
 		return runtime.function_caller_property_value(base)
 	}
@@ -507,6 +507,17 @@ fn (mut runtime Runtime) object_set_property_value(base Value, key string, value
 		runtime.call_callable_value(setter, [value], base)!
 		return true
 	}
+	if prototype := runtime.live_stored_prototype(base) {
+		inherited_setter := object_property_lookup(prototype, accessor_set_key(key))
+		if is_callable(inherited_setter) {
+			runtime.call_callable_value(inherited_setter, [value], base)!
+			return true
+		}
+		inherited_getter := object_property_lookup(prototype, accessor_get_key(key))
+		if inherited_getter.kind != .undefined {
+			return true
+		}
+	}
 	if virtual_getter_only_accessor_property(base, key) {
 		return true
 	}
@@ -519,6 +530,17 @@ fn (mut runtime Runtime) object_set_property_value_with_receiver(base Value, key
 	if is_callable(setter) {
 		runtime.call_callable_value(setter, [value], receiver)!
 		return true
+	}
+	if prototype := runtime.live_stored_prototype(base) {
+		inherited_setter := object_property_lookup(prototype, accessor_set_key(key))
+		if is_callable(inherited_setter) {
+			runtime.call_callable_value(inherited_setter, [value], receiver)!
+			return true
+		}
+		inherited_getter := object_property_lookup(prototype, accessor_get_key(key))
+		if inherited_getter.kind != .undefined {
+			return true
+		}
 	}
 	if virtual_getter_only_accessor_property(base, key) {
 		return true

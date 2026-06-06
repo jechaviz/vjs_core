@@ -289,9 +289,6 @@ fn (mut runtime Runtime) function_bind_values(target Value, values []Value) !Val
 	}
 	mut result := function_with_metadata(native_function_value(bound_function_native, slot),
 		'bound ${function_display_name(target)}', bound_function_length(target, bound_args.len))
-	mut hidden := result.hidden.clone()
-	add_restricted_function_accessors(mut hidden)
-	result.hidden = hidden.clone()
 	return function_value_with_internal_prototype_for_realm(result, value_realm(target))
 }
 

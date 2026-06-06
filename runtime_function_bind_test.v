@@ -38,7 +38,7 @@ fn test_runtime_bound_function_exposes_name_and_length() {
 	result := run('function sum(a, b, c) { return a + b + c; } var bound = sum.bind(null, 1); bound.name + ":" + bound.length + ":" + Object.keys(bound).length + ":" + Object.getOwnPropertyNames(bound).join(",");',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'bound sum:2:0:arguments,caller,length,name'
+	assert result.value.display() == 'bound sum:2:0:length,name'
 }
 
 fn test_runtime_function_bind_rejects_non_callable_targets() {
@@ -49,10 +49,10 @@ fn test_runtime_function_bind_rejects_non_callable_targets() {
 }
 
 fn test_runtime_bound_function_caller_and_arguments_are_restricted() {
-	source := 'function foo(){} var obj = foo.bind({}); var callerGet = ""; try { obj.caller; } catch(e) { callerGet = e.name + ":" + (e instanceof TypeError); } var callerSet = ""; try { obj.caller = 12; } catch(e) { callerSet = e.name + ":" + (e instanceof TypeError); } var argumentsSet = ""; try { obj.arguments = 12; } catch(e) { argumentsSet = e.name + ":" + (e instanceof TypeError); } callerGet + ":" + callerSet + ":" + argumentsSet;'
+	source := 'function foo(){} var obj = foo.bind({}); var callerOwn = obj.hasOwnProperty("caller"); var argumentsOwn = obj.hasOwnProperty("arguments"); var callerGet = ""; try { obj.caller; } catch(e) { callerGet = e.name + ":" + (e instanceof TypeError); } var callerSet = ""; try { obj.caller = 12; } catch(e) { callerSet = e.name + ":" + (e instanceof TypeError); } var argumentsGet = ""; try { obj.arguments; } catch(e) { argumentsGet = e.name + ":" + (e instanceof TypeError); } var argumentsSet = ""; try { obj.arguments = 12; } catch(e) { argumentsSet = e.name + ":" + (e instanceof TypeError); } callerOwn + ":" + argumentsOwn + ":" + callerGet + ":" + callerSet + ":" + argumentsGet + ":" + argumentsSet;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'TypeError:true:TypeError:true:TypeError:true'
+	assert result.value.display() == 'false:false:TypeError:true:TypeError:true:TypeError:true:TypeError:true'
 }
 
 fn test_runtime_bound_function_inherits_function_prototype_accessors() {
