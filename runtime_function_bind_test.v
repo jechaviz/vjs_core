@@ -54,3 +54,10 @@ fn test_runtime_bound_function_caller_and_arguments_are_restricted() {
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError:true:TypeError:true:TypeError:true'
 }
+
+fn test_runtime_bound_function_inherits_function_prototype_accessors() {
+	source := 'function foo(){} var obj = foo.bind({}); Object.defineProperty(Function.prototype, "property", { get: function(){ return 12; }, configurable: true }); obj.property;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '12'
+}

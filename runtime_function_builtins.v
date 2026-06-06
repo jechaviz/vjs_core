@@ -59,9 +59,9 @@ fn function_value_with_internal_prototype_for_realm(value Value, realm string) V
 }
 
 fn ordinary_function_needs_default_internal_prototype(value Value) bool {
-	return value.kind == .func && !value.has_proto && object_prototype_storage_key !in value.hidden
-		&& !is_generator_function(value) && !is_async_function(value)
-		&& !is_async_generator_function(value)
+	return value.kind in [.func, .native_func] && !value.has_proto
+		&& object_prototype_storage_key !in value.hidden && !is_generator_function(value)
+		&& !is_async_function(value) && !is_async_generator_function(value)
 }
 
 fn (mut runtime Runtime) call_function_prototype_object(args []Expr) !Value {
@@ -292,7 +292,7 @@ fn (mut runtime Runtime) function_bind_values(target Value, values []Value) !Val
 	mut hidden := result.hidden.clone()
 	add_restricted_function_accessors(mut hidden)
 	result.hidden = hidden.clone()
-	return result
+	return function_value_with_internal_prototype_for_realm(result, value_realm(target))
 }
 
 fn function_with_metadata(value Value, name string, length int) Value {
