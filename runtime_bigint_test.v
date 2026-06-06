@@ -91,6 +91,13 @@ fn test_runtime_bigint_prototype_methods_seed() {
 	assert result.value.display() == 'ff:-10:7'
 }
 
+fn test_runtime_bigint_to_string_invalid_radix_throws_range_error() {
+	result := run('var names = []; for (var r of [0, 1, 37, null]) { try { (1n).toString(r); } catch (e) { names.push(e.name); } } names.join(":");',
+		empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:RangeError:RangeError:RangeError'
+}
+
 fn test_runtime_bigint_string_prefixes_seed() {
 	result := run('BigInt("0x10") + ":" + BigInt("0b101") + ":" + BigInt("0o10") + ":" + BigInt("0010");',
 		empty_dom(), strict_policy())

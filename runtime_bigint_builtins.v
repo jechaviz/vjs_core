@@ -386,7 +386,8 @@ fn (mut runtime Runtime) bigint_radix_values(values []Value) !int {
 	}
 	radix := int(number)
 	if radix < 2 || radix > 36 {
-		return error('BigInt.prototype.toString radix out of range')
+		runtime.throw_js_error('RangeError', 'BigInt.prototype.toString radix out of range')
+		return 10
 	}
 	return radix
 }
@@ -405,7 +406,8 @@ fn (mut runtime Runtime) bigint_radix_arg(args []Expr) !int {
 	}
 	radix := int(number)
 	if radix < 2 || radix > 36 {
-		return error('BigInt.prototype.toString radix out of range')
+		runtime.throw_js_error('RangeError', 'BigInt.prototype.toString radix out of range')
+		return 10
 	}
 	return radix
 }
