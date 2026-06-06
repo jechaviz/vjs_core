@@ -84,6 +84,61 @@ fn loose_equal(left Value, right Value) bool {
 	return false
 }
 
+fn (mut runtime Runtime) loose_equal_value(left Value, right Value) !bool {
+	if strict_equal(left, right) {
+		return true
+	}
+	if (has_is_html_dda_slot(left) && right.is_nullish())
+		|| (left.is_nullish() && has_is_html_dda_slot(right)) {
+		return true
+	}
+	if (left.kind == .undefined && right.kind == .null)
+		|| (left.kind == .null && right.kind == .undefined) {
+		return true
+	}
+	if left.kind == .boolean {
+		return runtime.loose_equal_value(number_value(if left.boolean { 1 } else { 0 }), right)
+	}
+	if right.kind == .boolean {
+		return runtime.loose_equal_value(left, number_value(if right.boolean { 1 } else { 0 }))
+	}
+	if left.kind == .number && right.kind == .str {
+		return left.number == to_number(right)
+	}
+	if left.kind == .str && right.kind == .number {
+		return to_number(left) == right.number
+	}
+	if left.kind == .bigint && right.kind == .number {
+		return loose_equal_bigint_number(left, right)
+	}
+	if left.kind == .number && right.kind == .bigint {
+		return loose_equal_bigint_number(right, left)
+	}
+	if left.kind == .bigint && right.kind == .str {
+		parsed := bigint_constructor_value(right) or { return false }
+		return strict_equal(left, parsed)
+	}
+	if left.kind == .str && right.kind == .bigint {
+		parsed := bigint_constructor_value(left) or { return false }
+		return strict_equal(parsed, right)
+	}
+	if is_primitive_value(left) && !is_primitive_value(right) {
+		primitive := runtime.to_primitive_value(right, 'default')!
+		if runtime.throwing {
+			return false
+		}
+		return runtime.loose_equal_value(left, primitive)
+	}
+	if !is_primitive_value(left) && is_primitive_value(right) {
+		primitive := runtime.to_primitive_value(left, 'default')!
+		if runtime.throwing {
+			return false
+		}
+		return runtime.loose_equal_value(primitive, right)
+	}
+	return false
+}
+
 fn loose_equal_bigint_number(bigint Value, number Value) bool {
 	if !is_integer_number(number.number) {
 		return false

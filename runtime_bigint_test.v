@@ -128,6 +128,13 @@ fn test_runtime_bigint_wrapper_default_hint_with_test262_native_assert() {
 	assert result.value.display() == '0:0'
 }
 
+fn test_runtime_bigint_wrapper_loose_equality_uses_value_of() {
+	source := r'var original = BigInt.prototype.valueOf; var gets = 0; var calls = 0; Object.defineProperty(BigInt.prototype, "valueOf", { get: () => { ++gets; return function() { ++calls; return original.call(this) * 2n; }; }, configurable: true }); (Object(1n) == 2n) + ":" + (Object(1n) + 1n) + ":" + gets + ":" + calls;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:3:2:2'
+}
+
 fn test_runtime_bigint_string_prefixes_seed() {
 	result := run('BigInt("0x10") + ":" + BigInt("0b101") + ":" + BigInt("0o10") + ":" + BigInt("0010");',
 		empty_dom(), strict_policy())
