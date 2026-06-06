@@ -117,7 +117,23 @@ fn (mut runtime Runtime) ordinary_to_primitive_method(value Value, name string) 
 	if object_property_lookup(value, null_prototype_object_key).truthy() {
 		return object_property_lookup(value, name)
 	}
-	return runtime.object_get_property_value(value, name)
+	method := runtime.object_get_property_value(value, name)!
+	if runtime.throwing || method.kind != .undefined {
+		return method
+	}
+	return runtime.lazy_bigint_wrapper_ordinary_method(value, name)
+}
+
+fn (mut runtime Runtime) lazy_bigint_wrapper_ordinary_method(value Value, name string) Value {
+	if value.kind != .object || value.text != 'BigInt' {
+		return undefined_value()
+	}
+	prototype := runtime.live_stored_prototype(value) or { return undefined_value() }
+	if !bigint_prototype_is_reference(prototype) || stored_own_property_exists(prototype, name)
+		|| lazy_own_property_deleted(prototype, name) {
+		return undefined_value()
+	}
+	return bigint_prototype_member_value(name)
 }
 
 fn ordinary_object_uses_default_object_to_string(value Value) bool {

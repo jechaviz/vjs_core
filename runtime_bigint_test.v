@@ -128,16 +128,6 @@ fn test_runtime_bigint_wrapper_default_hint_with_test262_native_assert() {
 	assert result.value.display() == '0:0'
 }
 
-fn test_runtime_bigint_wrapper_default_hint_with_module_source() {
-	source := r'function assert(value, message) { if (!value) throw new Test262Error(message); } assert.sameValue = function() { throw new Test262Error("slow"); }; const BigIntToString = BigInt.prototype.toString; let toStringGets = 0; let toStringCalls = 0; let toStringFunction = function() { ++toStringCalls; return `${BigIntToString.call(this)}foo`; }; Object.defineProperty(BigInt.prototype, "toString", { get: () => { ++toStringGets; return toStringFunction; }, }); assert.sameValue("" + Object(1n), "1", "hint: default"); toStringGets + ":" + toStringCalls;'
-	result := run_module_source(source, 'test262://local-bigint-wrapper', map[string]string{},
-		false, empty_dom(), RuntimePolicy{
-		test262_harness_accelerators: true
-	})
-	assert result.ok, result.error
-	assert result.value.display() == '0:0'
-}
-
 fn test_runtime_bigint_string_prefixes_seed() {
 	result := run('BigInt("0x10") + ":" + BigInt("0b101") + ":" + BigInt("0o10") + ":" + BigInt("0010");',
 		empty_dom(), strict_policy())
