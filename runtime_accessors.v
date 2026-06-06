@@ -62,7 +62,8 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if array_buffer_constructor_species_key(base, key) {
 		return base
 	}
-	if key == 'caller' && base.kind in [.func, .native_func] {
+	if key == 'caller' && base.kind in [.func, .native_func]
+		&& accessor_get_key(key) !in base.hidden && accessor_set_key(key) !in base.hidden {
 		return runtime.function_caller_property_value(base)
 	}
 	function_metadata := function_lazy_metadata_property_value(base, key)

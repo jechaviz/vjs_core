@@ -38,11 +38,18 @@ fn test_runtime_bound_function_exposes_name_and_length() {
 	result := run('function sum(a, b, c) { return a + b + c; } var bound = sum.bind(null, 1); bound.name + ":" + bound.length + ":" + Object.keys(bound).length + ":" + Object.getOwnPropertyNames(bound).join(",");',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'bound sum:2:0:length,name'
+	assert result.value.display() == 'bound sum:2:0:arguments,caller,length,name'
 }
 
 fn test_runtime_function_bind_rejects_non_callable_targets() {
-	source := 'function Foo(){} Foo.prototype = Function.prototype; var f = new Foo(); var a = ""; try { f.bind(); } catch(e) { a = e.name + ":" + (e instanceof TypeError); } var b = ""; try { Function.prototype.bind.call(undefined); } catch(e) { b = e.name + ":" + (e instanceof TypeError); } var c = ""; try { Function.prototype.bind.call(null); } catch(e) { c = e.name + ":" + (e instanceof TypeError); } a + ":" + b + ":" + c;'
+	source := 'function Foo(){} Foo.prototype = Function.prototype; var f = new Foo(); var a = ""; try { f.bind(); } catch(e) { a = e.name + ":" + (e instanceof TypeError); } var b = ""; try { Function.prototype.bind.call(undefined); } catch(e) { b = e.name + ":" + (e instanceof TypeError); } var c = ""; try { Function.prototype.bind.call(null); } catch(e) { c = e.name + ":" + (e instanceof TypeError); } var d = ""; try { JSON.bind(); } catch(e) { d = e.name + ":" + (e instanceof TypeError); } a + ":" + b + ":" + c + ":" + d;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:true:TypeError:true:TypeError:true:TypeError:true'
+}
+
+fn test_runtime_bound_function_caller_and_arguments_are_restricted() {
+	source := 'function foo(){} var obj = foo.bind({}); var callerGet = ""; try { obj.caller; } catch(e) { callerGet = e.name + ":" + (e instanceof TypeError); } var callerSet = ""; try { obj.caller = 12; } catch(e) { callerSet = e.name + ":" + (e instanceof TypeError); } var argumentsSet = ""; try { obj.arguments = 12; } catch(e) { argumentsSet = e.name + ":" + (e instanceof TypeError); } callerGet + ":" + callerSet + ":" + argumentsSet;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError:true:TypeError:true:TypeError:true'

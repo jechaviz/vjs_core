@@ -23,6 +23,14 @@ fn restricted_function_thrower_value() Value {
 		0)
 }
 
+fn add_restricted_function_accessors(mut hidden map[string]Value) {
+	thrower := restricted_function_thrower_value()
+	hidden[accessor_get_key('caller')] = thrower
+	hidden[accessor_set_key('caller')] = thrower
+	hidden[accessor_get_key('arguments')] = thrower
+	hidden[accessor_set_key('arguments')] = thrower
+}
+
 fn function_symbol_has_instance_key() string {
 	return property_key(symbol_has_instance_value())
 }
@@ -279,8 +287,12 @@ fn (mut runtime Runtime) function_bind_values(target Value, values []Value) !Val
 		this_arg: this_arg
 		args:     bound_args.clone()
 	}
-	return function_with_metadata(native_function_value(bound_function_native, slot),
+	mut result := function_with_metadata(native_function_value(bound_function_native, slot),
 		'bound ${function_display_name(target)}', bound_function_length(target, bound_args.len))
+	mut hidden := result.hidden.clone()
+	add_restricted_function_accessors(mut hidden)
+	result.hidden = hidden.clone()
+	return result
 }
 
 fn function_with_metadata(value Value, name string, length int) Value {

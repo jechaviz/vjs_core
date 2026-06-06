@@ -347,6 +347,12 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		if base.kind in [.func, .native_func] {
 			return runtime.call_function_like_member(target, base, args, optional_method)
 		}
+		if is_ecmascript_object_value(base) {
+			if optional_method {
+				return undefined_value()
+			}
+			return runtime.throw_type_error('${target.value} is not callable')
+		}
 	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'Object' {
 		return runtime.call_object_static(target.value, args)!
