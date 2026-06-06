@@ -57,3 +57,10 @@ fn test_runtime_async_generator_function_constructor_uses_runtime_to_string() {
 	assert result.ok, result.error
 	assert result.value.display() == 'param,body:5:false:TypeError'
 }
+
+fn test_runtime_async_generator_function_constructor_preserves_to_string_source() {
+	source := 'var AGF = Object.getPrototypeOf(async function* () {}).constructor; var fn = AGF("a", " /* a */ b, c /* b */ //", "/* c */ ; /* d */ //"); fn.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'async function* anonymous(a, /* a */ b, c /* b */ //\n) {\n/* c */ ; /* d */ //\n}'
+}

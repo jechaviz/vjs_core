@@ -30,25 +30,57 @@ fn is_descriptor_storage_key(key string) bool {
 }
 
 fn is_internal_storage_key(key string) bool {
-	return is_descriptor_storage_key(key) || key == regexp_realm_key || key == regexp_subclass_key
-		|| key == typed_array_buffer_ref_key || key == typed_array_buffer_value_key
-		|| key == typed_array_byte_offset_key || key == typed_array_fixed_length_key
-		|| key.starts_with(typed_array_materialized_prefix)
-		|| key.starts_with(typed_array_buffer_materialized_prefix) || key == error_data_key
-		|| key == error_stack_value_key || key == disposable_stack_disposed_key
-		|| key == disposable_stack_kind_key || key == iterator_detachment_sensitive_key
-		|| key == function_realm_key || key == async_generator_slot_key || key == array_identity_key
-		|| key == object_identity_key || key == function_identity_key
-		|| key == collection_identity_key || key == array_buffer_identity_key
-		|| key == arrow_function_this_key || key == array_length_storage_key
-		|| key == object_prototype_storage_key || key == class_native_super_key
-		|| key == property_order_storage_key || key == null_prototype_object_key
-		|| key == realm_global_binding_key || key == weak_ref_target_key
-		|| key == finalization_registry_callback_key || key == array_buffer_max_byte_length_key
-		|| key == array_buffer_resizable_key || key == array_buffer_detached_key
-		|| key == array_buffer_immutable_key || key.starts_with('[[Temporal.')
-		|| key == deferred_module_source_key || key.starts_with(lazy_deleted_prefix)
-		|| is_property_ref_key(key)
+	return is_descriptor_storage_key(key) || is_core_internal_storage_key(key)
+		|| is_resource_internal_storage_key(key) || is_prefixed_internal_storage_key(key)
+}
+
+fn is_core_internal_storage_key(key string) bool {
+	return key in [
+		regexp_realm_key,
+		regexp_subclass_key,
+		error_data_key,
+		error_stack_value_key,
+		disposable_stack_disposed_key,
+		disposable_stack_kind_key,
+		iterator_detachment_sensitive_key,
+		function_realm_key,
+		function_source_storage_key,
+		async_generator_slot_key,
+		array_identity_key,
+		object_identity_key,
+		function_identity_key,
+		collection_identity_key,
+		array_buffer_identity_key,
+		arrow_function_this_key,
+		array_length_storage_key,
+		object_prototype_storage_key,
+		class_native_super_key,
+		property_order_storage_key,
+		null_prototype_object_key,
+		realm_global_binding_key,
+		weak_ref_target_key,
+		finalization_registry_callback_key,
+		deferred_module_source_key,
+	]
+}
+
+fn is_resource_internal_storage_key(key string) bool {
+	return key in [
+		typed_array_buffer_ref_key,
+		typed_array_buffer_value_key,
+		typed_array_byte_offset_key,
+		typed_array_fixed_length_key,
+		array_buffer_max_byte_length_key,
+		array_buffer_resizable_key,
+		array_buffer_detached_key,
+		array_buffer_immutable_key,
+	]
+}
+
+fn is_prefixed_internal_storage_key(key string) bool {
+	return key.starts_with(typed_array_materialized_prefix)
+		|| key.starts_with(typed_array_buffer_materialized_prefix) || key.starts_with('[[Temporal.')
+		|| key.starts_with(lazy_deleted_prefix) || is_property_ref_key(key)
 }
 
 fn lazy_own_property_deleted(base Value, key string) bool {

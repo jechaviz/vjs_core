@@ -239,6 +239,11 @@ fn function_to_string_value(target Value) Value {
 }
 
 fn function_source_text(target Value) string {
+	if source := target.hidden[function_source_storage_key] {
+		if source.kind == .str {
+			return source.text
+		}
+	}
 	if target.kind == .native_func {
 		name := if is_bound_function(target) { '' } else { function_display_name(target) }
 		return 'function ${name}() { [native code] }'

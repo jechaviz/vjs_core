@@ -2,6 +2,8 @@ module veloscript_core
 
 import strings
 
+const function_source_storage_key = '__veloscript_function_source__'
+
 fn function_constructor_value(values []Value) !Value {
 	return function_constructor_from_texts(dynamic_function_texts(values))!
 }
@@ -17,8 +19,10 @@ fn function_constructor_from_texts_with_closure(texts []string, closure map[stri
 
 fn function_constructor_from_texts_with_closure_for_realm(texts []string, closure map[string]Value, realm string) !Value {
 	if texts.len == 0 {
-		return function_value_with_internal_prototype_for_realm(function_value_with_name(function_value_with_closure([],
+		source := dynamic_function_source_text('function', '', '')
+		result := function_value_with_internal_prototype_for_realm(function_value_with_name(function_value_with_closure([],
 			[], '', [], closure), 'anonymous'), realm)
+		return function_with_source_text(result, source)
 	}
 	if texts.len == 1 {
 		if alias := function_constructor_typed_array_subclass_alias_body(texts[0]) {
@@ -28,7 +32,7 @@ fn function_constructor_from_texts_with_closure_for_realm(texts []string, closur
 	params := dynamic_function_params_source(texts[..texts.len - 1], false)!
 	body :=
 		normalized_function_constructor_body(normalize_dynamic_function_text(texts[texts.len - 1]))
-	source := 'function anonymous(${params}) { ${body} }'
+	source := dynamic_function_source_text('function', params, body)
 	program := parse(source)!
 	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl {
 		return error('Function constructor parse failed')
@@ -36,8 +40,9 @@ fn function_constructor_from_texts_with_closure_for_realm(texts []string, closur
 	stmt := program.stmts[0]
 	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
-	return function_value_with_internal_prototype_for_realm(function_value_with_name(function_value_with_closure(stmt.params,
+	result := function_value_with_internal_prototype_for_realm(function_value_with_name(function_value_with_closure(stmt.params,
 		stmt.defaults, stmt.rest, stmt.body, closure), 'anonymous'), realm)
+	return function_with_source_text(result, source)
 }
 
 fn dynamic_function_texts(values []Value) []string {
@@ -61,6 +66,16 @@ fn dynamic_function_params_source(texts []string, forbid_async_generator bool) !
 		out.write_string(param)
 	}
 	return out.str()
+}
+
+fn dynamic_function_source_text(prefix string, params string, body string) string {
+	return '${prefix} anonymous(${params}\n) {\n${body}\n}'
+}
+
+fn function_with_source_text(value Value, source string) Value {
+	mut hidden := value.hidden.clone()
+	hidden[function_source_storage_key] = string_value(source)
+	return value_with_own_properties(value, value.fields, hidden)
 }
 
 fn function_constructor_typed_array_subclass_alias_body(body_text string) ?Value {
@@ -131,7 +146,7 @@ fn async_function_constructor_from_texts_with_realm(texts []string, realm string
 	} else {
 		normalized_function_constructor_body(normalize_dynamic_function_text(texts[texts.len - 1]))
 	}
-	source := 'async function anonymous(${params}) { ${body} }'
+	source := dynamic_function_source_text('async function', params, body)
 	program := parse(source)!
 	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl
 		|| program.stmts[0].mode != 'async' {
@@ -145,7 +160,7 @@ fn async_function_constructor_from_texts_with_realm(texts []string, realm string
 	mut result := function_with_metadata(function_value_with_name(function_value_with_async_prototype_for_realm(base,
 		realm), 'anonymous'), 'anonymous', function_parameter_length(stmt.params, stmt.defaults))
 	result = value_with_realm(result, realm)
-	return result
+	return function_with_source_text(result, source)
 }
 
 fn async_generator_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
@@ -164,7 +179,7 @@ fn async_generator_function_constructor_from_texts_with_realm(texts []string, re
 	} else {
 		normalized_function_constructor_body(normalize_dynamic_function_text(texts[texts.len - 1]))
 	}
-	source := 'async function* anonymous(${params}) { ${body} }'
+	source := dynamic_function_source_text('async function*', params, body)
 	program := parse(source)!
 	if program.stmts.len == 0 || program.stmts[0].kind != .func_decl
 		|| program.stmts[0].mode != 'async_generator' {
@@ -181,7 +196,7 @@ fn async_generator_function_constructor_from_texts_with_realm(texts []string, re
 	mut hidden := result.hidden.clone()
 	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
 	result = value_with_own_properties(result, result.fields, hidden)
-	return result
+	return function_with_source_text(result, source)
 }
 
 fn async_generator_dynamic_param_forbidden(param string) bool {

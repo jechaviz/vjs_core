@@ -7,6 +7,13 @@ fn test_runtime_function_constructor_uses_runtime_to_string() {
 	assert result.value.display() == 'p,b,np,nb,rp,rb:5:6:7:TypeError'
 }
 
+fn test_runtime_function_constructor_preserves_to_string_source() {
+	source := 'var fn = Function("a", " /* a */ b, c /* b */ //", "/* c */ ; /* d */ //"); fn.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function anonymous(a, /* a */ b, c /* b */ //\n) {\n/* c */ ; /* d */ //\n}'
+}
+
 fn test_runtime_function_constructor_rejects_strict_duplicate_params() {
 	source := 'var a = ""; var b = ""; try { new Function("x", "y", "x", "\\"use strict\\"; return 0;"); } catch (e) { a = e.name; } try { Function("p", "p", "\\"use strict\\";"); } catch (e) { b = e.name; } a + ":" + b;'
 	result := run(source, empty_dom(), strict_policy())
