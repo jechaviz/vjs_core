@@ -152,6 +152,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 			builtin_promise_prototype_object())
 		return runtime.prototype_own_property_value(prototype, key, base)!
 	}
+	if value.kind == .undefined && base.kind == .date {
+		return runtime.current_date_prototype_property_value(key, base)!
+	}
 	if value.kind == .undefined && base.kind in [.object, .array] {
 		return runtime.current_object_prototype_property_value(key, base)!
 	}
@@ -266,6 +269,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 			builtin_promise_prototype_object())
 		return runtime.prototype_own_property_value(prototype, key, receiver)!
 	}
+	if value.kind == .undefined && base.kind == .date {
+		return runtime.current_date_prototype_property_value(key, receiver)!
+	}
 	if value.kind == .undefined && base.kind in [.object, .array] {
 		return runtime.current_object_prototype_property_value(key, receiver)!
 	}
@@ -295,6 +301,19 @@ fn (mut runtime Runtime) current_object_prototype_property_value(key string, rec
 		builtin_object_prototype_reference()
 	}
 	return runtime.prototype_own_property_value(prototype, key, receiver)!
+}
+
+fn (mut runtime Runtime) current_date_prototype_property_value(key string, receiver Value) !Value {
+	prototype := runtime.current_constructor_prototype('Date', builtin_date_prototype_object())
+	property := runtime.prototype_own_property_value(prototype, key, receiver)!
+	if property.kind != .undefined || has_own_property(prototype, key) {
+		return property
+	}
+	inherited := object_property_lookup(prototype, key)
+	if inherited.kind != .undefined || has_property(prototype, key) {
+		return inherited
+	}
+	return runtime.current_object_prototype_property_value(key, receiver)!
 }
 
 fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key string, receiver Value) !Value {

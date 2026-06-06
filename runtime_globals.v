@@ -10,7 +10,7 @@ fn is_global_builtin(name string) bool {
 		return true
 	}
 	return match name {
-		'Function', 'Object', 'Array', 'Symbol', 'Boolean', 'RegExp', 'Iterator', 'Proxy',
+		'Function', 'Object', 'Array', 'Symbol', 'Boolean', 'Date', 'RegExp', 'Iterator', 'Proxy',
 		'setTimeout', 'import', 'eval' {
 			true
 		}
@@ -29,6 +29,13 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 	}
 	if name == 'Function' {
 		return runtime.function_constructor_value(runtime.eval_argument_values(args)!)
+	}
+	if name == 'Date' {
+		runtime.eval_argument_values(args)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		return runtime.date_function_call_value()
 	}
 	if name == 'Array' {
 		return runtime.array_constructor_values(runtime.eval_argument_values(args)!)
@@ -140,6 +147,9 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		}
 		'Boolean' {
 			bool_value(value.truthy())
+		}
+		'Date' {
+			date_function_call_value()
 		}
 		'Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError',
 		'URIError' {

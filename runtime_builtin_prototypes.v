@@ -245,19 +245,22 @@ fn object_prototype_native_function(name string, length int) Value {
 
 fn builtin_date_prototype_object() Value {
 	mut hidden := map[string]Value{}
+	hidden['constructor'] = global_native_function('Date')
+	hidden[descriptor_writable_key('constructor')] = bool_value(true)
+	hidden[descriptor_configurable_key('constructor')] = bool_value(true)
 	for method in date_prototype_method_names() {
 		native_name := if method == 'toUTCString' { 'toGMTString' } else { method }
 		hidden[method] = date_prototype_native_function(native_name,
 			date_prototype_method_length(method))
 	}
 	hidden[date_symbol_to_primitive_key()] = date_symbol_to_primitive_member_value()
-	return builtin_object_with_identity({}, hidden, 'Date', 'Date.prototype')
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_reference(),
+		'Date', 'Date.prototype')
 }
 
 fn builtin_date_prototype_reference() Value {
-	return builtin_object_with_identity({}, {
-		'constructor': global_native_function('Date')
-	}, 'Date', 'Date.prototype')
+	return builtin_object_with_shallow_prototype_identity({}, {},
+		builtin_object_prototype_reference(), 'Date', 'Date.prototype')
 }
 
 fn date_prototype_is_reference(value Value) bool {
@@ -268,7 +271,10 @@ fn date_prototype_is_reference(value Value) bool {
 	return identity == 'object:Date.prototype'
 }
 
-fn date_prototype_reference_property_value(key string) Value {
+fn date_prototype_reference_property_value(base Value, key string) Value {
+	if lazy_own_property_deleted(base, key) {
+		return undefined_value()
+	}
 	if key == 'constructor' {
 		return global_native_function('Date')
 	}
@@ -278,8 +284,8 @@ fn date_prototype_reference_property_value(key string) Value {
 	return date_prototype_member_value(key)
 }
 
-fn date_prototype_reference_has_property(key string) bool {
-	return date_prototype_reference_property_value(key).kind != .undefined
+fn date_prototype_reference_has_property(base Value, key string) bool {
+	return date_prototype_reference_property_value(base, key).kind != .undefined
 }
 
 fn date_prototype_member_value(name string) Value {

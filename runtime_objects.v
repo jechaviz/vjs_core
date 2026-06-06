@@ -558,18 +558,27 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 			}
 			return runtime.call_callable_value(method, runtime.eval_argument_values(args)!, base)
 		}
-		if is_date_setter_method(target.value) {
-			values := runtime.eval_argument_values(args)!
-			result := runtime.date_setter_value(target.value, base, values)!
-			if runtime.throwing {
+		prototype := runtime.current_constructor_prototype('Date', builtin_date_prototype_object())
+		prototype_method := runtime.object_get_property_value_with_receiver(prototype,
+			target.value, base)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if prototype_method.kind != .undefined || has_property(prototype, target.value) {
+			if optional_method && prototype_method.is_nullish() {
 				return undefined_value()
 			}
-			if target.args[0].kind == .identifier {
-				runtime.assign_name(target.args[0].value, runtime.last_call_this_value)
+			result, updated_this, updated := runtime.call_callable_value_with_this_update(prototype_method,
+				runtime.eval_argument_values(args)!, base)!
+			if updated && target.args[0].kind == .identifier {
+				runtime.assign_name(target.args[0].value, updated_this)
 			}
 			return result
 		}
-		return runtime.call_date_member(target.value, base, args)!
+		if optional_method {
+			return undefined_value()
+		}
+		return runtime.throw_type_error('${target.value} is not callable')
 	}
 	if base.kind == .dom_node && target.value == 'addEventListener' {
 		if !runtime.policy.allow_events {

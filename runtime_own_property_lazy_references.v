@@ -63,7 +63,7 @@ fn lazy_reference_object_property_value(base Value, key string) Value {
 		return object_prototype_reference_property_value(base, key)
 	}
 	if date_prototype_is_reference(base) {
-		return date_prototype_reference_property_value(key)
+		return date_prototype_reference_property_value(base, key)
 	}
 	if disposable_stack_prototype_is_reference(base) {
 		return disposable_stack_prototype_reference_property_value(base, key)
@@ -106,7 +106,7 @@ fn lazy_reference_object_has_property(base Value, key string) bool {
 		return object_prototype_reference_has_property(base, key)
 	}
 	if date_prototype_is_reference(base) {
-		return date_prototype_reference_has_property(key)
+		return date_prototype_reference_has_property(base, key)
 	}
 	if disposable_stack_prototype_is_reference(base) {
 		return disposable_stack_prototype_reference_has_property(base, key)

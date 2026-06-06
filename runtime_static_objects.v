@@ -140,7 +140,14 @@ fn lazy_static_object_has_own_property(base Value, key string) bool {
 }
 
 fn builtin_date_constructor() Value {
-	return global_native_function('Date')
+	mut hidden := function_with_metadata(global_native_function('Date'), 'Date', 7).hidden.clone()
+	hidden['prototype'] = builtin_date_prototype_reference()
+	hidden[descriptor_writable_key('prototype')] = bool_value(false)
+	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
+	for method in ['now', 'parse', 'UTC'] {
+		hidden[method] = static_native_function('Date', method)
+	}
+	return global_native_function('Date').with_hidden_static_methods(hidden)
 }
 
 fn date_constructor_is_lazy(value Value) bool {

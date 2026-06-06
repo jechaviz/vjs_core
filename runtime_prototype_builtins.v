@@ -289,7 +289,7 @@ fn object_property_lookup(base Value, key string) Value {
 		}
 	}
 	if date_prototype_is_reference(base) {
-		date_property := date_prototype_reference_property_value(key)
+		date_property := date_prototype_reference_property_value(base, key)
 		if date_property.kind != .undefined {
 			return date_property
 		}
@@ -429,7 +429,7 @@ fn has_property(base Value, key string) bool {
 	if object_prototype_is_reference(base) && object_prototype_reference_has_property(base, key) {
 		return true
 	}
-	if date_prototype_is_reference(base) && date_prototype_reference_has_property(key) {
+	if date_prototype_is_reference(base) && date_prototype_reference_has_property(base, key) {
 		return true
 	}
 	if base.kind == .array && array_prototype_reference_is_live_default(base)

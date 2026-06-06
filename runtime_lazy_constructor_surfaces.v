@@ -87,6 +87,14 @@ fn lazy_constructor_static_own_property(base Value, key string) OwnProperty {
 			configurable: false
 		}
 	}
+	if date_constructor_is_lazy(base) && key == 'prototype' {
+		return OwnProperty{
+			exists:       true
+			value:        date_constructor_static_property_value(key)
+			writable:     false
+			configurable: false
+		}
+	}
 	value := lazy_constructor_static_property_value(base, key)
 	if value.kind == .undefined {
 		return OwnProperty{}

@@ -137,3 +137,30 @@ fn test_runtime_date_now_returns_positive_number() {
 	assert result.ok
 	assert result.value.display() == 'true'
 }
+
+fn test_runtime_date_function_call_and_constructor_descriptors() {
+	source := 'var p = Object.getOwnPropertyDescriptor(Date, "prototype"); var c = Object.getOwnPropertyDescriptor(Date.prototype, "constructor"); typeof Date() + ":" + Date.length + ":" + p.writable + ":" + p.enumerable + ":" + p.configurable + ":" + (c.value === Date) + ":" + c.writable + ":" + c.enumerable + ":" + c.configurable + ":" + (Object.getPrototypeOf(Date.prototype) === Object.prototype);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'string:7:false:false:false:true:true:false:true:true'
+}
+
+fn test_runtime_date_prototype_delete_exposes_object_fallback() {
+	source := 'var d = new Date(0); delete Date.prototype.toString; (typeof d.toString) + ":" + d.toString() + ":" + (Date.prototype.hasOwnProperty("toString"));'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:[object Date]:false'
+}
+
+fn test_runtime_date_year_only_string_parses_to_utc_year_start() {
+	result := run('new Date("1970").toISOString();', empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1970-01-01T00:00:00.000Z'
+}
+
+fn test_runtime_date_prototype_override_uses_live_method() {
+	source := 'Date.prototype.toString = Object.prototype.toString; new Date(0).toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object Date]'
+}

@@ -29,6 +29,16 @@ fn (mut runtime Runtime) call_date_static(name string, args []Expr) !Value {
 	return runtime.call_date_static_values(name, runtime.eval_argument_values(args)!)
 }
 
+fn (mut runtime Runtime) date_function_call_value() !Value {
+	now := date_value(f64(time.now().unix_milli()))
+	return runtime.call_date_member('toString', now, []Expr{})!
+}
+
+fn date_function_call_value() !Value {
+	now := date_value(f64(time.now().unix_milli()))
+	return string_value(date_utc_string(now.number))
+}
+
 fn (mut runtime Runtime) call_date_static_values(name string, values []Value) !Value {
 	match name {
 		'now' {
@@ -174,8 +184,7 @@ fn date_ms_from_primitive_value(value Value) !f64 {
 			value.number
 		}
 		.str {
-			parsed := time.parse_iso8601(value.text) or { return math.nan() }
-			f64(parsed.unix_milli())
+			date_ms_from_string(value.text)
 		}
 		.date {
 			value.number
@@ -184,6 +193,14 @@ fn date_ms_from_primitive_value(value Value) !f64 {
 			math.nan()
 		}
 	}
+}
+
+fn date_ms_from_string(text string) f64 {
+	if text.len == 4 && text.bytes().all(it >= `0` && it <= `9`) {
+		return date_utc_ms_from_parts(text.f64(), 0.0, 1.0, 0.0, 0.0, 0.0, 0.0)
+	}
+	parsed := time.parse_iso8601(text) or { return math.nan() }
+	return f64(parsed.unix_milli())
 }
 
 fn time_clip(ms f64) f64 {
