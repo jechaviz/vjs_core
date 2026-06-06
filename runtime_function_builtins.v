@@ -255,16 +255,7 @@ fn function_source_text(target Value) string {
 		return 'function () { [native code] }'
 	}
 	name := function_display_name(target)
-	params := function_source_params(target)
-	return 'function ${name}(${params}) { ... }'
-}
-
-fn function_source_params(target Value) string {
-	mut params := target.params.clone()
-	if target.rest != '' {
-		params << '...' + target.rest
-	}
-	return params.join(', ')
+	return 'function ${name}() { [native code] }'
 }
 
 fn (mut runtime Runtime) function_call_values(target Value, values []Value) !Value {

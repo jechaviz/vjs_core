@@ -1,0 +1,29 @@
+module veloscript_core
+
+fn test_runtime_function_to_string_preserves_declaration_source() {
+	source := '/* before */function /* a */ f /* b */ ( /* c */ x /* d */ , /* e */ y /* f */ ) /* g */ { /* h */ ; /* i */ ; /* j */ }/* after */ f.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function /* a */ f /* b */ ( /* c */ x /* d */ , /* e */ y /* f */ ) /* g */ { /* h */ ; /* i */ ; /* j */ }'
+}
+
+fn test_runtime_function_to_string_preserves_arrow_source() {
+	source := 'let f = /* before */( /* a */ a /* b */ , /* c */ b /* d */ ) /* e */ => /* f */ { /* g */ ; /* h */ }/* after */; f.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '( /* a */ a /* b */ , /* c */ b /* d */ ) /* e */ => /* f */ { /* g */ ; /* h */ }'
+}
+
+fn test_runtime_function_to_string_preserves_async_generator_class_method_source() {
+	source := 'let C = class { /* before */async /* a */ * /* b */ f /* c */ ( /* d */ ) /* e */ { /* f */ }/* after */ }; let f = C.prototype.f; f.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'async /* a */ * /* b */ f /* c */ ( /* d */ ) /* e */ { /* f */ }'
+}
+
+fn test_runtime_function_to_string_preserves_static_async_generator_class_method_source() {
+	source := 'let f = class { /* before */static async /* a */ * /* b */ f /* c */ ( /* d */ ) /* e */ { /* f */ }/* after */ }.f; f.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'async /* a */ * /* b */ f /* c */ ( /* d */ ) /* e */ { /* f */ }'
+}

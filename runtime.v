@@ -357,23 +357,23 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 		}
 		.literal {
 			if expr.value == '__function__' {
-				runtime.scoped_named_function_value(expr.name, expr.params, expr.defaults,
-					expr.rest, expr.body)
+				function_with_parsed_source(runtime.scoped_named_function_value(expr.name,
+					expr.params, expr.defaults, expr.rest, expr.body), expr.source)
 			} else if expr.value == '__arrow_function__' {
-				runtime.scoped_arrow_function_value(expr.params, expr.defaults, expr.rest,
-					expr.body)
+				function_with_parsed_source(runtime.scoped_arrow_function_value(expr.params,
+					expr.defaults, expr.rest, expr.body), expr.source)
 			} else if expr.value == '__generator__' {
-				runtime.scoped_named_generator_function_value(expr.name, expr.params,
-					expr.defaults, expr.rest, expr.body)
+				function_with_parsed_source(runtime.scoped_named_generator_function_value(expr.name,
+					expr.params, expr.defaults, expr.rest, expr.body), expr.source)
 			} else if expr.value == '__async_function__' {
-				runtime.scoped_named_async_function_value(expr.name, expr.params, expr.defaults,
-					expr.rest, expr.body)
+				function_with_parsed_source(runtime.scoped_named_async_function_value(expr.name,
+					expr.params, expr.defaults, expr.rest, expr.body), expr.source)
 			} else if expr.value == '__async_arrow_function__' {
-				runtime.scoped_async_arrow_function_value(expr.params, expr.defaults, expr.rest,
-					expr.body)
+				function_with_parsed_source(runtime.scoped_async_arrow_function_value(expr.params,
+					expr.defaults, expr.rest, expr.body), expr.source)
 			} else if expr.value == '__async_generator__' {
-				runtime.scoped_named_async_generator_function_value(expr.name, expr.params,
-					expr.defaults, expr.rest, expr.body)
+				function_with_parsed_source(runtime.scoped_named_async_generator_function_value(expr.name,
+					expr.params, expr.defaults, expr.rest, expr.body), expr.source)
 			} else {
 				literal_value(expr.value)
 			}
@@ -526,10 +526,19 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 			closure[class_native_super_key] = super_constructor
 		}
 	}
+	mut own_methods := map[string]Value{}
+	mut own_static_methods := map[string]Value{}
+	runtime.add_scoped_class_methods(mut own_methods, mut own_static_methods, stmt.methods,
+		instance_super, static_super)!
+	for name, method in own_methods {
+		methods[name] = method
+	}
+	for name, method in own_static_methods {
+		static_methods[name] = method
+	}
+	class_prototype = class_prototype_with_methods(class_prototype, own_methods)
 	base := function_value_with_class_prototype(function_value_with_closure(params, defaults, rest,
 		body, closure), class_prototype)
-	runtime.add_scoped_class_methods(mut methods, mut static_methods, stmt.methods, instance_super,
-		static_super)!
 	for name, value in runtime.class_static_fields(resolved_fields)! {
 		if is_private_name(name) {
 			static_methods[name] = value

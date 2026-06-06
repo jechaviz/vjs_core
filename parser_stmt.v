@@ -7,11 +7,13 @@ fn (mut p Parser) parse_stmt() !Stmt {
 		}
 	}
 	if p.check_name('async') && p.check_next_name('function') {
+		start := p.peek().pos
 		p.advance()
 		p.advance()
 		mode := if p.match_kind(.star) { 'async_generator' } else { 'async' }
 		name := p.consume(.name, 'async function name')!.lit
 		params := p.parse_params()!
+		body := p.parse_block()!
 		return Stmt{
 			kind:     .func_decl
 			mode:     mode
@@ -19,13 +21,17 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			params:   params.names
 			defaults: params.defaults
 			rest:     params.rest
-			body:     with_param_prologue(p.parse_block()!, params)
+			body:     with_param_prologue(body, params)
+			source:   p.source_from(start)
 		}
 	}
-	if p.match_name('function') {
+	if p.check_name('function') {
+		start := p.peek().pos
+		p.advance()
 		mode := if p.match_kind(.star) { 'generator' } else { '' }
 		name := p.consume(.name, 'function name')!.lit
 		params := p.parse_params()!
+		body := p.parse_block()!
 		return Stmt{
 			kind:     .func_decl
 			mode:     mode
@@ -33,7 +39,8 @@ fn (mut p Parser) parse_stmt() !Stmt {
 			params:   params.names
 			defaults: params.defaults
 			rest:     params.rest
-			body:     with_param_prologue(p.parse_block()!, params)
+			body:     with_param_prologue(body, params)
+			source:   p.source_from(start)
 		}
 	}
 	if p.match_name('class') {

@@ -25,6 +25,20 @@ fn class_method_storage_name(name string, accessor string) string {
 	}
 }
 
+fn class_prototype_with_methods(prototype Value, methods map[string]Value) Value {
+	if methods.len == 0 {
+		return prototype
+	}
+	mut hidden := prototype.hidden.clone()
+	for name, method in methods {
+		if is_private_name(name) {
+			continue
+		}
+		hidden[name] = method
+	}
+	return value_with_own_properties(prototype, prototype.fields, hidden)
+}
+
 fn (mut runtime Runtime) scoped_class_method_value(method ClassMethod, super_value Value) Value {
 	mut closure := runtime.capture_function_closure(method.params, method.defaults, method.rest,
 		method.body)
@@ -49,5 +63,5 @@ fn (mut runtime Runtime) scoped_class_method_value(method ClassMethod, super_val
 		else {}
 	}
 
-	return runtime.function_value_with_identity(value)
+	return runtime.function_value_with_identity(function_with_parsed_source(value, method.source))
 }

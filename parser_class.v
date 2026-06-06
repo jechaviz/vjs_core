@@ -70,8 +70,10 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 		}
 		mut method_mode := ''
 		mut explicit_static := false
+		mut method_start := p.peek().pos
 		if p.check_name('static') && p.check_async_class_method_start(1) {
 			p.advance()
+			method_start = p.peek().pos
 			p.advance()
 			explicit_static = true
 			method_mode = if p.match_kind(.star) {
@@ -80,6 +82,7 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 				'__async_function__'
 			}
 		} else if p.check_async_class_method_start(0) {
+			method_start = p.peek().pos
 			p.advance()
 			method_mode = if p.match_kind(.star) {
 				'__async_generator__'
@@ -88,11 +91,15 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 			}
 		} else if p.check_name('static') && p.peek_at(1).kind == .star {
 			p.advance()
+			method_start = p.peek().pos
 			p.advance()
 			explicit_static = true
 			method_mode = '__generator__'
 		} else if p.match_kind(.star) {
+			method_start = p.previous().pos
 			method_mode = '__generator__'
+		} else if p.check_name('static') && p.check_class_element_key_start_at(1) {
+			method_start = p.peek_at(1).pos
 		}
 		method_name, is_static, name_expr, accessor := p.parse_class_element_name()!
 		final_static := is_static || explicit_static
@@ -102,6 +109,7 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 		}
 		params := p.parse_params()!
 		body := p.parse_block()!
+		source := p.source_from(method_start)
 		if method_name == 'constructor' && !final_static {
 			constructor_params = params
 			constructor_body = with_param_prologue(body, params)
@@ -116,6 +124,7 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 				defaults:  params.defaults
 				rest:      params.rest
 				body:      with_param_prologue(body, params)
+				source:    source
 			}
 		}
 	}

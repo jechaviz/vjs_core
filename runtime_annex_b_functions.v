@@ -232,5 +232,6 @@ fn (mut runtime Runtime) function_declaration_value(stmt Stmt) Value {
 		}
 	}
 
-	return function_value_with_name_property(value, stmt.name)
+	return function_with_parsed_source(function_value_with_name_property(value, stmt.name),
+		stmt.source)
 }

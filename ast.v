@@ -65,6 +65,7 @@ pub:
 	methods   []ClassMethod
 	fields    []ClassField
 	post      []Stmt
+	source    string
 }
 
 pub struct SwitchCase {
@@ -85,6 +86,7 @@ pub:
 	params    []string
 	defaults  []Expr
 	rest      string
+	source    string
 }
 
 pub struct ClassField {
@@ -129,6 +131,7 @@ pub:
 	imports   []ModuleImportSpec
 	exports   []ModuleExportSpec
 	export_as string
+	source    string
 }
 
 pub struct Program {

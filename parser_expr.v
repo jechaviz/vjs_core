@@ -6,24 +6,27 @@ fn (mut p Parser) parse_expr() !Expr {
 
 fn (mut p Parser) parse_arrow() !Expr {
 	if p.is_async_identifier_arrow() {
+		start := p.peek().pos
 		p.advance()
 		params := [p.advance().lit]
 		p.consume(.arrow, '=>')!
 		return p.parse_arrow_body_with_value(params, [Expr{}], '', []Stmt{},
-			'__async_arrow_function__')
+			'__async_arrow_function__', start)
 	}
 	if p.is_async_parenthesized_arrow() {
+		start := p.peek().pos
 		p.advance()
 		p.consume(.lparen, '(')!
 		params := p.parse_params_after_open()!
 		p.consume(.arrow, '=>')!
 		return p.parse_arrow_body_with_value(params.names, params.defaults, params.rest,
-			params.prologue, '__async_arrow_function__')
+			params.prologue, '__async_arrow_function__', start)
 	}
 	if p.check(.name) && p.check_next_kind(.arrow) {
+		start := p.peek().pos
 		params := [p.advance().lit]
 		p.consume(.arrow, '=>')!
-		return p.parse_arrow_body(params, [Expr{}], '', []Stmt{})
+		return p.parse_arrow_body(params, [Expr{}], '', []Stmt{}, start)
 	}
 	if p.is_parenthesized_arrow() {
 		return p.parse_parenthesized_arrow()
@@ -54,17 +57,19 @@ fn (p Parser) is_async_parenthesized_arrow() bool {
 }
 
 fn (mut p Parser) parse_parenthesized_arrow() !Expr {
+	start := p.peek().pos
 	p.consume(.lparen, '(')!
 	params := p.parse_params_after_open()!
 	p.consume(.arrow, '=>')!
-	return p.parse_arrow_body(params.names, params.defaults, params.rest, params.prologue)
+	return p.parse_arrow_body(params.names, params.defaults, params.rest, params.prologue, start)
 }
 
-fn (mut p Parser) parse_arrow_body(params []string, defaults []Expr, rest string, prologue []Stmt) !Expr {
-	return p.parse_arrow_body_with_value(params, defaults, rest, prologue, '__arrow_function__')
+fn (mut p Parser) parse_arrow_body(params []string, defaults []Expr, rest string, prologue []Stmt, start int) !Expr {
+	return p.parse_arrow_body_with_value(params, defaults, rest, prologue, '__arrow_function__',
+		start)
 }
 
-fn (mut p Parser) parse_arrow_body_with_value(params []string, defaults []Expr, rest string, prologue []Stmt, value string) !Expr {
+fn (mut p Parser) parse_arrow_body_with_value(params []string, defaults []Expr, rest string, prologue []Stmt, value string, start int) !Expr {
 	body := if p.match_kind(.lbrace) {
 		with_param_prologue(p.parse_block_after_open()!, ParamList{ prologue: prologue })
 	} else {
@@ -84,6 +89,7 @@ fn (mut p Parser) parse_arrow_body_with_value(params []string, defaults []Expr, 
 		defaults: defaults
 		rest:     rest
 		body:     body
+		source:   p.source_from(start)
 	}
 }
 

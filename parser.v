@@ -2,18 +2,24 @@ module veloscript_core
 
 struct Parser {
 	tokens []Token
+	source string
 mut:
 	index    int
 	allow_in bool = true
 }
 
 pub fn parse(source string) !Program {
-	return parse_tokens(lex(source)!)
+	return parse_tokens_with_source(lex(source)!, source)
 }
 
 pub fn parse_tokens(tokens []Token) !Program {
+	return parse_tokens_with_source(tokens, '')
+}
+
+fn parse_tokens_with_source(tokens []Token, source string) !Program {
 	mut parser := Parser{
 		tokens: tokens
+		source: source
 	}
 	mut stmts := []Stmt{}
 	for !parser.check(.eof) {
@@ -25,6 +31,38 @@ pub fn parse_tokens(tokens []Token) !Program {
 	}
 	return Program{
 		stmts: stmts
+	}
+}
+
+fn (p Parser) source_from(start int) string {
+	return p.source_between(start, p.previous_end())
+}
+
+fn (p Parser) source_between(start int, end int) string {
+	if p.source == '' || start < 0 || end < start || end > p.source.len {
+		return ''
+	}
+	return p.source[start..end]
+}
+
+fn (p Parser) previous_end() int {
+	return token_source_end(p.previous())
+}
+
+fn token_source_end(tok Token) int {
+	return tok.pos + token_source_width(tok)
+}
+
+fn token_source_width(tok Token) int {
+	return match tok.kind {
+		.lparen, .rparen, .lbrace, .rbrace, .lbracket, .rbracket, .dot, .hash, .comma, .colon,
+		.question, .semicolon, .assign, .bang, .plus, .minus, .star, .slash, .percent, .amp, .pipe,
+		.caret, .tilde, .lt, .gt {
+			1
+		}
+		else {
+			tok.lit.len
+		}
 	}
 }
 
