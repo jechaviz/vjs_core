@@ -112,12 +112,12 @@ fn (mut runtime Runtime) typed_array_copy_within_validated(base Value, length in
 
 fn (mut runtime Runtime) typed_array_copy_within_range(base Value, from int, to int, count int) !Value {
 	current_length := runtime.typed_array_current_length(base)
+	if count <= 0 {
+		return base
+	}
 	mut items := []Value{cap: current_length}
 	for index in 0 .. current_length {
 		items << runtime.typed_array_current_index_value(base, index)!
-	}
-	if count <= 0 {
-		return runtime.typed_array_update_items_result(base, items)
 	}
 	mut snapshot := []Value{cap: count}
 	mut present := []bool{cap: count}

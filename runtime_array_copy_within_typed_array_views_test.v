@@ -20,3 +20,17 @@ fn test_runtime_array_copy_within_call_tracks_resizable_typed_array_grow() {
 	assert result.ok
 	assert result.value.display() == '2-3-2-3:3-3:2-3-4-5-4-5:3-4-5-5'
 }
+
+fn test_runtime_array_copy_within_uses_static_typed_array_element_size() {
+	source := 'var out = ""; var ctors = [Int16Array]; for (var ctor of ctors) { var rab = new ArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, {maxByteLength: 8 * ctor.BYTES_PER_ELEMENT}); var fixed = new ctor(rab, 0, 4); var write = new ctor(rab); for (var i = 0; i < 4; i++) write[i] = i; Array.prototype.copyWithin.call(fixed, 0, 2); out = fixed.length + ":" + Array.from(fixed).join("-") + ":" + ctor.BYTES_PER_ELEMENT; } out;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '4:2-3-2-3:2'
+}
+
+fn test_runtime_array_copy_within_noop_preserves_oob_fixed_view_length() {
+	source := 'var ctor = Uint8Array; var rab = new ArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, {maxByteLength: 8 * ctor.BYTES_PER_ELEMENT}); var fixed = new ctor(rab, 0, 4); var write = new ctor(rab); for (var i = 0; i < 4; i++) write[i] = i; rab.resize(0); Array.prototype.copyWithin.call(fixed, 0, 1, 1); var empty = Array.from(fixed).length; rab.resize(6 * ctor.BYTES_PER_ELEMENT); for (var j = 0; j < 6; j++) write[j] = j; Array.prototype.copyWithin.call(fixed, 0, 2); empty + ":" + fixed.length + ":" + Array.from(fixed).join("-");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0:4:2-3-2-3'
+}

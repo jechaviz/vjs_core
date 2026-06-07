@@ -31,8 +31,10 @@ fn typed_array_constructor_hidden(name string) map[string]Value {
 	return hidden
 }
 
-fn typed_array_constructor_static_hidden(_name string) map[string]Value {
-	return {}
+fn typed_array_constructor_static_hidden(name string) map[string]Value {
+	return {
+		'BYTES_PER_ELEMENT': number_value(typed_array_bytes(name))
+	}
 }
 
 fn builtin_typed_array_constructor_reference(name string) Value {
