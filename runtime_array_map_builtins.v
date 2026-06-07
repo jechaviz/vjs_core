@@ -23,6 +23,10 @@ fn (mut runtime Runtime) array_map_values(receiver Value, values []Value) !Value
 	if runtime.throwing {
 		return undefined_value()
 	}
+	if is_typed_array_value(post_length_receiver) {
+		return runtime.array_map_typed_array_values(post_length_receiver, callback, this_arg,
+			length, result)
+	}
 	if length_number >= f64(runtime.policy.max_array_items)
 		&& post_length_receiver.kind in [.array, .object] {
 		return runtime.array_map_sparse_values(object_receiver, receiver_ref, callback, this_arg,
@@ -48,6 +52,28 @@ fn (mut runtime Runtime) array_map_values(receiver Value, values []Value) !Value
 			return undefined_value()
 		}
 		result = runtime.array_create_data_property_or_throw(result, key, mapped)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+	}
+	return result
+}
+
+fn (mut runtime Runtime) array_map_typed_array_values(receiver Value, callback Value, this_arg Value, length int, seed Value) !Value {
+	mut result := seed
+	for index in 0 .. length {
+		if index >= runtime.typed_array_current_length(receiver) {
+			continue
+		}
+		item := runtime.typed_array_callback_index_value(receiver, index)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		mapped := runtime.call_array_callback(callback, this_arg, item, index, receiver)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		result = runtime.array_create_data_property_or_throw(result, index.str(), mapped)!
 		if runtime.throwing {
 			return undefined_value()
 		}

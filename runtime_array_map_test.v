@@ -48,3 +48,10 @@ fn test_runtime_array_sparse_high_index_assignment_does_not_materialize_holes() 
 	assert result.ok, result.report()
 	assert result.value.display() == '1000000:false:true:1'
 }
+
+fn test_runtime_array_map_call_tracks_resizable_typed_array_views() {
+	source := 'var rab = new ArrayBuffer(4, {maxByteLength: 8}); var fixed = new Uint8Array(rab, 0, 4); var tracking = new Uint8Array(rab, 0); var write = new Uint8Array(rab); for (var i = 0; i < 4; i++) write[i] = i * 2; function plusOne(n) { return n + 1; } var a = Array.prototype.map.call(fixed, plusOne).join("-"); rab.resize(2); var b = Array.prototype.map.call(fixed, plusOne).join("-"); var c = Array.prototype.map.call(tracking, plusOne).join("-"); rab.resize(6); write = new Uint8Array(rab); for (var j = 0; j < 6; j++) write[j] = j * 2; var d = Array.prototype.map.call(fixed, plusOne).join("-"); var e = Array.prototype.map.call(tracking, plusOne).join("-"); a + ":" + b + ":" + c + ":" + d + ":" + e;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == '1-3-5-7::1-3:1-3-5-7:1-3-5-7-9-11'
+}
