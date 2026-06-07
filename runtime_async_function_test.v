@@ -8,10 +8,10 @@ fn test_runtime_async_function_constructor_surface() {
 }
 
 fn test_runtime_async_function_prototype_metadata() {
-	source := 'var AF = Object.getPrototypeOf(async function () {}).constructor; var p = AF.prototype; var cd = Object.getOwnPropertyDescriptor(p, "constructor"); var tag = Object.getOwnPropertyDescriptor(p, Symbol.toStringTag); (Object.getPrototypeOf(AF) === Function) + ":" + (Object.getPrototypeOf(p) === Function.prototype) + ":" + (p.constructor === AF) + ":" + cd.writable + ":" + cd.enumerable + ":" + cd.configurable + ":" + tag.value + ":" + tag.writable + ":" + tag.enumerable + ":" + tag.configurable;'
+	source := 'async function foo() {} var AF = Object.getPrototypeOf(foo).constructor; var p = AF.prototype; var cd = Object.getOwnPropertyDescriptor(p, "constructor"); var tag = Object.getOwnPropertyDescriptor(p, Symbol.toStringTag); (Object.getPrototypeOf(AF) === Function) + ":" + (Object.getPrototypeOf(p) === Function.prototype) + ":" + (foo instanceof Function) + ":" + (p.constructor === AF) + ":" + cd.writable + ":" + cd.enumerable + ":" + cd.configurable + ":" + tag.value + ":" + tag.writable + ":" + tag.enumerable + ":" + tag.configurable;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'true:true:true:false:false:true:AsyncFunction:false:false:true'
+	assert result.value.display() == 'true:true:true:true:false:false:true:AsyncFunction:false:false:true'
 }
 
 fn test_runtime_async_function_instances_are_not_constructors() {

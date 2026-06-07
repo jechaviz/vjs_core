@@ -222,9 +222,10 @@ fn other_realm_async_function_prototype_reference() Value {
 }
 
 fn other_realm_async_function_prototype_surface_with_global(global Value) Value {
-	return builtin_object_with_identity({},
+	return builtin_object_with_prototype_identity({},
 		async_function_prototype_hidden(other_realm_async_function_constructor_with_global(global)),
-		'AsyncFunction.prototype', 'other.AsyncFunction.prototype')
+		builtin_function_prototype_object(), 'AsyncFunction.prototype',
+		'other.AsyncFunction.prototype')
 }
 
 fn other_realm_async_generator_function_constructor() Value {
