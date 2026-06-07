@@ -11,7 +11,21 @@ fn (mut runtime Runtime) predeclare_annex_b_functions(body []Stmt) {
 	append_annex_b_function_names(mut names, body, runtime.annex_b_parameter_blocked_names())
 	for name in names {
 		runtime.declare_var_if_missing(name, undefined_value())
+		if runtime.annex_b_function_var_scope_is_global() {
+			runtime.sync_global_nonconfigurable_binding_property(name, runtime.global_scope_binding_value(name) or {
+				undefined_value()
+			})
+		}
 	}
+}
+
+fn (runtime Runtime) annex_b_function_var_scope_is_global() bool {
+	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
+		if !runtime.scopes[offset].is_block {
+			return offset == 0
+		}
+	}
+	return false
 }
 
 fn (runtime Runtime) annex_b_parameter_blocked_names() []string {

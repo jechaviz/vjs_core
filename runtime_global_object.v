@@ -167,6 +167,22 @@ fn (mut runtime Runtime) sync_global_binding_property(name string, value Value) 
 	}
 }
 
+fn (mut runtime Runtime) sync_global_nonconfigurable_binding_property(name string, value Value) {
+	if runtime.scopes.len == 0 {
+		return
+	}
+	base := runtime.scopes[0].values['this'] or { return }
+	if !is_runtime_global_object(base) {
+		return
+	}
+	mut result := base
+	property_changed := sync_global_binding_property_into(mut result, name, value)
+	descriptor_changed := mark_global_binding_nonconfigurable(mut result, name)
+	if property_changed || descriptor_changed {
+		runtime.replace_global_object_aliases(result)
+	}
+}
+
 fn (mut runtime Runtime) sync_global_binding_properties(names []string, value Value) {
 	if runtime.scopes.len == 0 {
 		return
@@ -222,6 +238,17 @@ fn sync_global_binding_property_into(mut result Value, name string, value Value)
 	return true
 }
 
+fn mark_global_binding_nonconfigurable(mut result Value, name string) bool {
+	key := descriptor_configurable_key(name)
+	if marker := result.hidden[key] {
+		if !marker.truthy() {
+			return false
+		}
+	}
+	result.hidden[key] = bool_value(false)
+	return true
+}
+
 fn (mut runtime Runtime) replace_global_object_aliases(result Value) {
 	if runtime.scopes.len == 0 || !is_runtime_global_object(result) {
 		return
@@ -258,8 +285,15 @@ fn is_runtime_global_object(value Value) bool {
 }
 
 fn is_compact_global_object_reference(value Value) bool {
-	return is_runtime_global_object(value) && value.fields.len == 0 && value.hidden.len <= 1
-		&& object_identity(value) != none
+	if !is_runtime_global_object(value) || value.fields.len != 0 || object_identity(value) == none {
+		return false
+	}
+	for key, _ in value.hidden {
+		if key != object_identity_key && key != binding_identity_key {
+			return false
+		}
+	}
+	return true
 }
 
 fn global_object_reference_value(value Value) Value {
