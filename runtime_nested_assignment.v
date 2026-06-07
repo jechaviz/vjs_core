@@ -18,7 +18,7 @@ fn (mut runtime Runtime) assign_nested_member(target Expr, value Value) !Value {
 		return error('unsupported assignment target')
 	}
 	base := runtime.lookup(root)!
-	updated := set_nested_member_property(base, props, value)!
+	updated := runtime.value_with_nested_member_property(base, props, value)!
 	runtime.track_object_identity_tree(updated)
 	runtime.assign_name(root, updated)
 	return value
@@ -65,16 +65,16 @@ fn (mut runtime Runtime) member_assignment_properties(expr Expr) ![]string {
 	return error('unsupported assignment target')
 }
 
-fn set_nested_member_property(base Value, props []string, value Value) !Value {
+fn (mut runtime Runtime) value_with_nested_member_property(base Value, props []string, value Value) !Value {
 	prop := props[0]
 	if props.len == 1 {
 		return value_with_member_property(base, prop, value)!
 	}
-	mut child := object_property_lookup(base, prop)
+	mut child := runtime.object_get_property_value(base, prop)!
 	if child.kind == .undefined {
 		child = object_value({})
 	}
-	updated_child := set_nested_member_property(child, props[1..], value)!
+	updated_child := runtime.value_with_nested_member_property(child, props[1..], value)!
 	return value_with_member_property(base, prop, updated_child)
 }
 

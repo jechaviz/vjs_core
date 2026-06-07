@@ -27,6 +27,16 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 	if is_typed_array_value(base) && typed_array_direct_array_member_name(target.value) {
 		return runtime.call_typed_array_member(target, base, args)!
 	}
+	if base.text == 'Arguments' {
+		method := runtime.object_get_property_value(base, target.value)!
+		if runtime.throwing {
+			return undefined_value()
+		}
+		if is_callable(method) {
+			return runtime.call_callable_value(method, runtime.eval_argument_values(args)!, base)
+		}
+		return runtime.throw_type_error('${target.value} is not callable')
+	}
 	if stored_own_property_exists(base, target.value) {
 		method := runtime.object_get_property_value(base, target.value)!
 		if method.kind == .func {

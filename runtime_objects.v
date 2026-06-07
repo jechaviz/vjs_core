@@ -75,9 +75,11 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				number_value(array_logical_length_number(base))
 			} else if base.text != '' && name == 'BYTES_PER_ELEMENT' {
 				number_value(typed_array_bytes(base.text))
+			} else if base.text == 'Arguments' {
+				runtime.object_get_property_value(base, name)!
 			} else {
 				value := object_property_lookup(base, name)
-				if value.kind == .undefined && base.text != 'Arguments' {
+				if value.kind == .undefined {
 					array_prototype_member_value(name)
 				} else {
 					value
@@ -197,7 +199,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 
 fn (runtime Runtime) current_function_prototype_member(name string) Value {
 	function_ctor := runtime.lookup('Function') or { return undefined_value() }
-	prototype := object_property_lookup(function_ctor, 'prototype')
+	prototype := runtime.live_identity_value(object_property_lookup(function_ctor, 'prototype'))
 	if prototype.kind != .object {
 		return undefined_value()
 	}
@@ -347,8 +349,8 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		if base.kind in [.func, .native_func] {
 			return runtime.call_function_like_member(target, base, args, optional_method)
 		}
-		if base.kind in [.object, .array, .func, .native_func, .proxy]
-			&& !has_property(base, target.value) {
+		if base.kind in [.object, .array, .func, .native_func, .proxy] && !(base.kind == .array
+			&& base.text == 'Arguments') && !has_property(base, target.value) {
 			if optional_method {
 				return undefined_value()
 			}

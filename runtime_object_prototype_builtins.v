@@ -153,7 +153,7 @@ fn (mut runtime Runtime) object_prototype_to_locale_string(base Value) !Value {
 	if !is_callable(method) {
 		return runtime.throw_type_error('Object.prototype.toLocaleString toString is not callable')
 	}
-	return runtime.call_callable_value(method, [], base)
+	return runtime.call_callable_value_preserving_primitive_this(method, [], base)
 }
 
 fn (runtime Runtime) object_to_string_builtin_tag(base Value) string {

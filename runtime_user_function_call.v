@@ -6,6 +6,16 @@ fn (mut runtime Runtime) call_user_function(func Value, arg_exprs []Expr, this_v
 }
 
 fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []Value, this_value Value, is_constructor bool) !Value {
+	return runtime.call_user_function_values_with_this_mode(raw_func, arg_values, this_value,
+		is_constructor, false)
+}
+
+fn (mut runtime Runtime) call_user_function_values_raw_this(raw_func Value, arg_values []Value, this_value Value) !Value {
+	return runtime.call_user_function_values_with_this_mode(raw_func, arg_values, this_value,
+		false, true)
+}
+
+fn (mut runtime Runtime) call_user_function_values_with_this_mode(raw_func Value, arg_values []Value, this_value Value, is_constructor bool, raw_this bool) !Value {
 	func := runtime.registered_function_value(raw_func)
 	if is_constructor && func.body.len == 0 {
 		native_super := func.closure[class_native_super_key] or { Value{} }
@@ -83,6 +93,8 @@ fn (mut runtime Runtime) call_user_function_values(raw_func Value, arg_values []
 	function_strict := func.body_strict
 	effective_this := if is_arrow_function(func) {
 		arrow_function_this(func)
+	} else if raw_this && !is_constructor {
+		this_value
 	} else if !function_strict {
 		runtime.non_strict_function_this_value(this_value)
 	} else {

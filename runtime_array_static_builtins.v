@@ -187,7 +187,7 @@ fn (mut runtime Runtime) array_create_proxy_data_property_or_throw(base Value, k
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return proxy_value_with_target(base, target)
+	return runtime.proxy_value_with_updated_target(base, target)
 }
 
 fn array_data_property_descriptor(value Value) Value {
@@ -270,7 +270,7 @@ fn (mut runtime Runtime) array_set_proxy_constructed_length_number_or_throw(base
 	if runtime.throwing {
 		return undefined_value()
 	}
-	updated := proxy_value_with_target(base, target)
+	updated := runtime.proxy_value_with_updated_target(base, target)
 	_ := runtime.proxy_get_own_property_descriptor(updated, 'length')!
 	if runtime.throwing {
 		return undefined_value()
@@ -291,5 +291,5 @@ fn (mut runtime Runtime) array_set_proxy_constructed_length_number_or_throw(base
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return proxy_value_with_target(updated, defined_target)
+	return runtime.proxy_value_with_updated_target(updated, defined_target)
 }

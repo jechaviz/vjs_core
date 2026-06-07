@@ -558,7 +558,7 @@ fn (mut runtime Runtime) array_to_locale_string_item_value(item Value) !string {
 		runtime.throw_type_error('Array.prototype.toLocaleString element method is not callable')
 		return ''
 	}
-	result := runtime.call_callable_value(method, [], item)!
+	result := runtime.call_callable_value_preserving_primitive_this(method, [], item)!
 	if runtime.throwing {
 		return ''
 	}

@@ -10,7 +10,8 @@ fn (mut runtime Runtime) call_primitive_value_member(target Expr, base Value, ar
 			return undefined_value()
 		}
 		if method.kind == .func {
-			return runtime.call_user_function(method, args, base, false)!
+			return runtime.call_user_function_values_raw_this(method,
+				runtime.eval_argument_values(args)!, base)!
 		}
 		if method.kind == .native_func {
 			return runtime.call_native_function_values_with_this(method,

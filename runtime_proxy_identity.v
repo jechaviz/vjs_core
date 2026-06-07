@@ -26,6 +26,26 @@ fn (mut runtime Runtime) proxy_value_preserve_identity(base Value, value Value) 
 	return result
 }
 
+fn (mut runtime Runtime) proxy_value_with_updated_target(base Value, target Value) Value {
+	updated_target := runtime.proxy_target_preserve_identity(proxy_target(base), target)
+	return runtime.proxy_value_preserve_identity(base,
+		proxy_value_with_target(base, updated_target))
+}
+
+fn (mut runtime Runtime) proxy_target_preserve_identity(base Value, target Value) Value {
+	if base.kind == .object && target.kind == .object {
+		return runtime.object_value_preserve_identity(base, target)
+	}
+	if base.kind == .date && target.kind == .date {
+		return runtime.date_value_preserve_identity(base, target)
+	}
+	if base.kind == .regexp && target.kind == .regexp {
+		return runtime.regexp_value_preserve_identity(base, target)
+	}
+	runtime.sync_identity_aliases(base, target)
+	return target
+}
+
 fn (mut runtime Runtime) proxy_constructor_runtime_values(values []Value) !Value {
 	return runtime.proxy_value_with_identity(proxy_constructor_values(values)!)
 }

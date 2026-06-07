@@ -233,7 +233,7 @@ fn (mut runtime Runtime) array_like_length_number_value(receiver Value) !f64 {
 	}
 	length_value := if receiver.kind == .proxy {
 		runtime.proxy_get(receiver, 'length')!
-	} else if receiver.kind in [.object, .array, .func, .native_func] {
+	} else if is_ecmascript_object_value(receiver) {
 		runtime.object_get_property_value(receiver, 'length')!
 	} else {
 		object_property_lookup(receiver, 'length')
