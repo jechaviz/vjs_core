@@ -211,8 +211,7 @@ fn (mut runtime Runtime) error_object_value_from_values_js(name string, values [
 
 fn error_object_value_with_options(name string, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
-	return error_object_value_with_message_text(name, text,
-		error_cause_from_options_legacy(options))
+	return error_object_value_with_message_text(name, text, static_error_options_cause(options))
 }
 
 fn (mut runtime Runtime) error_object_value_with_options_from_js(name string, message Value, options Value) !Value {
@@ -466,7 +465,7 @@ fn (mut runtime Runtime) aggregate_error_object_value_from_constructor_values(co
 fn aggregate_error_object_value(errors []Value, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
 	return aggregate_error_object_value_with_message_text(errors, text,
-		error_cause_from_options_legacy(options), message.kind != .undefined,
+		static_error_options_cause(options), message.kind != .undefined,
 		error_prototype_value('AggregateError'))
 }
 
@@ -543,7 +542,7 @@ fn (mut runtime Runtime) error_options_cause(options Value) !ErrorCause {
 	}
 }
 
-fn error_cause_from_options_legacy(options Value) ErrorCause {
+fn static_error_options_cause(options Value) ErrorCause {
 	if !is_ecmascript_object_value(options) || !has_property(options, 'cause') {
 		return ErrorCause{}
 	}
