@@ -188,7 +188,35 @@ fn (mut runtime Runtime) settle_async_generator_request(request AsyncGeneratorRe
 		runtime.settle_promise(request.promise_slot, thrown, true)!
 		return
 	}
-	runtime.resolve_promise(request.promise_slot, result)!
+	unwrapped := runtime.async_generator_unwrap_iterator_result(result)!
+	if runtime.throwing {
+		thrown := runtime.throw_value
+		runtime.throwing = false
+		runtime.throw_value = undefined_value()
+		runtime.settle_promise(request.promise_slot, thrown, true)!
+		return
+	}
+	runtime.resolve_promise(request.promise_slot, unwrapped)!
+}
+
+fn (mut runtime Runtime) async_generator_unwrap_iterator_result(result Value) !Value {
+	if result.kind != .object {
+		return result
+	}
+	value := object_property_lookup(result, 'value')
+	if value.kind != .promise {
+		return result
+	}
+	slot := runtime.promise_slot(value)!
+	if !slot.settled {
+		return result
+	}
+	if slot.rejected {
+		runtime.throwing = true
+		runtime.throw_value = slot.value
+		return undefined_value()
+	}
+	return iterator_result(slot.value, object_property_lookup(result, 'done').truthy())
 }
 
 fn async_generator_pending_request_count(slot GeneratorSlot) int {

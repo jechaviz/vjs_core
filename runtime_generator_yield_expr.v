@@ -19,6 +19,9 @@ fn take_generator_resume_value(mut slot GeneratorSlot) Value {
 }
 
 fn (mut runtime Runtime) yield_generator_return_expr(mut slot GeneratorSlot, has_closure bool, saved GeneratorControl, expr Expr) !Value {
+	if expr.value == 'delegate' {
+		return runtime.yield_generator_return_delegate_expr(mut slot, has_closure, saved, expr)!
+	}
 	value := runtime.generator_yield_expr_operand(expr)!
 	slot.pending_return_yield = true
 	return runtime.yield_generator_value(mut slot, has_closure, saved, value)

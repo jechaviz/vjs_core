@@ -33,6 +33,7 @@ mut:
 	strict_mode              bool
 	done                     bool
 	executing                bool
+	pending_return_delegate  bool
 	pending_return_yield     bool
 	pending_yield_stmt       bool
 	pending_yield_stmt_value Stmt
@@ -208,13 +209,16 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 			}
 			continue
 		}
+		if slot.pending_return_delegate {
+			return runtime.resume_generator_return_delegate(mut slot, has_closure, saved)!
+		}
 		if slot.pending_return_yield {
 			return runtime.complete_generator_return_yield(mut slot, has_closure, saved)
 		}
 		if slot.delegate_active {
-			value := runtime.generator_delegate_next(mut slot)!
-			if slot.delegate_active {
-				return runtime.yield_generator_value(mut slot, has_closure, saved, value)
+			step := runtime.generator_delegate_next(mut slot)!
+			if step.yielded {
+				return runtime.yield_generator_value(mut slot, has_closure, saved, step.value)
 			}
 			continue
 		}
@@ -299,75 +303,6 @@ fn (mut runtime Runtime) run_generator_body(mut slot GeneratorSlot, has_closure 
 	return iterator_result(undefined_value(), true)
 }
 
-fn (mut runtime Runtime) start_generator_delegate(mut slot GeneratorSlot, source Value) ! {
-	if source.kind in [.array, .str, .set, .map] {
-		slot.delegate = runtime.iterable_items_value(source)!
-		return
-	}
-	if source.kind == .object || source.kind == .func || source.kind == .native_func {
-		iterator_method := object_property_lookup(source, property_key(symbol_iterator_value()))
-		if is_callable(iterator_method) {
-			iterator := runtime.call_callable_value_preserving_this_update(iterator_method, [],
-				source)!
-			if runtime.throwing {
-				return
-			}
-			if iterator.kind != .object {
-				runtime.throw_type_error('iterator is not an object')
-				return
-			}
-			slot.delegate_iterator = iterator
-			slot.delegate_active = true
-			return
-		}
-	}
-	slot.delegate = runtime.iterable_items_value(source)!
-}
-
-fn (mut runtime Runtime) generator_delegate_next(mut slot GeneratorSlot) !Value {
-	next := object_property_lookup(slot.delegate_iterator, 'next')
-	if !is_callable(next) {
-		runtime.throw_type_error('iterator next method is not callable')
-		slot.delegate_active = false
-		return undefined_value()
-	}
-	result, updated_iterator := runtime.call_callable_value_with_this_result(next, [],
-		slot.delegate_iterator)!
-	slot.delegate_iterator = updated_iterator
-	runtime.sync_last_call_function_closure_to_live_bindings()
-	if runtime.last_call_function_updated {
-		slot.delegate_iterator = runtime.generator_iterator_with_updated_next(slot.delegate_iterator,
-			runtime.last_call_function_value)
-	}
-	if runtime.throwing {
-		slot.delegate_active = false
-		return undefined_value()
-	}
-	if result.kind != .object {
-		runtime.throw_type_error('iterator next result is not an object')
-		slot.delegate_active = false
-		return undefined_value()
-	}
-	if object_property_lookup(result, 'done').truthy() {
-		slot.delegate_active = false
-		slot.delegate_iterator = undefined_value()
-		return undefined_value()
-	}
-	return object_property_lookup(result, 'value')
-}
-
-fn (mut runtime Runtime) generator_iterator_with_updated_next(iterator Value, next Value) Value {
-	mut fields := iterator.fields.clone()
-	mut hidden := iterator.hidden.clone()
-	if _ := hidden['next'] {
-		hidden['next'] = next
-	} else {
-		fields['next'] = next
-	}
-	updated := value_with_own_properties(iterator, fields, hidden)
-	return runtime.object_value_preserve_identity(iterator, updated)
-}
-
 fn (mut runtime Runtime) return_generator_slot(mut slot GeneratorSlot, args []Value) !Value {
 	value := if args.len > 0 { args[0] } else { undefined_value() }
 	if slot.done {
@@ -442,8 +377,12 @@ fn (mut runtime Runtime) throw_generator_slot(mut slot GeneratorSlot, args []Val
 				return runtime.throw_type_error('iterator throw result is not an object')
 			}
 			if object_property_lookup(result, 'done').truthy() {
-				slot.done = true
 				slot.delegate_active = false
+				if slot.pending_return_delegate {
+					return complete_suspended_generator_return_delegate(mut slot, object_property_lookup(result,
+						'value'))
+				}
+				return runtime.resume_generator_slot(mut slot, [])!
 			}
 			return result
 		}
