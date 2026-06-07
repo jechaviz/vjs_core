@@ -354,8 +354,8 @@ fn (mut runtime Runtime) call_regexp_member(name string, base Value, args []Expr
 				}
 				return err
 			}
-			return regexp_match_array(regexp_snapshot_match(matched), text, base.flags.contains('d'),
-				base.text)
+			return regexp_match_array(regexp_snapshot_match(matched), text,
+				base.flags.contains('d'), base.text)
 		}
 		'toString' {
 			return string_value(regexp_to_string(base))
@@ -453,9 +453,13 @@ fn (mut runtime Runtime) regexp_exec_value(receiver Value, values []Value) !Valu
 	if is_regexp_decimal_escape_class_range(receiver.text) {
 		return regexp_decimal_escape_class_range_exec(text)
 	}
+	custom := regexp_annex_b_custom_exec_value(receiver, text)
+	if custom.handled {
+		return custom.value
+	}
 	if matched := runtime.regexp_exec_match(receiver, Expr{}, text) {
-		return regexp_match_array(regexp_snapshot_match(matched), text, receiver.flags.contains('d'),
-			receiver.text)
+		return regexp_match_array(regexp_snapshot_match(matched), text,
+			receiver.flags.contains('d'), receiver.text)
 	} else {
 		if err.msg() == regexp_no_match_error {
 			return null_value()

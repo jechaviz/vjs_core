@@ -34,6 +34,20 @@ fn test_runtime_regexp_annex_b_invalid_control_escape_class() {
 	assert result.value.display() == 'true:true:true'
 }
 
+fn test_runtime_regexp_annex_b_invalid_control_exec_uses_prototype_path() {
+	source := 'var letter = String.fromCharCode(0x0410); var pattern = "\\\\c" + letter; var re = new RegExp(pattern); var exec = RegExp.prototype.exec; (exec.call(re, pattern.substring(1)) === null) + ":" + (exec.call(re, pattern) !== null);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_regexp_annex_b_invalid_control_class_exec_uses_prototype_path() {
+	source := 'var letter = "!"; var pattern = "[\\\\c" + letter + "]"; var re = new RegExp(pattern); var exec = RegExp.prototype.exec; var wrapped = String.fromCharCode(letter.charCodeAt(0) % 32); (exec.call(re, wrapped) === null) + ":" + (exec.call(re, "\\\\") !== null) + ":" + (exec.call(re, "c") !== null) + ":" + (exec.call(re, letter) !== null);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:true'
+}
+
 fn test_runtime_regexp_annex_b_identity_and_octal_escapes() {
 	source := '/\\8/.exec("8")[0] + ":" + (/\\30/.exec("\\x18")[0] === "\\x18") + ":" + /\\400/.exec("\\x200")[0] + ":" + (/\\00/.exec("\\x00")[0] === "\\x00") + ":" + /\\300/.exec("\\xc0")[0];'
 	result := run(source, empty_dom(), strict_policy())
