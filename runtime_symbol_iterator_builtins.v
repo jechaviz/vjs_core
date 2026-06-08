@@ -169,7 +169,8 @@ fn (mut runtime Runtime) iterator_object_from_source_items_ref_kind_and_detach(s
 }
 
 fn (mut runtime Runtime) iterator_object(slot int) Value {
-	mut hidden := iterator_prototype_hidden(slot)
+	mut hidden := iterator_prototype_hidden_with_tag(slot,
+		iterator_to_string_tag_for_kind(runtime.iterator_slots[slot].item_kind))
 	hidden[iterator_slot_key] = number_value(slot)
 	if runtime.iterator_slots[slot].detachment_sensitive {
 		hidden[iterator_detachment_sensitive_key] = bool_value(true)
@@ -202,14 +203,26 @@ fn iterator_object_slot(iterator Value) ?int {
 }
 
 fn iterator_prototype_hidden(slot int) map[string]Value {
+	return iterator_prototype_hidden_with_tag(slot, 'Array Iterator')
+}
+
+fn iterator_prototype_hidden_with_tag(slot int, tag string) map[string]Value {
 	mut hidden := iterator_helper_methods_hidden(slot)
 	hidden['next'] = iterator_prototype_method(iterator_next_native, slot, 'next', 0)
 	hidden[property_key(symbol_iterator_value())] = iterator_prototype_method(iterator_identity_native,
 		slot, '[Symbol.iterator]', 0)
 	tag_key := property_key(symbol_to_string_tag_value())
-	hidden[tag_key] = string_value('Array Iterator')
+	hidden[tag_key] = string_value(tag)
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
 	return hidden
+}
+
+fn iterator_to_string_tag_for_kind(item_kind string) string {
+	return match item_kind {
+		'map_key', 'map_value', 'map_entry' { 'Map Iterator' }
+		'set_entry' { 'Set Iterator' }
+		else { 'Array Iterator' }
+	}
 }
 
 fn iterator_prototype_method(native_name string, slot int, name string, length int) Value {
@@ -288,13 +301,11 @@ fn (mut runtime Runtime) call_iterator_next(func Value) !Value {
 	return result
 }
 
-fn (mut runtime Runtime) call_iterator_next_with_receiver(func Value, receiver Value) !Value {
+fn (mut runtime Runtime) call_iterator_next_with_receiver(_func Value, receiver Value) !Value {
 	slot_value := receiver.hidden[iterator_slot_key] or {
 		return runtime.throw_type_error('Iterator.prototype.next receiver is not an iterator')
 	}
-	func_slot := int(func.number)
-	if slot_value.kind != .number
-		|| (func_slot != iterator_prototype_unbound_slot && int(slot_value.number) != func_slot) {
+	if slot_value.kind != .number {
 		return runtime.throw_type_error('Iterator.prototype.next receiver is not an iterator')
 	}
 	if runtime.iterator_slot_is_executing_helper(int(slot_value.number)) {
