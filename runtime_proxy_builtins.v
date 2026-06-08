@@ -260,6 +260,9 @@ fn (mut runtime Runtime) proxy_get_own_property_descriptor(base Value, key strin
 	if is_proxy_trap_callable(trap) {
 		return runtime.call_proxy_trap_value(trap, [target, string_value(key)])
 	}
+	if target.kind == .proxy {
+		return runtime.proxy_get_own_property_descriptor(target, key)
+	}
 	return object_get_own_property_descriptor_values([target, string_value(key)])
 }
 
@@ -357,15 +360,28 @@ fn (mut runtime Runtime) proxy_own_keys(base Value) ![]Value {
 		}
 		return keys.items.clone()
 	}
+	if target.kind == .proxy {
+		return runtime.proxy_own_keys(target)
+	}
 	return string_values_with_symbols_owned(own_property_names(target)!,
 		own_property_symbols(target)!)
 }
 
 fn (mut runtime Runtime) proxy_object_keys(base Value) !Value {
 	mut items := []Value{}
-	target := runtime.proxy_target_live(base)
 	for key in runtime.proxy_own_keys(base)! {
-		if key.kind == .str && runtime.has_property_runtime(target, key.text)! {
+		if key.kind != .str {
+			continue
+		}
+		descriptor := runtime.proxy_get_own_property_descriptor(base, key.text)!
+		if runtime.throwing {
+			return array_value(items)
+		}
+		if descriptor.kind == .undefined {
+			continue
+		}
+		enumerable := object_property_lookup(descriptor, 'enumerable')
+		if enumerable.truthy() {
 			items << key
 		}
 	}
