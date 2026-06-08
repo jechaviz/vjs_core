@@ -379,7 +379,8 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args[0].kind == .identifier && target.args[0].value == 'String' {
 		return runtime.call_string_static(target.value, args)!
 	}
-	if target.args[0].kind == .identifier && target.args[0].value == 'Date' {
+	if target.args[0].kind == .identifier && target.args[0].value == 'Date'
+		&& date_constructor_static_method_name(target.value) {
 		return runtime.call_date_static(target.value, args)!
 	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'Promise' {

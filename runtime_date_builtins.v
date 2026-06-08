@@ -408,55 +408,6 @@ fn date_utc_ms_from_number_values(values []Value) f64 {
 		second_value, milli_value)
 }
 
-fn date_utc_ms_from_parts(year_value f64, month_value f64, day_value f64, hour_value f64, minute_value f64, second_value f64, milli_value f64) f64 {
-	if !date_parts_are_finite(year_value, month_value, day_value, hour_value, minute_value,
-		second_value, milli_value) {
-		return math.nan()
-	}
-	mut year := int(math.trunc(year_value))
-	if year >= 0 && year <= 99 {
-		year += 1900
-	}
-	utc_year, month := normalized_utc_year_month(year, int(math.trunc(month_value)))
-	day := int(math.trunc(day_value))
-	hour := int(math.trunc(hour_value))
-	minute := int(math.trunc(minute_value))
-	second := int(math.trunc(second_value))
-	milli := int(math.trunc(milli_value))
-	days := date_days_from_unix_epoch(utc_year, month, day)
-	return f64(days) * 86_400_000.0 + f64(hour) * 3_600_000.0 + f64(minute) * 60_000.0 +
-		f64(second) * 1_000.0 + f64(milli)
-}
-
-fn date_days_from_unix_epoch(year int, month int, day int) int {
-	mut adjusted_year := year
-	if month <= 2 {
-		adjusted_year--
-	}
-	era := date_floor_div(adjusted_year, 400)
-	year_of_era := adjusted_year - era * 400
-	month_phase := if month > 2 { month - 3 } else { month + 9 }
-	day_of_year := (153 * month_phase + 2) / 5 + day - 1
-	day_of_era := year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year
-	return era * 146097 + day_of_era - 719468
-}
-
-fn date_floor_div(a int, b int) int {
-	mut quotient := a / b
-	remainder := a % b
-	if remainder != 0 && (remainder < 0) != (b < 0) {
-		quotient--
-	}
-	return quotient
-}
-
-fn date_parts_are_finite(year_value f64, month_value f64, day_value f64, hour_value f64, minute_value f64, second_value f64, milli_value f64) bool {
-	return is_finite_number(year_value) && is_finite_number(month_value)
-		&& is_finite_number(day_value) && is_finite_number(hour_value)
-		&& is_finite_number(minute_value) && is_finite_number(second_value)
-		&& is_finite_number(milli_value)
-}
-
 fn (mut runtime Runtime) date_utc_arg(values []Value, index int, fallback f64) !f64 {
 	if index >= values.len {
 		return fallback
@@ -473,16 +424,6 @@ fn date_utc_arg(values []Value, index int, fallback f64) f64 {
 		return fallback
 	}
 	return to_number(values[index])
-}
-
-fn normalized_utc_year_month(year int, month_index int) (int, int) {
-	mut normalized_year := year + month_index / 12
-	mut normalized_month := month_index % 12
-	if normalized_month < 0 {
-		normalized_month += 12
-		normalized_year--
-	}
-	return normalized_year, normalized_month + 1
 }
 
 fn date_iso_string(ms f64) string {

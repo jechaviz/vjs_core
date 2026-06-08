@@ -165,10 +165,7 @@ fn date_constructor_static_property_value(key string) Value {
 }
 
 fn date_constructor_static_property_name(key string) bool {
-	return match key {
-		'now', 'parse', 'UTC', 'prototype' { true }
-		else { false }
-	}
+	return key == 'prototype' || date_constructor_static_method_name(key)
 }
 
 fn date_constructor_static_property_names() []string {

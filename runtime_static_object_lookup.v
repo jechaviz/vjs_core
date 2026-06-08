@@ -103,3 +103,10 @@ fn number_constructor_static_method_name(key string) bool {
 		}
 	}
 }
+
+fn date_constructor_static_method_name(key string) bool {
+	return match key {
+		'now', 'parse', 'UTC' { true }
+		else { false }
+	}
+}
