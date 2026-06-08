@@ -29,7 +29,11 @@ fn array_constructor_static_method_names() []string {
 }
 
 fn builtin_json_object() Value {
-	return builtin_static_object({}, {}, 'JSON')
+	tag_key := property_key(symbol_to_string_tag_value())
+	mut hidden := map[string]Value{}
+	hidden[tag_key] = string_value('JSON')
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return builtin_static_object({}, hidden, 'JSON')
 }
 
 fn json_object_is_lazy(value Value) bool {

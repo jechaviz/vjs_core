@@ -27,3 +27,10 @@ fn test_runtime_static_builtin_function_lengths_are_spec_metadata() {
 	assert result.ok
 	assert result.value.display() == '1:1:2:3:3:3:2:2:0'
 }
+
+fn test_runtime_json_symbol_to_string_tag_descriptor() {
+	source := 'var d = Object.getOwnPropertyDescriptor(JSON, Symbol.toStringTag); JSON[Symbol.toStringTag] + ":" + d.value + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + Object.getOwnPropertySymbols(JSON).includes(Symbol.toStringTag);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'JSON:JSON:false:false:true:true'
+}

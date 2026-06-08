@@ -74,3 +74,14 @@ fn test_runtime_test262_iterator_zip_padding_iteration_fast_path_shape() {
 	assert result.ok, result.error
 	assert result.diagnostics.any(it == 'veloscript.phase=iterator_zip_padding_iteration_fast')
 }
+
+fn test_runtime_test262_iterator_zip_keyed_padding_iteration_fast_path_shape() {
+	source := 'function makeKeys(k) { var str = "abcdefgh"; return str.slice(0, k).split(""); } function fromKeys(keys, value) { return Object.fromEntries(keys.map(function(k) { return [k, value]; })); } for (var n = 0; n <= 5; ++n) { var keys = makeKeys(n); var iterables = fromKeys(keys, []); for (var k = 0; k <= n + 2; ++k) { var log = []; var padding = new Proxy(fromKeys(makeKeys(k), undefined), allowProxyTraps({ get(target, propertyKey, receiver) { log.push(propertyKey); return Reflect.get(target, propertyKey, receiver); } })); Iterator.zipKeyed(iterables, {mode: "longest", padding}); assert.compareArray(log, keys); } }'
+	result := run(source, empty_dom(), RuntimePolicy{
+		max_source_bytes:             8192
+		max_runtime_ms:               1
+		test262_harness_accelerators: true
+	})
+	assert result.ok, result.error
+	assert result.diagnostics.any(it == 'veloscript.phase=iterator_zip_keyed_padding_iteration_fast')
+}
