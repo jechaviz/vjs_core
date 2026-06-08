@@ -29,3 +29,10 @@ fn test_runtime_date_to_primitive_is_generic_ordinary_to_primitive() {
 	assert result.ok, result.error
 	assert result.value.display() == 's:7:f:toString,valueOf,fallback'
 }
+
+fn test_runtime_date_to_temporal_instant_surface_and_receiver() {
+	source := 'var fn = Date.prototype.toTemporalInstant; var names = [typeof fn, fn.name, fn.length, Object.prototype.hasOwnProperty.call(Date.prototype, "toTemporalInstant")]; var epoch = new Date(-123456789).toTemporalInstant(); var bad = []; try { fn.call({}); } catch (e) { bad.push(e.name); } try { new Date(NaN).toTemporalInstant(); } catch (e) { bad.push(e.name); } [names.join(":"), String(epoch.epochNanoseconds), epoch instanceof Temporal.Instant, bad.join(":")].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'function:toTemporalInstant:0:true|-123456789000000|true|TypeError:RangeError'
+}

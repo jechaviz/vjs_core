@@ -138,6 +138,9 @@ fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver
 	if name == 'toISOString' && is_nan_number(receiver.number) {
 		return runtime.throw_js_error('RangeError', 'Invalid Date')
 	}
+	if name == 'toTemporalInstant' {
+		return runtime.date_to_temporal_instant_value(receiver)
+	}
 	if is_date_setter_method(name) {
 		return runtime.date_setter_value(name, receiver, values)!
 	}
@@ -179,6 +182,15 @@ fn (mut runtime Runtime) date_to_json_value(receiver Value) !Value {
 		return runtime.throw_type_error('Date.prototype.toJSON toISOString is not callable')
 	}
 	return runtime.call_callable_value(method, []Value{}, object_receiver)
+}
+
+fn (mut runtime Runtime) date_to_temporal_instant_value(receiver Value) !Value {
+	if is_nan_number(receiver.number) {
+		return runtime.throw_js_error('RangeError', 'Invalid Date')
+	}
+	epoch_ms := i64(receiver.number).str()
+	epoch_ns := bigint_decimal_mul_text(epoch_ms, '1000000')
+	return runtime.temporal_instant_object_from_epoch_text(epoch_ns)
 }
 
 fn date_get_year_value(base Value) Value {

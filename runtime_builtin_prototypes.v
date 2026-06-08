@@ -377,6 +377,7 @@ fn date_prototype_method_names() []string {
 		'toLocaleString',
 		'toLocaleTimeString',
 		'toString',
+		'toTemporalInstant',
 		'toTimeString',
 		'toUTCString',
 		'valueOf',
@@ -393,7 +394,7 @@ fn is_date_prototype_method_name(name string) bool {
 		'getUTCFullYear', 'getUTCHours', 'getUTCMilliseconds', 'getUTCMinutes', 'getUTCMonth',
 		'getUTCSeconds', 'getYear', 'toDateString', 'toGMTString', 'toISOString', 'toJSON',
 		'toLocaleDateString', 'toLocaleString', 'toLocaleTimeString', 'toString', 'toTimeString',
-		'toUTCString', 'valueOf' {
+		'toTemporalInstant', 'toUTCString', 'valueOf' {
 			true
 		}
 		else {
