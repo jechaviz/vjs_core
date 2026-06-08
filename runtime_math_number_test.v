@@ -50,10 +50,10 @@ fn test_runtime_math_f16round_uses_ties_to_even() {
 }
 
 fn test_runtime_math_edge_helpers_preserve_ecmascript_number_semantics() {
-	result := run('Object.is(Math.trunc(-0.5), -0) + ":" + Object.is(Math.sign(-0), -0) + ":" + String(Math.sign(NaN)) + ":" + Math.clz32(-1) + ":" + Math.clz32(4294967296) + ":" + Math.imul(2147483647, 2);',
+	result := run('Object.is(Math.abs(-0), 0) + ":" + Object.is(Math.trunc(-0.5), -0) + ":" + Object.is(Math.sign(-0), -0) + ":" + String(Math.sign(NaN)) + ":" + Math.clz32(-1) + ":" + Math.clz32(4294967296) + ":" + Math.imul(2147483647, 2);',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'true:true:NaN:0:32:-2'
+	assert result.value.display() == 'true:true:true:NaN:0:32:-2'
 }
 
 fn test_runtime_math_max_min_nan_and_signed_zero_edges() {

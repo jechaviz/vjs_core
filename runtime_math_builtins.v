@@ -84,6 +84,9 @@ fn (mut runtime Runtime) call_math_values(name string, values []Value) !Value {
 }
 
 fn abs_number(value f64) f64 {
+	if value == 0 {
+		return 0.0
+	}
 	if value < 0 {
 		return -value
 	}

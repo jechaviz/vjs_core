@@ -423,7 +423,11 @@ fn builtin_promise_prototype_object() Value {
 }
 
 fn builtin_math_object() Value {
-	return builtin_static_object({}, {
+	return builtin_static_object({}, math_object_hidden(), 'Math')
+}
+
+fn math_object_hidden() map[string]Value {
+	mut hidden := {
 		'E':       number_value(math.e)
 		'LN2':     number_value(math.ln2)
 		'LN10':    number_value(math.ln10)
@@ -432,7 +436,15 @@ fn builtin_math_object() Value {
 		'PI':      number_value(math.pi)
 		'SQRT1_2': number_value(1.0 / math.sqrt2)
 		'SQRT2':   number_value(math.sqrt2)
-	}, 'Math')
+	}
+	for key in ['E', 'LN2', 'LN10', 'LOG2E', 'LOG10E', 'PI', 'SQRT1_2', 'SQRT2'] {
+		hidden[descriptor_writable_key(key)] = bool_value(false)
+		hidden[descriptor_configurable_key(key)] = bool_value(false)
+	}
+	tag_key := property_key(symbol_to_string_tag_value())
+	hidden[tag_key] = string_value('Math')
+	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
+	return hidden
 }
 
 fn builtin_static_object(fields map[string]Value, hidden map[string]Value, text string) Value {
