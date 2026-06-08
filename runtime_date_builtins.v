@@ -99,7 +99,7 @@ fn (mut runtime Runtime) call_date_member(name string, base Value, _args []Expr)
 	}
 	t := time.unix_milli(i64(base.number))
 	return match name {
-		'toString' { string_value(date_utc_string(base.number)) }
+		'toString' { string_value(date_full_string(base.number)) }
 		'toDateString' { string_value(date_date_string(base.number)) }
 		'toTimeString' { string_value(date_time_string(base.number)) }
 		'toISOString' { string_value(date_iso_string(base.number)) }
@@ -240,7 +240,8 @@ fn date_ms_from_string(text string) f64 {
 		return math.nan()
 	}
 	if date_string_is_four_digit_year(text) {
-		return date_utc_ms_from_parts(text.f64(), 0.0, 1.0, 0.0, 0.0, 0.0, 0.0)
+		return date_ms_from_full_year_parts(text.f64(), 0.0, 1.0, 0.0, 0.0, 0.0,
+			0.0)
 	}
 	if ms := date_parse_iso_utc_string(text) {
 		return time_clip(ms)
@@ -309,8 +310,8 @@ fn date_parse_iso_utc_string(text string) ?f64 {
 	mut milli := 0
 	if pos == text.len - 1 && text[pos] == `Z` {
 		year := sign * year_text.int()
-		return date_utc_ms_from_parts(f64(year), f64(month - 1), f64(day), f64(hour), f64(minute),
-			f64(second), f64(milli))
+		return date_ms_from_full_year_parts(f64(year), f64(month - 1), f64(day), f64(hour),
+			f64(minute), f64(second), f64(milli))
 	}
 	if pos >= text.len || text[pos] != `:` {
 		return none
@@ -320,8 +321,8 @@ fn date_parse_iso_utc_string(text string) ?f64 {
 	pos += 2
 	if pos == text.len - 1 && text[pos] == `Z` {
 		year := sign * year_text.int()
-		return date_utc_ms_from_parts(f64(year), f64(month - 1), f64(day), f64(hour), f64(minute),
-			f64(second), f64(milli))
+		return date_ms_from_full_year_parts(f64(year), f64(month - 1), f64(day), f64(hour),
+			f64(minute), f64(second), f64(milli))
 	}
 	if pos >= text.len || text[pos] != `.` {
 		return none
@@ -333,8 +334,8 @@ fn date_parse_iso_utc_string(text string) ?f64 {
 		return none
 	}
 	year := sign * year_text.int()
-	return date_utc_ms_from_parts(f64(year), f64(month - 1), f64(day), f64(hour), f64(minute),
-		f64(second), f64(milli))
+	return date_ms_from_full_year_parts(f64(year), f64(month - 1), f64(day), f64(hour),
+		f64(minute), f64(second), f64(milli))
 }
 
 fn date_parse_utc_display_string(text string) ?f64 {
@@ -355,7 +356,7 @@ fn date_parse_utc_display_string(text string) ?f64 {
 			return none
 		}
 	}
-	return date_utc_ms_from_parts(parts[3].f64(), f64(month - 1), parts[1].f64(),
+	return date_ms_from_full_year_parts(parts[3].f64(), f64(month - 1), parts[1].f64(),
 		time_parts[0].f64(), time_parts[1].f64(), time_parts[2].f64(), 0.0)
 }
 
@@ -457,6 +458,10 @@ fn date_date_string(ms f64) string {
 	t := time.unix_milli(i64(ms))
 	return '${date_weekday_name(date_weekday_index(t.day_of_week()))} ${date_month_name(t.month)} ${pad_int(t.day,
 		2)} ${date_display_year_string(t.year)}'
+}
+
+fn date_full_string(ms f64) string {
+	return '${date_date_string(ms)} ${date_time_string(ms)}'
 }
 
 fn date_time_string(ms f64) string {

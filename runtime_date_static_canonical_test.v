@@ -36,3 +36,10 @@ fn test_runtime_date_to_temporal_instant_surface_and_receiver() {
 	assert result.ok, result.error
 	assert result.value.display() == 'function:toTemporalInstant:0:true|-123456789000000|true|TypeError:RangeError'
 }
+
+fn test_runtime_date_string_parse_keeps_full_year_0_to_99() {
+	source := 'var d = new Date("0020-01-01T00:00:00Z"); [d.getUTCFullYear(), d.toUTCString(), d.toString(), Date.parse("0020"), Date.parse(d.toUTCString())].join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '20|Wed, 01 Jan 0020 00:00:00 GMT|Wed Jan 01 0020 00:00:00 GMT+0000|-61536067200000|-61536067200000'
+}
