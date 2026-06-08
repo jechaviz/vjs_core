@@ -3,6 +3,7 @@ module veloscript_core
 import time
 
 const class_native_super_key = '__veloscript_class_native_super__'
+const class_constructor_kind_key = '__veloscript_class_constructor__'
 
 struct Scope {
 mut:
@@ -566,6 +567,9 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	if static_fields.len > 0 {
 		ctor = value_with_fields(ctor, static_fields)
 	}
+	mut class_hidden := ctor.hidden.clone()
+	class_hidden[class_constructor_kind_key] = bool_value(true)
+	ctor = value_with_own_properties(ctor, ctor.fields, class_hidden)
 	ctor = runtime.apply_class_static_blocks(stmt.name, ctor, stmt.post)!
 	return runtime.function_value_with_identity(ctor)
 }

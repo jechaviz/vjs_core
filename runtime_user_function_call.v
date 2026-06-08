@@ -17,6 +17,9 @@ fn (mut runtime Runtime) call_user_function_values_raw_this(raw_func Value, arg_
 
 fn (mut runtime Runtime) call_user_function_values_with_this_mode(raw_func Value, arg_values []Value, this_value Value, is_constructor bool, raw_this bool) !Value {
 	func := runtime.registered_function_value(raw_func)
+	if !is_constructor && is_class_constructor_function(func) {
+		return runtime.throw_type_error('Class constructor cannot be invoked without new')
+	}
 	if is_constructor && func.body.len == 0 {
 		native_super := func.closure[class_native_super_key] or { Value{} }
 		if constructor_extends_promise(func) {
@@ -96,7 +99,7 @@ fn (mut runtime Runtime) call_user_function_values_with_this_mode(raw_func Value
 	} else if raw_this && !is_constructor {
 		this_value
 	} else if !function_strict {
-		runtime.non_strict_function_this_value(this_value)
+		runtime.non_strict_function_this_value_for_function(func, this_value)
 	} else {
 		this_value
 	}
@@ -161,6 +164,9 @@ fn (mut runtime Runtime) call_user_function_values_with_this_mode(raw_func Value
 	result := if is_constructor {
 		if runtime.returning && is_constructor_return_object(runtime.return_value) {
 			runtime.return_value
+		} else if runtime.returning && class_constructor_is_derived(func)
+			&& runtime.return_value.kind != .undefined {
+			runtime.throw_type_error('Derived constructor returned non-object')
 		} else {
 			attach_constructed_instance(constructed, func)
 		}
@@ -236,10 +242,28 @@ fn (mut runtime Runtime) call_user_function_values_with_this_mode(raw_func Value
 }
 
 fn (mut runtime Runtime) non_strict_function_this_value(value Value) Value {
+	return runtime.non_strict_function_this_value_for_function(Value{}, value)
+}
+
+fn (mut runtime Runtime) non_strict_function_this_value_for_function(func Value, value Value) Value {
 	if value.is_nullish() {
+		if global := func.closure[realm_global_binding_key] {
+			if global.kind == .object {
+				return global_object_reference_value(runtime.live_identity_value(global))
+			}
+		}
 		return global_object_reference_value(runtime.global_this_value())
 	}
 	return runtime.object_constructor_value(value)
+}
+
+fn is_class_constructor_function(func Value) bool {
+	marker := func.hidden[class_constructor_kind_key] or { return false }
+	return marker.truthy()
+}
+
+fn class_constructor_is_derived(func Value) bool {
+	return is_class_constructor_function(func) && 'super' in func.closure
 }
 
 fn annex_b_param_blockers(func Value) map[string]bool {

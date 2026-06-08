@@ -58,6 +58,9 @@ fn (mut runtime Runtime) reflect_construct_user_function(raw_func Value, arg_val
 	constructed := runtime.scopes[scope_index].values['this'] or { this_value }
 	result := if runtime.returning && is_constructor_return_object(runtime.return_value) {
 		runtime.return_value
+	} else if runtime.returning && class_constructor_is_derived(func)
+		&& runtime.return_value.kind != .undefined {
+		runtime.throw_type_error('Derived constructor returned non-object')
 	} else {
 		constructed
 	}
