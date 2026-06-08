@@ -52,6 +52,7 @@ fn is_core_internal_storage_key(key string) bool {
 		binding_identity_key,
 		collection_identity_key,
 		array_buffer_identity_key,
+		json_raw_brand_key,
 		arrow_function_this_key,
 		array_length_storage_key,
 		object_prototype_storage_key,

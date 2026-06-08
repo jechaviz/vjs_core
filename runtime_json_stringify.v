@@ -15,6 +15,11 @@ struct JsonSerializedProperty {
 	updated bool
 }
 
+struct JsonReplacerKeyResult {
+	found bool
+	key   string
+}
+
 fn (mut runtime Runtime) stringify_json_value(value Value, replacer Value, space Value) !Value {
 	context := runtime.json_stringify_context(replacer, space)!
 	if runtime.throwing {
@@ -44,8 +49,14 @@ fn (mut runtime Runtime) json_stringify_context(replacer Value, space Value) !Js
 			if runtime.throwing {
 				return JsonStringifyContext{}
 			}
-			key := json_replacer_key(item) or { continue }
-			json_append_unique_key(mut property_list, mut seen_keys, key)
+			result := runtime.json_replacer_key(item)!
+			if runtime.throwing {
+				return JsonStringifyContext{}
+			}
+			if !result.found {
+				continue
+			}
+			json_append_unique_key(mut property_list, mut seen_keys, result.key)
 		}
 	}
 	return JsonStringifyContext{
@@ -60,25 +71,35 @@ fn json_stringify_is_array_replacer(value Value) bool {
 	return value.kind == .array || (value.kind == .proxy && proxy_target(value).kind == .array)
 }
 
-fn json_replacer_key(value Value) ?string {
-	return match value.kind {
+fn (mut runtime Runtime) json_replacer_key(value Value) !JsonReplacerKeyResult {
+	match value.kind {
 		.str {
-			value.text
+			return JsonReplacerKeyResult{
+				found: true
+				key:   value.text
+			}
 		}
 		.number {
-			value.display()
+			return JsonReplacerKeyResult{
+				found: true
+				key:   value.display()
+			}
 		}
 		.object {
 			if value.text in ['String', 'Number'] {
-				wrapped := object_property_lookup(value, 'value')
-				if wrapped.kind in [.str, .number] {
-					return json_replacer_key(wrapped)
+				key := runtime.to_js_string_value(value)!
+				if runtime.throwing {
+					return JsonReplacerKeyResult{}
+				}
+				return JsonReplacerKeyResult{
+					found: true
+					key:   key
 				}
 			}
-			none
+			return JsonReplacerKeyResult{}
 		}
 		else {
-			none
+			return JsonReplacerKeyResult{}
 		}
 	}
 }
@@ -137,6 +158,10 @@ fn (mut runtime Runtime) json_serialize_property(key string, holder Value, in_ar
 	if runtime.throwing {
 		return JsonSerializedProperty{}
 	}
+	value = runtime.json_apply_to_json(value, key)!
+	if runtime.throwing {
+		return JsonSerializedProperty{}
+	}
 	mut current_holder := holder
 	mut holder_updated := false
 	if runtime.last_property_receiver_updated {
@@ -154,6 +179,10 @@ fn (mut runtime Runtime) json_serialize_property(key string, holder Value, in_ar
 			return JsonSerializedProperty{}
 		}
 	}
+	value = runtime.json_unbox_serializable_object(value)!
+	if runtime.throwing {
+		return JsonSerializedProperty{}
+	}
 	runtime.last_property_receiver_updated = false
 	runtime.last_property_receiver_value = undefined_value()
 	encoded := runtime.json_encode(value, in_array, context, depth)!
@@ -164,6 +193,74 @@ fn (mut runtime Runtime) json_serialize_property(key string, holder Value, in_ar
 		holder:  current_holder
 		updated: holder_updated
 	}
+}
+
+fn (mut runtime Runtime) json_apply_to_json(value Value, key string) !Value {
+	if !json_value_can_have_to_json(value) {
+		return value
+	}
+	to_json := runtime.object_get_property_value(value, 'toJSON')!
+	if runtime.throwing || !is_callable(to_json) {
+		return value
+	}
+	return runtime.call_callable_value_preserving_this_update(to_json, [
+		string_value(key),
+	], value)
+}
+
+fn (mut runtime Runtime) json_unbox_serializable_object(value Value) !Value {
+	if value.kind != .object {
+		return value
+	}
+	match value.text {
+		'Number' {
+			number := runtime.to_number_value(value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			return number_value(number)
+		}
+		'String' {
+			text := runtime.to_js_string_value(value)!
+			if runtime.throwing {
+				return undefined_value()
+			}
+			return string_value(text)
+		}
+		'Boolean' {
+			inner := object_property_lookup(value, 'value')
+			if inner.kind == .boolean {
+				return inner
+			}
+		}
+		'BigInt' {
+			inner := object_property_lookup(value, 'value')
+			if inner.kind == .bigint {
+				return inner
+			}
+		}
+		else {}
+	}
+
+	return value
+}
+
+fn json_value_can_have_to_json(value Value) bool {
+	return value.kind in [
+		.bigint,
+		.object,
+		.array,
+		.date,
+		.regexp,
+		.set,
+		.map,
+		.promise,
+		.proxy,
+		.func,
+		.native_func,
+		.dom_node,
+		.class_list,
+	]
 }
 
 fn (mut runtime Runtime) json_encode(value Value, in_array bool, context JsonStringifyContext, depth int) !string {
