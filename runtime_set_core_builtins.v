@@ -41,6 +41,9 @@ fn (mut runtime Runtime) set_clear_receiver_value(receiver Value) Value {
 fn (mut runtime Runtime) commit_collection_this_update(receiver Value, updated Value) {
 	runtime.last_call_this_updated = true
 	runtime.last_call_this_value = updated
+	if id := collection_identity(receiver) {
+		runtime.collection_current_by_id[id] = updated
+	}
 	runtime.sync_identity_aliases(receiver, updated)
 }
 

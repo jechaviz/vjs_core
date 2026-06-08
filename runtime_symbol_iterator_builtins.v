@@ -84,9 +84,19 @@ mut:
 }
 
 fn string_iterator_items(text string) []Value {
-	mut items := []Value{cap: text.len}
-	for index in 0 .. text.len {
-		items << string_value(text[index].ascii_str())
+	units := utf16_code_units(text)
+	mut items := []Value{cap: units.len}
+	mut index := 0
+	for index < units.len {
+		code := int(units[index])
+		if is_high_surrogate(code) && index + 1 < units.len
+			&& is_low_surrogate(int(units[index + 1])) {
+			items << string_value(string_from_utf16_units(units[index..index + 2]))
+			index += 2
+			continue
+		}
+		items << string_value(string_from_utf16_units([units[index]]))
+		index++
 	}
 	return items
 }

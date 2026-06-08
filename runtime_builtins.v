@@ -428,11 +428,7 @@ fn iterable_items(base Value) ![]Value {
 			return base.items.clone()
 		}
 		.str {
-			mut items := []Value{cap: base.text.len}
-			for index in 0 .. base.text.len {
-				items << string_value(base.text[index].ascii_str())
-			}
-			return items
+			return string_iterator_items(base.text)
 		}
 		else {
 			return error('value is not iterable')

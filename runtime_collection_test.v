@@ -56,6 +56,27 @@ fn test_runtime_map_constructor_reads_array_like_entry_pairs() {
 	assert result.value.display() == '7:true:undefined:2'
 }
 
+fn test_runtime_map_constructor_uses_dynamic_set_adder() {
+	source := 'var mapSet = Map.prototype.set; var calls = []; Map.prototype.set = function(k, v) { calls.push(k + ":" + v + ":" + (this instanceof Map)); mapSet.call(this, k, v); }; var map = new Map([["foo", 1], ["bar", 2]]); calls.join("|") + ":" + map.get("foo") + ":" + map.size;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'foo:1:true|bar:2:true:1:2'
+}
+
+fn test_runtime_map_constructor_iterator_errors_are_type_errors() {
+	source := 'var out = []; try { new Map({[Symbol.iterator]: undefined}); } catch (e) { out.push(e.name); } try { new Map([1]); } catch (e) { out.push(e.name); } out.join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'TypeError:TypeError'
+}
+
+fn test_runtime_map_constructor_closes_iterator_on_entry_accessor_throw() {
+	source := 'function Test262Error() {} var count = 0; var item = ["a", 1]; Object.defineProperty(item, "0", { get: function() { throw new Test262Error(); } }); var iterable = { [Symbol.iterator]: function() { return { next: function() { return { value: item, done: false }; }, return: function() { count++; return {}; } }; } }; var caught = false; try { new Map(iterable); } catch (e) { caught = e.constructor === Test262Error; } caught + ":" + count;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:1'
+}
+
 fn test_runtime_weak_map_constructor_reads_array_like_entry_pairs() {
 	source := 'var key = {}; var pair = {0: key, 1: 9}; var wm = new WeakMap([pair]); wm.get(key);'
 	result := run(source, empty_dom(), strict_policy())

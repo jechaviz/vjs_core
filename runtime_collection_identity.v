@@ -6,14 +6,19 @@ fn (mut runtime Runtime) collection_value_with_identity(value Value) Value {
 	if value.kind !in [.set, .map] {
 		return value
 	}
-	if _ := value.hidden[collection_identity_key] {
+	if marker := value.hidden[collection_identity_key] {
+		if marker.kind == .str {
+			runtime.collection_current_by_id[marker.text] = value
+		}
 		return value
 	}
 	id := runtime.runtime_identity('collection', runtime.collection_next_id)
 	runtime.collection_next_id++
 	mut hidden := value.hidden.clone()
 	hidden[collection_identity_key] = string_value(id)
-	return value_with_own_properties(value, value.fields, hidden)
+	result := value_with_own_properties(value, value.fields, hidden)
+	runtime.collection_current_by_id[id] = result
+	return result
 }
 
 fn collection_identity(value Value) ?string {
@@ -28,6 +33,15 @@ fn same_collection_identity(left Value, right Value) bool {
 	left_id := collection_identity(left) or { return false }
 	right_id := collection_identity(right) or { return false }
 	return left_id == right_id
+}
+
+fn (runtime Runtime) current_collection_value(value Value) ?Value {
+	id := collection_identity(value) or { return none }
+	current := runtime.collection_current_by_id[id] or { return none }
+	if current.kind == .set || current.kind == .map {
+		return current
+	}
+	return none
 }
 
 fn set_value_preserve_metadata(base Value, items []Value) Value {

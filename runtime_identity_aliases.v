@@ -61,6 +61,11 @@ fn (runtime Runtime) live_identity_value(value Value) Value {
 			return current
 		}
 	}
+	if value.kind == .set || value.kind == .map {
+		if current := runtime.current_collection_value(value) {
+			return current
+		}
+	}
 	identity := value_identity(value) or { return value }
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {
 		for _, candidate in runtime.scopes[offset].values {

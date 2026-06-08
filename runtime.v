@@ -104,6 +104,7 @@ mut:
 	array_buffer_detached_ids             map[string]bool
 	array_buffer_current_by_id            map[string]Value
 	object_current_by_id                  map[string]Value
+	collection_current_by_id              map[string]Value
 	proxy_next_revocation_id              int
 	proxy_revoked_ids                     map[string]bool
 	eval_var_bindings                     map[string]bool
@@ -151,6 +152,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		array_buffer_detached_ids:     map[string]bool{}
 		array_buffer_current_by_id:    map[string]Value{}
 		object_current_by_id:          map[string]Value{}
+		collection_current_by_id:      map[string]Value{}
 		proxy_revoked_ids:             map[string]bool{}
 		function_closure_envs:         map[string]map[string]Value{}
 		function_registry:             map[string]Value{}

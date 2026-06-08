@@ -44,15 +44,47 @@ fn (mut runtime Runtime) new_map_values(values []Value) !Value {
 	if values.len == 0 || values[0].kind == .undefined || values[0].kind == .null {
 		return runtime.collection_value_with_identity(map_value([]))
 	}
-	mut entries := []Value{cap: runtime_collection_source_initial_capacity(values[0])}
-	for entry in runtime.iterable_items_value(values[0])! {
-		pair := runtime.iterable_entry_key_value_pair(entry, 'Map constructor')!
+	mut receiver := runtime.collection_value_with_identity(map_value([]))
+	adder := runtime.object_get_property_value(receiver, 'set')!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	if !is_callable(adder) {
+		return runtime.throw_type_error('Map constructor set method is not callable')
+	}
+	record := runtime.iterator_get_iterator(values[0])!
+	if runtime.throwing {
+		return undefined_value()
+	}
+	mut next := record.next
+	for {
+		step := runtime.iterator_step_value(IteratorDirectRecord{
+			iterator: record.iterator
+			next:     next
+		})!
+		next = step.next
+		if runtime.throwing || step.done {
+			return runtime.live_identity_value(receiver)
+		}
+		pair := runtime.iterable_entry_key_value_pair(step.value, 'Map constructor')!
 		if runtime.throwing {
+			runtime.iterator_close_record_preserving_throw(IteratorDirectRecord{
+				iterator: record.iterator
+				next:     next
+			})
 			return undefined_value()
 		}
-		map_upsert(mut entries, pair.key, pair.value)
+		runtime.call_callable_value_preserving_this_update(adder, [pair.key, pair.value], receiver)!
+		if runtime.throwing {
+			runtime.iterator_close_record_preserving_throw(IteratorDirectRecord{
+				iterator: record.iterator
+				next:     next
+			})
+			return undefined_value()
+		}
+		receiver = runtime.live_identity_value(receiver)
 	}
-	return runtime.collection_value_with_identity(map_value(entries))
+	return runtime.live_identity_value(receiver)
 }
 
 fn (mut runtime Runtime) new_weak_set_values(values []Value) !Value {

@@ -28,6 +28,13 @@ fn test_runtime_collection_prototype_lazy_surface_is_reflective() {
 	assert result.value.display() == 'true:true:true:true:get size:true:true:true:true'
 }
 
+fn test_runtime_collection_prototypes_inherit_from_object_prototype() {
+	result := run('Object.getPrototypeOf(Map.prototype) === Object.prototype && Object.getPrototypeOf(Set.prototype) === Object.prototype;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
+}
+
 fn test_runtime_map_for_each_visits_deleted_then_readded_key() {
 	result := run('var map = new Map([["foo", 0], ["bar", 1]]); var count = 0; var out = []; map.forEach(function(value, key) { if (count === 0) { map.delete("foo"); map.set("foo", "baz"); } out.push(key + "=" + value); count++; }); count + ":" + out.join(",") + ":" + map.size;',
 		empty_dom(), strict_policy())

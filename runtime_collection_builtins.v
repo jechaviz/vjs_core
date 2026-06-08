@@ -83,20 +83,13 @@ fn collection_prototype_object(name string) Value {
 		tag_key:       string_value(name)
 	}
 	hidden[descriptor_writable_key(tag_key)] = bool_value(false)
-	return builtin_object_with_identity({}, hidden, '${name}.prototype', '${name}.prototype')
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'${name}.prototype', '${name}.prototype')
 }
 
 fn collection_prototype_reference(name string) Value {
-	return Value{
-		kind:   .object
-		text:   '${name}.prototype'
-		hidden: {
-			object_identity_key: Value{
-				kind: .str
-				text: 'object:${name}.prototype'
-			}
-		}
-	}
+	return builtin_object_with_prototype_identity({}, {}, builtin_object_prototype_reference(),
+		'${name}.prototype', '${name}.prototype')
 }
 
 fn collection_prototype_is_reference(value Value) bool {
@@ -315,14 +308,21 @@ fn (mut runtime Runtime) call_map_static_values(name string, values []Value) !Va
 
 fn (mut runtime Runtime) map_group_by_values(values []Value) !Value {
 	if values.len < 2 {
-		return error('Map.groupBy requires items and callback')
+		return runtime.throw_type_error('Map.groupBy requires items and callback')
 	}
 	callback := values[1]
-	if callback.kind != .func && callback.kind != .native_func {
-		return error('Map.groupBy callback must be a function')
+	if !is_callable(callback) {
+		return runtime.throw_type_error('Map.groupBy callback must be a function')
 	}
 	mut entries := []Value{cap: runtime_collection_source_initial_capacity(values[0])}
-	for index, item in runtime.iterable_items_value(values[0])! {
+	items := runtime.iterable_items_value(values[0]) or {
+		runtime.throw_type_error(err.msg())
+		return undefined_value()
+	}
+	if runtime.throwing {
+		return undefined_value()
+	}
+	for index, item in items {
 		key :=
 			runtime.call_callable_value(callback, [item, number_value(index)], undefined_value())!
 		map_group_append(mut entries, key, item)

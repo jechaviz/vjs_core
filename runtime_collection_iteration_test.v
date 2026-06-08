@@ -21,10 +21,18 @@ fn test_runtime_map_group_by_consumes_custom_iterables() {
 	assert result.value.display() == '1-3:2:0,1,2'
 }
 
+fn test_runtime_map_group_by_iterates_strings_by_code_point() {
+	result := run('var text = String.fromCodePoint(0x61, 0x1f608, 0x62); var grouped = Map.groupBy(text, function(ch) { return ch.length; }); grouped.get(1).join("") + ":" + grouped.get(2)[0].length + ":" + grouped.get(2)[0].codePointAt(0);',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'ab:2:128520'
+}
+
 fn test_runtime_map_group_by_requires_callable_callback() {
-	result := run('Map.groupBy([1], null);', empty_dom(), strict_policy())
-	assert !result.ok
-	assert result.error.contains('callback')
+	result := run('var caught = false; try { Map.groupBy([1], null); } catch (e) { caught = e.constructor === TypeError; } caught;',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true'
 }
 
 fn test_runtime_collections_canonicalize_negative_zero_keys() {
