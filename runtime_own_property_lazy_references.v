@@ -54,7 +54,7 @@ fn lazy_reference_object_property_value(base Value, key string) Value {
 		return iterator_prototype_reference_property_value(base, key)
 	}
 	if string_prototype_is_reference(base) {
-		return string_prototype_reference_property_value(key)
+		return string_prototype_reference_property_value_for_value(base, key)
 	}
 	if number_prototype_is_reference(base) {
 		return number_prototype_reference_property_value(base, key)

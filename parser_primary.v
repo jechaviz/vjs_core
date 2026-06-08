@@ -103,6 +103,7 @@ fn (mut p Parser) parse_class_expression_after_class(start int) !Expr {
 	return Expr{
 		kind:     .class_expr
 		value:    name
+		name:     if parsed.has_constructor { 'constructor' } else { '' }
 		args:     [parent]
 		params:   parsed.params
 		defaults: parsed.defaults

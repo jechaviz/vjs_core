@@ -2,6 +2,7 @@ module veloscript_core
 
 fn builtin_string_prototype_object() Value {
 	mut hidden := map[string]Value{}
+	hidden['constructor'] = global_native_function('String')
 	for method in string_prototype_method_names() {
 		hidden[method] = string_prototype_native_function(method,
 			string_prototype_method_length(method))
@@ -20,7 +21,18 @@ fn string_prototype_is_reference(value Value) bool {
 		return false
 	}
 	identity := object_identity(value) or { return false }
-	return identity == 'object:String.prototype'
+	return identity == 'object:String.prototype' || identity == 'object:other.String.prototype'
+}
+
+fn string_prototype_reference_property_value_for_value(value Value, key string) Value {
+	if key == 'constructor' {
+		identity := object_identity(value) or { '' }
+		if identity == 'object:other.String.prototype' {
+			return value_with_realm(global_native_function('String'), other_realm_name)
+		}
+		return global_native_function('String')
+	}
+	return string_prototype_reference_property_value(key)
 }
 
 fn string_prototype_reference_property_value(key string) Value {
@@ -31,7 +43,7 @@ fn string_prototype_reference_property_value(key string) Value {
 }
 
 fn string_prototype_reference_has_property(key string) bool {
-	return string_prototype_reference_property_value(key).kind != .undefined
+	return key == 'constructor' || string_prototype_reference_property_value(key).kind != .undefined
 }
 
 fn string_prototype_member_value(name string) Value {

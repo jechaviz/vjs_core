@@ -389,6 +389,7 @@ fn (mut runtime Runtime) eval_expr(expr Expr) !Value {
 			stmt := Stmt{
 				kind:     .class_decl
 				name:     expr.value
+				mode:     expr.name
 				target:   parent
 				params:   expr.params
 				defaults: expr.defaults
@@ -516,7 +517,7 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 		for name, value in parent.fields {
 			static_fields[name] = value
 		}
-		if body.len == 0 && params.len == 0 && rest == '' {
+		if !class_has_explicit_constructor(stmt) && body.len == 0 && params.len == 0 && rest == '' {
 			params = parent.params.clone()
 			defaults = parent.defaults.clone()
 			rest = parent.rest
@@ -569,6 +570,9 @@ fn (mut runtime Runtime) scoped_class_value(stmt Stmt) !Value {
 	}
 	mut class_hidden := ctor.hidden.clone()
 	class_hidden[class_constructor_kind_key] = bool_value(true)
+	if class_has_explicit_constructor(stmt) {
+		class_hidden[class_explicit_constructor_key] = bool_value(true)
+	}
 	ctor = value_with_own_properties(ctor, ctor.fields, class_hidden)
 	ctor = runtime.apply_class_static_blocks(stmt.name, ctor, stmt.post)!
 	return runtime.function_value_with_identity(ctor)

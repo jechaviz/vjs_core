@@ -8,11 +8,15 @@ fn string_object_constructor_values(values []Value) Value {
 }
 
 fn (runtime Runtime) string_object_constructor_values(values []Value) Value {
+	return runtime.string_object_constructor_values_for_realm(values, default_realm_name)
+}
+
+fn (runtime Runtime) string_object_constructor_values_for_realm(values []Value, realm string) Value {
 	text := if values.len > 0 { to_js_string(values[0]) } else { '' }
 	return object_value_with_prototype({
 		'value': string_value(text)
-	}, {}, runtime.current_constructor_prototype('String', builtin_string_prototype_object()),
-		'String')
+	}, {}, runtime.constructor_prototype_for_realm('String', realm,
+		builtin_string_prototype_object()), 'String')
 }
 
 fn string_object_virtual_property(value Value, key string) ?Value {

@@ -8,11 +8,15 @@ fn boolean_object_constructor_values(values []Value) Value {
 }
 
 fn (runtime Runtime) boolean_object_constructor_values(values []Value) Value {
+	return runtime.boolean_object_constructor_values_for_realm(values, default_realm_name)
+}
+
+fn (runtime Runtime) boolean_object_constructor_values_for_realm(values []Value, realm string) Value {
 	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return object_value_with_prototype({
 		'value': bool_value(value.truthy())
-	}, {}, runtime.current_constructor_prototype('Boolean', builtin_boolean_prototype_object()),
-		'Boolean')
+	}, {}, runtime.constructor_prototype_for_realm('Boolean', realm,
+		builtin_boolean_prototype_object()), 'Boolean')
 }
 
 fn boolean_constructor_is_lazy(value Value) bool {

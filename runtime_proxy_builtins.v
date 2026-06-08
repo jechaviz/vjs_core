@@ -165,6 +165,29 @@ fn (mut runtime Runtime) call_proxy_value(base Value, args []Value, this_arg Val
 	return runtime.call_callable_value(target, args, this_arg)
 }
 
+fn (mut runtime Runtime) proxy_construct_value(base Value, args []Value, new_target Value) !Value {
+	if runtime.proxy_is_revoked(base) {
+		return runtime.throw_type_error('Proxy has been revoked')
+	}
+	target := runtime.proxy_target_live(base)
+	if !runtime.reflect_is_constructor_value(target) {
+		return runtime.throw_type_error('Proxy target is not a constructor')
+	}
+	handler := proxy_handler(base)
+	trap := runtime.proxy_trap_value(handler, 'construct')!
+	if is_proxy_trap_callable(trap) {
+		result := runtime.call_proxy_trap_value(trap, [target, array_value(args), new_target])!
+		if runtime.throwing {
+			return result
+		}
+		if !is_ecmascript_object_value(result) {
+			return runtime.throw_type_error('Proxy construct trap returned non-object')
+		}
+		return result
+	}
+	return runtime.reflect_construct_target(target, args, new_target)
+}
+
 fn (mut runtime Runtime) proxy_get(base Value, key string) !Value {
 	if runtime.proxy_is_revoked(base) {
 		return runtime.throw_type_error('Proxy has been revoked')

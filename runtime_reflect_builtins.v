@@ -372,6 +372,9 @@ fn (mut runtime Runtime) reflect_construct_target(target Value, args []Value, ne
 	if is_bound_function(target) {
 		return runtime.bound_function_construct_values(target, args, new_target)
 	}
+	if target.kind == .proxy {
+		return runtime.proxy_construct_value(target, args, new_target)
+	}
 	if target.kind == .native_func {
 		return runtime.reflect_construct_native_target(target, args, new_target)!
 	}

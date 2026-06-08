@@ -8,6 +8,9 @@ fn (mut runtime Runtime) reflect_construct_user_function(raw_func Value, arg_val
 	}
 	mut values := runtime.function_call_bindings(func, arg_values, this_value)
 	values[new_target_binding_name] = new_target
+	if class_constructor_is_derived(func) {
+		values[super_constructor_called_key] = bool_value(false)
+	}
 	saved_returning := runtime.returning
 	saved_return_value := runtime.return_value
 	saved_breaking := runtime.breaking
@@ -61,6 +64,8 @@ fn (mut runtime Runtime) reflect_construct_user_function(raw_func Value, arg_val
 	} else if runtime.returning && class_constructor_is_derived(func)
 		&& runtime.return_value.kind != .undefined {
 		runtime.throw_type_error('Derived constructor returned non-object')
+	} else if derived_constructor_this_uninitialized(func, runtime.scopes[scope_index].values) {
+		runtime.throw_js_error('ReferenceError', 'derived constructor this is uninitialized')
 	} else {
 		constructed
 	}

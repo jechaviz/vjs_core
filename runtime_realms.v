@@ -64,6 +64,10 @@ fn other_realm_object_constructor() Value {
 	return value_with_own_properties(constructor, constructor.fields, hidden)
 }
 
+fn other_realm_proxy_constructor() Value {
+	return value_with_realm(builtin_proxy_constructor(), other_realm_name)
+}
+
 fn other_realm_object_prototype_object() Value {
 	mut hidden := builtin_object_prototype_object().hidden.clone()
 	hidden['constructor'] = value_with_realm(global_native_function('Object'), other_realm_name)
@@ -71,7 +75,17 @@ fn other_realm_object_prototype_object() Value {
 }
 
 fn other_realm_string_constructor() Value {
-	return value_with_realm(builtin_string_object(), other_realm_name)
+	mut constructor := value_with_realm(builtin_string_object(), other_realm_name)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = other_realm_string_prototype_object()
+	return constructor.with_hidden_static_methods(hidden)
+}
+
+fn other_realm_number_constructor() Value {
+	mut constructor := value_with_realm(builtin_number_object(), other_realm_name)
+	mut hidden := constructor.hidden.clone()
+	hidden['prototype'] = other_realm_number_prototype_object()
+	return constructor.with_hidden_static_methods(hidden)
 }
 
 fn other_realm_bigint_constructor() Value {
@@ -104,6 +118,20 @@ fn other_realm_boolean_prototype_object() Value {
 	hidden['constructor'] = value_with_realm(builtin_boolean_object(), other_realm_name)
 	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
 		'Boolean', 'other.Boolean.prototype')
+}
+
+fn other_realm_number_prototype_object() Value {
+	mut hidden := builtin_number_prototype_object().hidden.clone()
+	hidden['constructor'] = value_with_realm(builtin_number_object(), other_realm_name)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'Number', 'other.Number.prototype')
+}
+
+fn other_realm_string_prototype_object() Value {
+	mut hidden := builtin_string_prototype_object().hidden.clone()
+	hidden['constructor'] = value_with_realm(builtin_string_object(), other_realm_name)
+	return builtin_object_with_prototype_identity({}, hidden, builtin_object_prototype_object(),
+		'String', 'other.String.prototype')
 }
 
 fn other_realm_bigint_prototype_object() Value {
@@ -171,7 +199,9 @@ fn test262_create_realm_globals() map[string]Value {
 		'Function':             other_realm_function_constructor()
 		'FinalizationRegistry': other_realm_weak_ref_constructor('FinalizationRegistry')
 		'Iterator':             other_realm_iterator_constructor()
+		'Number':               other_realm_number_constructor()
 		'Object':               other_realm_object_constructor()
+		'Proxy':                other_realm_proxy_constructor()
 		'RegExp':               other_realm_regexp_constructor()
 		'String':               other_realm_string_constructor()
 		'SuppressedError':      other_realm_suppressed_error_constructor()

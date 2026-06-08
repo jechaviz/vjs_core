@@ -32,21 +32,38 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 	parent := runtime.lookup('super')!
 	this_value := runtime.lookup('this')!
 	if parent.kind == .native_func && parent.text == 'Global.Iterator' {
-		runtime.assign_name('this', this_value)
+		runtime.assign_super_constructed_this(this_value)
 		return this_value
+	}
+	if parent.kind == .native_func && parent.text == 'Global.Object' {
+		constructor := runtime.lookup(new_target_binding_name) or { parent }
+		result := runtime.reflect_object_with_constructor(object_value({}), constructor)!
+		if !runtime.throwing {
+			runtime.assign_super_constructed_this(result)
+		}
+		return result
+	}
+	if parent.kind == .native_func && parent.text == 'Global.Array' {
+		constructor := runtime.lookup(new_target_binding_name) or { parent }
+		base := runtime.array_constructor_values(runtime.eval_argument_values(args)!)!
+		result := runtime.reflect_apply_new_target(base, parent, constructor)!
+		if !runtime.throwing {
+			runtime.assign_super_constructed_this(result)
+		}
+		return result
 	}
 	if is_plain_promise_constructor_value(parent) {
 		constructor := runtime.lookup(new_target_binding_name) or { parent }
 		result := runtime.new_promise_values(runtime.eval_argument_values(args)!, constructor)!
 		if !runtime.throwing {
-			runtime.assign_name('this', result)
+			runtime.assign_super_constructed_this(result)
 		}
 		return result
 	}
 	if is_plain_set_constructor_value(parent) {
 		result := runtime.new_set_values(runtime.eval_argument_values(args)!, parent)!
 		if !runtime.throwing {
-			runtime.assign_name('this', result)
+			runtime.assign_super_constructed_this(result)
 		}
 		return result
 	}
@@ -57,7 +74,7 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 			runtime.eval_argument_values(args)!)!
 		result := runtime.reflect_apply_new_target(base, parent, constructor)!
 		if !runtime.throwing {
-			runtime.assign_name('this', result)
+			runtime.assign_super_constructed_this(result)
 		}
 		return result
 	}
@@ -66,7 +83,7 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 		result := runtime.temporal_construct_values_with_new_target(parent.text,
 			runtime.eval_argument_values(args)!, parent, constructor)!
 		if !runtime.throwing {
-			runtime.assign_name('this', result)
+			runtime.assign_super_constructed_this(result)
 		}
 		return result
 	}
@@ -76,7 +93,7 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 			runtime.eval_argument_values(args)!)!
 		result := runtime.reflect_apply_new_target(base, parent, constructor)!
 		if !runtime.throwing {
-			runtime.assign_name('this', result)
+			runtime.assign_super_constructed_this(result)
 		}
 		return result
 	}
@@ -86,7 +103,7 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 			regexp_with_subclass(runtime.regexp_constructor_runtime_values(runtime.eval_argument_values(args)!)!)
 		result := runtime.reflect_apply_new_target(base, parent, constructor)!
 		if !runtime.throwing {
-			runtime.assign_name('this', result)
+			runtime.assign_super_constructed_this(result)
 		}
 		return result
 	}
@@ -96,7 +113,7 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 			runtime.eval_argument_values(args)!)!
 		result := runtime.reflect_apply_new_target(base, parent, constructor)!
 		if !runtime.throwing {
-			runtime.assign_name('this', result)
+			runtime.assign_super_constructed_this(result)
 		}
 		return result
 	}
@@ -105,7 +122,7 @@ fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 	}
 	result := runtime.call_user_function(parent, args, this_value, true)!
 	if !runtime.throwing {
-		runtime.assign_name('this', result)
+		runtime.assign_super_constructed_this(result)
 	}
 	return result
 }

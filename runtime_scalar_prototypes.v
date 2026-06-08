@@ -2,6 +2,7 @@ module veloscript_core
 
 fn builtin_number_prototype_object() Value {
 	return builtin_object_with_identity({}, {
+		'constructor':    global_native_function('Number')
 		'toExponential':  number_prototype_native_function('toExponential', 1)
 		'toFixed':        number_prototype_native_function('toFixed', 1)
 		'toLocaleString': number_prototype_native_function('toLocaleString', 0)
@@ -20,12 +21,19 @@ fn number_prototype_is_reference(value Value) bool {
 		return false
 	}
 	identity := object_identity(value) or { return false }
-	return identity == 'object:Number.prototype'
+	return identity == 'object:Number.prototype' || identity == 'object:other.Number.prototype'
 }
 
 fn number_prototype_reference_property_value(value Value, key string) Value {
 	if !number_prototype_is_reference(value) {
 		return undefined_value()
+	}
+	if key == 'constructor' {
+		identity := object_identity(value) or { '' }
+		if identity == 'object:other.Number.prototype' {
+			return value_with_realm(global_native_function('Number'), other_realm_name)
+		}
+		return global_native_function('Number')
 	}
 	return number_prototype_member_value(key)
 }
@@ -35,7 +43,8 @@ fn number_prototype_reference_has_property(value Value, key string) bool {
 }
 
 fn number_prototype_method_names() []string {
-	return ['toExponential', 'toFixed', 'toLocaleString', 'toPrecision', 'toString', 'valueOf']
+	return ['constructor', 'toExponential', 'toFixed', 'toLocaleString', 'toPrecision', 'toString',
+		'valueOf']
 }
 
 fn number_prototype_member_value(name string) Value {

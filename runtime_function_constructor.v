@@ -40,6 +40,7 @@ fn function_constructor_from_texts_with_closure_for_realm(texts []string, closur
 	stmt := program.stmts[0]
 	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
+	validate_dynamic_function_private_identifiers(stmt)!
 	result := function_value_with_internal_prototype_for_realm(function_value_with_name(function_value_with_closure(stmt.params,
 		stmt.defaults, stmt.rest, stmt.body, closure), 'anonymous'), realm)
 	return function_with_source_text(result, source)
@@ -165,6 +166,7 @@ fn async_function_constructor_from_texts_with_realm(texts []string, realm string
 	stmt := program.stmts[0]
 	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
+	validate_dynamic_function_private_identifiers(stmt)!
 	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, closure), async_function_flag)
 	mut result := function_with_metadata(function_value_with_name(function_value_with_async_prototype_for_realm(base,
@@ -198,6 +200,7 @@ fn async_generator_function_constructor_from_texts_with_realm(texts []string, re
 	stmt := program.stmts[0]
 	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
+	validate_dynamic_function_private_identifiers(stmt)!
 	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, closure), async_generator_function_flag)
 	mut result := function_with_metadata(function_value_with_name(function_value_with_async_generator_prototype_for_realm(base,
@@ -229,6 +232,7 @@ fn generator_function_constructor_from_texts_with_realm(texts []string, realm st
 	stmt := program.stmts[0]
 	validate_dynamic_function_params(stmt)!
 	validate_dynamic_function_strict_params(stmt)!
+	validate_dynamic_function_private_identifiers(stmt)!
 	base := function_value_with_flags(function_value_with_closure(stmt.params, stmt.defaults,
 		stmt.rest, stmt.body, closure), generator_function_flag)
 	mut result := function_with_metadata(function_value_with_name(function_value_with_generator_prototype_for_realm(base,

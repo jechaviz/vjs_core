@@ -118,26 +118,30 @@ fn (mut runtime Runtime) track_object_identity_map(values map[string]Value, mut 
 }
 
 fn (mut runtime Runtime) object_constructor_value(value Value) Value {
+	return runtime.object_constructor_value_for_realm(value, default_realm_name)
+}
+
+fn (mut runtime Runtime) object_constructor_value_for_realm(value Value, realm string) Value {
 	result := match value.kind {
 		.boolean {
-			runtime.boolean_object_constructor_values([value])
+			runtime.boolean_object_constructor_values_for_realm([value], realm)
 		}
 		.number {
-			runtime.number_object_constructor_values([value])
+			runtime.number_object_constructor_values_for_realm([value], realm)
 		}
 		.str {
-			runtime.string_object_constructor_values([value])
+			runtime.string_object_constructor_values_for_realm([value], realm)
 		}
 		.bigint {
 			object_value_with_prototype({
 				'value': value
-			}, {}, runtime.current_constructor_prototype('BigInt',
+			}, {}, runtime.constructor_prototype_for_realm('BigInt', realm,
 				builtin_bigint_prototype_reference()), 'BigInt')
 		}
 		.symbol {
 			object_value_with_prototype({
 				'value': value
-			}, {}, runtime.current_constructor_prototype('Symbol',
+			}, {}, runtime.constructor_prototype_for_realm('Symbol', realm,
 				builtin_symbol_prototype_reference()), 'Symbol')
 		}
 		else {
@@ -149,6 +153,13 @@ fn (mut runtime Runtime) object_constructor_value(value Value) Value {
 		return runtime.object_value_with_identity(result)
 	}
 	return result
+}
+
+fn (runtime Runtime) constructor_prototype_for_realm(name string, realm string, fallback Value) Value {
+	if realm == default_realm_name {
+		return runtime.current_constructor_prototype(name, fallback)
+	}
+	return default_realm_prototype(realm, name)
 }
 
 fn object_identity(value Value) ?string {

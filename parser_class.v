@@ -1,13 +1,14 @@
 module veloscript_core
 
 struct ParsedClassBody {
-	params   []string
-	defaults []Expr
-	rest     string
-	body     []Stmt
-	methods  []ClassMethod
-	fields   []ClassField
-	post     []Stmt
+	params          []string
+	defaults        []Expr
+	rest            string
+	body            []Stmt
+	methods         []ClassMethod
+	fields          []ClassField
+	post            []Stmt
+	has_constructor bool
 }
 
 fn (mut p Parser) parse_class_stmt() !Stmt {
@@ -40,6 +41,7 @@ fn (mut p Parser) parse_class_stmt_with_name(name string, start int) !Stmt {
 	return Stmt{
 		kind:     .class_decl
 		name:     name
+		mode:     if parsed.has_constructor { 'constructor' } else { '' }
 		target:   parent
 		params:   parsed.params
 		defaults: parsed.defaults
@@ -66,6 +68,7 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 	mut methods := []ClassMethod{}
 	mut fields := []ClassField{}
 	mut static_blocks := []Stmt{}
+	mut has_constructor := false
 	for !p.check(.rbrace) && !p.check(.eof) {
 		if p.check_name('static') && p.peek_at(1).kind == .lbrace {
 			p.advance()
@@ -121,6 +124,7 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 		if method_name == 'constructor' && !final_static {
 			constructor_params = params
 			constructor_body = with_param_prologue(body, params)
+			has_constructor = true
 		} else {
 			methods << ClassMethod{
 				name:      method_name
@@ -138,13 +142,14 @@ fn (mut p Parser) parse_class_body() !ParsedClassBody {
 	}
 	p.consume(.rbrace, '}')!
 	return ParsedClassBody{
-		params:   constructor_params.names
-		defaults: constructor_params.defaults
-		rest:     constructor_params.rest
-		body:     constructor_body
-		methods:  methods
-		fields:   fields
-		post:     static_blocks
+		params:          constructor_params.names
+		defaults:        constructor_params.defaults
+		rest:            constructor_params.rest
+		body:            constructor_body
+		methods:         methods
+		fields:          fields
+		post:            static_blocks
+		has_constructor: has_constructor
 	}
 }
 

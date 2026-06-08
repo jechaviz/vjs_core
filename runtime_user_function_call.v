@@ -105,6 +105,9 @@ fn (mut runtime Runtime) call_user_function_values_with_this_mode(raw_func Value
 	}
 	mut values := runtime.function_call_bindings(func, arg_values, effective_this)
 	values[new_target_binding_name] = if is_constructor { func } else { undefined_value() }
+	if is_constructor && class_constructor_is_derived(func) {
+		values[super_constructor_called_key] = bool_value(false)
+	}
 	saved_returning := runtime.returning
 	saved_return_value := runtime.return_value
 	saved_breaking := runtime.breaking
@@ -167,6 +170,8 @@ fn (mut runtime Runtime) call_user_function_values_with_this_mode(raw_func Value
 		} else if runtime.returning && class_constructor_is_derived(func)
 			&& runtime.return_value.kind != .undefined {
 			runtime.throw_type_error('Derived constructor returned non-object')
+		} else if derived_constructor_this_uninitialized(func, runtime.scopes[scope_index].values) {
+			runtime.throw_js_error('ReferenceError', 'derived constructor this is uninitialized')
 		} else {
 			attach_constructed_instance(constructed, func)
 		}
@@ -254,7 +259,7 @@ fn (mut runtime Runtime) non_strict_function_this_value_for_function(func Value,
 		}
 		return global_object_reference_value(runtime.global_this_value())
 	}
-	return runtime.object_constructor_value(value)
+	return runtime.object_constructor_value_for_realm(value, value_realm(func))
 }
 
 fn is_class_constructor_function(func Value) bool {

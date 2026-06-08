@@ -8,6 +8,9 @@ fn (mut runtime Runtime) reflect_new_target_prototype(new_target Value, construc
 	if is_object_like_prototype(prototype) {
 		return prototype
 	}
+	if new_target.kind == .proxy && runtime.proxy_is_revoked(new_target) {
+		return runtime.throw_type_error('Proxy has been revoked')
+	}
 	return default_realm_prototype(value_realm(new_target), constructor_name)
 }
 
@@ -35,6 +38,18 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	}
 	if constructor_name == 'Boolean' {
 		return builtin_boolean_prototype_object()
+	}
+	if constructor_name == 'Number' && realm == other_realm_name {
+		return other_realm_number_prototype_object()
+	}
+	if constructor_name == 'Number' {
+		return builtin_number_prototype_object()
+	}
+	if constructor_name == 'String' && realm == other_realm_name {
+		return other_realm_string_prototype_object()
+	}
+	if constructor_name == 'String' {
+		return builtin_string_prototype_object()
 	}
 	if constructor_name == 'Date' && realm == other_realm_name {
 		return other_realm_date_prototype_object()

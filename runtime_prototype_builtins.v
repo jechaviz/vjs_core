@@ -256,7 +256,7 @@ fn object_property_lookup(base Value, key string) Value {
 		}
 	}
 	if string_prototype_is_reference(base) {
-		string_property := string_prototype_reference_property_value(key)
+		string_property := string_prototype_reference_property_value_for_value(base, key)
 		if string_property.kind != .undefined {
 			return string_property
 		}
