@@ -71,31 +71,32 @@ fn object_is_extensible_values(values []Value) Value {
 
 fn object_extensibility_value(base Value, extensible bool, sealed bool, frozen bool) Value {
 	return Value{
-		kind:           base.kind
-		text:           base.text
-		number:         base.number
-		boolean:        base.boolean
-		fields:         base.fields.clone()
-		hidden:         base.hidden.clone()
-		has_proto:      base.has_proto
-		proto_fields:   base.proto_fields.clone()
-		proto_hidden:   base.proto_hidden.clone()
-		extensible:     extensible
-		sealed:         sealed
-		frozen:         frozen
-		items:          base.items.clone()
-		closure:        base.closure.clone()
-		params:         base.params.clone()
-		defaults:       base.defaults.clone()
-		rest:           base.rest
-		body:           base.body.clone()
-		methods:        base.methods.clone()
-		selector:       base.selector
-		flags:          base.flags
-		uses_arguments: base.uses_arguments
-		has_func_decls: base.has_func_decls
-		body_strict:    base.body_strict
-		has_defaults:   base.has_defaults
+		kind:             base.kind
+		text:             base.text
+		number:           base.number
+		boolean:          base.boolean
+		fields:           base.fields.clone()
+		hidden:           base.hidden.clone()
+		has_proto:        base.has_proto
+		proto_fields:     base.proto_fields.clone()
+		proto_hidden:     base.proto_hidden.clone()
+		extensible:       extensible
+		sealed:           sealed
+		frozen:           frozen
+		items:            base.items.clone()
+		closure:          base.closure.clone()
+		params:           base.params.clone()
+		defaults:         base.defaults.clone()
+		rest:             base.rest
+		body:             base.body.clone()
+		methods:          base.methods.clone()
+		selector:         base.selector
+		flags:            base.flags
+		uses_arguments:   base.uses_arguments
+		has_func_decls:   base.has_func_decls
+		body_strict:      base.body_strict
+		has_defaults:     base.has_defaults
+		dynamic_function: base.dynamic_function
 	}
 }
 

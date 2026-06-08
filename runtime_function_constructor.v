@@ -22,7 +22,7 @@ fn function_constructor_from_texts_with_closure_for_realm(texts []string, closur
 		source := dynamic_function_source_text('function', '', '')
 		result := function_value_with_internal_prototype_for_realm(function_value_with_name(function_value_with_closure([],
 			[], '', [], closure), 'anonymous'), realm)
-		return function_with_source_text(result, source)
+		return function_with_dynamic_source_text(result, source)
 	}
 	if texts.len == 1 {
 		if alias := function_constructor_typed_array_subclass_alias_body(texts[0]) {
@@ -43,7 +43,7 @@ fn function_constructor_from_texts_with_closure_for_realm(texts []string, closur
 	validate_dynamic_function_private_identifiers(stmt)!
 	result := function_value_with_internal_prototype_for_realm(function_value_with_name(function_value_with_closure(stmt.params,
 		stmt.defaults, stmt.rest, stmt.body, closure), 'anonymous'), realm)
-	return function_with_source_text(result, source)
+	return function_with_dynamic_source_text(result, source)
 }
 
 fn dynamic_function_texts(values []Value) []string {
@@ -77,6 +77,13 @@ fn function_with_source_text(value Value, source string) Value {
 	mut hidden := value.hidden.clone()
 	hidden[function_source_storage_key] = string_value(source)
 	return value_with_own_properties(value, value.fields, hidden)
+}
+
+fn function_with_dynamic_source_text(value Value, source string) Value {
+	return Value{
+		...function_with_source_text(value, source)
+		dynamic_function: true
+	}
 }
 
 fn function_constructor_typed_array_subclass_alias_body(body_text string) ?Value {
@@ -172,7 +179,7 @@ fn async_function_constructor_from_texts_with_realm(texts []string, realm string
 	mut result := function_with_metadata(function_value_with_name(function_value_with_async_prototype_for_realm(base,
 		realm), 'anonymous'), 'anonymous', function_parameter_length(stmt.params, stmt.defaults))
 	result = value_with_realm(result, realm)
-	return function_with_source_text(result, source)
+	return function_with_dynamic_source_text(result, source)
 }
 
 fn async_generator_function_constructor_value_with_realm(values []Value, realm string, closure map[string]Value) !Value {
@@ -209,7 +216,7 @@ fn async_generator_function_constructor_from_texts_with_realm(texts []string, re
 	mut hidden := result.hidden.clone()
 	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
 	result = value_with_own_properties(result, result.fields, hidden)
-	return function_with_source_text(result, source)
+	return function_with_dynamic_source_text(result, source)
 }
 
 fn generator_function_constructor_from_texts_with_realm(texts []string, realm string, closure map[string]Value) !Value {
@@ -241,7 +248,7 @@ fn generator_function_constructor_from_texts_with_realm(texts []string, realm st
 	mut hidden := result.hidden.clone()
 	hidden[descriptor_configurable_key('prototype')] = bool_value(false)
 	result = value_with_own_properties(result, result.fields, hidden)
-	return function_with_source_text(result, source)
+	return function_with_dynamic_source_text(result, source)
 }
 
 fn async_generator_dynamic_param_forbidden(param string) bool {
@@ -281,6 +288,9 @@ fn dynamic_function_reserved_parameter_name(name string) bool {
 fn validate_dynamic_function_strict_params(stmt Stmt) ! {
 	if !has_strict_directive(stmt.body) {
 		return
+	}
+	if stmt.source.contains('with (') || stmt.source.contains('with(') {
+		return error('with statement not allowed in strict mode function')
 	}
 	mut seen := map[string]bool{}
 	for param in stmt.params {

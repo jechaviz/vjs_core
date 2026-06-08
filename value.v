@@ -24,31 +24,32 @@ pub enum ValueKind {
 
 pub struct Value {
 pub mut:
-	kind           ValueKind
-	text           string
-	number         f64
-	boolean        bool
-	fields         map[string]Value
-	hidden         map[string]Value
-	has_proto      bool
-	proto_fields   map[string]Value
-	proto_hidden   map[string]Value
-	extensible     bool = true
-	sealed         bool
-	frozen         bool
-	items          []Value
-	closure        map[string]Value
-	params         []string
-	defaults       []Expr
-	rest           string
-	body           []Stmt
-	methods        map[string]Value
-	selector       string
-	flags          string
-	uses_arguments bool
-	has_func_decls bool
-	body_strict    bool
-	has_defaults   bool
+	kind             ValueKind
+	text             string
+	number           f64
+	boolean          bool
+	fields           map[string]Value
+	hidden           map[string]Value
+	has_proto        bool
+	proto_fields     map[string]Value
+	proto_hidden     map[string]Value
+	extensible       bool = true
+	sealed           bool
+	frozen           bool
+	items            []Value
+	closure          map[string]Value
+	params           []string
+	defaults         []Expr
+	rest             string
+	body             []Stmt
+	methods          map[string]Value
+	selector         string
+	flags            string
+	uses_arguments   bool
+	has_func_decls   bool
+	body_strict      bool
+	has_defaults     bool
+	dynamic_function bool
 }
 
 pub fn object_value(fields map[string]Value) Value {
@@ -271,21 +272,22 @@ fn function_parameter_length(params []string, defaults []Expr) int {
 
 pub fn function_value_with_methods(base Value, methods map[string]Value) Value {
 	return Value{
-		kind:           base.kind
-		text:           base.text
-		fields:         base.fields.clone()
-		hidden:         base.hidden.clone()
-		params:         base.params.clone()
-		defaults:       base.defaults.clone()
-		rest:           base.rest
-		body:           base.body.clone()
-		closure:        base.closure
-		methods:        methods.clone()
-		flags:          base.flags
-		uses_arguments: base.uses_arguments
-		has_func_decls: base.has_func_decls
-		body_strict:    base.body_strict
-		has_defaults:   base.has_defaults
+		kind:             base.kind
+		text:             base.text
+		fields:           base.fields.clone()
+		hidden:           base.hidden.clone()
+		params:           base.params.clone()
+		defaults:         base.defaults.clone()
+		rest:             base.rest
+		body:             base.body.clone()
+		closure:          base.closure
+		methods:          methods.clone()
+		flags:            base.flags
+		uses_arguments:   base.uses_arguments
+		has_func_decls:   base.has_func_decls
+		body_strict:      base.body_strict
+		has_defaults:     base.has_defaults
+		dynamic_function: base.dynamic_function
 	}
 }
 
@@ -298,41 +300,43 @@ pub fn function_value_with_name(base Value, name string) Value {
 
 pub fn function_value_with_flags(base Value, flags string) Value {
 	return Value{
-		kind:           base.kind
-		text:           base.text
-		fields:         base.fields.clone()
-		hidden:         base.hidden.clone()
-		params:         base.params.clone()
-		defaults:       base.defaults.clone()
-		rest:           base.rest
-		body:           base.body.clone()
-		closure:        base.closure
-		methods:        base.methods.clone()
-		flags:          flags
-		uses_arguments: base.uses_arguments
-		has_func_decls: base.has_func_decls
-		body_strict:    base.body_strict
-		has_defaults:   base.has_defaults
+		kind:             base.kind
+		text:             base.text
+		fields:           base.fields.clone()
+		hidden:           base.hidden.clone()
+		params:           base.params.clone()
+		defaults:         base.defaults.clone()
+		rest:             base.rest
+		body:             base.body.clone()
+		closure:          base.closure
+		methods:          base.methods.clone()
+		flags:            flags
+		uses_arguments:   base.uses_arguments
+		has_func_decls:   base.has_func_decls
+		body_strict:      base.body_strict
+		has_defaults:     base.has_defaults
+		dynamic_function: base.dynamic_function
 	}
 }
 
 pub fn function_value_with_body_strict(base Value, strict bool) Value {
 	return Value{
-		kind:           base.kind
-		text:           base.text
-		fields:         base.fields.clone()
-		hidden:         base.hidden.clone()
-		params:         base.params.clone()
-		defaults:       base.defaults.clone()
-		rest:           base.rest
-		body:           base.body.clone()
-		closure:        base.closure
-		methods:        base.methods.clone()
-		flags:          base.flags
-		uses_arguments: base.uses_arguments
-		has_func_decls: base.has_func_decls
-		body_strict:    base.body_strict || strict
-		has_defaults:   base.has_defaults
+		kind:             base.kind
+		text:             base.text
+		fields:           base.fields.clone()
+		hidden:           base.hidden.clone()
+		params:           base.params.clone()
+		defaults:         base.defaults.clone()
+		rest:             base.rest
+		body:             base.body.clone()
+		closure:          base.closure
+		methods:          base.methods.clone()
+		flags:            base.flags
+		uses_arguments:   base.uses_arguments
+		has_func_decls:   base.has_func_decls
+		body_strict:      base.body_strict || strict
+		has_defaults:     base.has_defaults
+		dynamic_function: base.dynamic_function
 	}
 }
 
@@ -346,91 +350,94 @@ pub fn value_with_fields(base Value, fields map[string]Value) Value {
 
 pub fn value_with_own_properties(base Value, fields map[string]Value, hidden map[string]Value) Value {
 	return Value{
-		kind:           base.kind
-		text:           base.text
-		number:         base.number
-		boolean:        base.boolean
-		fields:         fields.clone()
-		hidden:         hidden.clone()
-		has_proto:      base.has_proto
-		proto_fields:   base.proto_fields.clone()
-		proto_hidden:   base.proto_hidden.clone()
-		extensible:     base.extensible
-		sealed:         base.sealed
-		frozen:         base.frozen
-		items:          base.items.clone()
-		closure:        base.closure.clone()
-		params:         base.params.clone()
-		defaults:       base.defaults.clone()
-		rest:           base.rest
-		body:           base.body.clone()
-		methods:        base.methods.clone()
-		selector:       base.selector
-		flags:          base.flags
-		uses_arguments: base.uses_arguments
-		has_func_decls: base.has_func_decls
-		body_strict:    base.body_strict
-		has_defaults:   base.has_defaults
+		kind:             base.kind
+		text:             base.text
+		number:           base.number
+		boolean:          base.boolean
+		fields:           fields.clone()
+		hidden:           hidden.clone()
+		has_proto:        base.has_proto
+		proto_fields:     base.proto_fields.clone()
+		proto_hidden:     base.proto_hidden.clone()
+		extensible:       base.extensible
+		sealed:           base.sealed
+		frozen:           base.frozen
+		items:            base.items.clone()
+		closure:          base.closure.clone()
+		params:           base.params.clone()
+		defaults:         base.defaults.clone()
+		rest:             base.rest
+		body:             base.body.clone()
+		methods:          base.methods.clone()
+		selector:         base.selector
+		flags:            base.flags
+		uses_arguments:   base.uses_arguments
+		has_func_decls:   base.has_func_decls
+		body_strict:      base.body_strict
+		has_defaults:     base.has_defaults
+		dynamic_function: base.dynamic_function
 	}
 }
 
 pub fn value_with_own_fields_shared_hidden(base Value, fields map[string]Value) Value {
 	return Value{
-		kind:           base.kind
-		text:           base.text
-		number:         base.number
-		boolean:        base.boolean
-		fields:         fields
-		hidden:         base.hidden
-		has_proto:      base.has_proto
-		proto_fields:   base.proto_fields
-		proto_hidden:   base.proto_hidden
-		extensible:     base.extensible
-		sealed:         base.sealed
-		frozen:         base.frozen
-		items:          base.items
-		closure:        base.closure
-		params:         base.params
-		defaults:       base.defaults
-		rest:           base.rest
-		body:           base.body
-		methods:        base.methods
-		selector:       base.selector
-		flags:          base.flags
-		uses_arguments: base.uses_arguments
-		has_func_decls: base.has_func_decls
-		body_strict:    base.body_strict
-		has_defaults:   base.has_defaults
+		kind:             base.kind
+		text:             base.text
+		number:           base.number
+		boolean:          base.boolean
+		fields:           fields
+		hidden:           base.hidden
+		has_proto:        base.has_proto
+		proto_fields:     base.proto_fields
+		proto_hidden:     base.proto_hidden
+		extensible:       base.extensible
+		sealed:           base.sealed
+		frozen:           base.frozen
+		items:            base.items
+		closure:          base.closure
+		params:           base.params
+		defaults:         base.defaults
+		rest:             base.rest
+		body:             base.body
+		methods:          base.methods
+		selector:         base.selector
+		flags:            base.flags
+		uses_arguments:   base.uses_arguments
+		has_func_decls:   base.has_func_decls
+		body_strict:      base.body_strict
+		has_defaults:     base.has_defaults
+		dynamic_function: base.dynamic_function
 	}
 }
 
 pub fn value_with_own_properties_owned(base Value, fields map[string]Value, hidden map[string]Value) Value {
 	return Value{
-		kind:           base.kind
-		text:           base.text
-		number:         base.number
-		boolean:        base.boolean
-		fields:         fields
-		hidden:         hidden
-		has_proto:      base.has_proto
-		proto_fields:   base.proto_fields
-		proto_hidden:   base.proto_hidden
-		extensible:     base.extensible
-		sealed:         base.sealed
-		frozen:         base.frozen
-		items:          base.items
-		closure:        base.closure
-		params:         base.params
-		defaults:       base.defaults
-		rest:           base.rest
-		body:           base.body
-		methods:        base.methods
-		selector:       base.selector
-		flags:          base.flags
-		uses_arguments: base.uses_arguments
-		has_func_decls: base.has_func_decls
-		body_strict:    base.body_strict
-		has_defaults:   base.has_defaults
+		kind:             base.kind
+		text:             base.text
+		number:           base.number
+		boolean:          base.boolean
+		fields:           fields
+		hidden:           hidden
+		has_proto:        base.has_proto
+		proto_fields:     base.proto_fields
+		proto_hidden:     base.proto_hidden
+		extensible:       base.extensible
+		sealed:           base.sealed
+		frozen:           base.frozen
+		items:            base.items
+		closure:          base.closure
+		params:           base.params
+		defaults:         base.defaults
+		rest:             base.rest
+		body:             base.body
+		methods:          base.methods
+		selector:         base.selector
+		flags:            base.flags
+		uses_arguments:   base.uses_arguments
+		has_func_decls:   base.has_func_decls
+		body_strict:      base.body_strict
+		has_defaults:     base.has_defaults
+		dynamic_function: base.dynamic_function
 	}
 }
 

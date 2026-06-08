@@ -8,17 +8,46 @@ fn relational_number(value Value) f64 {
 }
 
 fn instanceof_match(left Value, right Value) bool {
-	if right.kind in [.func, .native_func] {
-		prototype := object_property_lookup(right, 'prototype')
-		if object_prototype_chain_contains(prototype, left) {
-			return true
-		}
+	if instanceof_prototype_chain_match(left, right) {
+		return true
 	}
 	if temporal_instanceof_prototype_chain(left, right) {
 		return true
 	}
-	if left.kind in [.func, .native_func] && right.kind == .native_func
-		&& right.text == 'Global.Function' {
+	if instanceof_function_family_match(left, right) {
+		return true
+	}
+	if instanceof_builtin_identity_match(left, right) {
+		return true
+	}
+	if instanceof_object_identity_match(left, right) {
+		return true
+	}
+	if instanceof_promise_match(left, right) {
+		return true
+	}
+	if instanceof_set_match(left, right) {
+		return true
+	}
+	return false
+}
+
+fn instanceof_prototype_chain_match(left Value, right Value) bool {
+	if right.kind != .func && right.kind != .native_func {
+		return false
+	}
+	prototype := object_property_lookup(right, 'prototype')
+	return object_prototype_chain_contains(prototype, left)
+}
+
+fn instanceof_function_family_match(left Value, right Value) bool {
+	if left.kind != .func && left.kind != .native_func {
+		return false
+	}
+	if right.kind == .native_func && right.text == 'Global.Function' {
+		return true
+	}
+	if right.kind == .func && right.text == 'Function' {
 		return true
 	}
 	if async_function_instanceof(left, right) {
@@ -27,71 +56,100 @@ fn instanceof_match(left Value, right Value) bool {
 	if generator_function_instanceof(left, right) {
 		return true
 	}
-	if async_generator_function_instanceof(left, right) {
-		return true
+	return async_generator_function_instanceof(left, right)
+}
+
+fn instanceof_builtin_identity_match(left Value, right Value) bool {
+	if left.kind == .date {
+		return instanceof_builtin_name_match(right, 'Date')
 	}
-	if left.kind in [.func, .native_func] && right.kind == .func && right.text == 'Function' {
-		return true
-	}
-	if left.kind == .date && right.kind == .native_func && right.text == 'Global.Date' {
-		return true
-	}
-	if left.kind == .date && right.kind == .func && right.text == 'Date' {
-		return true
-	}
-	if left.kind == .regexp && right.kind == .native_func && right.text == 'Global.RegExp' {
-		return true
-	}
-	if left.kind == .regexp && right.kind == .func && right.text == 'RegExp' {
-		return true
-	}
-	if (left.kind == .object || left.kind == .array) && left.text != '' {
-		if right.kind == .func && left.text == right.text {
-			return true
-		}
-		if right.kind == .native_func && right.text == 'Global.${left.text}' {
-			return true
-		}
-		if right.kind == .native_func && right.text == 'Global.Error'
-			&& is_error_constructor(left.text) {
-			return true
-		}
-	}
-	if left.kind == .object || left.kind == .array {
-		if ((right.kind == .func && right.text == 'Object')
-			|| (right.kind == .native_func && right.text == 'Global.Object'))
-			&& !object_property_lookup(left, null_prototype_object_key).truthy() {
-			return true
-		}
-		constructor := object_property_lookup(left, 'constructor')
-		if right.kind == .native_func && right.text == 'Global.Iterator'
-			&& constructor_extends_native_iterator(constructor) {
-			return true
-		}
-		if constructor.kind != .undefined && strict_equal(constructor, right) {
-			return true
-		}
-	}
-	if left.kind == .promise {
-		constructor := object_property_lookup(left, 'constructor')
-		if constructor.kind != .undefined && strict_equal(constructor, right) {
-			return true
-		}
-		if right.kind == .func && right.text in ['Object', 'Promise'] {
-			return true
-		}
-		if right.kind == .native_func && right.text == 'Global.Object' {
-			return true
-		}
-	}
-	if left.kind == .set && left.text == '' {
-		constructor := object_property_lookup(left, 'constructor')
-		if constructor.kind != .undefined && strict_equal(constructor, right) {
-			return true
-		}
-		if right.kind == .func && right.text == 'Set' {
-			return true
-		}
+	if left.kind == .regexp {
+		return instanceof_builtin_name_match(right, 'RegExp')
 	}
 	return false
+}
+
+fn instanceof_builtin_name_match(right Value, name string) bool {
+	if right.kind == .func && right.text == name {
+		return true
+	}
+	return right.kind == .native_func && right.text == 'Global.' + name
+}
+
+fn instanceof_object_identity_match(left Value, right Value) bool {
+	if !instanceof_object_like(left) {
+		return false
+	}
+	if instanceof_object_named_constructor_match(left, right) {
+		return true
+	}
+	if instanceof_object_constructor_match(left, right) {
+		return true
+	}
+	return false
+}
+
+fn instanceof_object_like(value Value) bool {
+	return value.kind == .object || value.kind == .array
+}
+
+fn instanceof_object_named_constructor_match(left Value, right Value) bool {
+	if left.text == '' {
+		return false
+	}
+	if right.kind == .func && left.text == right.text {
+		return true
+	}
+	if right.kind == .native_func && right.text == 'Global.' + left.text {
+		return true
+	}
+	return right.kind == .native_func && right.text == 'Global.Error'
+		&& is_error_constructor(left.text)
+}
+
+fn instanceof_object_constructor_match(left Value, right Value) bool {
+	if instanceof_object_base_constructor_match(left, right) {
+		return true
+	}
+	constructor := object_property_lookup(left, 'constructor')
+	if right.kind == .native_func && right.text == 'Global.Iterator'
+		&& constructor_extends_native_iterator(constructor) {
+		return true
+	}
+	return constructor.kind != .undefined && strict_equal(constructor, right)
+}
+
+fn instanceof_object_base_constructor_match(left Value, right Value) bool {
+	if object_property_lookup(left, null_prototype_object_key).truthy() {
+		return false
+	}
+	if right.kind == .func && right.text == 'Object' {
+		return true
+	}
+	return right.kind == .native_func && right.text == 'Global.Object'
+}
+
+fn instanceof_promise_match(left Value, right Value) bool {
+	if left.kind != .promise {
+		return false
+	}
+	constructor := object_property_lookup(left, 'constructor')
+	if constructor.kind != .undefined && strict_equal(constructor, right) {
+		return true
+	}
+	if right.kind == .func && (right.text == 'Object' || right.text == 'Promise') {
+		return true
+	}
+	return right.kind == .native_func && right.text == 'Global.Object'
+}
+
+fn instanceof_set_match(left Value, right Value) bool {
+	if left.kind != .set || left.text != '' {
+		return false
+	}
+	constructor := object_property_lookup(left, 'constructor')
+	if constructor.kind != .undefined && strict_equal(constructor, right) {
+		return true
+	}
+	return right.kind == .func && right.text == 'Set'
 }

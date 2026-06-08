@@ -22,3 +22,19 @@ fn test_runtime_function_constructor_non_strict_call_uses_global_this() {
 	assert result.ok, result.error
 	assert result.value.display() == 'OK:undefined:2'
 }
+
+fn test_runtime_strict_function_constructor_rejects_with_statement() {
+	source := 'assert.throws(SyntaxError, function () { new Function("\'use strict\'; with ({}) {}"); }); "ok";'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+	})
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
+fn test_runtime_strict_function_constructor_inherits_restricted_properties() {
+	source := 'var fn = new Function("\\"use strict\\""); fn.hasOwnProperty("caller") + ":" + fn.hasOwnProperty("arguments") + ":" + (function(){ try { fn.caller; } catch (e) { return e.name; } })();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:false:TypeError'
+}

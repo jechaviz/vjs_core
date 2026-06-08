@@ -110,6 +110,9 @@ fn function_restricted_accessor_own_property(base Value, key string) OwnProperty
 	if !function_restricted_accessor_read(base, key) {
 		return OwnProperty{}
 	}
+	if base.dynamic_function {
+		return OwnProperty{}
+	}
 	thrower := restricted_function_thrower_value()
 	return OwnProperty{
 		exists:       true
