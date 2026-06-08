@@ -464,7 +464,8 @@ fn data_view_prototype_reference_has_property(value Value, key string) bool {
 	if lazy_own_property_deleted(value, key) {
 		return false
 	}
-	return data_view_prototype_reference_property_value(value, key).kind != .undefined
+	return is_data_view_accessor_name(key)
+		|| data_view_prototype_reference_property_value(value, key).kind != .undefined
 }
 
 fn is_data_view_prototype_native(name string) bool {

@@ -6,3 +6,10 @@ fn test_runtime_data_view_prototype_getters_and_reads_are_detachable() {
 	assert result.ok
 	assert result.value.display() == 'function:function:3:258:513:4:true'
 }
+
+fn test_runtime_data_view_prototype_buffer_accessor_is_configurable() {
+	source := 'var p = DataView.prototype; var d = Object.getOwnPropertyDescriptor(p, "buffer"); var before = Object.prototype.hasOwnProperty.call(p, "buffer"); var deleted = delete p.buffer; var after = Object.prototype.hasOwnProperty.call(p, "buffer"); typeof d.get + ":" + d.set + ":" + d.enumerable + ":" + d.configurable + ":" + before + ":" + deleted + ":" + after;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'function:undefined:false:true:true:true:false'
+}
