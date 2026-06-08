@@ -159,7 +159,7 @@ fn (runtime Runtime) constructor_prototype_for_realm(name string, realm string, 
 	if realm == default_realm_name {
 		return runtime.current_constructor_prototype(name, fallback)
 	}
-	return default_realm_prototype(realm, name)
+	return runtime.live_identity_value(default_realm_prototype(realm, name))
 }
 
 fn object_identity(value Value) ?string {

@@ -364,7 +364,7 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		return runtime.throw_type_error('Proxy constructor requires new')
 	}
 	if is_static_native_function(func.text) {
-		return runtime.call_static_native_function_values(func.text, args)
+		return runtime.call_static_native_function_values(func, args)
 	}
 	value := if args.len > 0 { args[0] } else { undefined_value() }
 	slot := int(func.number)

@@ -96,9 +96,9 @@ fn (mut runtime Runtime) call_array_member(target Expr, base Value, args []Expr)
 			return runtime.array_concat_values(base, runtime.eval_argument_values(args)!)
 		}
 		'reverse' {
-			receiver := array_receiver_name(target, 'reverse')!
+			receiver := array_receiver_name(target, 'reverse') or { '' }
 			value := runtime.array_reverse_values(base)!
-			if runtime.last_call_this_updated {
+			if receiver != '' && runtime.last_call_this_updated {
 				runtime.assign_name(receiver, runtime.last_call_this_value)
 			}
 			return value

@@ -284,6 +284,16 @@ fn own_property(base Value, key string) OwnProperty {
 					accessor:     true
 				}
 			}
+			if collection_constructor_species_key(base, key) {
+				return OwnProperty{
+					exists:       true
+					get:          collection_species_getter()
+					set:          undefined_value()
+					enumerable:   property_descriptor_enumerable(base, key, false)
+					configurable: property_descriptor_configurable(base, key, true)
+					accessor:     true
+				}
+			}
 			if is_typed_array_native(base.text) {
 				value := typed_array_constructor_static_property_value(base, key)
 				if value.kind != .undefined {

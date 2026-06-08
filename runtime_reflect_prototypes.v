@@ -51,6 +51,12 @@ fn default_realm_prototype(realm string, constructor_name string) Value {
 	if constructor_name == 'String' {
 		return builtin_string_prototype_object()
 	}
+	if constructor_name == 'BigInt' && realm == other_realm_name {
+		return other_realm_bigint_prototype_object()
+	}
+	if constructor_name == 'BigInt' {
+		return builtin_bigint_prototype_object()
+	}
 	if constructor_name == 'Date' && realm == other_realm_name {
 		return other_realm_date_prototype_object()
 	}

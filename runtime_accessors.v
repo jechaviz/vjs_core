@@ -28,12 +28,14 @@ fn is_accessor_storage_key(key string) bool {
 fn virtual_getter_only_accessor_property(base Value, key string) bool {
 	return array_buffer_constructor_species_key(base, key)
 		|| regexp_constructor_species_key(base, key)
+		|| collection_constructor_species_key(base, key)
 }
 
 fn virtual_species_accessor_receiver_value(base Value, key string, receiver Value) ?Value {
 	if typed_array_constructor_species_key(base, key)
 		|| array_buffer_constructor_species_key(base, key)
-		|| regexp_constructor_species_key(base, key) {
+		|| regexp_constructor_species_key(base, key)
+		|| collection_constructor_species_key(base, key) {
 		return receiver
 	}
 	return none
@@ -65,6 +67,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		return base
 	}
 	if regexp_constructor_species_key(base, key) {
+		return base
+	}
+	if collection_constructor_species_key(base, key) {
 		return base
 	}
 	if function_restricted_accessor_read(base, key) {
@@ -206,6 +211,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		return receiver
 	}
 	if array_buffer_constructor_species_key(base, key) {
+		return receiver
+	}
+	if collection_constructor_species_key(base, key) {
 		return receiver
 	}
 	function_metadata := function_lazy_metadata_property_value(base, key)
@@ -518,6 +526,9 @@ fn own_accessor_getter_value(base Value, key string) ?Value {
 	}
 	if regexp_constructor_species_key(base, key) {
 		return regexp_species_getter()
+	}
+	if collection_constructor_species_key(base, key) {
+		return collection_species_getter()
 	}
 	return none
 }

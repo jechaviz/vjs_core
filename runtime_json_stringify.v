@@ -7,6 +7,7 @@ struct JsonStringifyContext {
 	property_list     []string
 	has_property_list bool
 	replacer_function Value
+	stack             []string
 }
 
 struct JsonSerializedProperty {
@@ -60,11 +61,33 @@ fn (mut runtime Runtime) json_stringify_context(replacer Value, space Value) !Js
 		}
 	}
 	return JsonStringifyContext{
-		gap:               json_gap(space)
+		gap:               runtime.json_gap(space)!
 		property_list:     property_list
 		has_property_list: has_property_list
 		replacer_function: replacer_function
+		stack:             []
 	}
+}
+
+fn json_context_with_stack(context JsonStringifyContext, stack []string) JsonStringifyContext {
+	return JsonStringifyContext{
+		gap:               context.gap
+		property_list:     context.property_list
+		has_property_list: context.has_property_list
+		replacer_function: context.replacer_function
+		stack:             stack
+	}
+}
+
+fn (mut runtime Runtime) json_context_enter_value(value Value, context JsonStringifyContext) !JsonStringifyContext {
+	identity := value_identity(value) or { return context }
+	if identity in context.stack {
+		runtime.throw_type_error('Converting circular structure to JSON')
+		return context
+	}
+	mut stack := context.stack.clone()
+	stack << identity
+	return json_context_with_stack(context, stack)
 }
 
 fn json_stringify_is_array_replacer(value Value) bool {
@@ -112,20 +135,31 @@ fn json_append_unique_key(mut keys []string, mut seen map[string]bool, key strin
 	keys << key
 }
 
-fn json_gap(value Value) string {
-	match value.kind {
+fn (mut runtime Runtime) json_gap(value Value) !string {
+	mut space := value
+	if value.kind == .object && value.text in ['Number', 'String'] {
+		space = if value.text == 'Number' {
+			number_value(runtime.to_number_value(value)!)
+		} else {
+			string_value(runtime.to_js_string_value(value)!)
+		}
+		if runtime.throwing {
+			return ''
+		}
+	}
+	match space.kind {
 		.number {
-			if !is_finite_number(value.number) || value.number <= 0 {
+			if !is_finite_number(space.number) || space.number <= 0 {
 				return ''
 			}
-			count := if value.number > 10 { 10 } else { int(value.number) }
+			count := if space.number > 10 { 10 } else { int(space.number) }
 			return repeat_ascii(' ', count)
 		}
 		.str {
-			if value.text.len > 10 {
-				return value.text[..10]
+			if space.text.len > 10 {
+				return space.text[..10]
 			}
-			return value.text
+			return space.text
 		}
 		else {
 			return ''
@@ -265,7 +299,7 @@ fn json_value_can_have_to_json(value Value) bool {
 
 fn (mut runtime Runtime) json_encode(value Value, in_array bool, context JsonStringifyContext, depth int) !string {
 	return match value.kind {
-		.undefined, .func, .native_func, .symbol, .regexp, .dom_node, .class_list {
+		.undefined, .func, .native_func, .symbol, .dom_node, .class_list {
 			if in_array {
 				'null'
 			} else {
@@ -276,6 +310,9 @@ fn (mut runtime Runtime) json_encode(value Value, in_array bool, context JsonStr
 			'{}'
 		}
 		.proxy {
+			if runtime.is_ecmascript_array_value(value) {
+				return runtime.json_array(value, context, depth)!
+			}
 			runtime.json_object(value, context, depth)!
 		}
 		.null {
@@ -309,6 +346,9 @@ fn (mut runtime Runtime) json_encode(value Value, in_array bool, context JsonStr
 				'null'
 			}
 		}
+		.regexp {
+			runtime.json_object(value, context, depth)!
+		}
 		.array {
 			runtime.json_array(value, context, depth)!
 		}
@@ -322,18 +362,25 @@ fn (mut runtime Runtime) json_encode(value Value, in_array bool, context JsonStr
 }
 
 fn (mut runtime Runtime) json_array(value Value, context JsonStringifyContext, depth int) !string {
-	mut out := strings.new_builder(2 + value.items.len * 4)
+	child_context := runtime.json_context_enter_value(value, context)!
+	if runtime.throwing {
+		return ''
+	}
+	length := runtime.array_like_length_value(value)!
+	mut out := strings.new_builder(2 + length * 4)
 	out.write_u8(`[`)
 	mut current := value
-	for index in 0 .. value.items.len {
-		result := runtime.json_serialize_property(index.str(), current, true, context, depth + 1)!
+	for index in 0 .. length {
+		result := runtime.json_serialize_property(index.str(), current, true, child_context,
+
+			depth + 1)!
 		if runtime.throwing {
 			return ''
 		}
 		if result.updated {
 			current = result.holder
 		}
-		if context.gap == '' {
+		if child_context.gap == '' {
 			if index > 0 {
 				out.write_u8(`,`)
 			}
@@ -344,31 +391,35 @@ fn (mut runtime Runtime) json_array(value Value, context JsonStringifyContext, d
 			} else {
 				out.write_string(',\n')
 			}
-			json_write_indent(mut out, context, depth + 1)
+			json_write_indent(mut out, child_context, depth + 1)
 			out.write_string(result.encoded)
 		}
 	}
-	if context.gap == '' {
+	if child_context.gap == '' {
 		out.write_u8(`]`)
 		return out.str()
 	}
-	if value.items.len == 0 {
+	if length == 0 {
 		return '[]'
 	}
 	out.write_u8(`\n`)
-	json_write_indent(mut out, context, depth)
+	json_write_indent(mut out, child_context, depth)
 	out.write_u8(`]`)
 	return out.str()
 }
 
 fn (mut runtime Runtime) json_object(value Value, context JsonStringifyContext, depth int) !string {
-	keys := runtime.json_object_keys(value, context)!
+	child_context := runtime.json_context_enter_value(value, context)!
+	if runtime.throwing {
+		return ''
+	}
+	keys := runtime.json_object_keys(value, child_context)!
 	mut out := strings.new_builder(2 + keys.len * 8)
 	out.write_u8(`{`)
 	mut wrote := false
 	mut current := value
 	for key in keys {
-		result := runtime.json_serialize_property(key, current, false, context, depth + 1)!
+		result := runtime.json_serialize_property(key, current, false, child_context, depth + 1)!
 		if runtime.throwing {
 			return ''
 		}
@@ -379,7 +430,7 @@ fn (mut runtime Runtime) json_object(value Value, context JsonStringifyContext, 
 			continue
 		}
 		quoted_key := json_quote(key)
-		if context.gap == '' {
+		if child_context.gap == '' {
 			if wrote {
 				out.write_u8(`,`)
 			}
@@ -392,14 +443,14 @@ fn (mut runtime Runtime) json_object(value Value, context JsonStringifyContext, 
 			} else {
 				out.write_string(',\n')
 			}
-			json_write_indent(mut out, context, depth + 1)
+			json_write_indent(mut out, child_context, depth + 1)
 			out.write_string(quoted_key)
 			out.write_string(': ')
 			out.write_string(result.encoded)
 		}
 		wrote = true
 	}
-	if context.gap == '' {
+	if child_context.gap == '' {
 		out.write_u8(`}`)
 		return out.str()
 	}
@@ -407,7 +458,7 @@ fn (mut runtime Runtime) json_object(value Value, context JsonStringifyContext, 
 		return '{}'
 	}
 	out.write_u8(`\n`)
-	json_write_indent(mut out, context, depth)
+	json_write_indent(mut out, child_context, depth)
 	out.write_u8(`}`)
 	return out.str()
 }
@@ -451,39 +502,53 @@ fn json_write_indent(mut out strings.Builder, context JsonStringifyContext, dept
 }
 
 fn json_quote(text string) string {
+	units := utf16_code_units(text)
 	mut out := strings.new_builder(text.len + 2)
 	out.write_u8(`"`)
-	for ch in text {
-		match ch {
-			`"` {
+	mut index := 0
+	for index < units.len {
+		code := int(units[index])
+		match code {
+			0x22 {
 				out.write_string('\\"')
 			}
-			`\\` {
+			0x5c {
 				out.write_string('\\\\')
 			}
-			u8(8) {
+			0x08 {
 				out.write_string('\\b')
 			}
-			u8(12) {
+			0x0c {
 				out.write_string('\\f')
 			}
-			`\n` {
+			0x0a {
 				out.write_string('\\n')
 			}
-			`\r` {
+			0x0d {
 				out.write_string('\\r')
 			}
-			`\t` {
+			0x09 {
 				out.write_string('\\t')
 			}
 			else {
-				if ch < 0x20 {
-					json_write_unicode_escape(mut out, int(ch))
+				if code < 0x20 {
+					json_write_unicode_escape(mut out, code)
+				} else if is_high_surrogate(code) {
+					if index + 1 < units.len && is_low_surrogate(int(units[index + 1])) {
+						out.write_string(string_from_utf16_units(units[index..index + 2]))
+						index += 2
+						continue
+					}
+					json_write_unicode_escape(mut out, code)
+				} else if is_low_surrogate(code) {
+					json_write_unicode_escape(mut out, code)
 				} else {
-					out.write_u8(ch)
+					out.write_string(string_from_utf16_units([units[index]]))
 				}
 			}
 		}
+
+		index++
 	}
 	out.write_u8(`"`)
 	return out.str()

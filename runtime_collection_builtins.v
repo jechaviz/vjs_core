@@ -27,6 +27,23 @@ fn collection_constructor_is_lazy(value Value) bool {
 	return is_collection_constructor(value.text.all_after('Global.'))
 }
 
+const collection_species_getter_native = 'Collection.Symbol.species.get'
+
+fn collection_species_getter() Value {
+	return function_with_metadata(native_function_value(collection_species_getter_native, 0),
+		'get [Symbol.species]', 0)
+}
+
+fn collection_constructor_species_key(value Value, key string) bool {
+	return collection_constructor_virtual_species_key(value, key)
+		&& !stored_own_property_exists(value, key) && !lazy_own_property_deleted(value, key)
+}
+
+fn collection_constructor_virtual_species_key(value Value, key string) bool {
+	return value.kind == .native_func && value.text in ['Global.Map', 'Global.Set']
+		&& key == symbol_species_property_key
+}
+
 fn collection_constructor_static_property_value(value Value, key string) Value {
 	name := value.text.all_after('Global.')
 	if key == 'prototype' {

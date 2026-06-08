@@ -15,7 +15,8 @@ fn is_static_native_function(name string) bool {
 		|| is_temporal_zoned_date_time_static_native(name) || is_temporal_now_native(name)
 }
 
-fn (mut runtime Runtime) call_static_native_function_values(name string, args []Value) !Value {
+fn (mut runtime Runtime) call_static_native_function_values(func Value, args []Value) !Value {
+	name := func.text
 	if name.starts_with('Array.') {
 		return runtime.call_array_static_values(name.all_after('Array.'), args)
 	}
@@ -41,7 +42,7 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		}
 		if global_name == 'Object' {
 			value := if args.len > 0 { args[0] } else { undefined_value() }
-			return runtime.object_constructor_value(value)
+			return runtime.object_constructor_value_for_realm(value, value_realm(func))
 		}
 		if global_name == 'setTimeout' {
 			return runtime.call_global_set_timeout_values(args)
