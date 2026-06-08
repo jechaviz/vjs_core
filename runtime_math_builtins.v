@@ -76,7 +76,7 @@ fn (mut runtime Runtime) call_math_values(name string, values []Value) !Value {
 		'pow' { number_value(math.pow(math_arg(values, 0), math_arg(values, 1))) }
 		'cbrt' { number_value(math.cbrt(math_arg(values, 0))) }
 		'clz32' { number_value(math_clz32(values)) }
-		'hypot' { number_value(math_hypot_values(values)) }
+		'hypot' { number_value(runtime.math_hypot_values(values)!) }
 		'imul' { number_value(math_imul_values(values)) }
 		'sumPrecise' { runtime.math_sum_precise_values(values) }
 		else { error('unsupported Math.${name}') }
@@ -243,15 +243,25 @@ fn clz32_u32(value u32) int {
 	return count
 }
 
-fn math_hypot_values(values []Value) f64 {
+fn (mut runtime Runtime) math_hypot_values(values []Value) !f64 {
 	if values.len == 0 {
 		return 0.0
 	}
+	mut numbers := []f64{cap: values.len}
+	for value in values {
+		numbers << runtime.to_number_value(value)!
+		if runtime.throwing {
+			return 0.0
+		}
+	}
+	return math_hypot_numbers(numbers)
+}
+
+fn math_hypot_numbers(numbers []f64) f64 {
 	mut max_abs := 0.0
 	mut scaled_sum := 0.0
 	mut has_nan := false
-	for value in values {
-		number := to_number(value)
+	for number in numbers {
 		if number == math.inf(1) || number == math.inf(-1) {
 			return math.inf(1)
 		}

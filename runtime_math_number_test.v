@@ -64,10 +64,10 @@ fn test_runtime_math_max_min_nan_and_signed_zero_edges() {
 }
 
 fn test_runtime_math_hypot_scales_and_prefers_infinity_over_nan() {
-	result := run('var huge = Number("1e200"); var h = Math.hypot(huge, huge); (h !== Infinity) + ":" + (h > huge) + ":" + String(Math.hypot(NaN, Infinity)) + ":" + String(Math.hypot(NaN, 3));',
+	result := run('var huge = Number("1e200"); var h = Math.hypot(huge, huge); var count = 0; var caught = ""; try { Math.hypot(Infinity, { valueOf: function() { throw new TypeError("x"); } }, { valueOf: function() { count++; } }); } catch (e) { caught = e.name; } var coerced = 0; var infinite = Math.hypot(Infinity, { valueOf: function() { coerced++; return 1; } }); (h !== Infinity) + ":" + (h > huge) + ":" + String(Math.hypot(NaN, Infinity)) + ":" + String(Math.hypot(NaN, 3)) + ":" + caught + ":" + count + ":" + coerced + ":" + String(infinite);',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'true:true:Infinity:NaN'
+	assert result.value.display() == 'true:true:Infinity:NaN:TypeError:0:1:Infinity'
 }
 
 fn test_runtime_number_integer_static_helpers() {
