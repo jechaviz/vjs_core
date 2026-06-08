@@ -280,14 +280,26 @@ fn validate_dynamic_function_strict_params(stmt Stmt) ! {
 	}
 	mut seen := map[string]bool{}
 	for param in stmt.params {
+		if strict_dynamic_function_forbidden_parameter_name(param) {
+			return error('forbidden parameter name in strict mode function')
+		}
 		if seen[param] {
 			return error('duplicate parameter name in strict mode function')
 		}
 		seen[param] = true
 	}
-	if stmt.rest != '' && seen[stmt.rest] {
-		return error('duplicate parameter name in strict mode function')
+	if stmt.rest != '' {
+		if strict_dynamic_function_forbidden_parameter_name(stmt.rest) {
+			return error('forbidden parameter name in strict mode function')
+		}
+		if seen[stmt.rest] {
+			return error('duplicate parameter name in strict mode function')
+		}
 	}
+}
+
+fn strict_dynamic_function_forbidden_parameter_name(name string) bool {
+	return name == 'eval' || name == 'arguments'
 }
 
 fn (mut runtime Runtime) async_generator_function_constructor_value(values []Value) !Value {
