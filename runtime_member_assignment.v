@@ -103,9 +103,7 @@ fn (mut runtime Runtime) assign_global_object_member(name string, base Value, pr
 	}
 	updated := value_with_own_properties_owned(target, fields, hidden)
 	if runtime.scopes.len > 0 {
-		if _ := runtime.scopes[0].values[property] {
-			runtime.scopes[0].values[property] = value
-		}
+		runtime.scopes[0].values[property] = value
 	}
 	if name != '' {
 		runtime.track_global_object_alias(name)
