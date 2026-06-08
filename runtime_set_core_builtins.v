@@ -9,6 +9,9 @@ fn (mut runtime Runtime) collection_callback_value(values []Value) !Value {
 
 fn (mut runtime Runtime) set_add_receiver_value(receiver Value, value Value) !Value {
 	runtime.validate_weak_collection_key(receiver, value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	mut items := receiver.items.clone()
 	original_len := items.len
 	set_insert(mut items, value)
@@ -21,6 +24,9 @@ fn (mut runtime Runtime) set_add_receiver_value(receiver Value, value Value) !Va
 
 fn (mut runtime Runtime) set_delete_receiver_value(receiver Value, value Value) !(Value, bool) {
 	runtime.validate_weak_collection_key(receiver, value)!
+	if runtime.throwing {
+		return receiver, false
+	}
 	mut items := receiver.items.clone()
 	index := set_index(items, value)
 	if index < 0 {

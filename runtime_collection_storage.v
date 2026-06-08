@@ -28,11 +28,11 @@ fn map_value_like(base Value, entries []Value) Value {
 	return map_value_preserve_metadata(base, entries)
 }
 
-fn (runtime Runtime) validate_weak_collection_key(base Value, key Value) ! {
+fn (mut runtime Runtime) validate_weak_collection_key(base Value, key Value) !Value {
 	if base.text != 'WeakMap' && base.text != 'WeakSet' {
-		return
+		return undefined_value()
 	}
-	validate_weak_key(base.text, key)!
+	return runtime.validate_weak_key_value(base.text, key)
 }
 
 fn (runtime Runtime) ensure_strong_collection_member(base Value, name string) ! {
@@ -41,10 +41,11 @@ fn (runtime Runtime) ensure_strong_collection_member(base Value, name string) ! 
 	}
 }
 
-fn validate_weak_key(collection_name string, key Value) ! {
+fn (mut runtime Runtime) validate_weak_key_value(collection_name string, key Value) !Value {
 	if !is_weak_key(key) {
-		return error('${collection_name} key must be an object')
+		return runtime.throw_type_error('${collection_name} key must be an object')
 	}
+	return undefined_value()
 }
 
 fn is_weak_key(key Value) bool {

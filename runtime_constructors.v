@@ -35,7 +35,7 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 			return runtime.new_array_buffer_like_values(func.text, []Value{})!
 		}
 		if collection_constructor_is_lazy(func) {
-			return runtime.new_collection_values(func.text.all_after('Global.'), []Value{})!
+			return runtime.new_collection_values_for_constructor(func, []Value{})!
 		}
 		return runtime.call_native_function(func, []Expr{})
 	}
@@ -129,7 +129,7 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 				runtime.eval_argument_values(target.args[1..])!)!
 		}
 		if collection_constructor_is_lazy(func) {
-			return runtime.new_collection_values(func.text.all_after('Global.'),
+			return runtime.new_collection_values_for_constructor(func,
 				runtime.eval_argument_values(target.args[1..])!)!
 		}
 		return runtime.call_native_function(func, target.args[1..])
@@ -208,7 +208,7 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 			return runtime.new_array_buffer_like_values(func.text, []Value{})!
 		}
 		if collection_constructor_is_lazy(func) {
-			return runtime.new_collection_values(func.text.all_after('Global.'), []Value{})!
+			return runtime.new_collection_values_for_constructor(func, []Value{})!
 		}
 		return runtime.call_native_function(func, []Expr{})
 	}
@@ -261,4 +261,6 @@ fn is_constructible_global_native(name string) bool {
 		|| is_weak_ref_native_constructor(name)
 		|| is_temporal_native_constructor(name)
 		|| (name.starts_with('Global.') && is_collection_constructor(name.all_after('Global.')))
+		|| (name.starts_with('OtherRealm.')
+		&& is_collection_constructor(name.all_after('OtherRealm.')))
 }

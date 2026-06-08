@@ -21,10 +21,27 @@ fn builtin_weak_set_constructor() Value {
 }
 
 fn collection_constructor_is_lazy(value Value) bool {
-	if value.kind != .native_func || !value.text.starts_with('Global.') {
+	if value.kind != .native_func {
 		return false
 	}
-	return is_collection_constructor(value.text.all_after('Global.'))
+	return is_collection_constructor(collection_constructor_intrinsic_name(value))
+}
+
+fn collection_constructor_intrinsic_name(value Value) string {
+	if value.text.starts_with('Global.') {
+		return value.text.all_after('Global.')
+	}
+	if value.text.starts_with('OtherRealm.') {
+		return value.text.all_after('OtherRealm.')
+	}
+	return ''
+}
+
+fn collection_constructor_intrinsic_realm(value Value) string {
+	if value.text.starts_with('OtherRealm.') {
+		return other_realm_name
+	}
+	return default_realm_name
 }
 
 const collection_species_getter_native = 'Collection.Symbol.species.get'
@@ -40,13 +57,17 @@ fn collection_constructor_species_key(value Value, key string) bool {
 }
 
 fn collection_constructor_virtual_species_key(value Value, key string) bool {
-	return value.kind == .native_func && value.text in ['Global.Map', 'Global.Set']
+	return value.kind == .native_func
+		&& collection_constructor_intrinsic_name(value) in ['Map', 'Set']
 		&& key == symbol_species_property_key
 }
 
 fn collection_constructor_static_property_value(value Value, key string) Value {
-	name := value.text.all_after('Global.')
+	name := collection_constructor_intrinsic_name(value)
 	if key == 'prototype' {
+		if collection_constructor_intrinsic_realm(value) == other_realm_name {
+			return other_realm_collection_prototype_object(name)
+		}
 		return collection_constructor_prototype_reference(name)
 	}
 	if name == 'Map' && key == 'groupBy' {
@@ -56,12 +77,12 @@ fn collection_constructor_static_property_value(value Value, key string) Value {
 }
 
 fn collection_constructor_static_has_property(value Value, key string) bool {
-	name := value.text.all_after('Global.')
+	name := collection_constructor_intrinsic_name(value)
 	return key == 'prototype' || (name == 'Map' && key == 'groupBy')
 }
 
 fn collection_constructor_static_property_names(value Value) []string {
-	name := value.text.all_after('Global.')
+	name := collection_constructor_intrinsic_name(value)
 	if name == 'Map' {
 		return ['groupBy', 'prototype']
 	}

@@ -44,7 +44,8 @@ fn (mut runtime Runtime) reflect_apply_new_target_with_prototype(value Value, ta
 
 fn reflect_constructed_value_accepts_new_target(value Value) bool {
 	return value.kind == .object || value.kind == .func || value.kind == .regexp
-		|| value.kind == .date || is_typed_array_value(value)
+		|| value.kind == .date || value.kind == .set || value.kind == .map
+		|| is_typed_array_value(value)
 }
 
 fn reflect_same_constructor(left Value, right Value) bool {
@@ -74,6 +75,10 @@ fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, 
 	}
 	if value.kind == .regexp {
 		return runtime.reflect_regexp_with_constructor_prototype(value, prototype)
+	}
+	if value.kind == .set || value.kind == .map {
+		return runtime.collection_value_with_identity(collection_value_with_prototype(value,
+			prototype))
 	}
 	has_proto := is_object_like_prototype(prototype)
 	mut hidden := value.hidden.clone()
@@ -153,6 +158,18 @@ fn reflect_constructed_fallback_prototype_name(value Value) string {
 	}
 	if value.kind == .date {
 		return 'Date'
+	}
+	if value.kind == .set {
+		if value.text == 'WeakSet' {
+			return 'WeakSet'
+		}
+		return 'Set'
+	}
+	if value.kind == .map {
+		if value.text == 'WeakMap' {
+			return 'WeakMap'
+		}
+		return 'Map'
 	}
 	if value.kind == .object && value.text == '' {
 		return 'Object'

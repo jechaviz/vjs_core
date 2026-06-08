@@ -199,10 +199,12 @@ fn test262_create_realm_globals() map[string]Value {
 		'Function':             other_realm_function_constructor()
 		'FinalizationRegistry': other_realm_weak_ref_constructor('FinalizationRegistry')
 		'Iterator':             other_realm_iterator_constructor()
+		'Map':                  other_realm_collection_constructor('Map')
 		'Number':               other_realm_number_constructor()
 		'Object':               other_realm_object_constructor()
 		'Proxy':                other_realm_proxy_constructor()
 		'RegExp':               other_realm_regexp_constructor()
+		'Set':                  other_realm_collection_constructor('Set')
 		'String':               other_realm_string_constructor()
 		'SuppressedError':      other_realm_suppressed_error_constructor()
 		'SharedArrayBuffer':    other_realm_shared_array_buffer_constructor()
@@ -211,7 +213,9 @@ fn test262_create_realm_globals() map[string]Value {
 		'SyntaxError':          other_realm_error_constructor('SyntaxError')
 		'TypeError':            other_realm_error_constructor('TypeError')
 		'URIError':             other_realm_error_constructor('URIError')
+		'WeakMap':              other_realm_collection_constructor('WeakMap')
 		'WeakRef':              other_realm_weak_ref_constructor('WeakRef')
+		'WeakSet':              other_realm_collection_constructor('WeakSet')
 	}
 	for name in typed_array_constructor_names {
 		globals[name] = other_realm_typed_array_constructor(name)

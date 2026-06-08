@@ -15,15 +15,17 @@ fn test_runtime_weakset_seed_add_has_delete() {
 }
 
 fn test_runtime_weak_collections_reject_primitive_keys() {
-	result := run('new WeakMap().set("x", 1);', empty_dom(), strict_policy())
-	assert !result.ok
-	assert result.error.contains('key must be an object')
+	source := 'var caught = ""; try { new WeakMap().set("x", 1); } catch (e) { caught = e.name + ":" + (e.constructor === TypeError); } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'TypeError:true'
 }
 
 fn test_runtime_weak_collections_reject_primitive_constructor_keys() {
-	result := run('new WeakMap([["x", 1]]);', empty_dom(), strict_policy())
-	assert !result.ok
-	assert result.error.contains('WeakMap key must be an object')
+	source := 'var caught = ""; try { new WeakMap([["x", 1]]); } catch (e) { caught = e.name + ":" + (e.constructor === TypeError); } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'TypeError:true'
 }
 
 fn test_runtime_weak_collections_are_not_iterable() {

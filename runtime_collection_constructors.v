@@ -25,6 +25,21 @@ fn (mut runtime Runtime) new_collection_values(name string, values []Value) !Val
 	}
 }
 
+fn (mut runtime Runtime) new_collection_values_for_constructor(constructor Value, values []Value) !Value {
+	name := collection_constructor_intrinsic_name(constructor)
+	mut result := runtime.new_collection_values(name, values)!
+	if runtime.throwing {
+		return result
+	}
+	realm := collection_constructor_intrinsic_realm(constructor)
+	if realm == default_realm_name {
+		return result
+	}
+	prototype := default_realm_prototype(realm, name)
+	result = collection_value_with_prototype(result, prototype)
+	return runtime.collection_value_with_identity(result)
+}
+
 fn (mut runtime Runtime) new_set_values(values []Value, constructor Value) !Value {
 	if values.len == 0 {
 		return runtime.collection_value_with_identity(set_value_with_constructor([], constructor))
@@ -93,7 +108,10 @@ fn (mut runtime Runtime) new_weak_set_values(values []Value) !Value {
 	}
 	mut items := []Value{cap: runtime_collection_source_initial_capacity(values[0])}
 	for item in runtime.iterable_items_value(values[0])! {
-		validate_weak_key('WeakSet', item)!
+		runtime.validate_weak_key_value('WeakSet', item)!
+		if runtime.throwing {
+			return undefined_value()
+		}
 		set_insert(mut items, item)
 	}
 	return runtime.collection_value_with_identity(weak_set_value(items))
@@ -109,7 +127,10 @@ fn (mut runtime Runtime) new_weak_map_values(values []Value) !Value {
 		if runtime.throwing {
 			return undefined_value()
 		}
-		validate_weak_key('WeakMap', pair.key)!
+		runtime.validate_weak_key_value('WeakMap', pair.key)!
+		if runtime.throwing {
+			return undefined_value()
+		}
 		map_upsert(mut entries, pair.key, pair.value)
 	}
 	return runtime.collection_value_with_identity(weak_map_value(entries))

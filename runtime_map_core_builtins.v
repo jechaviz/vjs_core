@@ -2,6 +2,9 @@ module veloscript_core
 
 fn (mut runtime Runtime) map_set_receiver_value(receiver Value, key Value, value Value) !Value {
 	runtime.validate_weak_collection_key(receiver, key)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	mut entries := receiver.items.clone()
 	map_upsert(mut entries, key, value)
 	result := map_value_like(receiver, entries)
@@ -11,6 +14,9 @@ fn (mut runtime Runtime) map_set_receiver_value(receiver Value, key Value, value
 
 fn (mut runtime Runtime) map_delete_receiver_value(receiver Value, key Value) !(Value, bool) {
 	runtime.validate_weak_collection_key(receiver, key)!
+	if runtime.throwing {
+		return receiver, false
+	}
 	mut entries := receiver.items.clone()
 	index := map_entry_index(entries, key)
 	if index < 0 {

@@ -436,7 +436,7 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 	} else if name == 'RegExp' {
 		result = runtime.regexp_constructor_runtime_values(args)!
 	} else if collection_constructor_is_lazy(target) {
-		result = runtime.new_collection_values(name, args)!
+		result = runtime.new_collection_values_for_constructor(target, args)!
 	} else if target.text == 'OtherRealm.Function' {
 		result = runtime.other_realm_function_value(target, args)!
 	} else if is_typed_array_native(target.text) {

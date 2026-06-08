@@ -58,6 +58,29 @@ fn map_value_preserve_metadata(base Value, entries []Value) Value {
 	}
 }
 
+fn collection_value_with_prototype(value Value, prototype Value) Value {
+	has_proto := is_object_like_prototype(prototype)
+	mut hidden := value.hidden.clone()
+	if has_proto {
+		hidden[object_prototype_storage_key] = prototype
+	}
+	return Value{
+		...value
+		hidden:       hidden
+		has_proto:    has_proto
+		proto_fields: if has_proto {
+			inherited_fields(prototype)
+		} else {
+			value.proto_fields.clone()
+		}
+		proto_hidden: if has_proto {
+			inherited_hidden(prototype)
+		} else {
+			value.proto_hidden.clone()
+		}
+	}
+}
+
 fn (mut runtime Runtime) collection_with_closure_binding(value Value, name string, bound Value) Value {
 	mut items := []Value{cap: value.items.len}
 	for item in value.items {
