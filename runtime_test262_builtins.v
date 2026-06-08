@@ -113,10 +113,12 @@ fn (mut runtime Runtime) test262_assert_throws(args []Value) !Value {
 		thrown := runtime.throw_value
 		runtime.throwing = false
 		runtime.throw_value = undefined_value()
-		constructor := object_property_lookup(thrown, 'constructor')
-		if strict_equal(constructor, expected)
+		constructor := runtime.test262_thrown_property(thrown, 'constructor')!
+		name := runtime.test262_thrown_property(thrown, 'name')!
+		instance_match := runtime.test262_thrown_instance_matches(thrown, expected)!
+		if strict_equal(constructor, expected) || instance_match
 			|| test262_error_constructor_names_match(constructor, expected)
-			|| test262_thrown_error_name_matches(thrown, expected)
+			|| test262_thrown_error_name_matches(name, expected)
 			|| test262_known_error_matches(thrown, expected) {
 			return undefined_value()
 		}
@@ -129,8 +131,21 @@ fn test262_error_constructor_names_match(actual Value, expected Value) bool {
 	return function_display_name(actual) == function_display_name(expected)
 }
 
-fn test262_thrown_error_name_matches(thrown Value, expected Value) bool {
-	name := object_property_lookup(thrown, 'name')
+fn (mut runtime Runtime) test262_thrown_property(thrown Value, key string) !Value {
+	if is_ecmascript_object_value(thrown) {
+		return runtime.object_get_property_value(thrown, key)!
+	}
+	return object_property_lookup(thrown, key)
+}
+
+fn (mut runtime Runtime) test262_thrown_instance_matches(thrown Value, expected Value) !bool {
+	if !is_callable(expected) || !is_ecmascript_object_value(thrown) {
+		return false
+	}
+	return runtime.ordinary_has_instance(expected, thrown)!
+}
+
+fn test262_thrown_error_name_matches(name Value, expected Value) bool {
 	if name.kind != .str {
 		return false
 	}

@@ -195,6 +195,9 @@ fn (mut runtime Runtime) proxy_set_member(receiver string, base Value, key strin
 	trap := runtime.proxy_trap_value(handler, 'set')!
 	if is_proxy_trap_callable(trap) {
 		result := runtime.call_proxy_trap_value(trap, [target, string_value(key), value, base])!
+		if runtime.throwing {
+			return undefined_value()
+		}
 		if !result.truthy() {
 			return error('Proxy set trap returned false')
 		}
@@ -246,7 +249,11 @@ fn (mut runtime Runtime) proxy_define_property(base Value, key string, descripto
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'defineProperty')!
 	if is_proxy_trap_callable(trap) {
-		return runtime.call_proxy_trap_value(trap, [target, string_value(key), descriptor])!.truthy()
+		result := runtime.call_proxy_trap_value(trap, [target, string_value(key), descriptor])!
+		if runtime.throwing {
+			return false
+		}
+		return result.truthy()
 	}
 	object_define_property_values([target, string_value(key), descriptor])!
 	return true
@@ -261,7 +268,11 @@ fn (mut runtime Runtime) proxy_delete_property(base Value, key string) !bool {
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'deleteProperty')!
 	if is_proxy_trap_callable(trap) {
-		return runtime.call_proxy_trap_value(trap, [target, string_value(key)])!.truthy()
+		result := runtime.call_proxy_trap_value(trap, [target, string_value(key)])!
+		if runtime.throwing {
+			return false
+		}
+		return result.truthy()
 	}
 	return !(target.frozen || key in target.hidden)
 }

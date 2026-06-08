@@ -36,7 +36,7 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 			return runtime.object_from_entries_values(runtime.eval_argument_values(args)!)
 		}
 		'is', 'isFrozen', 'isSealed', 'isExtensible' {
-			return call_object_static_values(name, runtime.eval_argument_values(args)!)
+			return runtime.call_object_static_values(name, runtime.eval_argument_values(args)!)
 		}
 		'getOwnPropertyDescriptors' {
 			return runtime.object_get_own_property_descriptors_values_runtime(runtime.eval_argument_values(args)!)
@@ -83,7 +83,7 @@ fn (mut runtime Runtime) call_object_static(name string, args []Expr) !Value {
 	}
 }
 
-fn call_object_static_values(name string, values []Value) !Value {
+fn (mut runtime Runtime) call_object_static_values(name string, values []Value) !Value {
 	return match name {
 		'assign' { object_assign_values(values) }
 		'keys' { object_keys(first_object_static_arg(values, 'Object.keys')!) }
@@ -91,9 +91,9 @@ fn call_object_static_values(name string, values []Value) !Value {
 		'entries' { object_entries(first_object_static_arg(values, 'Object.entries')!) }
 		'is' { object_is_values(values) }
 		'hasOwn' { object_has_own_static_values(values) }
-		'freeze' { object_freeze_values(values) }
-		'seal' { object_seal_values(values) }
-		'preventExtensions' { object_prevent_extensions_values(values) }
+		'freeze' { runtime.object_freeze_values(values) }
+		'seal' { runtime.object_seal_values(values) }
+		'preventExtensions' { runtime.object_prevent_extensions_values(values) }
 		'isFrozen' { object_is_frozen_values(values) }
 		'isSealed' { object_is_sealed_values(values) }
 		'isExtensible' { object_is_extensible_values(values) }
@@ -207,7 +207,8 @@ fn object_key_names(base Value) ![]string {
 			return keys
 		}
 		.set, .map {
-			return []
+			return ordered_property_keys(base,
+				sorted_property_keys(string_property_keys(base.fields)))
 		}
 		.number, .bigint, .boolean, .symbol {
 			return []

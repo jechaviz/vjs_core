@@ -26,7 +26,7 @@ fn (mut runtime Runtime) call_reflect_static_values(name string, values []Value)
 		'defineProperty' { runtime.reflect_define_property_values(values)! }
 		'deleteProperty' { runtime.reflect_delete_property_values(values)! }
 		'isExtensible' { object_is_extensible_values(values) }
-		'preventExtensions' { reflect_prevent_extensions_values(values) }
+		'preventExtensions' { runtime.reflect_prevent_extensions_values(values) }
 		'set' { runtime.reflect_set_values(values)! }
 		'setPrototypeOf' { reflect_set_prototype_of_values(values) }
 		else { error('unsupported Reflect.${name}') }
@@ -67,7 +67,7 @@ fn (mut runtime Runtime) reflect_delete_property(args []Expr, values []Value) !V
 }
 
 fn (mut runtime Runtime) reflect_prevent_extensions(args []Expr, values []Value) !Value {
-	result := object_prevent_extensions_values(values) or { return bool_value(false) }
+	result := runtime.object_prevent_extensions_values(values) or { return bool_value(false) }
 	runtime.assign_reflect_target(args, result)
 	return bool_value(true)
 }
@@ -279,8 +279,8 @@ fn (mut runtime Runtime) reflect_delete_property_values(values []Value) !Value {
 	return bool_value(outcome.ok)
 }
 
-fn reflect_prevent_extensions_values(values []Value) !Value {
-	object_prevent_extensions_values(values) or { return bool_value(false) }
+fn (mut runtime Runtime) reflect_prevent_extensions_values(values []Value) !Value {
+	runtime.object_prevent_extensions_values(values) or { return bool_value(false) }
 	return bool_value(true)
 }
 

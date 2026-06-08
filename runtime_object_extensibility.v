@@ -1,19 +1,19 @@
 module veloscript_core
 
 fn (mut runtime Runtime) object_freeze(args []Expr) !Value {
-	result := object_freeze_values(runtime.eval_argument_values(args)!)!
+	result := runtime.object_freeze_values(runtime.eval_argument_values(args)!)!
 	runtime.assign_object_static_target(args, result)
 	return result
 }
 
 fn (mut runtime Runtime) object_seal(args []Expr) !Value {
-	result := object_seal_values(runtime.eval_argument_values(args)!)!
+	result := runtime.object_seal_values(runtime.eval_argument_values(args)!)!
 	runtime.assign_object_static_target(args, result)
 	return result
 }
 
 fn (mut runtime Runtime) object_prevent_extensions(args []Expr) !Value {
-	result := object_prevent_extensions_values(runtime.eval_argument_values(args)!)!
+	result := runtime.object_prevent_extensions_values(runtime.eval_argument_values(args)!)!
 	runtime.assign_object_static_target(args, result)
 	return result
 }
@@ -24,28 +24,28 @@ fn (mut runtime Runtime) assign_object_static_target(args []Expr, value Value) {
 	}
 }
 
-fn object_freeze_values(values []Value) !Value {
+fn (mut runtime Runtime) object_freeze_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.freeze')!
-	if !is_object_like_prototype(base) {
+	if !is_ecmascript_object_value(base) {
 		return base
 	}
-	return object_extensibility_value(base, false, true, true)
+	return runtime.object_extensibility_value_runtime(base, false, true, true)
 }
 
-fn object_seal_values(values []Value) !Value {
+fn (mut runtime Runtime) object_seal_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.seal')!
-	if !is_object_like_prototype(base) {
+	if !is_ecmascript_object_value(base) {
 		return base
 	}
-	return object_extensibility_value(base, false, true, base.frozen)
+	return runtime.object_extensibility_value_runtime(base, false, true, base.frozen)
 }
 
-fn object_prevent_extensions_values(values []Value) !Value {
+fn (mut runtime Runtime) object_prevent_extensions_values(values []Value) !Value {
 	base := first_object_static_arg(values, 'Object.preventExtensions')!
-	if !is_object_like_prototype(base) {
+	if !is_ecmascript_object_value(base) {
 		return base
 	}
-	return object_extensibility_value(base, false, base.sealed, base.frozen)
+	return runtime.object_extensibility_value_runtime(base, false, base.sealed, base.frozen)
 }
 
 fn object_is_frozen_values(values []Value) Value {
@@ -96,6 +96,28 @@ fn object_extensibility_value(base Value, extensible bool, sealed bool, frozen b
 		has_func_decls: base.has_func_decls
 		body_strict:    base.body_strict
 		has_defaults:   base.has_defaults
+	}
+}
+
+fn (mut runtime Runtime) object_extensibility_value_runtime(base Value, extensible bool, sealed bool, frozen bool) Value {
+	updated := object_extensibility_value(base, extensible, sealed, frozen)
+	return match base.kind {
+		.object {
+			runtime.object_value_preserve_identity(base, updated)
+		}
+		.date {
+			runtime.date_value_preserve_identity(base, updated)
+		}
+		.regexp {
+			runtime.regexp_value_preserve_identity(base, updated)
+		}
+		.proxy {
+			runtime.proxy_value_preserve_identity(base, updated)
+		}
+		else {
+			runtime.sync_identity_aliases(base, updated)
+			updated
+		}
 	}
 }
 

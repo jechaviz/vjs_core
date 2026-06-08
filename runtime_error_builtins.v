@@ -211,7 +211,9 @@ fn (mut runtime Runtime) error_object_value_from_values_js(name string, values [
 
 fn error_object_value_with_options(name string, message Value, options Value) Value {
 	text := if message.kind == .undefined { '' } else { message.display() }
-	return error_object_value_with_message_text(name, text, static_error_options_cause(options))
+	return error_object_value_with_message_text_and_prototype(name, text,
+		static_error_options_cause(options), error_prototype_value(name),
+		message.kind != .undefined)
 }
 
 fn (mut runtime Runtime) error_object_value_with_options_from_js(name string, message Value, options Value) !Value {
@@ -223,24 +225,26 @@ fn (mut runtime Runtime) error_object_value_with_options_from_js(name string, me
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return error_object_value_with_message_text(name, text, cause)
-}
-
-fn error_object_value_with_message_text(name string, text string, cause ErrorCause) Value {
 	return error_object_value_with_message_text_and_prototype(name, text, cause,
-		error_prototype_value(name))
+		error_prototype_value(name), message.kind != .undefined)
 }
 
-fn error_object_value_with_message_text_and_prototype(name string, text string, cause ErrorCause, prototype Value) Value {
+fn error_object_value_with_message_text_and_prototype(name string, text string, cause ErrorCause, prototype Value, include_message bool) Value {
 	mut hidden := map[string]Value{}
+	mut order := []string{}
 	hidden[error_data_key] = bool_value(true)
+	if include_message {
+		hidden['message'] = string_value(text)
+		order << 'message'
+	}
 	if cause.found {
 		hidden['cause'] = cause.value
+		order << 'cause'
 	}
-	return object_value_with_shallow_prototype({
-		'name':    string_value(name)
-		'message': string_value(text)
-	}, hidden, prototype, name)
+	if order.len > 0 {
+		hidden[property_order_storage_key] = property_order_value(order)
+	}
+	return object_value_with_shallow_prototype({}, hidden, prototype, name)
 }
 
 fn (mut runtime Runtime) error_object_value_from_constructor_values(constructor Value, values []Value) !Value {
@@ -262,7 +266,8 @@ fn (mut runtime Runtime) error_object_value_from_constructor_values(constructor 
 		return undefined_value()
 	}
 	prototype := runtime.error_constructor_prototype(constructor, name)
-	return error_object_value_with_message_text_and_prototype(name, text, cause, prototype)
+	return error_object_value_with_message_text_and_prototype(name, text, cause, prototype,
+		message.kind != .undefined)
 }
 
 fn (runtime Runtime) error_constructor_prototype(constructor Value, name string) Value {
@@ -403,13 +408,14 @@ fn is_error_prototype_native(name string) bool {
 	return name.starts_with('Error.prototype.')
 }
 
-fn (mut runtime Runtime) call_error_prototype_native_values(name string, receiver Value, values []Value) !Value {
+fn (mut runtime Runtime) call_error_prototype_native_values(func Value, name string, receiver Value, values []Value) !Value {
 	if name == 'get.stack' {
 		return runtime.error_stack_getter(receiver)
 	}
 	if name == 'set.stack' {
 		value := if values.len > 0 { values[0] } else { undefined_value() }
-		return runtime.error_stack_setter(receiver, value)
+		realm := if func.number == 1 { other_realm_name } else { default_realm_name }
+		return runtime.error_stack_setter(receiver, value, realm)
 	}
 	if !is_constructor_return_object(receiver) {
 		return runtime.throw_type_error('Error.prototype.${name} receiver is not an object')
@@ -470,19 +476,21 @@ fn aggregate_error_object_value(errors []Value, message Value, options Value) Va
 }
 
 fn aggregate_error_object_value_with_message_text(errors []Value, message string, cause ErrorCause, include_message bool, prototype Value) Value {
-	mut fields := {
-		'name':   string_value('AggregateError')
-		'errors': array_value(errors)
-	}
-	if include_message {
-		fields['message'] = string_value(message)
-	}
 	mut hidden := map[string]Value{}
+	mut order := []string{}
 	hidden[error_data_key] = bool_value(true)
+	if include_message {
+		hidden['message'] = string_value(message)
+		order << 'message'
+	}
+	hidden['errors'] = array_value(errors)
+	order << 'errors'
 	if cause.found {
 		hidden['cause'] = cause.value
+		order << 'cause'
 	}
-	return object_value_with_shallow_prototype(fields, hidden, prototype, 'AggregateError')
+	hidden[property_order_storage_key] = property_order_value(order)
+	return object_value_with_shallow_prototype({}, hidden, prototype, 'AggregateError')
 }
 
 fn (mut runtime Runtime) error_message_text(message Value) !string {

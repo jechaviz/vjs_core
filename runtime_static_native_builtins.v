@@ -102,7 +102,7 @@ fn (mut runtime Runtime) call_static_native_function_values(name string, args []
 		if method == 'fromEntries' {
 			return runtime.object_from_entries_values(args)
 		}
-		return call_object_static_values(method, args)
+		return runtime.call_object_static_values(method, args)
 	}
 	if name.starts_with('Map.') {
 		return runtime.call_map_static_values(name.all_after('Map.'), args)

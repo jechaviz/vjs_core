@@ -2,7 +2,7 @@ module veloscript_core
 
 fn own_property(base Value, key string) OwnProperty {
 	match base.kind {
-		.object, .promise, .date {
+		.object, .promise, .date, .set, .map {
 			writable, configurable := object_own_property_descriptor_flags(base)
 			getter := base.hidden[accessor_get_key(key)] or { undefined_value() }
 			setter := base.hidden[accessor_set_key(key)] or { undefined_value() }
@@ -440,7 +440,7 @@ fn own_property(base Value, key string) OwnProperty {
 fn own_property_names(base Value) ![]string {
 	mut keys := object_key_names(base)!
 	match base.kind {
-		.object, .func, .native_func, .regexp, .date, .promise {
+		.object, .func, .native_func, .regexp, .date, .set, .map, .promise {
 			mut index := property_key_index_for(keys)
 			if base.kind == .regexp {
 				append_unique_property_key(mut keys, 'lastIndex', mut index)
