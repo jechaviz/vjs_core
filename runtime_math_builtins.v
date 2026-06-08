@@ -60,7 +60,7 @@ fn (mut runtime Runtime) call_math_values(name string, values []Value) !Value {
 		'cos' { number_value(math.cos(math_arg(values, 0))) }
 		'cosh' { number_value(math.cosh(math_arg(values, 0))) }
 		'exp' { number_value(math.exp(math_arg(values, 0))) }
-		'expm1' { number_value(math.expm1(math_arg(values, 0))) }
+		'expm1' { number_value(math_expm1_value(math_arg(values, 0))) }
 		'fround' { number_value(math_fround_value(math_arg(values, 0))) }
 		'log' { number_value(math.log(math_arg(values, 0))) }
 		'log1p' { number_value(math.log1p(math_arg(values, 0))) }
@@ -187,6 +187,19 @@ fn sign_js_number(value f64) f64 {
 		return -1.0
 	}
 	return 1.0
+}
+
+fn math_expm1_value(value f64) f64 {
+	if is_nan_number(value) || value == 0 {
+		return value
+	}
+	if value == math.inf(-1) {
+		return -1.0
+	}
+	if value == math.inf(1) {
+		return math.inf(1)
+	}
+	return math.expm1(value)
 }
 
 fn math_fround_value(value f64) f64 {

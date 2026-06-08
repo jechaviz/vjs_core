@@ -22,10 +22,10 @@ fn test_runtime_more_modern_math_helpers() {
 }
 
 fn test_runtime_math_trig_log_and_exp_helpers() {
-	result := run('Math.sin(0) + ":" + Math.cos(0) + ":" + Math.tan(0) + ":" + Math.log(1) + ":" + Math.log2(8) + ":" + Math.log10(100) + ":" + Math.exp(0) + ":" + Math.expm1(0) + ":" + Math.log1p(0) + ":" + Math.acos(1) + ":" + Math.asin(0) + ":" + Math.atan(0) + ":" + (Math.atan2(0, -1) > 3);',
+	result := run('Math.sin(0) + ":" + Math.cos(0) + ":" + Math.tan(0) + ":" + Math.log(1) + ":" + Math.log2(8) + ":" + Math.log10(100) + ":" + Math.exp(0) + ":" + Math.expm1(0) + ":" + Object.is(Math.expm1(-0), -0) + ":" + Math.expm1(-Infinity) + ":" + String(Math.expm1(Infinity)) + ":" + String(Math.expm1(NaN)) + ":" + Math.log1p(0) + ":" + Math.acos(1) + ":" + Math.asin(0) + ":" + Math.atan(0) + ":" + (Math.atan2(0, -1) > 3);',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '0:1:0:0:3:2:1:0:0:0:0:0:true'
+	assert result.value.display() == '0:1:0:0:3:2:1:0:true:-1:Infinity:NaN:0:0:0:0:true'
 }
 
 fn test_runtime_math_hyperbolic_and_fround_helpers() {
