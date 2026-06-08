@@ -352,7 +352,7 @@ fn error_prototype_reference_property_value(value Value, key string) Value {
 		return undefined_value()
 	}
 	return match key {
-		'constructor' { object_property_lookup(value, 'constructor') }
+		'constructor' { global_native_function(value.text) }
 		'message' { string_value('') }
 		'name' { string_value(value.text) }
 		'toString' { error_prototype_native_function('toString', 0) }
