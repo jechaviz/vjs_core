@@ -22,3 +22,10 @@ fn test_runtime_date_utc_uses_canonical_precision_for_large_finite_parts() {
 	assert result.ok, result.error
 	assert result.value.display() == '29312:34447360'
 }
+
+fn test_runtime_date_to_primitive_is_generic_ordinary_to_primitive() {
+	source := 'var log = []; var stringFirst = { get valueOf() { log.push("get valueOf"); }, toString: function() { log.push("toString"); return "s"; } }; var numberFirst = { valueOf: function() { log.push("valueOf"); return 7; }, get toString() { log.push("get toString"); } }; var fallback = { valueOf: null, toString: function() { log.push("fallback"); return "f"; } }; [Date.prototype[Symbol.toPrimitive].call(stringFirst, "default"), Date.prototype[Symbol.toPrimitive].call(numberFirst, "number"), Date.prototype[Symbol.toPrimitive].call(fallback, "number"), log.join(",")].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 's:7:f:toString,valueOf,fallback'
+}

@@ -126,14 +126,14 @@ fn (mut runtime Runtime) call_date_prototype_native_values(name string, receiver
 	if name == 'toJSON' {
 		return runtime.date_to_json_value(receiver)
 	}
+	if name == date_symbol_to_primitive_native_name {
+		return runtime.date_to_primitive_value(receiver, values)
+	}
 	if receiver.kind != .date {
 		runtime.throwing = true
 		runtime.throw_value = error_object_value('TypeError',
 			string_value('Date.prototype.${name} receiver is not a Date'))
 		return undefined_value()
-	}
-	if name == date_symbol_to_primitive_native_name {
-		return runtime.date_to_primitive_value(receiver, values)
 	}
 	if name == 'toISOString' && is_nan_number(receiver.number) {
 		return runtime.throw_js_error('RangeError', 'Invalid Date')

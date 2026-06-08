@@ -11,12 +11,13 @@ fn date_symbol_to_primitive_member_value() Value {
 }
 
 fn (mut runtime Runtime) date_to_primitive_value(receiver Value, values []Value) !Value {
+	if !is_ecmascript_object_value(receiver) {
+		return runtime.throw_type_error('Date.prototype[Symbol.toPrimitive] receiver is not object')
+	}
 	hint := if values.len > 0 && values[0].kind == .str { values[0].text } else { '' }
 	if hint !in ['default', 'number', 'string'] {
 		return runtime.throw_type_error('Date.prototype[Symbol.toPrimitive] hint is invalid')
 	}
-	if hint == 'number' {
-		return number_value(receiver.number)
-	}
-	return runtime.call_date_member('toString', receiver, []Expr{})
+	ordinary_hint := if hint == 'number' { 'number' } else { 'string' }
+	return runtime.ordinary_to_primitive_value(receiver, ordinary_hint)
 }
