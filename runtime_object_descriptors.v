@@ -237,6 +237,10 @@ fn own_property(base Value, key string) OwnProperty {
 			}
 		}
 		.func, .native_func {
+			restricted_property := function_restricted_accessor_own_property(base, key)
+			if restricted_property.exists {
+				return restricted_property
+			}
 			function_metadata := function_lazy_metadata_property_value(base, key)
 			if function_metadata.kind != .undefined {
 				return OwnProperty{

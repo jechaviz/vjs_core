@@ -101,6 +101,25 @@ fn function_prototype_restricted_accessor_name(key string) bool {
 	return key == 'caller' || key == 'arguments'
 }
 
+fn function_restricted_accessor_read(value Value, key string) bool {
+	return value.kind in [.func, .native_func] && function_prototype_restricted_accessor_name(key)
+		&& function_uses_restricted_caller_accessor(value)
+}
+
+fn function_restricted_accessor_own_property(base Value, key string) OwnProperty {
+	if !function_restricted_accessor_read(base, key) {
+		return OwnProperty{}
+	}
+	thrower := restricted_function_thrower_value()
+	return OwnProperty{
+		exists:       true
+		get:          thrower
+		set:          thrower
+		configurable: true
+		accessor:     true
+	}
+}
+
 fn function_prototype_restricted_accessor_storage_key(key string) bool {
 	return key == accessor_get_key('caller') || key == accessor_set_key('caller')
 		|| key == accessor_get_key('arguments') || key == accessor_set_key('arguments')
