@@ -38,6 +38,9 @@ fn (mut runtime Runtime) call_json_static_values(name string, values []Value) !V
 }
 
 fn (mut runtime Runtime) json_raw_value(raw string) !Value {
+	if raw == '' || json_raw_text_has_illegal_boundary(raw) {
+		return runtime.throw_syntax_error('JSON.rawJSON invalid raw JSON boundary')
+	}
 	parsed := parse_json_value(raw) or {
 		return runtime.throw_syntax_error('JSON.rawJSON ${err.msg()}')
 	}
@@ -54,4 +57,13 @@ fn (mut runtime Runtime) json_raw_value(raw string) !Value {
 fn is_json_raw_value(value Value) bool {
 	return value.kind == .object && value.text == 'JSONRaw'
 		&& object_property_lookup(value, json_raw_brand_key).truthy()
+}
+
+fn json_raw_text_has_illegal_boundary(raw string) bool {
+	return json_raw_boundary_char_is_illegal(raw[0])
+		|| json_raw_boundary_char_is_illegal(raw[raw.len - 1])
+}
+
+fn json_raw_boundary_char_is_illegal(ch u8) bool {
+	return ch == `\t` || ch == `\n` || ch == `\r` || ch == ` `
 }

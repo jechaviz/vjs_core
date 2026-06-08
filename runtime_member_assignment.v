@@ -92,9 +92,11 @@ fn (mut runtime Runtime) assign_global_object_member(name string, base Value, pr
 	if !object_allows_property_write(target, property) {
 		return
 	}
+	existed := own_property(target, property).exists
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
+	append_property_order(mut hidden, property, existed)
 	if is_private_name(property) || global_object_assignment_prefers_hidden(target, property)
 		|| property in hidden {
 		hidden[property] = value
@@ -145,9 +147,11 @@ fn (mut runtime Runtime) value_with_assigned_own_property(base Value, property s
 	if base.kind == .array && (property == 'length' || is_array_index_property_key(property)) {
 		return value_with_member_property(base, property, value)
 	}
+	existed := own_property(base, property).exists
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
+	append_property_order(mut hidden, property, existed)
 	if property in hidden {
 		hidden[property] = value
 	} else {
@@ -167,9 +171,11 @@ fn (mut runtime Runtime) assign_named_object_member(name string, base Value, pro
 	if !object_allows_property_write(target, property) {
 		return
 	}
+	existed := own_property(target, property).exists
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
+	append_property_order(mut hidden, property, existed)
 	if runtime.policy.test262_harness_accelerators && name == 'assert' {
 		if native := test262_native_assert_member(property) {
 			hidden[property] = native
@@ -210,9 +216,11 @@ fn (mut runtime Runtime) assign_named_own_member(name string, base Value, proper
 	if !object_allows_property_write(target, property) {
 		return
 	}
+	existed := own_property(target, property).exists
 	mut fields := target.fields.clone()
 	mut hidden := target.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
+	append_property_order(mut hidden, property, existed)
 	if property == 'prototype' || property in hidden
 		|| global_object_assignment_prefers_hidden(target, property) {
 		hidden[property] = value
@@ -234,6 +242,7 @@ fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, pro
 	if !object_allows_property_write(base, property) {
 		return
 	}
+	existed := own_property(base, property).exists
 	if property == 'lastIndex' {
 		runtime.assign_name(name, runtime.regexp_value_preserve_identity(base, regexp_with_last_index(base,
 			int(to_number(value)))))
@@ -242,6 +251,7 @@ fn (mut runtime Runtime) assign_named_regexp_member(name string, base Value, pro
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
 	hidden.delete(lazy_deleted_key(property))
+	append_property_order(mut hidden, property, existed)
 	if is_private_name(property) {
 		hidden[property] = value
 	} else if property in hidden {

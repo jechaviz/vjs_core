@@ -299,9 +299,7 @@ fn (mut runtime Runtime) assign_named_array_property(name string, base Value, ke
 	existed := own_property(base, key).exists
 	mut fields := base.fields.clone()
 	mut hidden := base.hidden.clone()
-	if is_typed_array_value(base) {
-		append_property_order(mut hidden, key, existed)
-	}
+	append_property_order(mut hidden, key, existed)
 	if key in hidden {
 		hidden[key] = value
 	} else {

@@ -186,6 +186,7 @@ fn object_define_property_values(values []Value) !Value {
 		} else if existed && current.accessor && current.set.kind != .undefined {
 			hidden[accessor_set_key(key)] = current.set
 		}
+		append_property_order(mut hidden, key, existed)
 		return object_define_property_result(target, fields, hidden, key)
 	}
 	current := own_property(target, key)
@@ -212,9 +213,7 @@ fn object_define_property_values(values []Value) !Value {
 		hidden[key] = stored_value
 		fields.delete(key)
 	}
-	if is_typed_array_value(target) {
-		append_property_order(mut hidden, key, existed)
-	}
+	append_property_order(mut hidden, key, existed)
 	return object_define_property_result(target, fields, hidden, key)
 }
 
