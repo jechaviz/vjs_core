@@ -283,9 +283,13 @@ fn (mut parser JsonParser) consume_if(expected u8) bool {
 }
 
 fn (mut parser JsonParser) skip_ws() {
-	for !parser.done() && parser.text[parser.index] <= ` ` {
+	for !parser.done() && json_is_whitespace(parser.text[parser.index]) {
 		parser.index++
 	}
+}
+
+fn json_is_whitespace(ch u8) bool {
+	return ch == ` ` || ch == 0x09 || ch == 0x0a || ch == 0x0d
 }
 
 fn (parser JsonParser) done() bool {

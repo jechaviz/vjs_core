@@ -12,14 +12,14 @@ fn json_parse_source_key(key string) string {
 }
 
 fn (mut runtime Runtime) json_parse_values(values []Value) !Value {
-	if values.len == 0 {
-		return error('JSON.parse requires an argument')
-	}
-	text := runtime.to_js_string_value(values[0])!
+	input := if values.len > 0 { values[0] } else { undefined_value() }
+	text := runtime.to_js_string_value(input)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	parsed := parse_json_value_with_source(text) or { return error('JSON.parse ${err.msg()}') }
+	parsed := parse_json_value_with_source(text) or {
+		return runtime.throw_syntax_error('JSON.parse ${err.msg()}')
+	}
 	reviver := if values.len > 1 { values[1] } else { undefined_value() }
 	if !is_callable(reviver) {
 		return parsed.value

@@ -1,17 +1,29 @@
 module veloscript_core
 
 fn test_runtime_json_parse_invalid_input_fails_clearly() {
-	result := run('JSON.parse("{bad}");', empty_dom(), strict_policy())
-	assert !result.ok
-	assert result.error.contains('JSON')
+	source := 'var caught = ""; try { JSON.parse("{bad}"); } catch (e) { caught = e.name + ":" + (e instanceof SyntaxError); } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'SyntaxError:true'
 }
 
 fn test_runtime_json_parse_rejects_invalid_number_grammar() {
 	for source in ['01', '1.', '1e', '-'] {
-		result := run('JSON.parse("${source}");', empty_dom(), strict_policy())
-		assert !result.ok
-		assert result.error.contains('JSON')
+		result := run('var caught = ""; try { JSON.parse("${source}"); } catch (e) { caught = e.name + ":" + (e instanceof SyntaxError); } caught;',
+			empty_dom(), strict_policy())
+		assert result.ok
+		assert result.value.display() == 'SyntaxError:true'
 	}
+}
+
+fn test_runtime_json_parse_uses_exact_json_whitespace() {
+	valid := run('JSON.parse(" \\t\\n\\r123");', empty_dom(), strict_policy())
+	assert valid.ok
+	assert valid.value.display() == '123'
+	invalid := run("var caught = ''; try { JSON.parse('\\u000c1234'); } catch (e) { caught = e.name + ':' + (e instanceof SyntaxError); } caught;",
+		empty_dom(), strict_policy())
+	assert invalid.ok
+	assert invalid.value.display() == 'SyntaxError:true'
 }
 
 fn test_runtime_json_parse_accepts_fraction_and_exponent_numbers() {
