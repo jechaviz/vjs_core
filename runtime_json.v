@@ -17,13 +17,15 @@ fn (mut runtime Runtime) call_json_static_values(name string, values []Value) !V
 			}
 			replacer := if values.len > 1 { values[1] } else { undefined_value() }
 			space := if values.len > 2 { values[2] } else { undefined_value() }
-			return stringify_json_value(values[0], replacer, space)!
+			return runtime.stringify_json_value(values[0], replacer, space)!
 		}
 		'rawJSON' {
-			if values.len == 0 {
-				return error('JSON.rawJSON requires an argument')
+			input := if values.len > 0 { values[0] } else { undefined_value() }
+			raw := runtime.to_js_string_value(input)!
+			if runtime.throwing {
+				return undefined_value()
 			}
-			return json_raw_value(to_js_string(values[0]))!
+			return runtime.json_raw_value(raw)
 		}
 		'isRawJSON' {
 			value := if values.len > 0 { values[0] } else { undefined_value() }
@@ -35,10 +37,12 @@ fn (mut runtime Runtime) call_json_static_values(name string, values []Value) !V
 	}
 }
 
-fn json_raw_value(raw string) !Value {
-	parsed := parse_json_value(raw) or { return error('JSON.rawJSON ${err.msg()}') }
+fn (mut runtime Runtime) json_raw_value(raw string) !Value {
+	parsed := parse_json_value(raw) or {
+		return runtime.throw_syntax_error('JSON.rawJSON ${err.msg()}')
+	}
 	if parsed.kind == .object || parsed.kind == .array {
-		return error('JSON.rawJSON requires primitive JSON text')
+		return runtime.throw_syntax_error('JSON.rawJSON requires primitive JSON text')
 	}
 	return object_value_with_hidden({
 		'rawJSON': string_value(raw)

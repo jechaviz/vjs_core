@@ -523,9 +523,15 @@ fn own_accessor_getter_value(base Value, key string) ?Value {
 }
 
 fn (mut runtime Runtime) object_set_property_value(base Value, key string, value Value) !bool {
-	setter := object_property_lookup(base, accessor_set_key(key))
-	if is_callable(setter) {
-		runtime.call_callable_value(setter, [value], base)!
+	own := own_property(base, key)
+	if own.exists {
+		if !own.accessor {
+			return false
+		}
+		if is_callable(own.set) {
+			runtime.call_callable_value(own.set, [value], base)!
+			return true
+		}
 		return true
 	}
 	if prototype := runtime.live_stored_prototype(base) {
@@ -542,14 +548,19 @@ fn (mut runtime Runtime) object_set_property_value(base Value, key string, value
 	if virtual_getter_only_accessor_property(base, key) {
 		return true
 	}
-	getter := object_property_lookup(base, accessor_get_key(key))
-	return getter.kind != .undefined
+	return false
 }
 
 fn (mut runtime Runtime) object_set_property_value_with_receiver(base Value, key string, value Value, receiver Value) !bool {
-	setter := object_property_lookup(base, accessor_set_key(key))
-	if is_callable(setter) {
-		runtime.call_callable_value(setter, [value], receiver)!
+	own := own_property(base, key)
+	if own.exists {
+		if !own.accessor {
+			return false
+		}
+		if is_callable(own.set) {
+			runtime.call_callable_value(own.set, [value], receiver)!
+			return true
+		}
 		return true
 	}
 	if prototype := runtime.live_stored_prototype(base) {
@@ -566,6 +577,5 @@ fn (mut runtime Runtime) object_set_property_value_with_receiver(base Value, key
 	if virtual_getter_only_accessor_property(base, key) {
 		return true
 	}
-	getter := object_property_lookup(base, accessor_get_key(key))
-	return getter.kind != .undefined
+	return false
 }
