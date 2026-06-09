@@ -20,3 +20,10 @@ fn test_runtime_number_static_aliases_and_prototype_value() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true:true:0:[object Number]'
 }
+
+fn test_runtime_number_to_exponential_canonical_edges() {
+	source := 'var range = ""; try { (3).toExponential(-1); } catch (e) { range = e.name; } [(Infinity).toExponential(1000), NaN.toExponential(Infinity), (123.456).toExponential(3), range].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'Infinity:NaN:1.235e+2:RangeError'
+}

@@ -12,6 +12,10 @@ fn number_to_fixed_decimal_text(number f64, digits int) string {
 }
 
 fn number_scaled_fixed_integer_text(number f64, digits int) string {
+	return number_scaled_decimal_integer_text(number, digits)
+}
+
+fn number_scaled_decimal_integer_text(number f64, decimal_exponent int) string {
 	if number == 0 {
 		return '0'
 	}
@@ -24,12 +28,36 @@ fn number_scaled_fixed_integer_text(number f64, digits int) string {
 		mantissa = (u64(1) << 52) | fraction
 		binary_exponent = exponent_bits - 1023 - 52
 	}
-	mut scaled := number_decimal_mul_pow5(mantissa.str(), digits)
-	shift := binary_exponent + digits
+	if decimal_exponent < 0 {
+		return number_scaled_negative_decimal_integer_text(mantissa, binary_exponent,
+			-decimal_exponent)
+	}
+	mut scaled := number_decimal_mul_pow5(mantissa.str(), decimal_exponent)
+	shift := binary_exponent + decimal_exponent
 	if shift >= 0 {
 		return number_decimal_mul_pow2(scaled, shift)
 	}
 	return number_decimal_round_div_pow2(scaled, -shift)
+}
+
+fn number_scaled_negative_decimal_integer_text(mantissa u64, binary_exponent int, decimal_shift int) string {
+	mut numerator := mantissa.str()
+	mut denominator := '1' + '0'.repeat(decimal_shift)
+	if binary_exponent >= 0 {
+		numerator = number_decimal_mul_pow2(numerator, binary_exponent)
+	} else {
+		denominator = number_decimal_mul_pow2(denominator, -binary_exponent)
+	}
+	return number_decimal_round_div_text(numerator, denominator)
+}
+
+fn number_decimal_round_div_text(numerator string, denominator string) string {
+	quotient, remainder := bigint_decimal_div_mod_text(numerator, denominator) or { return '0' }
+	twice_remainder := bigint_decimal_mul_text(remainder, '2')
+	if bigint_decimal_compare_text(twice_remainder, denominator) >= 0 {
+		return bigint_decimal_add_text(quotient, '1')
+	}
+	return quotient
 }
 
 fn number_decimal_mul_pow5(text string, exponent int) string {

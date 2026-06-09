@@ -3,6 +3,8 @@ module veloscript_core
 import math
 import strconv
 
+const unspecified_exponential_digits = -101
+
 fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr) !Value {
 	return match name {
 		'toString' {
@@ -26,11 +28,14 @@ fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr
 			string_value(number_to_fixed_text(base, digits)!)
 		}
 		'toExponential' {
-			digits := runtime.number_format_digits(args, -1)!
+			digits := runtime.number_format_digits(args, unspecified_exponential_digits)!
 			if runtime.throwing {
 				return undefined_value()
 			}
-			string_value(number_to_exponential_text(base, digits)!)
+			text := number_to_exponential_text(base, digits) or {
+				return runtime.throw_js_error('RangeError', err.msg())
+			}
+			string_value(text)
 		}
 		'toPrecision' {
 			precision := runtime.number_precision_arg(args)!
@@ -87,11 +92,14 @@ fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiv
 			string_value(number_to_fixed_text(number, digits)!)
 		}
 		'toExponential' {
-			digits := runtime.number_format_digits_value(values, -1)!
+			digits := runtime.number_format_digits_value(values, unspecified_exponential_digits)!
 			if runtime.throwing {
 				return undefined_value()
 			}
-			string_value(number_to_exponential_text(number, digits)!)
+			text := number_to_exponential_text(number, digits) or {
+				return runtime.throw_js_error('RangeError', err.msg())
+			}
+			string_value(text)
 		}
 		'toPrecision' {
 			precision := runtime.number_precision_value(values)!
@@ -258,22 +266,19 @@ fn number_to_fixed_text(value Value, digits int) !string {
 }
 
 fn number_to_exponential_text(value Value, digits int) !string {
-	if digits < -1 || digits > 100 {
-		return error('Number.prototype.toExponential digits out of range')
-	}
 	if !is_finite_number(value.number) {
 		return value.display()
+	}
+	if digits != unspecified_exponential_digits && (digits < 0 || digits > 100) {
+		return error('Number.prototype.toExponential digits out of range')
 	}
 	if value.number == 0 {
 		return zero_exponential_text(digits)
 	}
-	text := if digits < 0 {
+	text := if digits == unspecified_exponential_digits {
 		strconv.ftoa_64(value.number)
 	} else {
-		strconv.format_es(value.number, strconv.BF_param{
-			len1:     digits
-			positive: value.number >= 0
-		})
+		number_to_exponential_decimal_text(value.number, digits)
 	}
 	return normalize_js_exponent(text)
 }
@@ -301,6 +306,25 @@ fn zero_exponential_text(digits int) string {
 		return '0e+0'
 	}
 	return '0.' + '0'.repeat(digits) + 'e+0'
+}
+
+fn number_to_exponential_decimal_text(number f64, digits int) string {
+	sign := if number < 0 { '-' } else { '' }
+	absolute := abs_number(number)
+	mut exponent := int(math.floor(math.log10(absolute)))
+	mut scaled := number_scaled_decimal_integer_text(absolute, digits - exponent)
+	expected_len := digits + 1
+	if scaled.len > expected_len {
+		exponent += scaled.len - expected_len
+		scaled = scaled[..expected_len]
+	}
+	if scaled.len < expected_len {
+		scaled = '0'.repeat(expected_len - scaled.len) + scaled
+	}
+	mantissa := if digits == 0 { scaled[..1] } else { scaled[..1] + '.' + scaled[1..] }
+	exponent_sign := if exponent < 0 { '-' } else { '+' }
+	exponent_text := if exponent < 0 { (-exponent).str() } else { exponent.str() }
+	return sign + mantissa + 'e' + exponent_sign + exponent_text
 }
 
 fn normalize_js_exponent(text string) string {
