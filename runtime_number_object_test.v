@@ -55,3 +55,10 @@ fn test_runtime_number_to_precision_canonical_edges() {
 	assert result.ok, result.error
 	assert result.value.display() == 'Infinity:NaN:1e+1:1.0e+2:1.23449999999999996e+27:9.999999999999999e-22:RangeError:RangeError'
 }
+
+fn test_runtime_number_to_string_radix_canonical_range() {
+	source := 'var low = ""; var high = ""; var zero = ""; try { (3).toString(1); } catch (e) { low = e.name; } try { (3).toString(37); } catch (e) { high = e.name; } try { (3).toString(null); } catch (e) { zero = e.name; } [(31).toString(15.9), (31).toString("16"), low, high, zero].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '21:1f:RangeError:RangeError:RangeError'
+}

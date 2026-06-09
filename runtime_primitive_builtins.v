@@ -13,7 +13,9 @@ struct NumberPrecisionArg {
 fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr) !Value {
 	return match name {
 		'toString' {
-			radix := runtime.number_radix_arg(args)!
+			radix := runtime.number_radix_arg(args) or {
+				return runtime.throw_js_error('RangeError', err.msg())
+			}
 			if runtime.throwing {
 				return undefined_value()
 			}
@@ -83,7 +85,9 @@ fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiv
 	number := runtime.number_prototype_receiver_value(receiver, name)!
 	return match name {
 		'toString' {
-			radix := runtime.number_radix_value(values)!
+			radix := runtime.number_radix_value(values) or {
+				return runtime.throw_js_error('RangeError', err.msg())
+			}
 			if runtime.throwing {
 				return undefined_value()
 			}
@@ -238,7 +242,7 @@ fn (mut runtime Runtime) number_radix_from_value(value Value) !int {
 	if runtime.throwing {
 		return 10
 	}
-	radix := int(number)
+	radix := number_to_integer_or_infinity_int(number)
 	if radix < 2 || radix > 36 {
 		return error('Number.prototype.toString radix out of range')
 	}
