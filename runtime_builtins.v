@@ -111,11 +111,7 @@ fn (mut runtime Runtime) call_object_static_values(name string, values []Value) 
 }
 
 fn (mut runtime Runtime) object_assign(args []Expr) !Value {
-	target := object_assign_values(runtime.eval_argument_values(args)!)!
-	if args[0].kind == .identifier {
-		runtime.assign_name(args[0].value, target)
-	}
-	return target
+	return runtime.object_assign_from_args(args)
 }
 
 fn (mut runtime Runtime) call_object_member(name string, base Value, args []Expr) !Value {

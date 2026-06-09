@@ -258,7 +258,7 @@ fn (mut runtime Runtime) proxy_get_own_property_descriptor(base Value, key strin
 	handler := proxy_handler(base)
 	trap := runtime.proxy_trap_value(handler, 'getOwnPropertyDescriptor')!
 	if is_proxy_trap_callable(trap) {
-		return runtime.call_proxy_trap_value(trap, [target, string_value(key)])
+		return runtime.call_proxy_trap_value(trap, [target, proxy_property_key_value(key)])
 	}
 	if target.kind == .proxy {
 		return runtime.proxy_get_own_property_descriptor(target, key)
@@ -355,6 +355,9 @@ fn (mut runtime Runtime) proxy_own_keys(base Value) ![]Value {
 	trap := runtime.proxy_trap_value(handler, 'ownKeys')!
 	if is_proxy_trap_callable(trap) {
 		keys := runtime.call_proxy_trap_value(trap, [target])!
+		if runtime.throwing {
+			return []Value{}
+		}
 		if keys.kind != .array {
 			return error('Proxy ownKeys trap must return an array')
 		}

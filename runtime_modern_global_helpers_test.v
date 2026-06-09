@@ -21,6 +21,55 @@ fn test_runtime_object_assign_boolean_target_matches_test262_assert() {
 	assert result.value.display() == 'ok'
 }
 
+fn test_runtime_object_assign_nullish_target_throws_js_type_error() {
+	source := 'var a = ""; try { Object.assign(null, {a: 1}); } catch (error) { a = error.name; } var b = ""; try { Object.assign(undefined, {a: 1}); } catch (error) { b = error.name; } a + ":" + b;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:TypeError'
+}
+
+fn test_runtime_object_assign_string_target_readonly_index_throws() {
+	source := 'var name = "none"; try { Object.assign("a", [1]); } catch (error) { name = error.name; } name;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError'
+}
+
+fn test_runtime_object_assign_array_target_preserves_identity() {
+	source := 'var target = [7, 8, 9]; var result = Object.assign(target, [1]); var first = (result === target) + ":" + target.join(","); var sparse = []; sparse[2] = 3; result = Object.assign(target, sparse); var second = target.length + ":" + target[2]; result = Object.assign(target, {length: 1}); first + ":" + second + ":" + target.length + ":" + target[0] + ":" + (result === target);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:1,8,9:3:3:1:1:true'
+}
+
+fn test_runtime_object_assign_getter_source_abrupt_completion() {
+	source := 'var caught = ""; var source = { get attr() { throw new Test262Error(); } }; try { Object.assign({}, source); } catch (error) { caught = "caught"; } caught;'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'caught'
+}
+
+fn test_runtime_object_assign_source_string_keys_before_symbols() {
+	source := 'var log = []; var sym1 = Symbol("x"); var sym2 = Symbol("y"); var source = {}; Object.defineProperty(source, sym1, { get: function() { log.push("get sym(x)"); }, enumerable: true, configurable: true }); Object.defineProperty(source, "a", { get: function() { log.push("get a"); }, enumerable: true, configurable: true }); Object.defineProperty(source, sym2, { get: function() { log.push("get sym(y)"); }, enumerable: true, configurable: true }); Object.defineProperty(source, "b", { get: function() { log.push("get b"); }, enumerable: true, configurable: true }); Object.assign({}, source); log.join("|");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'get a|get b|get sym(x)|get sym(y)'
+}
+
+fn test_runtime_object_assign_proxy_own_keys_preserve_array_target_order() {
+	source := 'var target = [1, undefined, 0]; var source = new Proxy({ length: 0, 1: 9 }, { ownKeys: function() { return ["length", "1"]; } }); var result = Object.assign(target, source); result.length + ":" + result[0] + ":" + result[1] + ":" + (result === target);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:undefined:9:true'
+}
+
+fn test_runtime_object_assign_proxy_descriptor_receives_symbol_key() {
+	source := 'var sym = Symbol(); var keys = []; var source = new Proxy({}, { getOwnPropertyDescriptor: function(target, key) { keys.push(key); }, ownKeys: function() { return [sym, "foo", "0"]; } }); Object.assign({}, source); (keys[0] === sym) + ":" + keys[1] + ":" + keys[2];'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:foo:0'
+}
+
 fn test_parser_keeps_member_call_arguments_in_source_order() {
 	program := parse('assert.sameValue(result.valueOf(), true, "message");') or {
 		assert false, err.msg()
