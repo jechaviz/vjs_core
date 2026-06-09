@@ -10,6 +10,9 @@ struct AssignmentRef {
 }
 
 fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if target.kind == .object || target.kind == .array {
 		runtime.bind_pattern(target, value, false)!
 		return value
@@ -36,7 +39,13 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 
 fn (mut runtime Runtime) assign_expr(target Expr, value_expr Expr) !Value {
 	value := runtime.eval_expr(value_expr)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	result := runtime.assign(target, value)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	runtime.record_member_assignment_ref(target, value_expr)!
 	return result
 }

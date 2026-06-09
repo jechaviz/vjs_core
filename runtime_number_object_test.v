@@ -27,3 +27,24 @@ fn test_runtime_number_to_exponential_canonical_edges() {
 	assert result.ok, result.error
 	assert result.value.display() == 'Infinity:NaN:1.235e+2:RangeError'
 }
+
+fn test_runtime_number_format_digits_to_integer_or_infinity() {
+	source := 'var fixedRange = ""; try { (3).toFixed(101); } catch (e) { fixedRange = e.name; } var nanRange = ""; try { (new Number("a")).toFixed(Infinity); } catch (e) { nanRange = e.name; } [fixedRange, (123.456).toExponential(NaN), (new Number(1)).toFixed("some string"), (3).toFixed(-0.1), (3).toFixed(100).length, nanRange].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError:1e+2:1:3:102:RangeError'
+}
+
+fn test_runtime_number_to_fixed_exact_integer_text() {
+	source := '(1000000000000000128).toString() + ":" + (1000000000000000128).toFixed(0);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1000000000000000100:1000000000000000128'
+}
+
+fn test_runtime_number_to_string_thresholds() {
+	source := '[(1000000000000000128).toString(), (1e21).toString(), (0.000001).toString(), (0.0000001).toString()].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '1000000000000000100:1e+21:0.000001:1e-7'
+}

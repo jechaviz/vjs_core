@@ -25,6 +25,13 @@ fn test_runtime_strict_function_allows_declared_assignment() {
 	assert result.value.display() == '2'
 }
 
+fn test_runtime_strict_assignment_keeps_rhs_abrupt_completion() {
+	source := '"use strict"; var caught = ""; try { missing = (3).toFixed(101); } catch (e) { caught = e.name; } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'RangeError'
+}
+
 fn test_runtime_function_created_in_strict_script_preserves_strict_this() {
 	result := run('"use strict"; function f() { return this; } f();', empty_dom(), strict_policy())
 	assert result.ok

@@ -1,6 +1,7 @@
 module veloscript_core
 
 import math
+import strconv
 import strings
 
 pub fn (value Value) display() string {
@@ -115,7 +116,18 @@ fn trim_number(value f64) string {
 	if value >= -9007199254740991.0 && value <= 9007199254740991.0 && value == f64(i64(value)) {
 		return i64(value).str()
 	}
+	absolute := math.abs(value)
+	if absolute >= 1.0e-6 && absolute < 1.0e21 {
+		return trim_number_decimal_text(strconv.f64_to_str_l(value))
+	}
 	text := value.str()
+	if text.ends_with('.0') {
+		return text[..text.len - 2]
+	}
+	return normalize_js_exponent(text)
+}
+
+fn trim_number_decimal_text(text string) string {
 	if text.ends_with('.0') {
 		return text[..text.len - 2]
 	}

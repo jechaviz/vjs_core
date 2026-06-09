@@ -326,7 +326,7 @@ fn error_prototype_object(name string) Value {
 	} else {
 		error_prototype_value('Error')
 	}
-	return builtin_object_with_prototype_identity({}, error_prototype_hidden(name,
+	return builtin_object_with_shallow_prototype_identity({}, error_prototype_hidden(name,
 		default_realm_name), prototype, name, '${name}.prototype')
 }
 

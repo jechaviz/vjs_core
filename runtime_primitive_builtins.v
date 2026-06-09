@@ -25,7 +25,10 @@ fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr
 			if runtime.throwing {
 				return undefined_value()
 			}
-			string_value(number_to_fixed_text(base, digits)!)
+			text := number_to_fixed_text(base, digits) or {
+				return runtime.throw_js_error('RangeError', err.msg())
+			}
+			string_value(text)
 		}
 		'toExponential' {
 			digits := runtime.number_format_digits(args, unspecified_exponential_digits)!
@@ -45,7 +48,10 @@ fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr
 			if precision < 0 {
 				string_value(base.display())
 			} else {
-				string_value(number_to_precision_text(base, precision)!)
+				text := number_to_precision_text(base, precision) or {
+					return runtime.throw_js_error('RangeError', err.msg())
+				}
+				string_value(text)
 			}
 		}
 		else {
@@ -89,7 +95,10 @@ fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiv
 			if runtime.throwing {
 				return undefined_value()
 			}
-			string_value(number_to_fixed_text(number, digits)!)
+			text := number_to_fixed_text(number, digits) or {
+				return runtime.throw_js_error('RangeError', err.msg())
+			}
+			string_value(text)
 		}
 		'toExponential' {
 			digits := runtime.number_format_digits_value(values, unspecified_exponential_digits)!
@@ -109,7 +118,10 @@ fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiv
 			if precision < 0 {
 				string_value(number.display())
 			} else {
-				string_value(number_to_precision_text(number, precision)!)
+				text := number_to_precision_text(number, precision) or {
+					return runtime.throw_js_error('RangeError', err.msg())
+				}
+				string_value(text)
 			}
 		}
 		else {
@@ -252,7 +264,23 @@ fn (mut runtime Runtime) number_integer_from_value(value Value, fallback int) !i
 	if runtime.throwing {
 		return fallback
 	}
-	return int(number)
+	return number_to_integer_or_infinity_int(number)
+}
+
+fn number_to_integer_or_infinity_int(number f64) int {
+	if is_nan_number(number) || number == 0 {
+		return 0
+	}
+	if !is_finite_number(number) {
+		return if number < 0 { -2147483648 } else { 2147483647 }
+	}
+	if number > 2147483647.0 {
+		return 2147483647
+	}
+	if number < -2147483648.0 {
+		return -2147483648
+	}
+	return int(math.trunc(number))
 }
 
 fn number_to_fixed_text(value Value, digits int) !string {
