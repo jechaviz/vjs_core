@@ -48,3 +48,10 @@ fn test_runtime_number_to_string_thresholds() {
 	assert result.ok, result.error
 	assert result.value.display() == '1000000000000000100:1e+21:0.000001:1e-7'
 }
+
+fn test_runtime_number_to_precision_canonical_edges() {
+	source := 'var low = ""; var high = ""; try { (3).toPrecision(-10); } catch (e) { low = e.name; } try { (3).toPrecision(101); } catch (e) { high = e.name; } [(Infinity).toPrecision(1000), NaN.toPrecision(Infinity), (10).toPrecision(1), (100).toPrecision(2), (1.2345e27).toPrecision(18), (0.000000000000000000001).toPrecision(16), low, high].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'Infinity:NaN:1e+1:1.0e+2:1.23449999999999996e+27:9.999999999999999e-22:RangeError:RangeError'
+}

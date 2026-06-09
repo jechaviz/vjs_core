@@ -5,6 +5,11 @@ import strconv
 
 const unspecified_exponential_digits = -101
 
+struct NumberPrecisionArg {
+	specified bool
+	value     int
+}
+
 fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr) !Value {
 	return match name {
 		'toString' {
@@ -45,10 +50,10 @@ fn (mut runtime Runtime) call_number_member(name string, base Value, args []Expr
 			if runtime.throwing {
 				return undefined_value()
 			}
-			if precision < 0 {
+			if !precision.specified {
 				string_value(base.display())
 			} else {
-				text := number_to_precision_text(base, precision) or {
+				text := number_to_precision_text(base, precision.value) or {
 					return runtime.throw_js_error('RangeError', err.msg())
 				}
 				string_value(text)
@@ -115,10 +120,10 @@ fn (mut runtime Runtime) call_number_prototype_native_values(name string, receiv
 			if runtime.throwing {
 				return undefined_value()
 			}
-			if precision < 0 {
+			if !precision.specified {
 				string_value(number.display())
 			} else {
-				text := number_to_precision_text(number, precision) or {
+				text := number_to_precision_text(number, precision.value) or {
 					return runtime.throw_js_error('RangeError', err.msg())
 				}
 				string_value(text)
@@ -182,11 +187,14 @@ fn (mut runtime Runtime) number_format_digits_value(values []Value, fallback int
 	return runtime.number_integer_from_value(values[0], fallback)
 }
 
-fn (mut runtime Runtime) number_precision_value(values []Value) !int {
+fn (mut runtime Runtime) number_precision_value(values []Value) !NumberPrecisionArg {
 	if values.len == 0 || values[0].kind == .undefined {
-		return -1
+		return NumberPrecisionArg{}
 	}
-	return runtime.number_integer_from_value(values[0], -1)
+	return NumberPrecisionArg{
+		specified: true
+		value:     runtime.number_integer_from_value(values[0], 0)!
+	}
 }
 
 fn number_to_radix_text(value Value, radix int) string {
@@ -248,15 +256,18 @@ fn (mut runtime Runtime) number_format_digits(args []Expr, fallback int) !int {
 	return runtime.number_integer_from_value(value, fallback)
 }
 
-fn (mut runtime Runtime) number_precision_arg(args []Expr) !int {
+fn (mut runtime Runtime) number_precision_arg(args []Expr) !NumberPrecisionArg {
 	if args.len == 0 {
-		return -1
+		return NumberPrecisionArg{}
 	}
 	value := runtime.eval_expr(args[0])!
 	if value.kind == .undefined {
-		return -1
+		return NumberPrecisionArg{}
 	}
-	return runtime.number_integer_from_value(value, -1)
+	return NumberPrecisionArg{
+		specified: true
+		value:     runtime.number_integer_from_value(value, 0)!
+	}
 }
 
 fn (mut runtime Runtime) number_integer_from_value(value Value, fallback int) !int {
@@ -312,16 +323,16 @@ fn number_to_exponential_text(value Value, digits int) !string {
 }
 
 fn number_to_precision_text(value Value, precision int) !string {
-	if precision < 1 || precision > 100 {
-		return error('Number.prototype.toPrecision precision out of range')
-	}
 	if !is_finite_number(value.number) {
 		return value.display()
+	}
+	if precision < 1 || precision > 100 {
+		return error('Number.prototype.toPrecision precision out of range')
 	}
 	if value.number == 0 {
 		return number_to_fixed_text(value, precision - 1)!
 	}
-	exponent := int(math.floor(math.log10(abs_number(value.number))))
+	exponent := number_decimal_exponent(abs_number(value.number))
 	if exponent < -6 || exponent >= precision {
 		return number_to_exponential_text(value, precision - 1)!
 	}
@@ -339,7 +350,7 @@ fn zero_exponential_text(digits int) string {
 fn number_to_exponential_decimal_text(number f64, digits int) string {
 	sign := if number < 0 { '-' } else { '' }
 	absolute := abs_number(number)
-	mut exponent := int(math.floor(math.log10(absolute)))
+	mut exponent := number_decimal_exponent(absolute)
 	mut scaled := number_scaled_decimal_integer_text(absolute, digits - exponent)
 	expected_len := digits + 1
 	if scaled.len > expected_len {
@@ -353,6 +364,17 @@ fn number_to_exponential_decimal_text(number f64, digits int) string {
 	exponent_sign := if exponent < 0 { '-' } else { '+' }
 	exponent_text := if exponent < 0 { (-exponent).str() } else { exponent.str() }
 	return sign + mantissa + 'e' + exponent_sign + exponent_text
+}
+
+fn number_decimal_exponent(absolute f64) int {
+	mut exponent := int(math.floor(math.log10(absolute)))
+	for absolute < math.pow(10, exponent) {
+		exponent--
+	}
+	for absolute >= math.pow(10, exponent + 1) {
+		exponent++
+	}
+	return exponent
 }
 
 fn normalize_js_exponent(text string) string {
