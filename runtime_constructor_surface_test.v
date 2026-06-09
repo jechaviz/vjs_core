@@ -14,6 +14,20 @@ fn test_runtime_detached_object_array_constructors_and_statics() {
 	assert result.value.display() == 'function:1-2:ab:x-y'
 }
 
+fn test_runtime_object_constructor_nullish_values_use_object_prototype() {
+	source := 'var a = Object(null); var b = new Object(null); var c = Object(void 0); [a.toString(), b.toString(), c.toLocaleString(), a.constructor === Object, b.constructor === Object, a.prototype === b.prototype, typeof a, typeof b].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object Object]:[object Object]:[object Object]:true:true:true:object:object'
+}
+
+fn test_runtime_object_constructor_alias_and_reflect_nullish_values() {
+	source := 'var O = Object; var alias = new O(null); function C(){} var proto = {tag: 7}; C.prototype = proto; var reflected = Reflect.construct(Object, [void 0], C); alias.toString() + ":" + (alias.constructor === Object) + ":" + (Object.getPrototypeOf(reflected) === proto);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '[object Object]:true:true'
+}
+
 fn test_runtime_native_constructors_inherit_mutable_function_prototype() {
 	source := 'Function.prototype.myproperty = 1; Array.myproperty + ":" + Array.hasOwnProperty("myproperty");'
 	result := run(source, empty_dom(), strict_policy())

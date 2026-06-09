@@ -10,7 +10,7 @@ fn first_object_static_arg(values []Value, name string) !Value {
 fn object_constructor_value(value Value) Value {
 	return match value.kind {
 		.undefined, .null {
-			object_value({})
+			object_value_with_prototype({}, {}, builtin_object_prototype_reference(), '')
 		}
 		.object, .array, .func, .native_func, .date, .regexp, .promise, .proxy, .set, .map {
 			value

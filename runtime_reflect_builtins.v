@@ -429,6 +429,9 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		result = runtime.disposable_stack_construct_value(name)
 	} else if is_error_constructor(name) {
 		result = runtime.error_object_value_from_constructor_values(target, args)!
+	} else if name == 'Object' {
+		value := if args.len > 0 { args[0] } else { undefined_value() }
+		result = runtime.object_constructor_value_for_realm(value, value_realm(target))
 	} else if is_global_object_array_constructor(name) {
 		result = call_global_builtin_values(name, args)!
 	} else if name == 'Function' {

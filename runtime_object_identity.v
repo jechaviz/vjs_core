@@ -123,6 +123,10 @@ fn (mut runtime Runtime) object_constructor_value(value Value) Value {
 
 fn (mut runtime Runtime) object_constructor_value_for_realm(value Value, realm string) Value {
 	result := match value.kind {
+		.undefined, .null {
+			object_value_with_prototype({}, {}, runtime.constructor_prototype_for_realm('Object',
+				realm, builtin_object_prototype_object()), '')
+		}
 		.boolean {
 			runtime.boolean_object_constructor_values_for_realm([value], realm)
 		}
