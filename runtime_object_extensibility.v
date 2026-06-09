@@ -126,6 +126,10 @@ fn object_allows_property_write(base Value, key string) bool {
 	if !function_metadata_writable(base, key) {
 		return false
 	}
+	own := own_property(base, key)
+	if own.exists && !own.accessor && !own.writable {
+		return false
+	}
 	if !property_descriptor_writable(base, key) {
 		return false
 	}

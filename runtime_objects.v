@@ -373,7 +373,8 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args[0].kind == .identifier && target.args[0].value == 'JSON' {
 		return runtime.call_json_static(target.value, args)!
 	}
-	if target.args[0].kind == .identifier && target.args[0].value == 'Number' {
+	if target.args[0].kind == .identifier && target.args[0].value == 'Number'
+		&& number_constructor_static_method_name(target.value) {
 		return runtime.call_number_static(target.value, args)!
 	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'String' {

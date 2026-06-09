@@ -95,6 +95,14 @@ fn lazy_constructor_static_own_property(base Value, key string) OwnProperty {
 			configurable: false
 		}
 	}
+	if number_constructor_is_lazy(base) && number_constructor_readonly_property_name(key) {
+		return OwnProperty{
+			exists:       true
+			value:        number_constructor_static_property_value(key)
+			writable:     false
+			configurable: false
+		}
+	}
 	value := lazy_constructor_static_property_value(base, key)
 	if value.kind == .undefined {
 		return OwnProperty{}

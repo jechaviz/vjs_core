@@ -21,6 +21,13 @@ fn test_runtime_number_static_constants() {
 	assert result.value.display() == '9007199254740991:-9007199254740991:true:true:true'
 }
 
+fn test_runtime_number_static_constant_descriptors_are_canonical() {
+	source := 'var max = Object.getOwnPropertyDescriptor(Number, "MAX_SAFE_INTEGER"); var proto = Object.getOwnPropertyDescriptor(Number, "prototype"); var before = Number.MAX_VALUE; Number.MAX_VALUE = 1; [max.value, max.writable, max.enumerable, max.configurable, Number.propertyIsEnumerable("MAX_VALUE"), Number.MAX_VALUE === before, proto.writable, proto.configurable].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '9007199254740991:false:false:false:false:true:false:false'
+}
+
 fn test_runtime_global_nan_and_infinity_constants() {
 	result := run('Number.isNaN(NaN) + ":" + String(Number.NaN) + ":" + String(Number.POSITIVE_INFINITY) + ":" + String(Number.NEGATIVE_INFINITY) + ":" + isFinite(Infinity);',
 		empty_dom(), strict_policy())
