@@ -1,7 +1,12 @@
 module veloscript_core
 
 fn (mut runtime Runtime) object_create(args []Expr) !Value {
-	return runtime.object_value_with_identity(object_create_values(runtime.eval_argument_values(args)!)!)
+	values := runtime.eval_argument_values(args)!
+	if values.len == 0 || (values[0].kind != .null && !is_object_like_prototype(values[0])) {
+		return runtime.throw_type_error('Object.create prototype must be object or null')
+	}
+	result := object_create_values(values) or { return runtime.throw_type_error(err.msg()) }
+	return runtime.object_value_with_identity(result)
 }
 
 fn (mut runtime Runtime) object_get_prototype_of(args []Expr) !Value {

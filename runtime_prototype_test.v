@@ -55,3 +55,10 @@ fn test_runtime_object_create_undefined_properties_are_ignored() {
 	assert result.ok
 	assert result.value.display() == '1:0'
 }
+
+fn test_runtime_object_create_invalid_prototype_throws_js_type_error() {
+	source := 'var names = []; for (var value of [undefined, 0, true]) { try { Object.create(value); } catch (error) { names.push(error.name); } } try { Object.create(); } catch (error) { names.push(error.name); } names.join(",");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError,TypeError,TypeError,TypeError'
+}
