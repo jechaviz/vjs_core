@@ -57,10 +57,10 @@ fn test_runtime_math_edge_helpers_preserve_ecmascript_number_semantics() {
 }
 
 fn test_runtime_math_max_min_nan_and_signed_zero_edges() {
-	result := run('Object.is(Math.max(-0, 0), 0) + ":" + Object.is(Math.max(0, -0), 0) + ":" + Object.is(Math.min(0, -0), -0) + ":" + Object.is(Math.min(-0, 0), -0) + ":" + String(Math.max(NaN, 1)) + ":" + String(Math.min(NaN, 1));',
+	result := run('var maxCalls = 0; var minCalls = 0; Math.max(NaN, { valueOf: function() { maxCalls++; } }); Math.min(NaN, { valueOf: function() { minCalls++; } }); Object.is(Math.max(-0, 0), 0) + ":" + Object.is(Math.max(0, -0), 0) + ":" + Object.is(Math.min(0, -0), -0) + ":" + Object.is(Math.min(-0, 0), -0) + ":" + String(Math.max(NaN, 1)) + ":" + String(Math.min(NaN, 1)) + ":" + maxCalls + ":" + minCalls;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'true:true:true:true:NaN:NaN'
+	assert result.value.display() == 'true:true:true:true:NaN:NaN:1:1'
 }
 
 fn test_runtime_math_hypot_scales_and_prefers_infinity_over_nan() {
@@ -68,6 +68,13 @@ fn test_runtime_math_hypot_scales_and_prefers_infinity_over_nan() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == 'true:true:Infinity:NaN:TypeError:0:1:Infinity'
+}
+
+fn test_runtime_math_pow_uses_ecmascript_edge_semantics() {
+	source := 'String(Math.pow(1, NaN)) + ":" + Math.pow(NaN, 0) + ":" + String(Math.pow(-2, 0.5)) + ":" + String(Math.pow(0.5, -Infinity)) + ":" + String(Math.pow(2, -Infinity)) + ":" + Object.is(Math.pow(-0, 3), -0) + ":" + String(Math.pow(-0, -3)) + ":" + String((-Infinity) ** -3);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'NaN:1:NaN:Infinity:0:true:-Infinity:0'
 }
 
 fn test_runtime_number_integer_static_helpers() {

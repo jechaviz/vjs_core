@@ -240,7 +240,7 @@ fn (mut runtime Runtime) numeric_binary_value(op string, left Value, right Value
 	return match op {
 		'-' { number_value(left_number - right_number) }
 		'*' { number_value(left_number * right_number) }
-		'**' { number_value(math.pow(left_number, right_number)) }
+		'**' { number_value(math_pow_value(left_number, right_number)) }
 		'/' { number_value(left_number / right_number) }
 		'%' { number_value(math.fmod(left_number, right_number)) }
 		else { error('unsupported numeric operator ${op}') }
@@ -410,7 +410,7 @@ fn binary_values(op string, left Value, right Value) !Value {
 			if left.kind == .bigint || right.kind == .bigint {
 				bigint_binary_values(left, right, '**')!
 			} else {
-				number_value(math.pow(to_number(left), to_number(right)))
+				number_value(math_pow_value(to_number(left), to_number(right)))
 			}
 		}
 		'/' {
