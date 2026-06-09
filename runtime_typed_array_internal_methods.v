@@ -196,7 +196,7 @@ fn (runtime Runtime) typed_array_key_names(view Value) []string {
 	for key in sorted_property_keys(string_property_keys(view.fields)) {
 		append_unique_property_key(mut keys, key, mut key_index)
 	}
-	for key in sorted_property_keys(array_hidden_enumerable_property_keys(view)) {
+	for key in sorted_property_keys(hidden_enumerable_property_keys(view)) {
 		append_unique_property_key(mut keys, key, mut key_index)
 	}
 	return keys

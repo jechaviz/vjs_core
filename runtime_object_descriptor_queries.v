@@ -116,7 +116,11 @@ fn (mut runtime Runtime) object_define_property(args []Expr) !Value {
 }
 
 fn (mut runtime Runtime) object_define_properties(args []Expr) !Value {
-	result := object_define_properties_values(runtime.eval_argument_values(args)!)!
+	values := runtime.eval_argument_values(args)!
+	result := runtime.object_define_properties_values_runtime(values)!
+	if runtime.throwing {
+		return undefined_value()
+	}
 	if args[0].kind == .identifier {
 		runtime.assign_name(args[0].value, result)
 	} else if args[0].kind in [.member, .index] {

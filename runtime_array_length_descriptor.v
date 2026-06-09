@@ -11,9 +11,11 @@ fn (mut runtime Runtime) object_define_property_values_runtime(args []Expr, valu
 	}
 	target := runtime.live_global_object_value(values[0])
 	key := property_key(values[1])
-	descriptor := values[2]
-	if descriptor.kind != .object {
-		return error('Object.defineProperty descriptor must be an object')
+	descriptor := runtime.to_property_descriptor_object(values[2])!
+	if runtime.throwing {
+		return DefinePropertyRuntimeResult{
+			value: target
+		}
 	}
 	live_descriptor := runtime.object_define_property_live_descriptor(descriptor)
 	if target.kind == .array && target.text != 'Arguments' && !is_typed_array_value(target)

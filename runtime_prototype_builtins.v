@@ -5,8 +5,15 @@ fn (mut runtime Runtime) object_create(args []Expr) !Value {
 	if values.len == 0 || (values[0].kind != .null && !is_object_like_prototype(values[0])) {
 		return runtime.throw_type_error('Object.create prototype must be object or null')
 	}
-	result := object_create_values(values) or { return runtime.throw_type_error(err.msg()) }
-	return runtime.object_value_with_identity(result)
+	seed := object_create_values([values[0]]) or { return runtime.throw_type_error(err.msg()) }
+	mut result := runtime.object_value_with_identity(seed)
+	if values.len > 1 && values[1].kind != .undefined {
+		result = runtime.object_define_properties_values_runtime([result, values[1]])!
+		if runtime.throwing {
+			return undefined_value()
+		}
+	}
+	return result
 }
 
 fn (mut runtime Runtime) object_get_prototype_of(args []Expr) !Value {

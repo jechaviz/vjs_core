@@ -167,16 +167,16 @@ fn object_is_values(values []Value) Value {
 fn object_key_names(base Value) ![]string {
 	match base.kind {
 		.object, .promise {
-			return ordered_property_keys(base,
-				sorted_property_keys(string_property_keys(base.fields)))
+			return ordered_property_keys(base, sorted_property_keys(
+				string_property_keys(base.fields) + hidden_enumerable_property_keys(base)))
 		}
 		.func, .native_func {
-			return ordered_property_keys(base,
-				sorted_property_keys(string_property_keys(base.fields)))
+			return ordered_property_keys(base, sorted_property_keys(
+				string_property_keys(base.fields) + hidden_enumerable_property_keys(base)))
 		}
 		.regexp {
-			return ordered_property_keys(base,
-				sorted_property_keys(string_property_keys(base.fields)))
+			return ordered_property_keys(base, sorted_property_keys(
+				string_property_keys(base.fields) + hidden_enumerable_property_keys(base)))
 		}
 		.array {
 			mut keys := []string{cap: base.items.len + base.fields.len}
@@ -187,7 +187,7 @@ fn object_key_names(base Value) ![]string {
 			for key in sorted_property_keys(string_property_keys(base.fields)) {
 				append_unique_property_key(mut keys, key, mut key_index)
 			}
-			for key in sorted_property_keys(array_hidden_enumerable_property_keys(base)) {
+			for key in sorted_property_keys(hidden_enumerable_property_keys(base)) {
 				append_unique_property_key(mut keys, key, mut key_index)
 			}
 			return keys
@@ -203,8 +203,8 @@ fn object_key_names(base Value) ![]string {
 			return keys
 		}
 		.set, .map {
-			return ordered_property_keys(base,
-				sorted_property_keys(string_property_keys(base.fields)))
+			return ordered_property_keys(base, sorted_property_keys(
+				string_property_keys(base.fields) + hidden_enumerable_property_keys(base)))
 		}
 		.number, .bigint, .boolean, .symbol {
 			return []
@@ -215,7 +215,7 @@ fn object_key_names(base Value) ![]string {
 	}
 }
 
-fn array_hidden_enumerable_property_keys(base Value) []string {
+fn hidden_enumerable_property_keys(base Value) []string {
 	mut keys := []string{cap: base.hidden.len}
 	mut index := property_key_index_for(keys)
 	for key, _ in base.hidden {

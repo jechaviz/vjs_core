@@ -62,3 +62,17 @@ fn test_runtime_object_create_invalid_prototype_throws_js_type_error() {
 	assert result.ok, result.error
 	assert result.value.display() == 'TypeError,TypeError,TypeError,TypeError'
 }
+
+fn test_runtime_object_create_properties_gets_descriptor_values() {
+	source := 'var result = false; Object.defineProperty(Math, "prop", { get: function() { result = this === Math; return {}; }, enumerable: true, configurable: true }); var newObj = Object.create({}, Math); result + ":" + newObj.hasOwnProperty("prop");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
+fn test_runtime_object_create_descriptor_configurable_uses_prototype_and_getter() {
+	source := 'var proto = { configurable: true }; var inherited = Object.create(proto); var ownGetter = {}; Object.defineProperty(ownGetter, "configurable", { get: function() { return true; } }); var inheritedGetterProto = {}; Object.defineProperty(inheritedGetterProto, "configurable", { get: function() { return true; } }); var inheritedGetter = Object.create(inheritedGetterProto); var a = Object.create({}, { prop: inherited }); var b = Object.create({}, { prop: ownGetter }); var c = Object.create({}, { prop: inheritedGetter }); var before = a.hasOwnProperty("prop") + ":" + b.hasOwnProperty("prop") + ":" + c.hasOwnProperty("prop"); delete a.prop; delete b.prop; delete c.prop; before + ":" + a.hasOwnProperty("prop") + ":" + b.hasOwnProperty("prop") + ":" + c.hasOwnProperty("prop");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:false:false:false'
+}
