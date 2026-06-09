@@ -9,7 +9,7 @@ fn test_plan_runs_supported_dom_subset() {
 	assert result.backend == .veloscript
 }
 
-fn test_plan_denies_host_capabilities_without_full_backend() {
+fn test_plan_denies_host_capabilities_terminally() {
 	request := EvalRequest{
 		source: 'fetch("https://example.test")'
 	}
@@ -18,13 +18,13 @@ fn test_plan_denies_host_capabilities_without_full_backend() {
 	assert result.reason.contains('capability')
 }
 
-fn test_plan_routes_full_backend_for_unsupported_compat_syntax() {
+fn test_plan_keeps_compatibility_syntax_on_canonical_backend() {
 	request := EvalRequest{
 		source: 'var value = eval("1");'
 	}
 	result := plan(request, strict_policy())
-	assert result.decision == .full_backend
-	assert result.backend == .veloscript_full
+	assert result.decision == .run
+	assert result.backend == .veloscript
 }
 
 fn test_plan_runs_supported_arrow_functions() {
