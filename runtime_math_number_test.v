@@ -56,6 +56,13 @@ fn test_runtime_math_edge_helpers_preserve_ecmascript_number_semantics() {
 	assert result.value.display() == 'true:true:true:NaN:0:32:-2'
 }
 
+fn test_runtime_math_round_uses_ecmascript_ties_to_positive_infinity() {
+	source := 'var low = 0.5 - Number.EPSILON / 4; var neg = -(2 / Number.EPSILON - 1); var pos = 2 / Number.EPSILON - 1; Object.is(Math.round(-0.5), -0) + ":" + Object.is(Math.round(-0.25), -0) + ":" + Object.is(Math.round(-0), -0) + ":" + Object.is(Math.round(low), 0) + ":" + Object.is(Math.round(neg), neg) + ":" + Object.is(Math.round(pos), pos) + ":" + Math.round(-1.5) + ":" + Math.round(1.5);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:true:true:true:true:true:-1:2'
+}
+
 fn test_runtime_math_max_min_nan_and_signed_zero_edges() {
 	result := run('var maxCalls = 0; var minCalls = 0; Math.max(NaN, { valueOf: function() { maxCalls++; } }); Math.min(NaN, { valueOf: function() { minCalls++; } }); Object.is(Math.max(-0, 0), 0) + ":" + Object.is(Math.max(0, -0), 0) + ":" + Object.is(Math.min(0, -0), -0) + ":" + Object.is(Math.min(-0, 0), -0) + ":" + String(Math.max(NaN, 1)) + ":" + String(Math.min(NaN, 1)) + ":" + maxCalls + ":" + minCalls;',
 		empty_dom(), strict_policy())

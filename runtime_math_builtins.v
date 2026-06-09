@@ -206,7 +206,14 @@ fn round_js_number(value f64) f64 {
 	if !is_finite_number(value) || value == 0 {
 		return value
 	}
-	return math.floor(value + 0.5)
+	if value < 0 && value >= -0.5 {
+		return negative_zero_number()
+	}
+	floor_value := math.floor(value)
+	if value - floor_value >= 0.5 {
+		return floor_value + 1.0
+	}
+	return floor_value
 }
 
 fn sign_js_number(value f64) f64 {
