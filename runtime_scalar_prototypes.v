@@ -1,7 +1,7 @@
 module veloscript_core
 
 fn builtin_number_prototype_object() Value {
-	return builtin_object_with_identity({}, {
+	return builtin_object_with_prototype_identity({}, {
 		'constructor':    global_native_function('Number')
 		'toExponential':  number_prototype_native_function('toExponential', 1)
 		'toFixed':        number_prototype_native_function('toFixed', 1)
@@ -9,11 +9,12 @@ fn builtin_number_prototype_object() Value {
 		'toPrecision':    number_prototype_native_function('toPrecision', 1)
 		'toString':       number_prototype_native_function('toString', 1)
 		'valueOf':        number_prototype_native_function('valueOf', 0)
-	}, 'Number', 'Number.prototype')
+	}, builtin_object_prototype_reference(), 'Number', 'Number.prototype')
 }
 
 fn builtin_number_prototype_reference() Value {
-	return builtin_object_with_identity({}, {}, 'Number', 'Number.prototype')
+	return builtin_object_with_shallow_prototype_identity({}, {},
+		builtin_object_prototype_reference(), 'Number', 'Number.prototype')
 }
 
 fn number_prototype_is_reference(value Value) bool {
@@ -26,6 +27,9 @@ fn number_prototype_is_reference(value Value) bool {
 
 fn number_prototype_reference_property_value(value Value, key string) Value {
 	if !number_prototype_is_reference(value) {
+		return undefined_value()
+	}
+	if lazy_own_property_deleted(value, key) {
 		return undefined_value()
 	}
 	if key == 'constructor' {

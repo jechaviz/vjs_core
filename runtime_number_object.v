@@ -1,9 +1,8 @@
 module veloscript_core
 
 fn number_object_constructor_values(values []Value) Value {
-	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return object_value_with_prototype({
-		'value': number_value(to_number(value))
+		'value': number_constructor_number_value(values)
 	}, {}, builtin_number_prototype_object(), 'Number')
 }
 
@@ -12,11 +11,17 @@ fn (runtime Runtime) number_object_constructor_values(values []Value) Value {
 }
 
 fn (runtime Runtime) number_object_constructor_values_for_realm(values []Value, realm string) Value {
-	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return object_value_with_prototype({
-		'value': number_value(to_number(value))
+		'value': number_constructor_number_value(values)
 	}, {}, runtime.constructor_prototype_for_realm('Number', realm,
 		builtin_number_prototype_object()), 'Number')
+}
+
+fn number_constructor_number_value(values []Value) Value {
+	if values.len == 0 {
+		return number_value(0.0)
+	}
+	return number_value(to_number(values[0]))
 }
 
 fn number_object_property_key(value Value) ?string {

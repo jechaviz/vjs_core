@@ -16,6 +16,9 @@ fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string
 	value := if values.len > 0 { values[0] } else { undefined_value() }
 	return match name {
 		'Number' {
+			if values.len == 0 {
+				return number_value(0.0)
+			}
 			if value.kind == .bigint {
 				number_value(to_number(value))
 			} else {

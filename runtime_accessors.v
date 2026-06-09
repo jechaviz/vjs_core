@@ -25,22 +25,6 @@ fn is_accessor_storage_key(key string) bool {
 	return key.starts_with(accessor_get_prefix) || key.starts_with(accessor_set_prefix)
 }
 
-fn virtual_getter_only_accessor_property(base Value, key string) bool {
-	return array_buffer_constructor_species_key(base, key)
-		|| regexp_constructor_species_key(base, key)
-		|| collection_constructor_species_key(base, key)
-}
-
-fn virtual_species_accessor_receiver_value(base Value, key string, receiver Value) ?Value {
-	if typed_array_constructor_species_key(base, key)
-		|| array_buffer_constructor_species_key(base, key)
-		|| regexp_constructor_species_key(base, key)
-		|| collection_constructor_species_key(base, key) {
-		return receiver
-	}
-	return none
-}
-
 fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Value {
 	if base.kind == .proxy {
 		return runtime.proxy_get(base, key)
@@ -121,7 +105,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 			return undefined_value()
 		}
 	}
+	mut used_live_stored_prototype := false
 	if prototype := runtime.live_stored_prototype(base) {
+		used_live_stored_prototype = true
 		value := runtime.prototype_own_property_value(prototype, key, base)!
 		if value.kind != .undefined || has_own_property(prototype, key) {
 			return value
@@ -140,15 +126,19 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 			return outcome.value
 		}
 	}
-	inherited_getter := object_property_lookup(base, accessor_get_key(key))
-	if is_callable(inherited_getter) {
-		value, updated := runtime.call_callable_value_with_this_result(inherited_getter, [], base)!
-		runtime.sync_last_call_function_closure_to_live_bindings()
-		runtime.last_property_receiver_updated = true
-		runtime.last_property_receiver_value = updated
-		return value
+	mut value := undefined_value()
+	if !used_live_stored_prototype {
+		inherited_getter := object_property_lookup(base, accessor_get_key(key))
+		if is_callable(inherited_getter) {
+			getter_value, updated := runtime.call_callable_value_with_this_result(inherited_getter,
+				[], base)!
+			runtime.sync_last_call_function_closure_to_live_bindings()
+			runtime.last_property_receiver_updated = true
+			runtime.last_property_receiver_value = updated
+			return getter_value
+		}
+		value = object_property_lookup(base, key)
 	}
-	value := object_property_lookup(base, key)
 	if value.kind == .undefined && has_own_property(base, key) {
 		return value
 	}
@@ -250,7 +240,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 			return undefined_value()
 		}
 	}
+	mut used_live_stored_prototype := false
 	if prototype := runtime.live_stored_prototype(base) {
+		used_live_stored_prototype = true
 		value := runtime.prototype_own_property_value(prototype, key, receiver)!
 		if value.kind != .undefined || has_own_property(prototype, key) {
 			return value
@@ -269,15 +261,18 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 			return outcome.value
 		}
 	}
-	inherited_getter := object_property_lookup(base, accessor_get_key(key))
-	if is_callable(inherited_getter) {
-		value, updated := runtime.call_callable_value_with_this_result(inherited_getter, [],
-			receiver)!
-		runtime.last_property_receiver_updated = true
-		runtime.last_property_receiver_value = updated
-		return value
+	mut value := undefined_value()
+	if !used_live_stored_prototype {
+		inherited_getter := object_property_lookup(base, accessor_get_key(key))
+		if is_callable(inherited_getter) {
+			getter_value, updated := runtime.call_callable_value_with_this_result(inherited_getter,
+				[], receiver)!
+			runtime.last_property_receiver_updated = true
+			runtime.last_property_receiver_value = updated
+			return getter_value
+		}
+		value = object_property_lookup(base, key)
 	}
-	value := object_property_lookup(base, key)
 	if value.kind == .undefined && has_own_property(base, key) {
 		return value
 	}
