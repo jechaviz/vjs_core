@@ -186,7 +186,7 @@ fn array_like_string_object_index_exists(receiver Value, key string) bool {
 	if receiver.kind != .object || receiver.text != 'String' {
 		return false
 	}
-	inner := object_property_lookup(receiver, 'value')
+	inner := primitive_wrapper_inner_value(receiver)
 	if inner.kind != .str {
 		return false
 	}

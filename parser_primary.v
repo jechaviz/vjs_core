@@ -72,7 +72,12 @@ fn (mut p Parser) parse_primary_atom() !Expr {
 		p.advance()
 		expr = p.parse_class_expression_after_class(start)!
 	} else if p.match_kind(.name) {
-		expr = identifier(p.previous().lit)
+		name := p.previous().lit
+		expr = if name in ['true', 'false', 'null'] {
+			literal(name)
+		} else {
+			identifier(name)
+		}
 	} else if p.match_kind(.lparen) {
 		mut args := [p.parse_expr()!]
 		for p.match_kind(.comma) {

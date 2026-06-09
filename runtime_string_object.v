@@ -2,9 +2,8 @@ module veloscript_core
 
 fn string_object_constructor_values(values []Value) Value {
 	text := if values.len > 0 { to_js_string(values[0]) } else { '' }
-	return object_value_with_prototype({
-		'value': string_value(text)
-	}, {}, builtin_string_prototype_object(), 'String')
+	return object_value_with_prototype({}, primitive_wrapper_value_hidden(string_value(text)),
+		builtin_string_prototype_object(), 'String')
 }
 
 fn (runtime Runtime) string_object_constructor_values(values []Value) Value {
@@ -13,17 +12,15 @@ fn (runtime Runtime) string_object_constructor_values(values []Value) Value {
 
 fn (runtime Runtime) string_object_constructor_values_for_realm(values []Value, realm string) Value {
 	text := if values.len > 0 { to_js_string(values[0]) } else { '' }
-	return object_value_with_prototype({
-		'value': string_value(text)
-	}, {}, runtime.constructor_prototype_for_realm('String', realm,
-		builtin_string_prototype_object()), 'String')
+	return object_value_with_prototype({}, primitive_wrapper_value_hidden(string_value(text)), runtime.constructor_prototype_for_realm('String',
+		realm, builtin_string_prototype_object()), 'String')
 }
 
 fn string_object_virtual_property(value Value, key string) ?Value {
 	if value.kind != .object || value.text != 'String' {
 		return none
 	}
-	inner := value.fields['value'] or { value.hidden['value'] or { return none } }
+	inner := primitive_wrapper_inner_value(value)
 	if inner.kind != .str {
 		return none
 	}
@@ -45,7 +42,7 @@ fn string_object_property_key(value Value) ?string {
 	if value.kind != .object || value.text != 'String' {
 		return none
 	}
-	inner := object_property_lookup(value, 'value')
+	inner := primitive_wrapper_inner_value(value)
 	if inner.kind != .str {
 		return none
 	}

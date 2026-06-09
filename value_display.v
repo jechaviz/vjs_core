@@ -42,7 +42,9 @@ pub fn (value Value) display() string {
 			'[object Date]'
 		}
 		.object {
-			message := value.fields['message'] or { undefined_value() }
+			message := value.fields['message'] or {
+				value.hidden['message'] or { undefined_value() }
+			}
 			if value.text != '' && message.kind == .str {
 				'${value.text}: ${message.text}'
 			} else if value.text == 'WeakRef' || value.text == 'FinalizationRegistry' {

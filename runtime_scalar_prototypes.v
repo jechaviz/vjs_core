@@ -1,22 +1,26 @@
 module veloscript_core
 
 fn builtin_number_prototype_object() Value {
-	return builtin_object_with_prototype_identity({}, {
-		'constructor':    global_native_function('Number')
-		'toExponential':  number_prototype_native_function('toExponential', 1)
-		'toFixed':        number_prototype_native_function('toFixed', 1)
-		'toLocaleString': number_prototype_native_function('toLocaleString', 0)
-		'toPrecision':    number_prototype_native_function('toPrecision', 1)
-		'toString':       number_prototype_native_function('toString', 1)
-		'value':          number_value(0.0)
-		'valueOf':        number_prototype_native_function('valueOf', 0)
-	}, builtin_object_prototype_reference(), 'Number', 'Number.prototype')
+	return builtin_object_with_prototype_identity({}, number_prototype_hidden(),
+		builtin_object_prototype_reference(), 'Number', 'Number.prototype')
 }
 
 fn builtin_number_prototype_reference() Value {
-	return builtin_object_with_shallow_prototype_identity({}, {
-		'value': number_value(0.0)
-	}, builtin_object_prototype_reference(), 'Number', 'Number.prototype')
+	return builtin_object_with_shallow_prototype_identity({},
+		primitive_wrapper_value_hidden(number_value(0.0)), builtin_object_prototype_reference(),
+		'Number', 'Number.prototype')
+}
+
+fn number_prototype_hidden() map[string]Value {
+	mut hidden := primitive_wrapper_value_hidden(number_value(0.0))
+	hidden['constructor'] = global_native_function('Number')
+	hidden['toExponential'] = number_prototype_native_function('toExponential', 1)
+	hidden['toFixed'] = number_prototype_native_function('toFixed', 1)
+	hidden['toLocaleString'] = number_prototype_native_function('toLocaleString', 0)
+	hidden['toPrecision'] = number_prototype_native_function('toPrecision', 1)
+	hidden['toString'] = number_prototype_native_function('toString', 1)
+	hidden['valueOf'] = number_prototype_native_function('valueOf', 0)
+	return hidden
 }
 
 fn number_prototype_is_reference(value Value) bool {

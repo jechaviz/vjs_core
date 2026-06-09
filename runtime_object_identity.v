@@ -137,16 +137,12 @@ fn (mut runtime Runtime) object_constructor_value_for_realm(value Value, realm s
 			runtime.string_object_constructor_values_for_realm([value], realm)
 		}
 		.bigint {
-			object_value_with_prototype({
-				'value': value
-			}, {}, runtime.constructor_prototype_for_realm('BigInt', realm,
-				builtin_bigint_prototype_reference()), 'BigInt')
+			object_value_with_prototype({}, primitive_wrapper_value_hidden(value), runtime.constructor_prototype_for_realm('BigInt',
+				realm, builtin_bigint_prototype_reference()), 'BigInt')
 		}
 		.symbol {
-			object_value_with_prototype({
-				'value': value
-			}, {}, runtime.constructor_prototype_for_realm('Symbol', realm,
-				builtin_symbol_prototype_reference()), 'Symbol')
+			object_value_with_prototype({}, primitive_wrapper_value_hidden(value), runtime.constructor_prototype_for_realm('Symbol',
+				realm, builtin_symbol_prototype_reference()), 'Symbol')
 		}
 		else {
 			object_constructor_value(value)

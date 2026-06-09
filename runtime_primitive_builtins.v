@@ -153,7 +153,7 @@ fn (mut runtime Runtime) number_prototype_receiver_value(receiver Value, name st
 		return receiver
 	}
 	if receiver.kind == .object && receiver.text == 'Number' {
-		value := object_property_lookup(receiver, 'value')
+		value := primitive_wrapper_inner_value(receiver)
 		if value.kind == .number {
 			return value
 		}
@@ -169,7 +169,7 @@ fn (mut runtime Runtime) boolean_prototype_receiver_value(receiver Value, name s
 		return bool_value(false)
 	}
 	if receiver.kind == .object && receiver.text == 'Boolean' {
-		value := object_property_lookup(receiver, 'value')
+		value := primitive_wrapper_inner_value(receiver)
 		if value.kind == .boolean {
 			return value
 		}

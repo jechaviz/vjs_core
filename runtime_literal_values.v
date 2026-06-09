@@ -1,6 +1,15 @@
 module veloscript_core
 
 fn literal_value(value string) Value {
+	if value == 'true' {
+		return bool_value(true)
+	}
+	if value == 'false' {
+		return bool_value(false)
+	}
+	if value == 'null' {
+		return null_value()
+	}
 	if value.starts_with('__str__:') {
 		return string_value(value.all_after('__str__:'))
 	}

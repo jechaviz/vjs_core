@@ -7,6 +7,42 @@ fn test_runtime_object_assign_values_and_entries() {
 	assert result.value.display() == '3:2:3,2:a3-b2'
 }
 
+fn test_runtime_object_assign_uses_to_object_for_primitive_target() {
+	source := 'var text = Object.assign("a"); var bool = Object.assign(true, {x: 1}); function id(value) { return value; } typeof text + ":" + text.valueOf() + ":" + typeof bool + ":" + bool.valueOf() + ":" + bool.x + ":" + Object.assign(true).valueOf() + ":" + id(bool.valueOf());'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'object:a:object:true:1:true:true'
+}
+
+fn test_runtime_object_assign_boolean_target_matches_test262_assert() {
+	source := 'var result = Object.assign(true, {a: 1}); assert.sameValue(typeof result, "object", "Return value should be an object."); assert.sameValue(result.valueOf(), true, "Return value should be true."); "ok";'
+	result := run(source, empty_dom(), test262_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'ok'
+}
+
+fn test_parser_keeps_member_call_arguments_in_source_order() {
+	program := parse('assert.sameValue(result.valueOf(), true, "message");') or {
+		assert false, err.msg()
+		return
+	}
+	call := program.stmts[0].value
+	assert call.kind == .call
+	assert call.args.len == 4
+	assert call.args[1].kind == .call
+	assert call.args[2].kind == .literal
+	assert call.args[2].value == 'true'
+	assert call.args[3].kind == .literal
+	assert call.args[3].value == '__str__:message'
+}
+
+fn test_runtime_object_assign_uses_to_object_for_primitive_sources() {
+	source := 'var target = {a: 1}; var symbol = Symbol("s"); var result = Object.assign(target, "1a2c3", {a: "c"}, undefined, {b: 6}, null, 125, true, symbol, {a: 5}); Object.getOwnPropertyNames(result).length + ":" + result.a + ":" + result[0] + ":" + result[1] + ":" + result[2] + ":" + result[3] + ":" + result[4] + ":" + result.b;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '7:5:1:a:2:c:3:6'
+}
+
 fn test_runtime_array_from_and_of() {
 	result := run('Array.from("ab").join("-") + ":" + Array.from([1, 2]).join("-") + ":" + Array.of(1, "x", true).join("|");',
 		empty_dom(), strict_policy())

@@ -262,13 +262,13 @@ fn (mut runtime Runtime) json_unbox_serializable_object(value Value) !Value {
 			return string_value(text)
 		}
 		'Boolean' {
-			inner := object_property_lookup(value, 'value')
+			inner := primitive_wrapper_inner_value(value)
 			if inner.kind == .boolean {
 				return inner
 			}
 		}
 		'BigInt' {
-			inner := object_property_lookup(value, 'value')
+			inner := primitive_wrapper_inner_value(value)
 			if inner.kind == .bigint {
 				return inner
 			}

@@ -28,6 +28,13 @@ fn test_runtime_object_constructor_alias_and_reflect_nullish_values() {
 	assert result.value.display() == '[object Object]:true:true'
 }
 
+fn test_runtime_object_constructor_inherits_object_prototype_methods() {
+	source := 'Object.hasOwnProperty("prototype") + ":" + Object.propertyIsEnumerable("prototype") + ":" + Object.isPrototypeOf(Function);'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:false:false'
+}
+
 fn test_runtime_native_constructors_inherit_mutable_function_prototype() {
 	source := 'Function.prototype.myproperty = 1; Array.myproperty + ":" + Array.hasOwnProperty("myproperty");'
 	result := run(source, empty_dom(), strict_policy())

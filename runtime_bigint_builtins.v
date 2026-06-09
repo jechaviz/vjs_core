@@ -368,7 +368,7 @@ fn bigint_this_value(receiver Value) ?Value {
 		return receiver
 	}
 	if receiver.kind == .object && receiver.text == 'BigInt' {
-		value := object_property_lookup(receiver, 'value')
+		value := primitive_wrapper_inner_value(receiver)
 		if value.kind == .bigint {
 			return value
 		}

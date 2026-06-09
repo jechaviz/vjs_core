@@ -25,14 +25,12 @@ fn object_constructor_value(value Value) Value {
 			string_object_constructor_values([value])
 		}
 		.bigint {
-			object_value_with_prototype({
-				'value': value
-			}, {}, builtin_bigint_prototype_reference(), 'BigInt')
+			object_value_with_prototype({}, primitive_wrapper_value_hidden(value),
+				builtin_bigint_prototype_reference(), 'BigInt')
 		}
 		.symbol {
-			object_value_with_prototype({
-				'value': value
-			}, {}, builtin_symbol_prototype_reference(), 'Symbol')
+			object_value_with_prototype({}, primitive_wrapper_value_hidden(value),
+				builtin_symbol_prototype_reference(), 'Symbol')
 		}
 		else {
 			object_value({})
@@ -44,17 +42,14 @@ fn object_assign_values(values []Value) !Value {
 	if values.len == 0 {
 		return error('Object.assign requires a target')
 	}
-	target := values[0]
-	if target.kind != .object {
+	if values[0].is_nullish() {
 		return error('Object.assign target is not object coercible')
 	}
+	target := object_constructor_value(values[0])
 	mut fields := target.fields.clone()
 	for source in values[1..] {
 		if source.kind == .undefined || source.kind == .null {
 			continue
-		}
-		if source.kind != .object && source.kind != .array && source.kind != .str {
-			return error('Object.assign source is not object coercible')
 		}
 		for key in object_key_names(source)! {
 			fields[key] = object_property_value(source, key)

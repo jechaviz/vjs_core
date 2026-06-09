@@ -59,6 +59,7 @@ fn is_core_internal_storage_key(key string) bool {
 		class_native_super_key,
 		class_constructor_kind_key,
 		property_order_storage_key,
+		primitive_wrapper_value_storage_key,
 		null_prototype_object_key,
 		realm_global_binding_key,
 		weak_ref_target_key,

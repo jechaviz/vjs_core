@@ -5,7 +5,5 @@ fn (mut runtime Runtime) call_test262_assert_member_fast(native Value, args []Ex
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return runtime.call_callable_value(native, values, runtime.lookup('assert') or {
-		undefined_value()
-	})
+	return runtime.call_test262_assert_native(native.text, values)
 }

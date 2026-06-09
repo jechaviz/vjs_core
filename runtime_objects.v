@@ -357,7 +357,8 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 			return runtime.throw_type_error('${target.value} is not callable')
 		}
 	}
-	if target.args[0].kind == .identifier && target.args[0].value == 'Object' {
+	if target.args[0].kind == .identifier && target.args[0].value == 'Object'
+		&& object_constructor_static_method_name(target.value) {
 		return runtime.call_object_static(target.value, args)!
 	}
 	if target.args[0].kind == .identifier && target.args[0].value == 'assert'
@@ -433,7 +434,7 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		if is_data_view_value(base) {
 			return runtime.call_data_view_member(target, base, args)!
 		}
-		method := runtime.object_get_property_value(base, target.value)!
+		method := runtime.object_get_property_value_with_receiver(base, target.value, base)!
 		if runtime.throwing {
 			return undefined_value()
 		}

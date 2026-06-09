@@ -49,7 +49,7 @@ fn (mut runtime Runtime) string_prototype_receiver_value(name string, receiver V
 		return receiver
 	}
 	if receiver.kind == .object && receiver.text == 'String' {
-		value := object_property_lookup(receiver, 'value')
+		value := primitive_wrapper_inner_value(receiver)
 		if value.kind == .str {
 			return value
 		}

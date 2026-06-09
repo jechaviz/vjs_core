@@ -1,9 +1,9 @@
 module veloscript_core
 
 fn number_object_constructor_values(values []Value) Value {
-	return object_value_with_prototype({
-		'value': number_constructor_number_value(values)
-	}, {}, builtin_number_prototype_object(), 'Number')
+	return object_value_with_prototype({},
+		primitive_wrapper_value_hidden(number_constructor_number_value(values)),
+		builtin_number_prototype_object(), 'Number')
 }
 
 fn (runtime Runtime) number_object_constructor_values(values []Value) Value {
@@ -11,10 +11,9 @@ fn (runtime Runtime) number_object_constructor_values(values []Value) Value {
 }
 
 fn (runtime Runtime) number_object_constructor_values_for_realm(values []Value, realm string) Value {
-	return object_value_with_prototype({
-		'value': number_constructor_number_value(values)
-	}, {}, runtime.constructor_prototype_for_realm('Number', realm,
-		builtin_number_prototype_object()), 'Number')
+	return object_value_with_prototype({},
+		primitive_wrapper_value_hidden(number_constructor_number_value(values)), runtime.constructor_prototype_for_realm('Number',
+		realm, builtin_number_prototype_object()), 'Number')
 }
 
 fn (mut runtime Runtime) number_object_constructor_values_js(values []Value) !Value {
@@ -26,10 +25,8 @@ fn (mut runtime Runtime) number_object_constructor_values_for_realm_js(values []
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return object_value_with_prototype({
-		'value': number_value(number)
-	}, {}, runtime.constructor_prototype_for_realm('Number', realm,
-		builtin_number_prototype_object()), 'Number')
+	return object_value_with_prototype({}, primitive_wrapper_value_hidden(number_value(number)), runtime.constructor_prototype_for_realm('Number',
+		realm, builtin_number_prototype_object()), 'Number')
 }
 
 fn number_constructor_number_value(values []Value) Value {
@@ -58,7 +55,7 @@ fn number_object_property_key(value Value) ?string {
 	if value.kind != .object || value.text != 'Number' {
 		return none
 	}
-	inner := object_property_lookup(value, 'value')
+	inner := primitive_wrapper_inner_value(value)
 	if inner.kind != .number {
 		return none
 	}
