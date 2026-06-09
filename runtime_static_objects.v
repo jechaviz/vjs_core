@@ -423,7 +423,8 @@ fn builtin_promise_prototype_object() Value {
 }
 
 fn builtin_math_object() Value {
-	return builtin_static_object({}, math_object_hidden(), 'Math')
+	return builtin_static_object_with_shallow_prototype({}, math_object_hidden(),
+		builtin_object_prototype_reference(), 'Math')
 }
 
 fn math_object_hidden() map[string]Value {
@@ -499,6 +500,7 @@ fn math_static_method_names() []string {
 		'max',
 		'min',
 		'pow',
+		'random',
 		'round',
 		'sign',
 		'sin',

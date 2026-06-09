@@ -83,8 +83,8 @@ fn math_static_method_name(key string) bool {
 	return match key {
 		'abs', 'acos', 'acosh', 'asin', 'asinh', 'atan', 'atan2', 'atanh', 'ceil', 'cbrt', 'clz32',
 		'cos', 'cosh', 'exp', 'expm1', 'floor', 'f16round', 'fround', 'hypot', 'imul', 'log',
-		'log1p', 'log2', 'log10', 'max', 'min', 'pow', 'round', 'sign', 'sin', 'sinh', 'sqrt',
-		'sumPrecise', 'tan', 'tanh', 'trunc' {
+		'log1p', 'log2', 'log10', 'max', 'min', 'pow', 'random', 'round', 'sign', 'sin', 'sinh',
+		'sqrt', 'sumPrecise', 'tan', 'tanh', 'trunc' {
 			true
 		}
 		else {

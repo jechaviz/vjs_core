@@ -1,6 +1,7 @@
 module veloscript_core
 
 import math
+import rand
 
 fn (mut runtime Runtime) call_math(name string, args []Expr) !Value {
 	if args_match_plain_arity(args, 1) && math_plain_unary_fast_name(name) {
@@ -79,6 +80,7 @@ fn (mut runtime Runtime) call_math_values(name string, values []Value) !Value {
 		'log2' { number_value(math.log2(runtime.math_arg(values, 0)!)) }
 		'log10' { number_value(math.log10(runtime.math_arg(values, 0)!)) }
 		'round' { number_value(round_js_number(runtime.math_arg(values, 0)!)) }
+		'random' { number_value(rand.f64()) }
 		'sign' { number_value(sign_js_number(runtime.math_arg(values, 0)!)) }
 		'sin' { number_value(math.sin(runtime.math_arg(values, 0)!)) }
 		'sinh' { number_value(math.sinh(runtime.math_arg(values, 0)!)) }

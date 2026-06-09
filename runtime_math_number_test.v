@@ -77,6 +77,13 @@ fn test_runtime_math_pow_uses_ecmascript_edge_semantics() {
 	assert result.value.display() == 'NaN:1:NaN:Infinity:0:true:-Infinity:0'
 }
 
+fn test_runtime_math_random_surface_and_range() {
+	source := 'var value = Math.random(); var length = Object.getOwnPropertyDescriptor(Math.random, "length"); var property = Object.getOwnPropertyDescriptor(Math, "random"); (Object.getPrototypeOf(Math) === Object.prototype) + ":" + typeof value + ":" + (value >= 0 && value < 1) + ":" + length.value + ":" + length.writable + ":" + length.enumerable + ":" + length.configurable + ":" + property.writable + ":" + property.enumerable + ":" + property.configurable;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:number:true:0:false:false:true:true:false:true'
+}
+
 fn test_runtime_number_integer_static_helpers() {
 	result := run('Number.isInteger(3) + ":" + Number.isInteger(3.2) + ":" + Number.isInteger("3") + ":" + Number.isSafeInteger(9007199254740991) + ":" + Number.isSafeInteger(9007199254740992);',
 		empty_dom(), strict_policy())
