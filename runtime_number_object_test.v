@@ -14,6 +14,27 @@ fn test_runtime_number_constructor_reflect_constructible() {
 	assert result.value.display() == 'true:true:7'
 }
 
+fn test_runtime_number_constructor_alias_constructs_boxed_number() {
+	source := 'var N = Number; var boxed = new N("7"); (boxed instanceof Number) + ":" + boxed.valueOf();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:7'
+}
+
+fn test_runtime_number_constructor_rejects_symbol_values() {
+	source := 'var call = ""; var construct = ""; try { Number(Symbol("x")); } catch (e) { call = e.name; } try { new Number(Symbol("x")); } catch (e) { construct = e.name; } call + ":" + construct;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'TypeError:TypeError'
+}
+
+fn test_runtime_number_constructor_propagates_to_number_abrupt_completion() {
+	source := 'function MyError(){} var value = { valueOf: function(){ throw new MyError(); } }; var call = false; var construct = false; try { Number(value); } catch (e) { call = e instanceof MyError; } try { new Number(value); } catch (e) { construct = e instanceof MyError; } call + ":" + construct;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true'
+}
+
 fn test_runtime_number_static_aliases_and_prototype_value() {
 	source := 'var same = Number.parseFloat === parseFloat && Number.parseInt === parseInt; var proto = Number.prototype; delete Number.prototype.toString; same + ":" + (proto == 0) + ":" + proto.valueOf() + ":" + proto.toString();'
 	result := run(source, empty_dom(), strict_policy())

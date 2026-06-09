@@ -89,14 +89,7 @@ fn number_from_text(text string) f64 {
 }
 
 fn number_from_prefixed_text(text string) ?f64 {
-	mut index := 0
-	mut sign := 1.0
-	if text[index] == `+` || text[index] == `-` {
-		if text[index] == `-` {
-			sign = -1.0
-		}
-		index++
-	}
+	index := 0
 	if index + 2 >= text.len || text[index] != `0` {
 		return none
 	}
@@ -117,7 +110,7 @@ fn number_from_prefixed_text(text string) ?f64 {
 		}
 		value = value * f64(radix) + f64(digit)
 	}
-	return sign * value
+	return value
 }
 
 fn parse_int_value(text string, radix_value Value) f64 {

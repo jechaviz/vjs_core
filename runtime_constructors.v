@@ -37,6 +37,9 @@ fn (mut runtime Runtime) new_object(expr Expr) !Value {
 		if collection_constructor_is_lazy(func) {
 			return runtime.new_collection_values_for_constructor(func, []Value{})!
 		}
+		if func.text == 'Global.Number' {
+			return runtime.number_object_constructor_values_js([])!
+		}
 		return runtime.call_native_function(func, []Expr{})
 	}
 	if func.kind != .func {
@@ -68,7 +71,7 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 			return runtime.boolean_object_constructor_values(runtime.eval_argument_values(target.args[1..])!)
 		}
 		if name == 'Number' {
-			return runtime.number_object_constructor_values(runtime.eval_argument_values(target.args[1..])!)
+			return runtime.number_object_constructor_values_js(runtime.eval_argument_values(target.args[1..])!)!
 		}
 		if name == 'String' {
 			return runtime.string_object_constructor_values(runtime.eval_argument_values(target.args[1..])!)
@@ -132,6 +135,9 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 			return runtime.new_collection_values_for_constructor(func,
 				runtime.eval_argument_values(target.args[1..])!)!
 		}
+		if func.text == 'Global.Number' {
+			return runtime.number_object_constructor_values_js(runtime.eval_argument_values(target.args[1..])!)!
+		}
 		return runtime.call_native_function(func, target.args[1..])
 	}
 	if func.kind != .func {
@@ -152,7 +158,7 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 		return runtime.boolean_object_constructor_values([])
 	}
 	if name == 'Number' {
-		return runtime.number_object_constructor_values([])
+		return runtime.number_object_constructor_values_js([])!
 	}
 	if name == 'String' {
 		return runtime.string_object_constructor_values([])
@@ -209,6 +215,9 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 		}
 		if collection_constructor_is_lazy(func) {
 			return runtime.new_collection_values_for_constructor(func, []Value{})!
+		}
+		if func.text == 'Global.Number' {
+			return runtime.number_object_constructor_values_js([])!
 		}
 		return runtime.call_native_function(func, []Expr{})
 	}

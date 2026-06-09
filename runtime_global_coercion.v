@@ -22,7 +22,11 @@ fn (mut runtime Runtime) call_runtime_coercive_global_builtin_values(name string
 			if value.kind == .bigint {
 				number_value(to_number(value))
 			} else {
-				number_value(runtime.to_number_value(value)!)
+				number := runtime.to_number_value(value)!
+				if runtime.throwing {
+					return undefined_value()
+				}
+				number_value(number)
 			}
 		}
 		'BigInt' {
