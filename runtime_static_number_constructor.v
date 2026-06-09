@@ -20,6 +20,9 @@ fn number_constructor_static_property_value(key string) Value {
 		else {}
 	}
 
+	if key == 'parseFloat' || key == 'parseInt' {
+		return global_native_function(key)
+	}
 	if number_constructor_static_method_name(key) {
 		return static_native_function('Number', key)
 	}

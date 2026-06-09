@@ -13,3 +13,10 @@ fn test_runtime_number_constructor_reflect_constructible() {
 	assert result.ok, result.error
 	assert result.value.display() == 'true:true:7'
 }
+
+fn test_runtime_number_static_aliases_and_prototype_value() {
+	source := 'var same = Number.parseFloat === parseFloat && Number.parseInt === parseInt; var proto = Number.prototype; delete Number.prototype.toString; same + ":" + (proto == 0) + ":" + proto.valueOf() + ":" + proto.toString();'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:0:[object Number]'
+}

@@ -393,7 +393,8 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	if target.args[0].kind == .identifier && target.args[0].value == 'Atomics' {
 		return runtime.call_atomics_static(target.value, args)!
 	}
-	base := runtime.eval_expr(target.args[0])!
+	mut base := runtime.eval_expr(target.args[0])!
+	base = runtime.live_identity_value(base)
 	if base.is_nullish() && (target.kind == .optional_member || optional_method
 		|| expr_contains_optional(target.args[0])) {
 		return undefined_value()

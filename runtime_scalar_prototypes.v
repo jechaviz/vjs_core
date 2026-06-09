@@ -8,13 +8,15 @@ fn builtin_number_prototype_object() Value {
 		'toLocaleString': number_prototype_native_function('toLocaleString', 0)
 		'toPrecision':    number_prototype_native_function('toPrecision', 1)
 		'toString':       number_prototype_native_function('toString', 1)
+		'value':          number_value(0.0)
 		'valueOf':        number_prototype_native_function('valueOf', 0)
 	}, builtin_object_prototype_reference(), 'Number', 'Number.prototype')
 }
 
 fn builtin_number_prototype_reference() Value {
-	return builtin_object_with_shallow_prototype_identity({}, {},
-		builtin_object_prototype_reference(), 'Number', 'Number.prototype')
+	return builtin_object_with_shallow_prototype_identity({}, {
+		'value': number_value(0.0)
+	}, builtin_object_prototype_reference(), 'Number', 'Number.prototype')
 }
 
 fn number_prototype_is_reference(value Value) bool {
