@@ -45,7 +45,7 @@ fn test_runtime_error_constructor_cause_option() {
 	result := run('var root = new Error("root"); var err = new Error("outer", {cause: root}); err.message + ":" + err.cause.message + ":" + Object.hasOwn(err, "cause") + ":" + Object.keys(err).join(",") + ":" + Object.getOwnPropertyNames(err).join(",");',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'outer:root:true:message,name:cause,message,name'
+	assert result.value.display() == 'outer:root:true::message,cause'
 }
 
 fn test_runtime_error_call_cause_option() {
@@ -67,6 +67,13 @@ fn test_runtime_native_error_constructors() {
 		empty_dom(), strict_policy())
 	assert result.ok
 	assert result.value.display() == 'TypeError:bad:root:true:true:RangeError:wide:function'
+}
+
+fn test_runtime_native_error_instances_use_error_builtin_tag() {
+	source := 'Object.prototype.toString.call(new EvalError) + ":" + Object.prototype.toString.call(new TypeError) + ":" + Object.prototype.toString.call(new AggregateError([])) + ":" + new EvalError().name;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '[object Error]:[object Error]:[object Error]:EvalError'
 }
 
 fn test_runtime_error_is_error_static() {
