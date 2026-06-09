@@ -21,6 +21,13 @@ fn test_runtime_math_sum_precise_handles_nan_and_infinities() {
 	assert result.value.display() == 'NaN:Infinity:-Infinity:NaN'
 }
 
+fn test_runtime_math_sum_precise_uses_exact_finite_accumulator() {
+	source := 'String(Math.sumPrecise([1e308, 1e308, 0.1, 0.1, 1e30, 0.1, -1e30, -1e308, -1e308])) + ":" + String(Math.sumPrecise([8.98846567431158e+307, 8.988465674311579e+307, -1.7976931348623157e+308])) + ":" + String(Math.sumPrecise([-5.630637621603525e+255, 9.565271205476345e+307, 2.9937604643020797e+292])) + ":" + String(Math.sumPrecise([0.31150493246968836, -8.988465674311582e+307, -8.98846567431158e+307])) + ":" + String(Math.sumPrecise([8.98846567431158e+307, 8.98846567431158e+307]));'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == '0.30000000000000004:9.9792015476736e+291:9.565271205476347e+307:-Infinity:Infinity'
+}
+
 fn test_runtime_math_sum_precise_rejects_non_numbers_and_closes_iterator() {
 	source := 'var closed = 0; var iter = { [Symbol.iterator]() { return this; }, next() { return { value: "1", done: false }; }, return() { closed++; return {}; } }; var caught = ""; try { Math.sumPrecise(iter); } catch (e) { caught = e.name; } caught + ":" + closed;'
 	result := run(source, empty_dom(), strict_policy())
