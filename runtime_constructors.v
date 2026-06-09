@@ -241,15 +241,15 @@ fn is_global_object_array_constructor(name string) bool {
 fn is_constructible_global_native(name string) bool {
 	return name == 'Global.Object' || name == 'Global.Array'
 		|| name == 'Global.BigInt' || name == 'Global.Boolean'
-		|| name == 'Global.Error' || name == 'Global.AggregateError'
-		|| name == 'Global.EvalError' || name == 'Global.RangeError'
-		|| name == 'Global.ReferenceError' || name == 'Global.SyntaxError'
-		|| name == 'Global.TypeError' || name == 'Global.URIError'
-		|| name == 'Global.SuppressedError' || name == 'Global.RegExp'
-		|| name == 'Global.Proxy' || name == 'Global.Iterator'
-		|| name == 'Global.Date' || name == 'OtherRealm.RegExp'
-		|| name == 'Velo.RegExpSubclass' || name == 'Global.Function'
-		|| name == generator_function_constructor_native
+		|| name == 'Global.Number' || name == 'Global.Error'
+		|| name == 'Global.AggregateError' || name == 'Global.EvalError'
+		|| name == 'Global.RangeError' || name == 'Global.ReferenceError'
+		|| name == 'Global.SyntaxError' || name == 'Global.TypeError'
+		|| name == 'Global.URIError' || name == 'Global.SuppressedError'
+		|| name == 'Global.RegExp' || name == 'Global.Proxy'
+		|| name == 'Global.Iterator' || name == 'Global.Date'
+		|| name == 'OtherRealm.RegExp' || name == 'Velo.RegExpSubclass'
+		|| name == 'Global.Function' || name == generator_function_constructor_native
 		|| name == other_realm_generator_function_constructor_native
 		|| name == async_function_constructor_native
 		|| name == other_realm_async_function_constructor_native

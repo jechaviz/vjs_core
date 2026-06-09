@@ -421,6 +421,8 @@ fn (mut runtime Runtime) reflect_construct_native_target(target Value, args []Va
 		result = runtime.array_constructor_values(args)!
 	} else if name == 'Boolean' {
 		result = runtime.boolean_object_constructor_values(args)
+	} else if name == 'Number' {
+		result = runtime.number_object_constructor_values(args)
 	} else if name == 'SuppressedError' {
 		result = runtime.suppressed_error_object_value_from_constructor_values(target, args)!
 	} else if is_disposable_stack_constructor(name) {
