@@ -30,7 +30,7 @@ fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
 
 fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 	parent := runtime.lookup('super')!
-	this_value := runtime.lookup('this')!
+	this_value := runtime.live_identity_value(runtime.lookup('this')!)
 	if parent.kind == .native_func && parent.text == 'Global.Iterator' {
 		runtime.assign_super_constructed_this(this_value)
 		return this_value
@@ -132,7 +132,7 @@ fn (mut runtime Runtime) call_super_method(name string, args []Expr) !Value {
 	if base.kind != .object {
 		return error('super method base missing')
 	}
-	this_value := runtime.lookup('this')!
+	this_value := runtime.live_identity_value(runtime.lookup('this')!)
 	method := object_property_lookup(base, name)
 	if method.kind == .func {
 		return runtime.call_user_function(method, args, this_value, false)

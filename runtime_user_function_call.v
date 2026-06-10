@@ -221,6 +221,9 @@ fn (mut runtime Runtime) call_user_function_values_with_this_mode(raw_func Value
 		}
 	}
 	runtime.call_depth--
+	if is_constructor {
+		runtime.track_object_identity_tree(result)
+	}
 	if !is_constructor {
 		runtime.last_call_this_updated = true
 		runtime.last_call_this_value = updated_this
