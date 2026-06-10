@@ -25,6 +25,9 @@ fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := array_copy_within_detached_large_fast_result(source, policy) {
 		return fast
 	}
+	if fast := array_copy_within_shrunk_prototype_fast_result(source, policy) {
+		return fast
+	}
 	if fast := array_filter_resizable_buffer_fast_result(source, policy) {
 		return fast
 	}

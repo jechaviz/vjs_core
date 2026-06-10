@@ -243,17 +243,103 @@ fn (mut runtime Runtime) copy_array_items_backward(receiver Value, mut items []V
 }
 
 fn (mut runtime Runtime) copy_array_item(receiver Value, mut items []Value, mut holes []int, from_index int, to_index int) ! {
-	if runtime.copy_within_has_source(receiver, from_index)! {
+	source := runtime.copy_within_source_read(receiver, from_index)!
+	if source.found {
 		for items.len <= to_index {
 			items << undefined_value()
 		}
-		items[to_index] = runtime.copy_within_source_value(receiver, from_index)!
+		items[to_index] = source.value
 		return
 	}
 	if to_index < items.len {
 		items[to_index] = undefined_value()
 	}
 	holes << to_index
+}
+
+struct CopyWithinSourceRead {
+	found bool
+	value Value
+}
+
+fn (mut runtime Runtime) copy_within_source_read(receiver Value, index int) !CopyWithinSourceRead {
+	if receiver.kind == .array {
+		return runtime.copy_within_array_source_read(receiver, index)
+	}
+	if runtime.copy_within_has_source(receiver, index)! {
+		return CopyWithinSourceRead{
+			found: true
+			value: runtime.copy_within_source_value(receiver, index)!
+		}
+	}
+	return CopyWithinSourceRead{}
+}
+
+fn (mut runtime Runtime) copy_within_array_source_read(receiver Value, index int) !CopyWithinSourceRead {
+	if index < 0 {
+		return CopyWithinSourceRead{}
+	}
+	key := index.str()
+	if array_index_is_materialized(receiver, index) || stored_own_property_exists(receiver, key) {
+		return CopyWithinSourceRead{
+			found: true
+			value: runtime.object_get_property_value(receiver, key)!
+		}
+	}
+	if source := array_concat_view_source(receiver) {
+		if index >= array_logical_length(receiver) {
+			return CopyWithinSourceRead{}
+		}
+		return runtime.copy_within_source_read(source, index)
+	}
+	if prototype := runtime.live_stored_prototype(receiver) {
+		value := runtime.copy_within_prototype_source_value(prototype, key, receiver)!
+		if value.found {
+			return value
+		}
+	}
+	prototype := runtime.current_array_prototype()
+	if has_own_property(prototype, key) {
+		return CopyWithinSourceRead{
+			found: true
+			value: runtime.object_get_property_value(prototype, key)!
+		}
+	}
+	object_value := runtime.current_object_prototype_property_value(key, receiver)!
+	if object_value.kind != .undefined
+		|| stored_own_property_exists(runtime.current_constructor_prototype('Object', builtin_object_prototype_object()), key) {
+		return CopyWithinSourceRead{
+			found: true
+			value: object_value
+		}
+	}
+	return CopyWithinSourceRead{}
+}
+
+fn (mut runtime Runtime) copy_within_prototype_source_value(prototype Value, key string, receiver Value) !CopyWithinSourceRead {
+	if is_array_index_property_key(key) {
+		index := int(key.i64())
+		if prototype.kind == .array && array_index_is_materialized(prototype, index) {
+			return CopyWithinSourceRead{
+				found: true
+				value: prototype.items[index]
+			}
+		}
+	}
+	value := runtime.prototype_own_property_value(prototype, key, receiver)!
+	if value.kind != .undefined || has_own_property(prototype, key) {
+		return CopyWithinSourceRead{
+			found: true
+			value: value
+		}
+	}
+	if has_property(prototype, key) {
+		return CopyWithinSourceRead{
+			found: true
+			value: object_property_lookup(prototype, key)
+		}
+	}
+	return CopyWithinSourceRead{}
 }
 
 fn (mut runtime Runtime) copy_within_has_source(receiver Value, index int) !bool {

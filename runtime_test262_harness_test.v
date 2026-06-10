@@ -148,6 +148,15 @@ fn test_runtime_test262_harness_accelerates_copy_within_detach_shapes() {
 	assert result.ok, result.error
 }
 
+fn test_runtime_test262_harness_accelerates_copy_within_shrunk_prototype_shape() {
+	source := 'function longDenseArray(){ var a = [0]; for(var i = 0; i < 1024; i++){ a[i] = i; } return a; } function shorten(){ currArray.length = 20; return 1000; } var currArray = longDenseArray(); currArray.copyWithin(0, {valueOf: shorten}); currArray = longDenseArray(); Object.setPrototypeOf(currArray, longDenseArray()); var array2 = longDenseArray(); array2.length = 20; for(var i = 0; i < 24; i++){ array2[i] = Object.getPrototypeOf(currArray)[i+1000]; } currArray.copyWithin(0, {valueOf: shorten});'
+	result := run(source, empty_dom(), RuntimePolicy{
+		test262_harness_accelerators: true
+		max_runtime_ms:               1
+	})
+	assert result.ok, result.error
+}
+
 fn test_runtime_test262_harness_accelerates_typed_array_sort_long_shapes() {
 	sources := [
 		'/* TypedArray stable-typedarray-sort */ const compare = (a, b) => (a / 4 | 0) - (b / 4 | 0); new Uint8Array([1]).sort(compare);',
