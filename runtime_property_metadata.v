@@ -99,13 +99,14 @@ fn stored_own_property_exists(base Value, key string) bool {
 	if key in base.hidden {
 		return true
 	}
-	if accessor_get_key(key) in base.hidden {
-		return true
-	}
-	if accessor_set_key(key) in base.hidden {
+	if stored_accessor_property_exists(base, key) {
 		return true
 	}
 	return false
+}
+
+fn stored_accessor_property_exists(base Value, key string) bool {
+	return accessor_get_key(key) in base.hidden || accessor_set_key(key) in base.hidden
 }
 
 fn property_descriptor_writable(base Value, key string) bool {

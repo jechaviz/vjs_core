@@ -65,7 +65,7 @@ fn typed_array_delete_ordinary_property(target Value, key string) TypedArrayDele
 fn typed_array_ordinary_own_property(target Value, key string) OwnProperty {
 	getter := target.hidden[accessor_get_key(key)] or { undefined_value() }
 	setter := target.hidden[accessor_set_key(key)] or { undefined_value() }
-	if getter.kind != .undefined || setter.kind != .undefined {
+	if stored_accessor_property_exists(target, key) {
 		return OwnProperty{
 			exists:       true
 			get:          getter

@@ -142,8 +142,9 @@ fn object_define_property_values(values []Value) !Value {
 	value := descriptor_value(descriptor, 'value')
 	getter := descriptor_value(descriptor, 'get')
 	setter := descriptor_value(descriptor, 'set')
-	is_accessor_descriptor := stored_own_property_exists(descriptor, 'get')
-		|| stored_own_property_exists(descriptor, 'set')
+	has_get_descriptor := stored_own_property_exists(descriptor, 'get')
+	has_set_descriptor := stored_own_property_exists(descriptor, 'set')
+	is_accessor_descriptor := has_get_descriptor || has_set_descriptor
 	is_data_descriptor := stored_own_property_exists(descriptor, 'value')
 		|| stored_own_property_exists(descriptor, 'writable')
 	if target.kind == .array && target.text != 'Arguments' && !is_typed_array_value(target)
@@ -171,12 +172,12 @@ fn object_define_property_values(values []Value) !Value {
 			current.configurable, existed, 'configurable'))
 		sync_descriptor_enumerable_value(mut hidden, key, define_descriptor_flag(descriptor,
 			current.enumerable, existed, 'enumerable'))
-		if getter.kind != .undefined {
+		if has_get_descriptor {
 			hidden[accessor_get_key(key)] = getter
 		} else if existed && current.accessor && current.get.kind != .undefined {
 			hidden[accessor_get_key(key)] = current.get
 		}
-		if setter.kind != .undefined {
+		if has_set_descriptor {
 			hidden[accessor_set_key(key)] = setter
 		} else if existed && current.accessor && current.set.kind != .undefined {
 			hidden[accessor_set_key(key)] = current.set

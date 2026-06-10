@@ -34,3 +34,10 @@ fn test_runtime_object_get_own_property_descriptors() {
 	assert result.ok
 	assert result.value.display() == '3:true:7:false'
 }
+
+fn test_runtime_object_define_accessor_slot_with_undefined_getter_is_own_property() {
+	result := run('var desc = {}; Object.defineProperty(desc, "get", { set: function() {} }); var o = Object.create({}, { prop: desc }); var d = Object.getOwnPropertyDescriptor(o, "prop"); [o.hasOwnProperty("prop"), typeof o.prop, d.get === undefined, d.set === undefined, d.enumerable, d.configurable].join(":");',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.value.display() == 'true:undefined:true:true:false:false'
+}

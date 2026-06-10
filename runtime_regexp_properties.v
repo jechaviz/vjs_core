@@ -65,7 +65,7 @@ fn (mut runtime Runtime) regexp_reset_last_index_or_throw(base Value) Value {
 fn regexp_property_descriptor(base Value, key string) OwnProperty {
 	getter := base.hidden[accessor_get_key(key)] or { undefined_value() }
 	setter := base.hidden[accessor_set_key(key)] or { undefined_value() }
-	if getter.kind != .undefined || setter.kind != .undefined {
+	if stored_accessor_property_exists(base, key) {
 		return OwnProperty{
 			exists:       true
 			get:          getter
