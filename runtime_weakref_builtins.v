@@ -268,10 +268,10 @@ fn (mut runtime Runtime) finalization_registry_register_values(receiver Value, v
 	if strict_equal(weak_target, held_value) {
 		return runtime.throw_type_error('FinalizationRegistry target and held value must differ')
 	}
-	token := if values.len > 2 { values[2] } else { undefined_value() }
-	runtime.validate_finalization_registry_token(token, true)!
+	cleanup_token := if values.len > 2 { values[2] } else { undefined_value() }
+	runtime.validate_finalization_registry_token(cleanup_token, true)!
 	mut entries := receiver.items.clone()
-	entries << array_value([weak_target, held_value, token])
+	entries << array_value([weak_target, held_value, cleanup_token])
 	runtime.commit_weak_ref_this_update(receiver, finalization_registry_value_like(receiver,
 		entries))
 	return undefined_value()
@@ -280,14 +280,15 @@ fn (mut runtime Runtime) finalization_registry_register_values(receiver Value, v
 fn (mut runtime Runtime) finalization_registry_unregister_values(receiver Value, values []Value) !Value {
 	runtime.reset_weak_ref_this_update()
 	runtime.validate_finalization_registry_receiver(receiver)!
-	token := if values.len > 0 { values[0] } else { undefined_value() }
-	runtime.validate_finalization_registry_token(token, false)!
+	unregister_token := if values.len > 0 { values[0] } else { undefined_value() }
+	runtime.validate_finalization_registry_token(unregister_token, false)!
 	mut entries := receiver.items.clone()
 	mut removed := false
 	mut index := entries.len - 1
 	for entries.len > 0 && index >= 0 {
 		entry := entries[index]
-		if entry.kind == .array && entry.items.len >= 3 && same_value_zero(entry.items[2], token) {
+		if entry.kind == .array && entry.items.len >= 3
+			&& same_value_zero(entry.items[2], unregister_token) {
 			entries.delete(index)
 			removed = true
 		}

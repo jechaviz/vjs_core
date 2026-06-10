@@ -146,9 +146,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 		return value
 	}
 	if value.kind == .undefined && base.kind in [.func, .native_func] {
-		function_value := runtime.current_function_prototype_property_value(key, base)!
-		if function_value.kind != .undefined {
-			return function_value
+		function_prototype_value := runtime.current_function_prototype_property_value(key, base)!
+		if function_prototype_value.kind != .undefined {
+			return function_prototype_value
 		}
 		return runtime.current_object_prototype_property_value(key, base)!
 	}
@@ -283,9 +283,10 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 		return value
 	}
 	if value.kind == .undefined && base.kind in [.func, .native_func] {
-		function_value := runtime.current_function_prototype_property_value(key, receiver)!
-		if function_value.kind != .undefined {
-			return function_value
+		function_prototype_value :=
+			runtime.current_function_prototype_property_value(key, receiver)!
+		if function_prototype_value.kind != .undefined {
+			return function_prototype_value
 		}
 		return runtime.current_object_prototype_property_value(key, receiver)!
 	}

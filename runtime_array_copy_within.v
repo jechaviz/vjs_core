@@ -305,12 +305,12 @@ fn (mut runtime Runtime) copy_within_array_source_read(receiver Value, index int
 			value: runtime.object_get_property_value(prototype, key)!
 		}
 	}
-	object_value := runtime.current_object_prototype_property_value(key, receiver)!
-	if object_value.kind != .undefined
+	inherited_object_property := runtime.current_object_prototype_property_value(key, receiver)!
+	if inherited_object_property.kind != .undefined
 		|| stored_own_property_exists(runtime.current_constructor_prototype('Object', builtin_object_prototype_object()), key) {
 		return CopyWithinSourceRead{
 			found: true
-			value: object_value
+			value: inherited_object_property
 		}
 	}
 	return CopyWithinSourceRead{}

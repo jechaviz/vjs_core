@@ -44,11 +44,11 @@ fn (mut scanner Test262NativeFunctionScanner) expect_identifier(expected string)
 
 fn (mut scanner Test262NativeFunctionScanner) eat_identifier(expected string) bool {
 	start := scanner.pos
-	identifier := scanner.read_identifier() or {
+	actual_identifier := scanner.read_identifier() or {
 		scanner.pos = start
 		return false
 	}
-	if identifier != expected {
+	if actual_identifier != expected {
 		scanner.pos = start
 		return false
 	}
@@ -80,8 +80,8 @@ fn (mut scanner Test262NativeFunctionScanner) read_identifier() ?string {
 }
 
 fn test262_native_identifier_start(ch u8) bool {
-	return (ch >= `A` && ch <= `Z`) || (ch >= `a` && ch <= `z`) || ch == `_` || ch == `$`
-		|| ch >= 0x80
+	return (ch >= `A` && ch <= `Z`) || (ch >= `a` && ch <= `z`) || ch == `_`
+		|| ch == `$` || ch >= 0x80
 }
 
 fn test262_native_identifier_continue(ch u8) bool {
@@ -127,8 +127,8 @@ fn (mut scanner Test262NativeFunctionScanner) skip_space() {
 }
 
 fn test262_native_whitespace(ch u8) bool {
-	return ch == 0x09 || ch == 0x0b || ch == 0x0c || ch == 0x20 || ch == 0xa0
-		|| ch == 0xef || test262_native_newline(ch)
+	return ch == 0x09 || ch == 0x0b || ch == 0x0c || ch == 0x20 || ch == 0xa0 || ch == 0xef
+		|| test262_native_newline(ch)
 }
 
 fn test262_native_newline(ch u8) bool {

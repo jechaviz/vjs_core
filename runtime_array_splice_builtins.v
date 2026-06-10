@@ -36,39 +36,39 @@ fn (mut runtime Runtime) array_splice_values(receiver Value, values []Value) !Va
 		runtime.clear_array_splice_nested_this_update()
 		return undefined_value()
 	}
-	plan := runtime.array_splice_plan(values, length)!
+	splice_plan := runtime.array_splice_plan(values, length)!
 	if runtime.throwing {
 		runtime.clear_array_splice_nested_this_update()
 		return undefined_value()
 	}
-	if plan.new_length > js_max_safe_integer {
+	if splice_plan.new_length > js_max_safe_integer {
 		runtime.clear_array_splice_nested_this_update()
 		return runtime.throw_type_error('Array.prototype.splice length exceeds maximum safe integer')
 	}
 	mut removed := runtime.array_species_construct_result_number(object_receiver,
-		plan.actual_delete_count)!
+		splice_plan.actual_delete_count)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	removed = runtime.array_splice_collect_removed(removed, current_receiver, plan)!
+	removed = runtime.array_splice_collect_removed(removed, current_receiver, splice_plan)!
 	if runtime.throwing {
 		return undefined_value()
 	}
 	current_receiver = runtime.array_splice_live_receiver(object_receiver, current_receiver,
 		receiver_ref)
-	if f64(plan.insert_count) < plan.actual_delete_count {
+	if f64(splice_plan.insert_count) < splice_plan.actual_delete_count {
 		current_receiver = runtime.array_splice_shift_left(current_receiver, object_receiver,
-			receiver_ref, plan)!
-	} else if f64(plan.insert_count) > plan.actual_delete_count {
+			receiver_ref, splice_plan)!
+	} else if f64(splice_plan.insert_count) > splice_plan.actual_delete_count {
 		current_receiver = runtime.array_splice_shift_right(current_receiver, object_receiver,
-			receiver_ref, plan)!
+			receiver_ref, splice_plan)!
 	}
 	if runtime.throwing {
 		return undefined_value()
 	}
 	if values.len > 2 {
 		for insert_index, value in values[2..] {
-			key := trim_number(plan.actual_start + f64(insert_index))
+			key := trim_number(splice_plan.actual_start + f64(insert_index))
 			current_receiver = runtime.array_splice_set_property(current_receiver, key, value,
 				receiver_ref)!
 			if runtime.throwing {
@@ -77,7 +77,7 @@ fn (mut runtime Runtime) array_splice_values(receiver Value, values []Value) !Va
 		}
 	}
 	length_setter := array_splice_length_uses_setter(current_receiver)
-	updated := runtime.array_mutation_set_length(current_receiver, plan.new_length)!
+	updated := runtime.array_mutation_set_length(current_receiver, splice_plan.new_length)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -166,11 +166,11 @@ fn (mut runtime Runtime) array_splice_collect_removed(result Value, source Value
 	mut removed := result
 	if plan.actual_delete_count > array_splice_sparse_threshold && source.kind != .proxy {
 		for from_index in array_splice_sparse_source_indices(source, plan.actual_start,
+
 			plan.actual_start + plan.actual_delete_count) {
 			from_key := trim_number(f64(from_index))
 			to_key := trim_number(f64(from_index) - plan.actual_start)
-			removed = runtime.array_splice_copy_removed_property(removed, source, from_key,
-				to_key)!
+			removed = runtime.array_splice_copy_removed_property(removed, source, from_key, to_key)!
 			if runtime.throwing {
 				return removed
 			}
@@ -224,8 +224,8 @@ fn (mut runtime Runtime) array_splice_shift_left(receiver Value, original Value,
 	delete_limit := plan.length - plan.actual_delete_count + f64(plan.insert_count)
 	for delete_index > delete_limit {
 		key := trim_number(delete_index - 1.0)
-		current_receiver = runtime.array_splice_delete_property(current_receiver, key,
-			receiver_ref)!
+		current_receiver =
+			runtime.array_splice_delete_property(current_receiver, key, receiver_ref)!
 		if runtime.throwing {
 			return current_receiver
 		}
@@ -356,10 +356,10 @@ fn array_splice_left_move_indices(receiver Value, plan ArraySplicePlan) []i64 {
 	from_end := plan.length
 	to_start := plan.actual_start + f64(plan.insert_count)
 	to_end := plan.length - plan.actual_delete_count + f64(plan.insert_count)
-	array_splice_collect_shift_indices(receiver, from_start, from_end, -plan.actual_delete_count,
-		mut seen)
-	array_splice_collect_own_shift_indices(receiver, to_start, to_end, -f64(plan.insert_count),
-		mut seen)
+	array_splice_collect_shift_indices(receiver, from_start, from_end, -plan.actual_delete_count, mut
+		seen)
+	array_splice_collect_own_shift_indices(receiver, to_start, to_end, -f64(plan.insert_count), mut
+		seen)
 	mut indices := seen.keys()
 	indices.sort()
 	return indices
@@ -371,10 +371,10 @@ fn array_splice_right_move_indices(receiver Value, plan ArraySplicePlan) []i64 {
 	from_end := plan.length
 	to_start := plan.actual_start + f64(plan.insert_count)
 	to_end := plan.length - plan.actual_delete_count + f64(plan.insert_count)
-	array_splice_collect_shift_indices(receiver, from_start, from_end, 1.0 - plan.actual_delete_count,
-		mut seen)
-	array_splice_collect_own_shift_indices(receiver, to_start, to_end, 1.0 - f64(plan.insert_count),
-		mut seen)
+	array_splice_collect_shift_indices(receiver, from_start, from_end,
+		1.0 - plan.actual_delete_count, mut seen)
+	array_splice_collect_own_shift_indices(receiver, to_start, to_end,
+		1.0 - f64(plan.insert_count), mut seen)
 	mut indices := seen.keys()
 	indices.sort()
 	return indices

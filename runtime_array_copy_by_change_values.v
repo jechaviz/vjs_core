@@ -52,11 +52,11 @@ fn (mut runtime Runtime) array_with_values(receiver Value, values []Value) !Valu
 	}
 	length := runtime.array_like_length_number_value(receiver)!
 	index_value := if values.len > 0 { values[0] } else { undefined_value() }
-	relative_index := runtime.array_splice_to_integer(index_value)!
+	requested_index := runtime.array_splice_to_integer(index_value)!
 	if runtime.throwing {
 		return undefined_value()
 	}
-	actual_index := array_with_actual_index(relative_index, length)
+	actual_index := array_with_actual_index(requested_index, length)
 	if actual_index < 0.0 || actual_index >= length {
 		return runtime.throw_js_error('RangeError', 'Array.prototype.with index out of range')
 	}

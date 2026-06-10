@@ -115,7 +115,7 @@ fn (mut runtime Runtime) typed_array_with_value(target Expr, base Value, args []
 	if runtime.throwing {
 		return undefined_value()
 	}
-	relative_index := runtime.array_splice_to_integer(index_value)!
+	requested_index := runtime.array_splice_to_integer(index_value)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -128,7 +128,7 @@ fn (mut runtime Runtime) typed_array_with_value(target Expr, base Value, args []
 		return undefined_value()
 	}
 	live_base := runtime.typed_array_live_receiver(target, base)
-	return runtime.typed_array_with_result(live_base, length, relative_index, replacement)
+	return runtime.typed_array_with_result(live_base, length, requested_index, replacement)
 }
 
 fn (mut runtime Runtime) typed_array_with_values(base Value, values []Value) !Value {
@@ -138,7 +138,7 @@ fn (mut runtime Runtime) typed_array_with_values(base Value, values []Value) !Va
 	}
 	length := runtime.typed_array_current_length(base)
 	index_value := if values.len > 0 { values[0] } else { undefined_value() }
-	relative_index := runtime.array_splice_to_integer(index_value)!
+	requested_index := runtime.array_splice_to_integer(index_value)!
 	if runtime.throwing {
 		return undefined_value()
 	}
@@ -147,7 +147,7 @@ fn (mut runtime Runtime) typed_array_with_values(base Value, values []Value) !Va
 	if runtime.throwing {
 		return undefined_value()
 	}
-	return runtime.typed_array_with_result(base, length, relative_index, replacement)
+	return runtime.typed_array_with_result(base, length, requested_index, replacement)
 }
 
 fn (mut runtime Runtime) typed_array_with_result(base Value, length int, relative_index f64, replacement Value) !Value {
@@ -192,8 +192,7 @@ fn (mut runtime Runtime) sort_typed_array_items(mut items []Value, comparator Va
 		for left < items.len {
 			mid := min_int(left + width, items.len)
 			right := min_int(left + width + width, items.len)
-			runtime.merge_typed_array_sort_run(items, mut scratch, left, mid, right,
-				comparator)!
+			runtime.merge_typed_array_sort_run(items, mut scratch, left, mid, right, comparator)!
 			if runtime.throwing {
 				return
 			}

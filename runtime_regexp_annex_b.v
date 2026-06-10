@@ -27,8 +27,8 @@ fn regexp_annex_b_custom_exec_value(base Value, text string) RegExpCustomExec {
 		return regexp_custom_exec(value)
 	}
 	if regexp_is_invalid_control_literal(base.text) {
-		literal := '\\c' + base.text[2..]
-		return regexp_custom_exec(regexp_literal_sequence_exec_value(literal, text))
+		control_literal := '\\c' + base.text[2..]
+		return regexp_custom_exec(regexp_literal_sequence_exec_value(control_literal, text))
 	}
 	if regexp_is_invalid_control_class(base.text) {
 		return regexp_custom_exec(regexp_invalid_control_class_exec_value(base.text, text))
