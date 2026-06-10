@@ -3,12 +3,12 @@
 `veloscript_core` is a low-RAM browser micro-JS runtime written in V.
 
 It executes a policy bounded DOM activation subset and emits host-owned DOM
-operations. Unsupported compatibility work is routed to the independent
-VeloScript full backend.
+operations. Wider compatibility belongs to the canonical VeloScript single
+runtime contract.
 
 Current v0.1.0 goals:
 
-- no QuickJS or V8 dependency in the shell process
+- no external JavaScript engine dependency in the shell process
 - strict source, step, timer, and DOM budgets
 - host-owned DOM snapshots and mutation records
 - deterministic parsing and evaluation for small browser scripts
