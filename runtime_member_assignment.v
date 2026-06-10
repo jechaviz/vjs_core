@@ -118,6 +118,18 @@ fn (mut runtime Runtime) assign_nested_index_member(target Expr, value Value) !M
 	if target.kind != .index || target.args.len != 2 {
 		return unhandled_member_assign()
 	}
+	root := member_chain_root(target)
+	if root != '' {
+		props := runtime.member_assignment_properties(target)!
+		if runtime.throwing {
+			return handled_member_assign(undefined_value())
+		}
+		base := runtime.lookup(root)!
+		updated := runtime.value_with_nested_member_property(base, props, value)!
+		runtime.track_object_identity_tree(updated)
+		runtime.assign_name(root, updated)
+		return handled_member_assign(value)
+	}
 	base_expr := target.args[0]
 	if base_expr.kind !in [.member, .index] {
 		return unhandled_member_assign()
@@ -128,11 +140,11 @@ fn (mut runtime Runtime) assign_nested_index_member(target Expr, value Value) !M
 	if runtime.throwing {
 		return handled_member_assign(undefined_value())
 	}
-	updated := runtime.value_with_assigned_own_property(base, key, value)!
+	updated_value := runtime.value_with_assigned_own_property(base, key, value)!
 	if runtime.throwing {
 		return handled_member_assign(undefined_value())
 	}
-	runtime.track_object_identity_tree(updated)
+	updated := runtime.object_value_preserve_identity(base, updated_value)
 	runtime.assign(base_expr, updated)!
 	return handled_member_assign(value)
 }

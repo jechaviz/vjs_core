@@ -94,7 +94,7 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	}
 	lazy_static_value := lazy_static_object_property_value(base, key)
 	if lazy_static_value.kind != .undefined {
-		return lazy_static_value
+		return runtime.live_identity_value(lazy_static_value)
 	}
 	if typed_array_intrinsic_prototype_is_reference(base) {
 		value := typed_array_intrinsic_prototype_reference_property_value(key)
@@ -229,7 +229,7 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	}
 	lazy_static_value := lazy_static_object_property_value(base, key)
 	if lazy_static_value.kind != .undefined {
-		return lazy_static_value
+		return runtime.live_identity_value(lazy_static_value)
 	}
 	if typed_array_intrinsic_prototype_is_reference(base) {
 		value := typed_array_intrinsic_prototype_reference_property_value(key)

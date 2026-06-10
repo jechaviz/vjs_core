@@ -16,7 +16,7 @@ fn number_constructor_static_property_value(key string) Value {
 		'NEGATIVE_INFINITY' { return negative_infinity_value() }
 		'NaN' { return nan_value() }
 		'POSITIVE_INFINITY' { return positive_infinity_value() }
-		'prototype' { return builtin_number_prototype_reference() }
+		'prototype' { return builtin_number_prototype_object() }
 		else {}
 	}
 

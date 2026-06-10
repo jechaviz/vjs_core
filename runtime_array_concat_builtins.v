@@ -185,7 +185,7 @@ fn (mut runtime Runtime) array_concat_value_length_value(value Value) !int {
 	if value.kind == .array {
 		return array_logical_length(value)
 	}
-	length_value := runtime.object_get_property_value(value, 'length')!
+	length_value := runtime.array_concat_property_value(value, 'length')!
 	number := runtime.to_number_value(length_value)!
 	if runtime.throwing {
 		return 0
@@ -212,7 +212,7 @@ fn (mut runtime Runtime) array_concat_value_length_number(value Value) !f64 {
 	if value.kind == .array {
 		return f64(array_logical_length(value))
 	}
-	length_value := runtime.object_get_property_value(value, 'length')!
+	length_value := runtime.array_concat_property_value(value, 'length')!
 	number := runtime.to_number_value(length_value)!
 	if runtime.throwing {
 		return 0.0
@@ -251,7 +251,7 @@ fn (mut runtime Runtime) array_concat_spreads_value(value Value) !bool {
 		return false
 	}
 	spreadable_key := property_key(symbol_is_concat_spreadable_value())
-	spreadable := runtime.object_get_property_value(value, spreadable_key)!
+	spreadable := runtime.array_concat_property_value(value, spreadable_key)!
 	if runtime.throwing {
 		return false
 	}
@@ -318,12 +318,86 @@ fn (mut runtime Runtime) array_concat_append_items(mut acc ArrayConcatAccumulato
 	length := int(length_number)
 	for index in 0 .. length {
 		key := index.str()
-		if runtime.array_concat_has_property(value, key) {
-			acc.append_value(runtime.object_get_property_value(value, key)!)
+		if runtime.array_concat_has_property_value(value, key)! {
+			acc.append_value(runtime.array_concat_property_value(value, key)!)
 		} else {
 			acc.append_hole()
 		}
 	}
+}
+
+fn (mut runtime Runtime) array_concat_property_value(value Value, key string) !Value {
+	if virtual := string_object_virtual_property(value, key) {
+		return virtual
+	}
+	own := runtime.array_concat_own_property_value(value, key)!
+	if own.found {
+		return own.value
+	}
+	if prototype := runtime.array_concat_primitive_wrapper_prototype(value) {
+		property := runtime.prototype_own_property_value(prototype, key, value)!
+		if runtime.throwing || property.kind != .undefined || has_own_property(prototype, key) {
+			return property
+		}
+		inherited := object_property_lookup(prototype, key)
+		if inherited.kind != .undefined || has_property(prototype, key) {
+			return inherited
+		}
+	}
+	return runtime.object_get_property_value(value, key)!
+}
+
+struct ArrayConcatPropertyResult {
+	found bool
+	value Value
+}
+
+fn (mut runtime Runtime) array_concat_own_property_value(value Value, key string) !ArrayConcatPropertyResult {
+	if own := own_data_property_value(value, key) {
+		return ArrayConcatPropertyResult{
+			found: true
+			value: runtime.live_identity_value(own)
+		}
+	}
+	if getter := own_accessor_getter_value(value, key) {
+		if is_callable(getter) {
+			result, updated := runtime.call_callable_value_with_this_result(getter, [], value)!
+			runtime.last_property_receiver_updated = true
+			runtime.last_property_receiver_value = updated
+			return ArrayConcatPropertyResult{
+				found: true
+				value: result
+			}
+		}
+		return ArrayConcatPropertyResult{
+			found: true
+			value: undefined_value()
+		}
+	}
+	return ArrayConcatPropertyResult{}
+}
+
+fn (mut runtime Runtime) array_concat_has_property_value(value Value, key string) !bool {
+	if runtime.array_concat_has_property(value, key) {
+		return true
+	}
+	if _ := string_object_virtual_property(value, key) {
+		return true
+	}
+	if prototype := runtime.array_concat_primitive_wrapper_prototype(value) {
+		return runtime.has_property_runtime(prototype, key)!
+	}
+	return false
+}
+
+fn (runtime Runtime) array_concat_primitive_wrapper_prototype(value Value) ?Value {
+	if value.kind != .object {
+		return none
+	}
+	if value.text !in ['Boolean', 'Number', 'String', 'BigInt', 'Symbol'] {
+		return none
+	}
+	return runtime.current_constructor_prototype_existing(value.text)
 }
 
 fn (mut runtime Runtime) array_concat_guard_append_length(acc ArrayConcatAccumulator, length f64) bool {
