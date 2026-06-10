@@ -118,6 +118,9 @@ fn (mut runtime Runtime) assign_nested_index_member(target Expr, value Value) !M
 	if target.kind != .index || target.args.len != 2 {
 		return unhandled_member_assign()
 	}
+	if target.args[0].kind == .identifier {
+		return unhandled_member_assign()
+	}
 	root := member_chain_root(target)
 	if root != '' {
 		props := runtime.member_assignment_properties(target)!
@@ -157,7 +160,7 @@ fn (mut runtime Runtime) value_with_assigned_own_property(base Value, property s
 		return base
 	}
 	if base.kind == .array && (property == 'length' || is_array_index_property_key(property)) {
-		return value_with_member_property(base, property, value)
+		return runtime.value_with_member_property(base, property, value)
 	}
 	existed := own_property(base, property).exists
 	mut fields := base.fields.clone()

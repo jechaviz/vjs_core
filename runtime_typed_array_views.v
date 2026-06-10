@@ -95,6 +95,9 @@ fn (mut runtime Runtime) typed_array_store_current_index(view Value, index int, 
 		return view
 	}
 	mut updated_items := view.items.clone()
+	for updated_items.len < length {
+		updated_items << typed_array_zero_element(view.text)
+	}
 	if index < updated_items.len {
 		updated_items[index] = stored
 	}
@@ -167,14 +170,15 @@ fn (runtime Runtime) typed_array_byte_offset_getter_value(view Value) Value {
 }
 
 fn (runtime Runtime) typed_array_backing_buffer(view Value) ?Value {
+	if name := typed_array_buffer_ref_name(view) {
+		buffer := runtime.lookup(name) or { Value{} }
+		if is_array_buffer_value(buffer) {
+			return runtime.current_array_buffer_value(buffer)
+		}
+	}
 	buffer_value := view.hidden[typed_array_buffer_value_key] or { Value{} }
 	if is_array_buffer_value(buffer_value) {
 		return runtime.current_array_buffer_value(buffer_value)
 	}
-	name := typed_array_buffer_ref_name(view) or { return none }
-	buffer := runtime.lookup(name) or { return none }
-	if !is_array_buffer_value(buffer) {
-		return none
-	}
-	return buffer
+	return none
 }

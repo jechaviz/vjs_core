@@ -21,12 +21,12 @@ fn (mut runtime Runtime) assign(target Expr, value Value) !Value {
 	if member_result.handled {
 		return member_result.value
 	}
+	if target.kind == .index && target.args.len == 2 && target.args[0].kind == .identifier {
+		return runtime.assign_index(target.args[0].value, target.args[1], value)!
+	}
 	nested_index_result := runtime.assign_nested_index_member(target, value)!
 	if nested_index_result.handled {
 		return nested_index_result.value
-	}
-	if target.kind == .index && target.args.len == 2 && target.args[0].kind == .identifier {
-		return runtime.assign_index(target.args[0].value, target.args[1], value)!
 	}
 	if runtime.can_assign_nested_member(target) {
 		return runtime.assign_nested_member(target, value)!

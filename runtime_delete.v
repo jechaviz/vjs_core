@@ -107,7 +107,7 @@ fn (mut runtime Runtime) delete_nested_member_property(base Value, props []strin
 			value: base
 		}
 	}
-	updated := value_with_member_property(base, prop, outcome.value)!
+	updated := runtime.value_with_member_property(base, prop, outcome.value)!
 	return DeleteMemberOutcome{
 		ok:      true
 		value:   updated

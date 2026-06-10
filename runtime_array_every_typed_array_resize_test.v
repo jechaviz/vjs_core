@@ -63,6 +63,29 @@ fn test_runtime_array_every_dynamic_constructor_from_for_of_binding() {
 	assert result.value.display() == '0,2,4,6'
 }
 
+fn test_runtime_array_every_resizable_buffer_zero_then_grow_reads_live_bytes() {
+	source := [
+		'function div3(n) { return Number(n) % 3 == 0; }',
+		'var ctor = Uint8Array;',
+		'var rab = new ArrayBuffer(4, {maxByteLength: 8});',
+		'var fixed = new ctor(rab, 0, 4);',
+		'var tracking = new ctor(rab, 0);',
+		'var offset = new ctor(rab, 2);',
+		'var writer = new ctor(rab);',
+		'for (var i = 0; i < 4; i++) writer[i] = 2 * i;',
+		'rab.resize(0);',
+		'var zero = [Array.prototype.every.call(fixed, div3), Array.prototype.every.call(tracking, div3), Array.prototype.every.call(offset, div3)].join(":");',
+		'rab.resize(6);',
+		'for (var j = 0; j < 6; j++) writer[j] = 2 * j;',
+		'var grown = new ctor(rab);',
+		'var checks = [Array.prototype.every.call(fixed, div3), Array.prototype.every.call(tracking, div3), Array.prototype.every.call(offset, div3)].join(":");',
+		'zero + "/" + checks + "/" + grown.join("-");',
+	].join(' ')
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.report()
+	assert result.value.display() == 'true:true:true/false:false:false/0-2-4-6-8-10', result.value.display()
+}
+
 fn test_runtime_array_every_length_coercion_does_not_replace_call_receiver() {
 	source := 'var touched = false; var obj = {0: 12, 1: 11, length: {toString: function() { touched = true; return "2"; }}}; function above10(v) { return v > 10; } function above11(v) { return v > 11; } var first = Array.prototype.every.call(obj, above10); var second = Array.prototype.every.call(obj, above11); first + ":" + second + ":" + obj[1] + ":" + typeof obj.length + ":" + touched;'
 	result := run(source, empty_dom(), strict_policy())

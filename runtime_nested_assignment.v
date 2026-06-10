@@ -68,17 +68,37 @@ fn (mut runtime Runtime) member_assignment_properties(expr Expr) ![]string {
 fn (mut runtime Runtime) value_with_nested_member_property(base Value, props []string, value Value) !Value {
 	prop := props[0]
 	if props.len == 1 {
-		return value_with_member_property(base, prop, value)!
+		return runtime.value_with_member_property(base, prop, value)!
 	}
 	mut child := runtime.object_get_property_value(base, prop)!
 	if child.kind == .undefined {
 		child = object_value({})
 	}
 	updated_child := runtime.value_with_nested_member_property(child, props[1..], value)!
-	return value_with_member_property(base, prop, updated_child)
+	return runtime.value_with_member_property(base, prop, updated_child)
 }
 
-fn value_with_member_property(base Value, prop string, value Value) !Value {
+fn (mut runtime Runtime) value_with_member_property(base Value, prop string, value Value) !Value {
+	if is_typed_array_value(base) {
+		if prop == 'length' {
+			return base
+		}
+		outcome := runtime.typed_array_set_property(base, prop, value, base)!
+		if runtime.throwing {
+			return base
+		}
+		if outcome.target_updated {
+			return outcome.target
+		}
+		if outcome.receiver_updated {
+			return outcome.receiver
+		}
+		return base
+	}
+	return value_with_ordinary_member_property(base, prop, value)
+}
+
+fn value_with_ordinary_member_property(base Value, prop string, value Value) !Value {
 	if base.kind == .array {
 		if prop == 'length' {
 			length := f64(i64(to_number(value)))

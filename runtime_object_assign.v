@@ -199,7 +199,7 @@ fn (mut runtime Runtime) object_assign_set_accessor(target Value, key string, va
 
 fn (mut runtime Runtime) object_assign_write_data(target Value, key string, value Value) !Value {
 	if target.kind == .array {
-		return value_with_member_property(target, key, value) or {
+		return runtime.value_with_member_property(target, key, value) or {
 			if err.msg() == 'Invalid array length' {
 				return runtime.throw_js_error('RangeError', 'Invalid array length')
 			}
