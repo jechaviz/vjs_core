@@ -76,3 +76,10 @@ fn test_runtime_string_prototype_value_of_uses_string_receiver_slot() {
 	assert result.ok
 	assert result.value.display() == ':str:ab:2'
 }
+
+fn test_runtime_string_object_virtual_indices_are_own_properties() {
+	source := 'var s = new String("hi"); var d0 = Object.getOwnPropertyDescriptor(s, "0"); var dl = Object.getOwnPropertyDescriptor(s, "length"); [s.length, s[0], 0 in s, Object.prototype.hasOwnProperty.call(s, "0"), Object.prototype.hasOwnProperty.call(s, "length"), d0.writable, d0.enumerable, d0.configurable, dl.writable, dl.enumerable, dl.configurable].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '2:h:true:true:true:false:true:false:false:false:false'
+}

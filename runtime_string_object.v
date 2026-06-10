@@ -38,6 +38,17 @@ fn string_object_virtual_property(value Value, key string) ?Value {
 	return string_value(string_from_utf16_units([units[index]]))
 }
 
+fn string_object_virtual_own_property(value Value, key string) OwnProperty {
+	property := string_object_virtual_property(value, key) or { return OwnProperty{} }
+	return OwnProperty{
+		exists:       true
+		value:        property
+		writable:     false
+		enumerable:   key != 'length'
+		configurable: false
+	}
+}
+
 fn string_object_property_key(value Value) ?string {
 	if value.kind != .object || value.text != 'String' {
 		return none

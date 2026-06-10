@@ -33,6 +33,10 @@ fn own_property(base Value, key string) OwnProperty {
 					configurable: property_descriptor_configurable(base, key, configurable)
 				}
 			}
+			string_virtual_property := string_object_virtual_own_property(base, key)
+			if string_virtual_property.exists {
+				return string_virtual_property
+			}
 			global_property := global_object_lazy_own_property(base, key)
 			if global_property.exists {
 				return global_property

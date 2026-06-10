@@ -14,6 +14,13 @@ fn test_runtime_array_every_inherited_from_array_prototype_uses_child_length() {
 	assert result.value.display() == 'true'
 }
 
+fn test_runtime_array_every_visits_date_regexp_and_string_objects() {
+	source := 'function dateCb(v, i, obj) { return !(obj instanceof Date); } function reCb(v, i, obj) { return !(obj instanceof RegExp); } function stringCb(v, i, obj) { return !(obj instanceof String); } var d = new Date(0); d.length = 1; d[0] = 1; var r = new RegExp(); r.length = 1; r[0] = 1; var s = new String("hello"); [Array.prototype.every.call(d, dateCb), Array.prototype.every.call(r, reCb), Array.prototype.every.call(s, stringCb)].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'false:false:false'
+}
+
 fn test_runtime_array_fill_call_near_max_safe_integer_object() {
 	source := 'var value = {}; var startIndex = Number.MAX_SAFE_INTEGER - 3; var arrayLike = { length: Number.MAX_SAFE_INTEGER }; Array.prototype.fill.call(arrayLike, value, startIndex, startIndex + 3); (arrayLike[startIndex] === value) + ":" + (arrayLike[startIndex + 1] === value) + ":" + (arrayLike[startIndex + 2] === value);'
 	result := run(source, empty_dom(), strict_policy())

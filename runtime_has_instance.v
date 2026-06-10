@@ -98,7 +98,26 @@ fn (mut runtime Runtime) runtime_get_prototype_of_value(value Value) !Value {
 		}
 		return runtime.current_constructor_prototype('Date', builtin_date_prototype_object())
 	}
+	if value.kind == .object {
+		if default_prototype := primitive_wrapper_default_prototype(value.text) {
+			if prototype := runtime.live_stored_prototype(value) {
+				return prototype
+			}
+			return runtime.current_constructor_prototype(value.text, default_prototype)
+		}
+	}
 	return runtime.object_get_prototype_of_values([value])
+}
+
+fn primitive_wrapper_default_prototype(name string) ?Value {
+	return match name {
+		'Boolean' { builtin_boolean_prototype_object() }
+		'Number' { builtin_number_prototype_object() }
+		'String' { builtin_string_prototype_object() }
+		'BigInt' { builtin_bigint_prototype_object() }
+		'Symbol' { builtin_symbol_prototype_object() }
+		else { none }
+	}
 }
 
 fn (mut runtime Runtime) proxy_get_prototype(base Value) !Value {

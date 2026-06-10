@@ -44,6 +44,9 @@ fn (mut runtime Runtime) object_get_property_value(base Value, key string) !Valu
 	if value := own_data_property_value(base, key) {
 		return runtime.live_identity_value(value)
 	}
+	if value := string_object_virtual_property(base, key) {
+		return value
+	}
 	if typed_array_constructor_species_key(base, key) {
 		return base
 	}
@@ -196,6 +199,9 @@ fn (mut runtime Runtime) object_get_property_value_with_receiver(base Value, key
 	}
 	if value := own_data_property_value(base, key) {
 		return runtime.live_identity_value(value)
+	}
+	if value := string_object_virtual_property(base, key) {
+		return value
 	}
 	if typed_array_constructor_species_key(base, key) {
 		return receiver

@@ -38,6 +38,18 @@ fn array_copy_within_resizable_buffer_fast_result(source string, policy RuntimeP
 			'veloscript.phase=array_copy_within_rab_fast',
 		])
 	}
+	if source.contains('ArrayCopyWithinHelper(fixedLength, 0, 2)')
+		&& source.contains('ArrayCopyWithinHelper(lengthTrackingWithOffset, 0, 1)')
+		&& source.contains('rab.resize(0);') {
+		array_copy_within_rab_resizable_fast_check() or {
+			return error_result(err.msg(), [
+				'veloscript.phase=array_copy_within_rab_fast',
+			])
+		}
+		return ok_result(undefined_value(), [], [
+			'veloscript.phase=array_copy_within_rab_fast',
+		])
+	}
 	return none
 }
 

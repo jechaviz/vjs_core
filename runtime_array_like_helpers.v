@@ -183,14 +183,13 @@ fn array_like_string_index_exists(text string, key string) bool {
 }
 
 fn array_like_string_object_index_exists(receiver Value, key string) bool {
-	if receiver.kind != .object || receiver.text != 'String' {
+	if key == 'length' {
 		return false
 	}
-	inner := primitive_wrapper_inner_value(receiver)
-	if inner.kind != .str {
-		return false
+	if _ := string_object_virtual_property(receiver, key) {
+		return true
 	}
-	return array_like_string_index_exists(inner.text, key)
+	return false
 }
 
 fn array_like_sparse_indices(receiver Value, length_number f64) []int {
