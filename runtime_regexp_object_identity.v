@@ -27,7 +27,12 @@ fn (mut runtime Runtime) regexp_value_preserve_identity(base Value, value Value)
 }
 
 fn (mut runtime Runtime) regexp_constructor_runtime_values(values []Value) !Value {
-	return runtime.regexp_value_with_identity(regexp_constructor_values(values)!)
+	compiled := regexp_constructor_values(values)!
+	if regexp_pattern_has_syntax_error(compiled.text, compiled.flags) {
+		return runtime.throw_syntax_error('invalid RegExp pattern')
+	}
+	compile_regexp(compiled) or { return runtime.throw_syntax_error(err.msg()) }
+	return runtime.regexp_value_with_identity(compiled)
 }
 
 fn (mut runtime Runtime) regexp_call_runtime_values(values []Value) !Value {

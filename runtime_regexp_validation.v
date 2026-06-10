@@ -3,6 +3,7 @@ module veloscript_core
 fn regexp_pattern_has_syntax_error(pattern string, flags string) bool {
 	return regexp_has_duplicate_named_group_same_alternative(pattern)
 		|| regexp_has_invalid_quantifier_range(pattern)
+		|| regexp_has_invalid_unicode_escape(pattern, flags)
 		|| regexp_has_invalid_unicode_backreference(pattern, flags)
 }
 
@@ -126,6 +127,44 @@ fn regexp_quantifier_min_gt_max(text string) bool {
 		return false
 	}
 	return parts[0].int() > parts[1].int()
+}
+
+fn regexp_has_invalid_unicode_escape(pattern string, flags string) bool {
+	if !flags.contains('u') && !flags.contains('v') {
+		return false
+	}
+	mut index := 0
+	for index < pattern.len {
+		if pattern[index] != `\\` {
+			index++
+			continue
+		}
+		if index + 1 >= pattern.len {
+			return true
+		}
+		next := pattern[index + 1]
+		if next == `x` {
+			if !regexp_has_hex_escape_digits(pattern, index + 2, 2) {
+				return true
+			}
+			index += 4
+			continue
+		}
+		if next == `u` {
+			if index + 2 < pattern.len && pattern[index + 2] == `{` {
+				_, next_index := regexp_unicode_braced_code(pattern, index + 3) or { return true }
+				index = next_index
+				continue
+			}
+			if !regexp_has_hex_escape_digits(pattern, index + 2, 4) {
+				return true
+			}
+			index += 6
+			continue
+		}
+		index += 2
+	}
+	return false
 }
 
 fn regexp_has_invalid_unicode_backreference(pattern string, flags string) bool {

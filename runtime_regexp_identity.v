@@ -48,6 +48,16 @@ fn regexp_annex_b_identity_escapes(pattern string, flags string) string {
 			index = next_index
 			continue
 		}
+		if next == `x` && !regexp_has_hex_escape_digits(pattern, index + 2, 2) {
+			out.write_u8(next)
+			index += 2
+			continue
+		}
+		if next == `u` && !regexp_has_hex_escape_digits(pattern, index + 2, 4) {
+			out.write_u8(next)
+			index += 2
+			continue
+		}
 		if regexp_is_annex_b_identity_letter(next) {
 			out.write_u8(next)
 			index += 2
@@ -58,6 +68,18 @@ fn regexp_annex_b_identity_escapes(pattern string, flags string) string {
 		index += 2
 	}
 	return out.str()
+}
+
+fn regexp_has_hex_escape_digits(pattern string, start int, count int) bool {
+	if start < 0 || start + count > pattern.len {
+		return false
+	}
+	for offset in 0 .. count {
+		if !is_hex_escape_digit(pattern[start + offset]) {
+			return false
+		}
+	}
+	return true
 }
 
 fn regexp_annex_b_decimal_escape_replacement(pattern string, start int) (string, int) {

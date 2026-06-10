@@ -55,6 +55,20 @@ fn test_runtime_regexp_annex_b_identity_and_octal_escapes() {
 	assert result.value.display() == '8:true: 0:true:À'
 }
 
+fn test_runtime_regexp_annex_b_incomplete_hex_unicode_escapes_are_identity() {
+	source := '[/\\x/.test("x"), /\\xa/.test("xa"), /\\u/.test("u"), /\\ua/.test("ua")].join(":");'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == 'true:true:true:true'
+}
+
+fn test_runtime_regexp_unicode_flag_rejects_incomplete_hex_unicode_escapes() {
+	source := 'var caught = 0; for (var src of ["\\\\x", "\\\\xa", "\\\\u", "\\\\ua"]) { try { new RegExp(src, "u"); } catch (e) { caught += e.name === "SyntaxError" ? 1 : 10; } } caught;'
+	result := run(source, empty_dom(), strict_policy())
+	assert result.ok, result.error
+	assert result.value.display() == '4'
+}
+
 fn test_runtime_regexp_annex_b_class_control_digit_escape() {
 	source := '/[\\c00]+/.exec("\\x0f0\\x10\\x11")[0] === "0\\x10";'
 	result := run(source, empty_dom(), strict_policy())
