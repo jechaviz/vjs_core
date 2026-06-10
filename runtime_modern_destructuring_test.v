@@ -1,11 +1,11 @@
 module veloscript_core
 
 fn test_runtime_optional_chaining_skips_dom_call_when_missing() {
-	source := 'var missing = document.querySelector(".missing"); missing?.classList.add("on"); missing?.textContent ?? "fallback";'
+	source := 'var missing = document.querySelector(".missing"); missing?.classList.add("on"); missing?.textContent ?? "default";'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok
 	assert result.ops.len == 0
-	assert result.value.display() == 'fallback'
+	assert result.value.display() == 'default'
 }
 
 fn test_runtime_object_destructuring_declarations() {

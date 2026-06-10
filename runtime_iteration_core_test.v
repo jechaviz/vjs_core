@@ -29,10 +29,10 @@ fn test_runtime_switch_matches_breaks_and_falls_through() {
 }
 
 fn test_runtime_switch_uses_default_when_no_case_matches() {
-	result := run('var out = ""; switch ("z") { case "a": out = "a"; break; default: out = "fallback"; } out;',
+	result := run('var out = ""; switch ("z") { case "a": out = "a"; break; default: out = "default"; } out;',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'fallback'
+	assert result.value.display() == 'default'
 }
 
 fn test_runtime_for_in_iterates_object_and_array_keys() {

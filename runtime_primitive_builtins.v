@@ -184,11 +184,11 @@ fn (mut runtime Runtime) number_radix_value(values []Value) !int {
 	return runtime.number_radix_from_value(values[0])
 }
 
-fn (mut runtime Runtime) number_format_digits_value(values []Value, fallback int) !int {
+fn (mut runtime Runtime) number_format_digits_value(values []Value, default_value int) !int {
 	if values.len == 0 || values[0].kind == .undefined {
-		return fallback
+		return default_value
 	}
-	return runtime.number_integer_from_value(values[0], fallback)
+	return runtime.number_integer_from_value(values[0], default_value)
 }
 
 fn (mut runtime Runtime) number_precision_value(values []Value) !NumberPrecisionArg {
@@ -249,15 +249,15 @@ fn (mut runtime Runtime) number_radix_from_value(value Value) !int {
 	return radix
 }
 
-fn (mut runtime Runtime) number_format_digits(args []Expr, fallback int) !int {
+fn (mut runtime Runtime) number_format_digits(args []Expr, default_value int) !int {
 	if args.len == 0 {
-		return fallback
+		return default_value
 	}
 	value := runtime.eval_expr(args[0])!
 	if value.kind == .undefined {
-		return fallback
+		return default_value
 	}
-	return runtime.number_integer_from_value(value, fallback)
+	return runtime.number_integer_from_value(value, default_value)
 }
 
 fn (mut runtime Runtime) number_precision_arg(args []Expr) !NumberPrecisionArg {
@@ -274,10 +274,10 @@ fn (mut runtime Runtime) number_precision_arg(args []Expr) !NumberPrecisionArg {
 	}
 }
 
-fn (mut runtime Runtime) number_integer_from_value(value Value, fallback int) !int {
+fn (mut runtime Runtime) number_integer_from_value(value Value, default_value int) !int {
 	number := runtime.to_number_value(value)!
 	if runtime.throwing {
-		return fallback
+		return default_value
 	}
 	return number_to_integer_or_infinity_int(number)
 }

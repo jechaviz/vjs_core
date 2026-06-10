@@ -28,7 +28,7 @@ fn test_runtime_boolean_primitive_calls_observe_prototype_chain() {
 	assert result.value.display() == 'true:boolean:boolean'
 }
 
-fn test_runtime_boolean_constructor_surface_and_deleted_to_string_fallback() {
+fn test_runtime_boolean_constructor_surface_and_deleted_to_string_uses_object_to_string() {
 	source := 'function isConstructor(f) { try { Reflect.construct(function(){}, [], f); return true; } catch (e) { return false; } } var obj = new Boolean(); var before = typeof obj.constructor.prototype + ":" + Boolean.prototype.isPrototypeOf(obj) + ":" + (obj.constructor.prototype === Boolean.prototype) + ":" + isConstructor(Boolean); delete Boolean.prototype.toString; before + ":" + obj.toString();'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error

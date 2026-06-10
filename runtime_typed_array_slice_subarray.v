@@ -146,13 +146,13 @@ fn (mut runtime Runtime) eval_typed_array_range_args(args []Expr) ![]Value {
 	return values
 }
 
-fn (mut runtime Runtime) typed_array_range_number(values []Value, index int, fallback f64, undefined_uses_fallback bool) !f64 {
+fn (mut runtime Runtime) typed_array_range_number(values []Value, index int, default_value f64, undefined_uses_default bool) !f64 {
 	if index >= values.len {
-		return fallback
+		return default_value
 	}
 	value := values[index]
-	if undefined_uses_fallback && value.kind == .undefined {
-		return fallback
+	if undefined_uses_default && value.kind == .undefined {
+		return default_value
 	}
 	return runtime.to_number_value(value)
 }

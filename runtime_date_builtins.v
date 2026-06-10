@@ -421,20 +421,20 @@ fn date_utc_ms_from_number_values(values []Value) f64 {
 		second_value, milli_value)
 }
 
-fn (mut runtime Runtime) date_utc_arg(values []Value, index int, fallback f64) !f64 {
+fn (mut runtime Runtime) date_utc_arg(values []Value, index int, default_value f64) !f64 {
 	if index >= values.len {
-		return fallback
+		return default_value
 	}
 	number := runtime.to_number_value(values[index])!
 	if runtime.throwing {
-		return fallback
+		return default_value
 	}
 	return number
 }
 
-fn date_utc_arg(values []Value, index int, fallback f64) f64 {
+fn date_utc_arg(values []Value, index int, default_value f64) f64 {
 	if index >= values.len {
-		return fallback
+		return default_value
 	}
 	return to_number(values[index])
 }

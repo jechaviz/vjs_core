@@ -33,7 +33,7 @@ fn test_runtime_regexp_bmp_escape_program_fast_path() {
 	assert result.diagnostics[0] == 'veloscript.phase=regexp_bmp_fast'
 }
 
-fn test_runtime_regexp_annex_b_named_escape_identity_fallbacks() {
+fn test_runtime_regexp_annex_b_named_escape_identity_defaults() {
 	result := run('/\\k<a>/.test("k<a>") + ":" + /\\k<4>/.test("k<4>") + ":" + /\\k<a/.test("k<a") + ":" + /\\k/.test("k") + ":" + /(?<a>\\a)/.test("a") + ":" + /\\k<a>(<a>x)/.test("k<a><a>x") + ":" + /\\k<a>\\1/.test("k<a>\\x01") + ":" + /\\1(b)\\k<a>/.test("bk<a>");',
 		empty_dom(), strict_policy())
 	assert result.ok

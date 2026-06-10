@@ -158,11 +158,11 @@ fn array_sync_length_writable(base Value, descriptor Value) Value {
 	return value_with_own_properties(base, base.fields, hidden)
 }
 
-fn (mut runtime Runtime) current_first_argument_value(args []Expr, fallback Value) Value {
+fn (mut runtime Runtime) current_first_argument_value(args []Expr, default_value Value) Value {
 	if args.len > 0 && args[0].kind == .identifier {
-		return runtime.lookup(args[0].value) or { fallback }
+		return runtime.lookup(args[0].value) or { default_value }
 	}
-	return fallback
+	return default_value
 }
 
 fn (mut runtime Runtime) array_with_assigned_length(base Value, length f64) !Value {

@@ -56,7 +56,7 @@ fn test_runtime_await_using_declaration_disposes_async_resource() {
 	assert result.value.display() == 'bodya'
 }
 
-fn test_runtime_await_using_declaration_accepts_sync_disposable_fallback() {
+fn test_runtime_await_using_declaration_accepts_sync_disposable() {
 	source := 'var out = ""; { await using item = { [Symbol.dispose](){ out += "s"; } }; out += "body"; } out;'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error

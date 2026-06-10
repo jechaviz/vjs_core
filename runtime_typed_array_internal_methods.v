@@ -229,17 +229,17 @@ fn typed_array_own_property_symbols(view Value) []Value {
 	return typed_array_ordered_property_keys(view, typed_array_own_symbol_property_keys(view), true).map(symbol_from_property_key(it))
 }
 
-fn typed_array_ordered_property_keys(view Value, fallback []string, symbols bool) []string {
-	mut ordered := []string{cap: fallback.len}
-	fallback_index := property_key_index_for(fallback)
+fn typed_array_ordered_property_keys(view Value, default_value []string, symbols bool) []string {
+	mut ordered := []string{cap: default_value.len}
+	default_value_index := property_key_index_for(default_value)
 	mut ordered_index := property_key_index_for(ordered)
 	for key in property_order_keys(view.hidden) {
-		if property_key_seen(fallback, fallback_index, key)
+		if property_key_seen(default_value, default_value_index, key)
 			&& is_symbol_property_key(key) == symbols {
 			append_unique_property_key(mut ordered, key, mut ordered_index)
 		}
 	}
-	for key in sorted_property_keys(fallback) {
+	for key in sorted_property_keys(default_value) {
 		append_unique_property_key(mut ordered, key, mut ordered_index)
 	}
 	return ordered

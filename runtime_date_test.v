@@ -152,7 +152,7 @@ fn test_runtime_date_function_call_and_constructor_descriptors() {
 	assert result.value.display() == 'string:7:false:false:false:true:true:false:true:true'
 }
 
-fn test_runtime_date_prototype_delete_exposes_object_fallback() {
+fn test_runtime_date_prototype_delete_exposes_object_to_string() {
 	source := 'var d = new Date(0); delete Date.prototype.toString; (typeof d.toString) + ":" + d.toString() + ":" + (Date.prototype.hasOwnProperty("toString"));'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error

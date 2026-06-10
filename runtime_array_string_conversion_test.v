@@ -1,6 +1,6 @@
 module veloscript_core
 
-fn test_runtime_array_to_string_uses_object_fallback_for_proxy_and_arguments() {
+fn test_runtime_array_to_string_uses_object_to_string_for_proxy_and_arguments() {
 	source := 'var target = []; var pair = Proxy.revocable(target, {get: function(t, k, r) { return Reflect.get(t, k, r); }}); target.join = undefined; Array.prototype.toString.call(pair.proxy) + ":" + Array.prototype.toString.call((function(){ return arguments; })());'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error

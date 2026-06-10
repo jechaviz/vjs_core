@@ -317,14 +317,14 @@ fn (mut runtime Runtime) current_temporal_calendar_carrier_prototype(name string
 	}
 }
 
-fn (mut runtime Runtime) current_temporal_named_prototype(name string, fallback Value) Value {
-	temporal := runtime.lookup('Temporal') or { return fallback }
-	constructor := runtime.object_get_property_value(temporal, name) or { return fallback }
-	prototype := runtime.object_get_property_value(constructor, 'prototype') or { return fallback }
+fn (mut runtime Runtime) current_temporal_named_prototype(name string, default_prototype Value) Value {
+	temporal := runtime.lookup('Temporal') or { return default_prototype }
+	constructor := runtime.object_get_property_value(temporal, name) or { return default_prototype }
+	prototype := runtime.object_get_property_value(constructor, 'prototype') or { return default_prototype }
 	if is_object_like_prototype(prototype) {
 		return prototype
 	}
-	return fallback
+	return default_prototype
 }
 
 fn (mut runtime Runtime) call_temporal_calendar_carrier_prototype_native_values(func Value, receiver Value, _args []Value) !Value {

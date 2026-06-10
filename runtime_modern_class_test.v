@@ -22,17 +22,17 @@ fn test_runtime_instanceof_for_named_constructors_and_classes() {
 }
 
 fn test_runtime_nullish_coalescing() {
-	result := run('(null ?? "fallback") + ":" + (undefined ?? "u") + ":" + (0 ?? 5) + ":" + ("" ?? "x");',
+	result := run('(null ?? "default") + ":" + (undefined ?? "u") + ":" + (0 ?? 5) + ":" + ("" ?? "x");',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'fallback:u:0:'
+	assert result.value.display() == 'default:u:0:'
 }
 
 fn test_runtime_optional_chaining_reads_members_and_indexes() {
-	result := run('var missing = null; var o = {x: 2}; var a = [7]; (missing?.x ?? "fallback") + ":" + o?.x + ":" + missing?.[boom()] + ":" + a?.[0];',
+	result := run('var missing = null; var o = {x: 2}; var a = [7]; (missing?.x ?? "default") + ":" + o?.x + ":" + missing?.[boom()] + ":" + a?.[0];',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'fallback:2:undefined:7'
+	assert result.value.display() == 'default:2:undefined:7'
 }
 
 fn test_runtime_optional_chaining_calls_functions_and_methods() {

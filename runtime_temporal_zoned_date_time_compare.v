@@ -286,10 +286,10 @@ fn (mut runtime Runtime) temporal_zoned_date_time_from_options(args []Value) !Te
 	}
 }
 
-fn (mut runtime Runtime) temporal_zoned_date_time_string_option(options Value, name string, allowed []string, fallback string) !string {
+fn (mut runtime Runtime) temporal_zoned_date_time_string_option(options Value, name string, allowed []string, default_value string) !string {
 	value := runtime.object_get_property_value(options, name)!
 	if runtime.throwing || value.kind == .undefined {
-		return fallback
+		return default_value
 	}
 	text := runtime.to_js_string_value(value)!
 	if runtime.throwing {

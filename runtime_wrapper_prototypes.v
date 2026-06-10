@@ -1,12 +1,12 @@
 module veloscript_core
 
-fn (runtime Runtime) current_constructor_prototype(name string, fallback Value) Value {
-	constructor := runtime.lookup(name) or { return fallback }
+fn (runtime Runtime) current_constructor_prototype(name string, default_prototype Value) Value {
+	constructor := runtime.lookup(name) or { return default_prototype }
 	prototype := runtime.live_identity_value(object_property_lookup(constructor, 'prototype'))
 	if is_object_like_prototype(prototype) {
 		return prototype
 	}
-	return fallback
+	return default_prototype
 }
 
 fn (runtime Runtime) current_constructor_prototype_existing(name string) ?Value {

@@ -81,10 +81,10 @@ fn (mut runtime Runtime) temporal_plain_time_options_from_value(value Value, con
 	}
 }
 
-fn (mut runtime Runtime) temporal_plain_time_string_option(options Value, name string, allowed []string, fallback string, context string) !string {
+fn (mut runtime Runtime) temporal_plain_time_string_option(options Value, name string, allowed []string, default_value string, context string) !string {
 	value := runtime.object_get_property_value(options, name)!
 	if runtime.throwing || value.kind == .undefined {
-		return fallback
+		return default_value
 	}
 	text := runtime.to_js_string_value(value)!
 	if runtime.throwing {

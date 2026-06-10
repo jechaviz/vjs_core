@@ -171,8 +171,8 @@ fn (mut runtime Runtime) array_with_closure_binding(value Value, name string, bo
 
 fn (runtime Runtime) hydrated_closure(closure map[string]Value) map[string]Value {
 	mut values := closure.clone()
-	for name, fallback in closure {
-		values[name] = runtime.current_live_identity_binding(fallback) or { fallback }
+	for name, default_value in closure {
+		values[name] = runtime.current_live_identity_binding(default_value) or { default_value }
 	}
 	return values
 }

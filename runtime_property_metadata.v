@@ -118,17 +118,17 @@ fn property_descriptor_writable(base Value, key string) bool {
 	return marker.truthy()
 }
 
-fn property_descriptor_configurable(base Value, key string, fallback bool) bool {
+fn property_descriptor_configurable(base Value, key string, default_value bool) bool {
 	if is_runtime_global_object(base) && is_readonly_global_constant_property_name(key)
 		&& !lazy_own_property_deleted(base, key) {
 		return false
 	}
-	marker := base.hidden[descriptor_configurable_key(key)] or { return fallback }
+	marker := base.hidden[descriptor_configurable_key(key)] or { return default_value }
 	return marker.truthy()
 }
 
-fn property_descriptor_enumerable(base Value, key string, fallback bool) bool {
-	marker := base.hidden[descriptor_enumerable_key(key)] or { return fallback }
+fn property_descriptor_enumerable(base Value, key string, default_value bool) bool {
+	marker := base.hidden[descriptor_enumerable_key(key)] or { return default_value }
 	return marker.truthy()
 }
 

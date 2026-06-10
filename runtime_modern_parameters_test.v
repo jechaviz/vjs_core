@@ -1,10 +1,10 @@
 module veloscript_core
 
 fn test_runtime_arrow_parameter_destructuring_with_defaults() {
-	result := run('var pick = ({name} = {name: "fallback"}) => name; pick({name: "Velo"}) + ":" + pick();',
+	result := run('var pick = ({name} = {name: "default"}) => name; pick({name: "Velo"}) + ":" + pick();',
 		empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == 'Velo:fallback'
+	assert result.value.display() == 'Velo:default'
 }
 
 fn test_runtime_class_method_parameter_destructuring() {

@@ -259,9 +259,9 @@ fn (mut runtime Runtime) date_set_time_value(values []Value) !Value {
 	return number_value(time_clip(ms))
 }
 
-fn (mut runtime Runtime) date_set_arg(values []Value, index int, fallback f64) !f64 {
+fn (mut runtime Runtime) date_set_arg(values []Value, index int, default_value f64) !f64 {
 	if index >= values.len {
-		return fallback
+		return default_value
 	}
 	return runtime.to_number_value(values[index])!
 }

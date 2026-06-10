@@ -155,9 +155,9 @@ fn (mut runtime Runtime) object_constructor_value_for_realm(value Value, realm s
 	return result
 }
 
-fn (runtime Runtime) constructor_prototype_for_realm(name string, realm string, fallback Value) Value {
+fn (runtime Runtime) constructor_prototype_for_realm(name string, realm string, default_value Value) Value {
 	if realm == default_realm_name {
-		return runtime.current_constructor_prototype(name, fallback)
+		return runtime.current_constructor_prototype(name, default_value)
 	}
 	return runtime.live_identity_value(default_realm_prototype(realm, name))
 }

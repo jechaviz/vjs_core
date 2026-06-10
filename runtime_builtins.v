@@ -237,25 +237,25 @@ fn hidden_enumerable_property_keys(base Value) []string {
 	return keys
 }
 
-fn ordered_property_keys(base Value, fallback []string) []string {
+fn ordered_property_keys(base Value, default_value []string) []string {
 	order_keys := property_order_keys(base.hidden)
 	if order_keys.len == 0 {
-		return fallback
+		return default_value
 	}
-	mut ordered := []string{cap: fallback.len}
-	fallback_index := property_key_index_for(fallback)
+	mut ordered := []string{cap: default_value.len}
+	default_value_index := property_key_index_for(default_value)
 	mut ordered_index := property_key_index_for(ordered)
-	for key in fallback {
+	for key in default_value {
 		if is_array_index_property_key(key) {
 			append_unique_property_key(mut ordered, key, mut ordered_index)
 		}
 	}
 	for key in order_keys {
-		if property_key_seen(fallback, fallback_index, key) && !is_array_index_property_key(key) {
+		if property_key_seen(default_value, default_value_index, key) && !is_array_index_property_key(key) {
 			append_unique_property_key(mut ordered, key, mut ordered_index)
 		}
 	}
-	for key in fallback {
+	for key in default_value {
 		append_unique_property_key(mut ordered, key, mut ordered_index)
 	}
 	return ordered

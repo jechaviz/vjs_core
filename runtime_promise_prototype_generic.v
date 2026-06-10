@@ -66,13 +66,13 @@ fn (mut runtime Runtime) promise_get_invoked_method(receiver Value, caller strin
 }
 
 fn (mut runtime Runtime) promise_species_constructor(receiver Value) !Value {
-	fallback := runtime.lookup('Promise') or { builtin_promise_constructor() }
+	default_constructor := runtime.lookup('Promise') or { builtin_promise_constructor() }
 	constructor := runtime.object_get_property_value(receiver, 'constructor')!
 	if runtime.throwing {
 		return undefined_value()
 	}
 	if constructor.kind == .undefined {
-		return fallback
+		return default_constructor
 	}
 	if constructor.kind !in [.object, .func, .native_func] {
 		return runtime.throw_type_error('Promise constructor property is not an object')
@@ -82,7 +82,7 @@ fn (mut runtime Runtime) promise_species_constructor(receiver Value) !Value {
 		return undefined_value()
 	}
 	if species.kind == .undefined || species.kind == .null {
-		return fallback
+		return default_constructor
 	}
 	if !runtime.reflect_is_constructor_value(species) {
 		return runtime.throw_type_error('Promise species constructor is not a constructor')

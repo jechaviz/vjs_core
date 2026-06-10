@@ -61,7 +61,7 @@ fn (mut runtime Runtime) reflect_object_with_constructor(value Value, new_target
 		fields[method_name] = method
 	}
 	prototype := runtime.reflect_new_target_prototype(new_target,
-		reflect_constructed_fallback_prototype_name(value))!
+		reflect_constructed_default_prototype_name(value))!
 	if runtime.throwing {
 		return prototype
 	}
@@ -143,7 +143,7 @@ fn (mut runtime Runtime) reflect_object_with_constructor_prototype(value Value, 
 	return runtime.object_value_with_identity(result)
 }
 
-fn reflect_constructed_fallback_prototype_name(value Value) string {
+fn reflect_constructed_default_prototype_name(value Value) string {
 	if is_async_function(value) {
 		return 'AsyncFunction'
 	}
