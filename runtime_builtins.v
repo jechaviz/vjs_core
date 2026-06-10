@@ -167,16 +167,13 @@ fn object_is_values(values []Value) Value {
 fn object_key_names(base Value) ![]string {
 	match base.kind {
 		.object, .promise, .date {
-			return ordered_property_keys(base, sorted_property_keys(
-				string_property_keys(base.fields) + hidden_enumerable_property_keys(base)))
+			return object_visible_property_keys(base)
 		}
 		.func, .native_func {
-			return ordered_property_keys(base, sorted_property_keys(
-				string_property_keys(base.fields) + hidden_enumerable_property_keys(base)))
+			return object_visible_property_keys(base)
 		}
 		.regexp {
-			return ordered_property_keys(base, sorted_property_keys(
-				string_property_keys(base.fields) + hidden_enumerable_property_keys(base)))
+			return object_visible_property_keys(base)
 		}
 		.array {
 			mut keys := []string{cap: base.items.len + base.fields.len}
@@ -203,8 +200,7 @@ fn object_key_names(base Value) ![]string {
 			return keys
 		}
 		.set, .map {
-			return ordered_property_keys(base, sorted_property_keys(
-				string_property_keys(base.fields) + hidden_enumerable_property_keys(base)))
+			return object_visible_property_keys(base)
 		}
 		.number, .bigint, .boolean, .symbol {
 			return []
@@ -213,6 +209,12 @@ fn object_key_names(base Value) ![]string {
 			return error('Object target is not object coercible')
 		}
 	}
+}
+
+fn object_visible_property_keys(base Value) []string {
+	mut keys := string_property_keys(base.fields)
+	keys << hidden_enumerable_property_keys(base)
+	return ordered_property_keys(base, sorted_property_keys(keys))
 }
 
 fn hidden_enumerable_property_keys(base Value) []string {
@@ -251,7 +253,8 @@ fn ordered_property_keys(base Value, default_value []string) []string {
 		}
 	}
 	for key in order_keys {
-		if property_key_seen(default_value, default_value_index, key) && !is_array_index_property_key(key) {
+		if property_key_seen(default_value, default_value_index, key)
+			&& !is_array_index_property_key(key) {
 			append_unique_property_key(mut ordered, key, mut ordered_index)
 		}
 	}
