@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_typed_array_to_string_tag_getter_surface_and_receiver_rules() {
 	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, Symbol.toStringTag); var f = d.get; var a = new Float64Array(0); $262.detachArrayBuffer(a.buffer); typeof f + ":" + f.name + ":" + f.length + ":" + d.set + ":" + d.enumerable + ":" + d.configurable + ":" + f() + ":" + f.call(42) + ":" + f.call({}) + ":" + f.call(a) + ":" + a[Symbol.toStringTag];'

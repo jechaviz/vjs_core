@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_function_like_member(target Expr, base Value, args []Expr, optional_method bool) !Value {
 	if base.kind == .native_func && base.text == 'Global.import' && target.value == 'source' {

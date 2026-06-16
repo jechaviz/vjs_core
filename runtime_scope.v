@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (runtime Runtime) lookup(name string) !Value {
 	for offset := runtime.scopes.len - 1; offset >= 0; offset-- {

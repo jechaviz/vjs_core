@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_coercion_uses_symbol_to_primitive() {
 	source := 'var log = ""; var obj = { toString() { log += "toString"; return "bad"; }, valueOf() { log += "valueOf"; return "bad"; }, [Symbol.toPrimitive]() { log += "primitive"; return "%41"; } }; unescape(obj) + ":" + log + ":" + Symbol.toPrimitive.description;'

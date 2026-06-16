@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_to_locale_string_invokes_element_methods() {
 	result := run('var a = [{toLocaleString: function () { return this.x; }, x: "A"}, null, undefined, {toLocaleString: function () { return "B"; }}]; a.toLocaleString() + ":" + [1, [2, undefined], 3].toLocaleString();',

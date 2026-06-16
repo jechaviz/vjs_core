@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_regexp_flag_properties() {
 	result := run('var a = /a.b/dgimsuy; var b = /x/; a.global + ":" + a.ignoreCase + ":" + a.multiline + ":" + a.dotAll + ":" + a.hasIndices + ":" + a.unicode + ":" + a.sticky + ":" + a.source + ":" + a.flags + ":" + b.global + ":" + b.ignoreCase + ":" + b.multiline + ":" + b.dotAll + ":" + b.hasIndices + ":" + b.unicode + ":" + b.sticky;',

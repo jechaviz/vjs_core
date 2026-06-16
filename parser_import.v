@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (p Parser) is_import_declaration_start() bool {
 	return import_declaration_next_kind(p.peek_next().kind)

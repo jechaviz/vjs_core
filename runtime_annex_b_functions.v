@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) predeclare_annex_b_functions(body []Stmt) {
 	if runtime.strict_mode {

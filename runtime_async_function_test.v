@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_async_function_constructor_surface() {
 	source := 'var AF = Object.getPrototypeOf(async function () {}).constructor; var fn = AF("a,b", "return await Promise.resolve(a + b);"); var out = ""; fn(2, 3).then(v => { out = v; }); AF.name + ":" + AF.length + ":" + fn.name + ":" + fn.length + ":" + typeof fn.prototype + ":" + out + ":" + (fn instanceof AF);'

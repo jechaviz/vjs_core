@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) bigint_static_bigint_text(values []Value) !string {
 	value := if values.len > 1 { values[1] } else { undefined_value() }

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn typed_array_intrinsic_prototype_own_property(base Value, key string) OwnProperty {
 	if !typed_array_intrinsic_prototype_is_reference(base) {

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn other_realm_generator_function_constructor() Value {
 	return other_realm_generator_function_constructor_with_global(undefined_value())

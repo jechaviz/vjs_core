@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) data_view_get_value(name string, receiver Value, values []Value) !Value {
 	offset := runtime.data_view_offset_index_value(values, 0)!

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const typed_array_constructor_names = ['Int8Array', 'Uint8Array', 'Int16Array', 'Uint16Array',
 	'Int32Array', 'Uint32Array', 'Uint8ClampedArray', 'BigInt64Array', 'BigUint64Array',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_iterator_flat_map(func Value, values []Value) !Value {
 	return runtime.call_iterator_flat_map_slot(int(func.number), values)

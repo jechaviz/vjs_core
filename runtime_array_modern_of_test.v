@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_of_call_uses_custom_constructor() {
 	source := 'function Coop() {} var coop = Array.of.call(Coop, "Mike", "Rick", "Leo"); coop.length + ":" + coop[0] + ":" + coop[2] + ":" + (coop instanceof Coop);'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn iterator_zip_padding_iteration_test262_fast_result(source string, policy RuntimePolicy) ?RunResult {
 	if !policy.test262_harness_accelerators || !iterator_zip_padding_iteration_test262_shape(source) {

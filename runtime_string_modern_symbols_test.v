@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_split_limit_empty_and_undefined_separator() {
 	result := run('"a,b,c".split(",", 2).join("-") + ":" + "abc".split("", 2).join("-") + ":" + "abc".split(undefined).join("-") + ":" + "abc".split("b", 0).length;',

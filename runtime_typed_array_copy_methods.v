@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) typed_array_copy_within(target Expr, base Value, args []Expr) !Value {
 	runtime.typed_array_validate_write_target(base, 'TypedArray.prototype.copyWithin')!

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const closure_alias_contains_max_depth = 32
 

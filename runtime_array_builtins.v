@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn array_constructor_values(values []Value) Value {
 	if values.len == 1 && values[0].kind == .number && is_array_length(values[0].number) {

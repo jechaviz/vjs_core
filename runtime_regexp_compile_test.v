@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_regexp_compile_invalid_flags_are_catchable() {
 	result := run('var r = /abcd/ig; var caught = false; try { r.compile("", "igi"); } catch (e) { caught = e.name === "SyntaxError"; } caught + ":" + r.toString() + ":" + r.test("AbCD");',

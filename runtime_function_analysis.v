@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn function_uses_arguments(defaults []Expr, body []Stmt) bool {
 	for default_expr in defaults {

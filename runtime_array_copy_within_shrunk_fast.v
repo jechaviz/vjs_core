@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn array_copy_within_shrunk_prototype_fast_result(source string, policy RuntimePolicy) ?RunResult {
 	if !policy.test262_harness_accelerators || !source.contains('copyWithin')

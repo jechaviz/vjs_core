@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const abstract_module_source_native = 'Test262.AbstractModuleSource'
 const abstract_module_source_tag_getter_native = 'Test262.AbstractModuleSource.prototype.get.Symbol.toStringTag'

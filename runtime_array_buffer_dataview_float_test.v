@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_data_view_float64_reads_and_writes() {
 	result := run('var a = new DataView(new ArrayBuffer(8)); a.setFloat64(0, -0, true); var b = new DataView(new ArrayBuffer(8)); b.setFloat64(0, 1.5); Object.is(a.getFloat64(0, true), -0) + ":" + a.getUint8(7) + ":" + b.getFloat64(0) + ":" + b.getUint8(0) + ":" + b.getUint8(1);',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) collection_callback(args []Expr) !Value {
 	if args.len == 0 {

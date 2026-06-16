@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_from_mapper_persists_global_this_arg() {
 	source := 'var array = [0, 1, -2, 4, -8, 16]; var arrayIndex = -1; function mapFn(value) { this.arrayIndex++; if (value !== array[this.arrayIndex]) return "bad"; array.splice(array.length - 1, 1); return value; } var out = Array.from(array, mapFn, this); out.length + ":" + out.join("-") + ":" + this.arrayIndex;'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_index_member(target Expr, args []Expr) !Value {
 	return runtime.call_index_member_with_mode(target, args, false, false)

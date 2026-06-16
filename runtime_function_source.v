@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn function_with_parsed_source(value Value, source string) Value {
 	if source == '' {

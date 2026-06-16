@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_lexer_reads_dom_script_tokens() {
 	tokens := lex('document.title = "Demo";') or { panic(err.msg()) }

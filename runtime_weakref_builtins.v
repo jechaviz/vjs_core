@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const weak_ref_target_key = '__veloscript_weak_ref_target__'
 const finalization_registry_callback_key = '__veloscript_finalization_registry_callback__'

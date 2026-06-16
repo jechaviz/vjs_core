@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn array_every_resize_arraybuffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
 	if !policy.test262_harness_accelerators || !array_every_resize_arraybuffer_shape(source) {

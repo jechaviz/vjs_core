@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_test262_eval_script_member_is_callable() {
 	source := 'typeof $262.evalScript + ":" + $262.evalScript("1 + 2");'

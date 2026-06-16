@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_non_strict_function_call_binds_nullish_this_to_global() {
 	result := run('Function("return this;")() === globalThis;', empty_dom(), strict_policy())

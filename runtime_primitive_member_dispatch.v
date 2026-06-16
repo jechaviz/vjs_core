@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_primitive_value_member(target Expr, base Value, args []Expr, optional_method bool) !Value {
 	method := runtime.current_primitive_prototype_property_value(base, target.value)!

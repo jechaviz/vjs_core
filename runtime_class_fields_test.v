@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_class_instance_fields_initialize_before_constructor_body() {
 	result := run('class Point { x = 1; y = 2; constructor() { this.y = this.y + 3; } sum() { return this.x + this.y; } } new Point().sum();',

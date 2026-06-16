@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_push_is_generic_for_object_receivers() {
 	source := 'var obj = {}; obj.push = Array.prototype.push; var first = obj.push(-1); obj.length = NaN; var second = obj.push(-2); first + ":" + second + ":" + obj.length + ":" + obj[0];'

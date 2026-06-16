@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const async_function_constructor_native = 'Global.AsyncFunction'
 const other_realm_async_function_constructor_native = 'OtherRealm.AsyncFunction'

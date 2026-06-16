@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_keys_values_return_iterators() {
 	source := 'var array = ["x"]; var key = array.keys().next(); var value = array.values().next(); key.value + ":" + key.done + ":" + value.value + ":" + value.done;'

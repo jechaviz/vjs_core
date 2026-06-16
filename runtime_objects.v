@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) member(expr Expr) !Value {
 	base_expr := expr.args[0]

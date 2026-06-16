@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_test262_eval_script_uses_global_scope() {
 	source := 'var x = 1; $262.evalScript("x = 3; var y = 4;"); x + ":" + y;'

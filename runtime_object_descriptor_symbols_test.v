@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_object_descriptor_batch_static_helpers_are_readable() {
 	result := run('typeof Object.defineProperties + ":" + typeof Object.getOwnPropertyDescriptors + ":" + Object.getOwnPropertyNames(Object).includes("defineProperties") + ":" + Object.getOwnPropertyNames(Object).includes("getOwnPropertyDescriptors");',

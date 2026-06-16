@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) reflect_new_target_prototype(new_target Value, constructor_name string) !Value {
 	prototype := runtime.object_get_property_value(new_target, 'prototype')!

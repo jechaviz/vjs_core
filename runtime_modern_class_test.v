@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_basic_class_constructor_and_methods() {
 	result := run('class Point { constructor(x = 1, y = 2) { this.x = x; this.y = y; } sum(...extra) { return this.x + this.y + extra.length; } } var p = new Point(3, 4); var q = new Point(); p.sum("a") + ":" + q.sum();',

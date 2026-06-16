@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn array_prototype_reference_is_live_default(prototype Value) bool {
 	marker := prototype.hidden[array_prototype_identity_key] or { return false }

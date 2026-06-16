@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_symbol_dispose_statics() {
 	result := run('typeof Symbol.dispose + ":" + Symbol.dispose.description + ":" + typeof Symbol.asyncDispose + ":" + Symbol.asyncDispose.description + ":" + Object.getOwnPropertyNames(Symbol).includes("dispose");',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_join_uses_to_string_hint_for_separator_and_items() {
 	source := 'var sep = { valueOf: function() { return "+"; }, toString: function() { return "*"; } }; var item = { valueOf: function() { return "+"; }, toString: function() { return "*"; } }; [0, 1, 2].join(sep) + ":" + [item].join() + ":" + [].join({ toString: function() { return "!"; } });'

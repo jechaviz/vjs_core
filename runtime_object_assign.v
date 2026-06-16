@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) object_assign_from_args(args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!

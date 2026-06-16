@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test262_zip_basic_sequence_kind(func Value) (string, bool) {
 	keyed := test262_zip_body_uses_method(func.body, 'zipKeyed')

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_regexp_rejects_unicode_and_unicode_sets_together() {
 	result := run('new RegExp("x", "uv");', empty_dom(), strict_policy())

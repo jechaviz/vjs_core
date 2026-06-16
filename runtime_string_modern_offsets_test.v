@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_search_offsets_coerce_like_ecmascript() {
 	source := '"ababa".indexOf("ba", -2) + ":" + "ababa".indexOf("a", NaN) + ":" + "ababa".indexOf("a", Infinity) + ":" + "ababa".includes("b", -1) + ":" + "ababa".startsWith("ab", NaN) + ":" + "ababa".startsWith("ba", 1.8) + ":" + "ababa".endsWith("ba", undefined) + ":" + "ababa".endsWith("ba", Infinity) + ":" + "ababa".endsWith("ab", -1);'

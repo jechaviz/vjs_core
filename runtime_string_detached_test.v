@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_search_and_slice_methods_are_detachable() {
 	source := 'var p = String.prototype; var s = "Veloscript"; p.charAt.call(s, 0) + ":" + p.charCodeAt.call(s, 0) + ":" + p.codePointAt.call(s, 0) + ":" + p.at.call(s, -1) + ":" + p.indexOf.call(s, "script") + ":" + p.lastIndexOf.call("ababa", "ba") + ":" + p.includes.call(s, "lo") + ":" + p.startsWith.call(s, "V") + ":" + p.endsWith.call(s, "pt") + ":" + p.slice.call(s, 4) + ":" + p.substring.call(s, 4, 10);'

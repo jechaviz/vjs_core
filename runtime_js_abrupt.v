@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) throw_js_error(name string, message string) Value {
 	runtime.throwing = true

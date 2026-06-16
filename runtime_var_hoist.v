@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) predeclare_var_declarations(body []Stmt) {
 	runtime.declare_undefined_var_names_if_missing(var_declared_names(body))

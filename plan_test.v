@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_plan_runs_supported_dom_subset() {
 	request := EvalRequest{

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_set_add_has_size_and_delete() {
 	result := run('var s = new Set(); s.add(1); s.add(1); s.add(2); var removed = s.delete(1); removed + ":" + s.has(1) + ":" + s.has(2) + ":" + s.size;',

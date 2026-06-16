@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_flat(base Value, args []Expr) !Value {
 	depth := if args.len == 0 {

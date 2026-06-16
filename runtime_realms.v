@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const function_realm_key = '__veloscript_function_realm'
 const default_realm_name = 'default'

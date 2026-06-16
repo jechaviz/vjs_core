@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_let_is_block_scoped() {
 	result := run('var x = 1; { let x = 2; } x;', empty_dom(), strict_policy())

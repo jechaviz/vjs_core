@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (value Value) with_hidden_static_methods(hidden map[string]Value) Value {
 	return Value{

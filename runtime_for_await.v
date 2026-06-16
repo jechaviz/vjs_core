@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) eval_for_await_each_body(stmt Stmt, iterable Value) !Value {
 	mut record := runtime.iterator_get_iterator(iterable)!

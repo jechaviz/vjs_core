@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_raw_static() {
 	result := run('String.raw({raw: ["a", "b", "c"]}, 1, 2);', empty_dom(), strict_policy())

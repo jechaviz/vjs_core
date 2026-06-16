@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_error_constructor_message_and_to_string() {
 	result := run('var err = new Error("boom"); err.name + ":" + err.message + ":" + err.toString();',

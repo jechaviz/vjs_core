@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn generator_has_nested_yield(body []Stmt) bool {
 	for stmt in body {

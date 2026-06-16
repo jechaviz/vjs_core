@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn temporal_calendar_day_unit_name(unit string) bool {
 	return match unit {

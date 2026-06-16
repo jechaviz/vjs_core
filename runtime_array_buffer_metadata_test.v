@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_data_view_rejects_out_of_range_uint8_write() {
 	result := run('var v = new DataView(new ArrayBuffer(4), 1, 2); v.setUint8(2, 1);', empty_dom(),

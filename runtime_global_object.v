@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const global_binding_marker_text = '__veloscript_global_binding__'
 const cached_global_binding_marker_value = Value{

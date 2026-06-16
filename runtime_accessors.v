@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const accessor_get_prefix = '__veloscript_accessor_get__:'
 const accessor_set_prefix = '__veloscript_accessor_set__:'

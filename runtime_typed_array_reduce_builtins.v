@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) typed_array_reduce(base Value, args []Expr) !Value {
 	return runtime.typed_array_reduce_values(base, runtime.eval_argument_values(args)!)

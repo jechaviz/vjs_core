@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const error_stack_value_key = '__veloscript_error_stack__'
 

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) iterator_zip_close_open_entries_for_completion(slot int, skip_index int, initial_throw bool) {
 	mut throwing_completion := initial_throw || runtime.throwing

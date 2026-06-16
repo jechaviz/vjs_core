@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const runtime_array_result_initial_capacity_limit = 256
 

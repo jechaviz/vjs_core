@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) typed_array_to_reversed_values(base Value) !Value {
 	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.toReversed')!

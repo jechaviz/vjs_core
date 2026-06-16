@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_other_realm_eval_generator_function_constructor() {
 	source := 'var other = $262.createRealm().global; var fn = other.eval("(0, function* () {})"); var GF = Object.getPrototypeOf(fn).constructor; (typeof other.eval) + ":" + GF.name + ":" + (fn instanceof GF) + ":" + (Object.getPrototypeOf(fn) === GF.prototype);'

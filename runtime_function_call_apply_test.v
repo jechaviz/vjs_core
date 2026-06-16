@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_function_call_uses_explicit_this_and_args() {
 	result := run('function add(a, b) { return this.base + a + b; } add.call({base: 1}, 2, 3);',

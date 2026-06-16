@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn prepare_generator_next(mut slot GeneratorSlot, args []Value) {
 	if !slot.started {

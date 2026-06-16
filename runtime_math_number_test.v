@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_modern_math_helpers() {
 	result := run('Math.ceil(2.1) + ":" + Math.ceil(-2.9) + ":" + Math.floor(-2.1) + ":" + Math.trunc(-2.9) + ":" + Math.round(-2.5) + ":" + Math.sign(-7) + ":" + Math.sqrt(9) + ":" + Math.pow(2, 5);',

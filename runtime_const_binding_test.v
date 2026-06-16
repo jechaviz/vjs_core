@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_const_rejects_direct_reassignment() {
 	result := run('const x = 1; x = 2;', empty_dom(), strict_policy())

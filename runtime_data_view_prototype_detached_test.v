@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_data_view_prototype_getters_and_reads_are_detachable() {
 	source := 'var b = new ArrayBuffer(4); var v = new DataView(b); v.setUint8(0, 1); v.setUint8(1, 2); v.setUint8(2, 3); v.setUint8(3, 4); var p = DataView.prototype; typeof p.getUint8 + ":" + typeof p.getUint16 + ":" + p.getUint8.call(v, 2) + ":" + p.getUint16.call(v, 0) + ":" + p.getUint16.call(v, 0, true) + ":" + Object.getOwnPropertyDescriptor(p, "byteLength").get.call(v) + ":" + (Object.getOwnPropertyDescriptor(p, "buffer").get.call(v) === b);'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) add_scoped_class_methods(mut methods map[string]Value, mut static_methods map[string]Value, class_methods []ClassMethod, instance_super Value, static_super Value) ! {
 	for method in class_methods {

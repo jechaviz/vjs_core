@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_class_constructor_super_initializes_this() {
 	result := run('class Base { constructor(x) { this.x = x; } sum() { return this.x; } } class Child extends Base { constructor(x, y) { super(x); this.y = y; } total() { return this.sum() + this.y; } } var c = new Child(3, 4); c.sum() + ":" + c.total() + ":" + (c instanceof Child);',

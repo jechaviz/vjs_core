@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn read_template(source string, start int) !(string, int) {
 	mut i := start + 1

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn shared_array_buffer_constructor_values(values []Value) !Value {
 	length := if values.len > 0 { int(to_number(values[0])) } else { 0 }

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn builtin_function_object() Value {
 	mut value := function_with_metadata(global_native_function('Function'), 'Function', 1)

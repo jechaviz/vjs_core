@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_symbol_iterator_is_hidden_static_symbol() {
 	result := run('typeof Symbol + ":" + typeof Symbol.iterator + ":" + Object.keys(Symbol).length + ":" + Object.getOwnPropertyNames(Symbol).includes("iterator");',

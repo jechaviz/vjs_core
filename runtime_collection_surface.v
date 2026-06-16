@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn collection_method_length(method string) int {
 	return match method {

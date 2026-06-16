@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_copy_by_change_result(length f64, method string) !Value {
 	if length > js_max_array_length {

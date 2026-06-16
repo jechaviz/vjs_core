@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_uint8_array_constructor_from_iterable() {
 	result := run('var a = new Uint8Array([257, -1, 2.9]); a.length + ":" + a[0] + ":" + a[1] + ":" + a[2] + ":" + Array.from(a).join("-");',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const array_length_storage_key = '__veloscript_array_length__'
 const array_hole_storage_prefix = '__veloscript_array_hole__:'

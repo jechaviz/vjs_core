@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_function_tostring_builtin_object_test262_fast_path_matches_shape() {
 	source := 'const visited = []; function visit(ns, path) { if (visited.includes(ns)) { return; } visited.push(ns); if (typeof ns === "function") { assertNativeFunction(ns, path); } const descriptors = Object.getOwnPropertyDescriptors(ns); Reflect.ownKeys(descriptors).forEach((name) => {}); } WellKnownIntrinsicObjects.forEach((intrinsic) => { visit(intrinsic.value, intrinsic.name); }); assert.notSameValue(visited.length, 0);'

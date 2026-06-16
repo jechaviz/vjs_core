@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_to_reversed_values(receiver Value) !Value {
 	if receiver.is_nullish() {

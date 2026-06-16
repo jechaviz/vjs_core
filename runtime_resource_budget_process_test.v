@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_process_memory_budget_reports_host_memory_pressure() {
 	mut runtime := new_runtime(RuntimePolicy{

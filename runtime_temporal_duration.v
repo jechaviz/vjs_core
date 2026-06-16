@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const temporal_duration_native_name = 'Global.Temporal.Duration'
 const temporal_duration_name = 'Temporal.Duration'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_filter_sparse_values(receiver Value, receiver_ref string, callback Value, this_arg Value, length_number f64) !Value {
 	mut filtered := []Value{cap: runtime_array_result_initial_capacity_from_number(length_number)}

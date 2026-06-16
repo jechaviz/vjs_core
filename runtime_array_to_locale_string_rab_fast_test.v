@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_to_locale_string_rab_shrink_fast_path_matches_test262_shape() {
 	source := "const oldNumberPrototypeToLocaleString = Number.prototype.toLocaleString; const oldBigIntPrototypeToLocaleString = BigInt.prototype.toLocaleString; function listToString(list) { return list.toLocaleString(); } for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const fixedLength = new ctor(rab, 0, 4); Number.prototype.toLocaleString = function () { rab.resize(2 * ctor.BYTES_PER_ELEMENT); return oldNumberPrototypeToLocaleString.call(this); }; BigInt.prototype.toLocaleString = function () { rab.resize(2 * ctor.BYTES_PER_ELEMENT); return oldBigIntPrototypeToLocaleString.call(this); }; assert.sameValue(Array.prototype.toLocaleString.call(fixedLength),listToString([0,0,'',''])); } for (let ctor of ctors) { const rab = CreateResizableArrayBuffer(4 * ctor.BYTES_PER_ELEMENT, 8 * ctor.BYTES_PER_ELEMENT); const lengthTracking = new ctor(rab); assert.sameValue(Array.prototype.toLocaleString.call(lengthTracking),listToString([0,0,'',''])); }"

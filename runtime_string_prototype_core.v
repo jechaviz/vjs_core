@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn builtin_string_prototype_object() Value {
 	mut hidden := map[string]Value{}

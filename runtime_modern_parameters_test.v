@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_arrow_parameter_destructuring_with_defaults() {
 	result := run('var pick = ({name} = {name: "default"}) => name; pick({name: "Velo"}) + ":" + pick();',

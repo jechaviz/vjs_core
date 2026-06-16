@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn is_static_native_function(name string) bool {
 	return name.starts_with('Array.') || name.starts_with('ArrayBuffer.')

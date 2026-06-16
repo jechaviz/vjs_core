@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_object_has_own_static() {
 	result := run('var proto = {p: 1}; var o = Object.create(proto); o.x = 2; var p = new Proxy(Object.create({x: 1}), {}); Object.hasOwn("hi", "0") + ":" + Object.hasOwn(o, "x") + ":" + Object.hasOwn(o, "p") + ":" + Object.hasOwn(p, "x") + ":" + Object.hasOwn({a: 1}, "z");',

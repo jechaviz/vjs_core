@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const deferred_module_source_key = '[[DeferredModule.Source]]'
 

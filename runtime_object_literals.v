@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) object(expr Expr) !Value {
 	mut fields := map[string]Value{}

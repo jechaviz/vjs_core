@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const array_species_getter_native = 'Array.Symbol.species.get'
 

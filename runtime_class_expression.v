@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const regexp_subclass_key = '__veloscript_regexp_subclass'
 

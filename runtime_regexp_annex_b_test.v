@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_regexp_source_escapes_unicode_line_terminators() {
 	line_sep := [u8(0xe2), 0x80, 0xa8].bytestr()

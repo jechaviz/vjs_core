@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const generator_function_constructor_native = 'Global.GeneratorFunction'
 const other_realm_generator_function_constructor_native = 'OtherRealm.GeneratorFunction'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_weak_ref_deref_returns_target() {
 	result := run('var target = {value: 7}; var ref = new WeakRef(target); ref.deref().value;',

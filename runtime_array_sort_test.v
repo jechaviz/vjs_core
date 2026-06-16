@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_sort_preserves_sparse_length_and_holes() {
 	source := 'var x = new Array(2); x.sort(); x.length + ":" + x.hasOwnProperty("0") + ":" + x[0] + ":" + x.hasOwnProperty("1");'

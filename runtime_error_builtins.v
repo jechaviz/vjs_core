@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn is_error_constructor(name string) bool {
 	return match name {

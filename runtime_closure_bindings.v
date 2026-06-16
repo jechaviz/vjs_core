@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) bound_value_for_name(name string, value Value) Value {
 	binding_id := binding_identity(value) or { runtime.next_binding_identity() }

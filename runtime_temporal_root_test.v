@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_temporal_root_exposes_spec_surface_and_tag() {
 	source := 'var names = Object.getOwnPropertyNames(Temporal); var d = Object.getOwnPropertyDescriptor(Temporal, Symbol.toStringTag); names.includes("Instant") + ":" + names.includes("PlainTime") + ":" + names.includes("Now") + ":" + d.value + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + String(Temporal);'

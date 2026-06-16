@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_temporal_duration_constructor_basic_fields() {
 	result := run('var d = new Temporal.Duration(5, 4, 3, 2, 1, 1, 2, 3, 4, -0); d.years + ":" + d.months + ":" + d.weeks + ":" + d.days + ":" + d.hours + ":" + d.minutes + ":" + d.seconds + ":" + d.milliseconds + ":" + d.microseconds + ":" + Object.is(d.nanoseconds, 0) + ":" + (d instanceof Temporal.Duration);',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn typed_array_prototype_reference_cached(name string) Value {
 	return match name {

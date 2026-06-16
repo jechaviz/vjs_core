@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const promise_combinator_resolve_native = '__promise_combinator_resolve__'
 const promise_combinator_reject_native = '__promise_combinator_reject__'

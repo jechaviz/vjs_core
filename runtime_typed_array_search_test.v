@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_typed_array_search_methods_seed() {
 	result := run('var u = new Uint8Array([1, 2, 3, 2]); var f = new Float64Array([NaN, 0, -0, 2]); var b = new BigInt64Array([BigInt("1"), BigInt("-1")]); u.includes(2, 2) + ":" + u.indexOf(2, -2) + ":" + u.lastIndexOf(2, -2) + ":" + u.includes("2") + ":" + f.includes(NaN) + ":" + f.indexOf(NaN) + ":" + f.includes(-0) + ":" + b.includes(BigInt("-1")) + ":" + b.indexOf(BigInt("1")) + ":" + b.includes(1);',

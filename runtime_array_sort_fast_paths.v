@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_sort_can_fast_array_writeback(receiver Value, length int, item_count int) bool {
 	if receiver.kind != .array || receiver.text == 'Arguments' || is_typed_array_value(receiver)

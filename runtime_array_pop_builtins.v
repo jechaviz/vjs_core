@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_pop_values(receiver Value) !Value {
 	return runtime.array_pop_values_with_ref(receiver, '')

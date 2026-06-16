@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) temporal_construct_exprs(native_name string, args []Expr) !Value {
 	return runtime.temporal_construct_values(native_name, runtime.eval_argument_values(args)!)!

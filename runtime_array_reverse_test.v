@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_reverse_uses_logical_sparse_length() {
 	source := 'var x = []; x[0] = true; x[2] = Infinity; x[4] = undefined; x[5] = undefined; x[8] = "NaN"; x[9] = "-1"; var same = x.reverse() === x; same + ":" + x.length + ":" + x[0] + ":" + x[1] + ":" + x[7] + ":" + x[9];'

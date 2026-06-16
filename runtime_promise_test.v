@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_promise_resolve_then_chain() {
 	result := run('var out = 0; Promise.resolve(2).then(x => x + 3).then(x => { out = x * 2; }); out;',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_map_prototype_read_methods_are_detachable() {
 	source := 'var p = Map.prototype; var m = new Map([["a", 1], ["b", 2]]); var seen = ""; p.forEach.call(m, function (value, key) { seen += key + value; }); typeof p.get + ":" + typeof p.entries + ":" + p.get.call(m, "b") + ":" + p.has.call(m, "a") + ":" + p.keys.call(m).join("-") + ":" + p.values.call(m).join("-") + ":" + p.entries.call(m)[1][0] + ":" + seen + ":" + Object.getOwnPropertyDescriptor(p, "size").get.call(m);'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 	if is_typed_array_value(receiver) && is_array_index_property_key(key) {

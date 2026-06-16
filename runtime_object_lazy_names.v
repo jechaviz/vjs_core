@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn append_lazy_own_property_names(base Value, mut keys []string) {
 	mut index := property_key_index_for(keys)

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_buffer_byte_length_and_slice() {
 	result := run('var b = new ArrayBuffer(4); var s = b.slice(1, 3); b.byteLength + ":" + s.byteLength + ":" + (s instanceof ArrayBuffer);',

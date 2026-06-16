@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut p Parser) parse_export_stmt() !Stmt {
 	if p.match_name('default') {

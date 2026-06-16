@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn lazy_reference_object_own_property(base Value, key string) OwnProperty {
 	if lazy_own_property_deleted(base, key) {

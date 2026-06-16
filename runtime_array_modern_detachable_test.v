@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_reduce_prototype_methods_are_detachable() {
 	source := 'var p = Array.prototype; var obj = {0: "a", 2: "c", length: 3}; var left = p.reduce.call(obj, (out, value, index, self) => out + value + index + (self === obj), ""); var right = p.reduceRight.call(obj, (out, value, index) => out + value + index, ""); var seeded = p.reduce.call([], (out, value) => value, "seed"); typeof p.reduce + ":" + typeof p.reduceRight + ":" + left + ":" + right + ":" + seeded;'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_optional_chaining_skips_dom_call_when_missing() {
 	source := 'var missing = document.querySelector(".missing"); missing?.classList.add("on"); missing?.textContent ?? "default";'

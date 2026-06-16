@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_push_pop_join() {
 	result := run('var a = [1]; a.push(2); var x = a.pop(); a.join("-") + ":" + x;', empty_dom(),

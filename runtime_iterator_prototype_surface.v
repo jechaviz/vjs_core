@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const iterator_dispose_native = '__veloscript_iterator_dispose__'
 const iterator_constructor_getter_native = '__veloscript_iterator_constructor_get__'

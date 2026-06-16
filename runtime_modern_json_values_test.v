@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_json_stringify_omits_undefined_object_fields() {
 	result := run('JSON.stringify({a: undefined, b: 1});', empty_dom(), strict_policy())

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_typed_array_slice_and_subarray_intrinsic_surface() {
 	source := 'var T = Object.getPrototypeOf(Int8Array); var sd = Object.getOwnPropertyDescriptor(T.prototype, "slice"); var bd = Object.getOwnPropertyDescriptor(T.prototype, "subarray"); var caught = ""; try { T.prototype.slice.call([1, 2]); } catch (e) { caught = e.name; } sd.value.name + ":" + sd.value.length + ":" + sd.enumerable + ":" + bd.value.name + ":" + bd.value.length + ":" + bd.enumerable + ":" + caught;'

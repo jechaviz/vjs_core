@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn regexp_bmp_escape_program_fast_result(source string) ?RunResult {
 	if !source.contains('for (var cu = 0; cu <= 0xffff; ++cu)') {

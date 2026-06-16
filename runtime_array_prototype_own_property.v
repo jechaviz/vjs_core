@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn array_prototype_reference_own_property(base Value, key string) OwnProperty {
 	if !array_prototype_reference_has_own_property(base, key) {

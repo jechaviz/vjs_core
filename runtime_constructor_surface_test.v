@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_object_array_globals_are_callable_constructors() {
 	result := run('typeof Object + ":" + typeof Array + ":" + Array(1, 2, 3).length + ":" + new Array(2).length + ":" + Object({a: 1}).a + ":" + typeof new Object(null);',

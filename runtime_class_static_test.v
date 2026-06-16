@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_class_static_methods_are_hidden_constructor_properties() {
 	result := run('class Counter { static make(x) { return x + 1; } inc() { return 1; } } typeof Counter.make + ":" + Counter.make(4) + ":" + Object.keys(Counter).length;',

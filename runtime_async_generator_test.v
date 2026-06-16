@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_async_generator_yields_promised_iterator_results() {
 	result := run('async function* gen(x) { yield await Promise.resolve(x); yield x + 1; return x + 2; } var it = gen(3); var out = ""; it.next().then(r => { out += r.value + ":" + r.done; }); it.next().then(r => { out += ":" + r.value + ":" + r.done; }); it.next().then(r => { out += ":" + r.value + ":" + r.done; }); out + ":" + typeof it[Symbol.asyncIterator] + ":" + (it[Symbol.asyncIterator]() === it);',

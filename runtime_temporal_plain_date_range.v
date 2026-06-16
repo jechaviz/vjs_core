@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const temporal_plain_date_min_year = -271821
 const temporal_plain_date_min_month = 4

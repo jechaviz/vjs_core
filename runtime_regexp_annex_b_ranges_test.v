@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_regexp_annex_b_class_range_rewrite() {
 	assert regexp_annex_b_class_range_unions(r'[\d-az]+', '') == r'[0-9az-]+'

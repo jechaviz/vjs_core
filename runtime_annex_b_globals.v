@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn escape_string(text string) string {
 	units := utf16_code_units(text)

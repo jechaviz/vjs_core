@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_regexp_split(base Value, args []Expr, receiver Expr) !Value {
 	text_value := if args.len > 0 { runtime.eval_expr(args[0])! } else { undefined_value() }

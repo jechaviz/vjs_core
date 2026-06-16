@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_shared_array_buffer_constructor_seed() {
 	result := run('var b = new SharedArrayBuffer(4); b.byteLength + ":" + (b instanceof SharedArrayBuffer) + ":" + typeof SharedArrayBuffer;',

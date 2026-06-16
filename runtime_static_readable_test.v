@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_json_string_static_methods_are_readable() {
 	result := run('typeof Array.from + ":" + typeof Array.isArray + ":" + typeof JSON.parse + ":" + typeof JSON.stringify + ":" + typeof String.fromCharCode;',

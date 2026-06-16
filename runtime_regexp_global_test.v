@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_regexp_global_exec_updates_last_index_and_resets() {
 	result := run('var r = /a/g; var one = r.exec("baad"); var first = one[0] + "@" + r.lastIndex; var two = r.exec("baad"); var second = two[0] + "@" + r.lastIndex; var none = r.exec("baad"); first + ":" + second + ":" + (none === null) + "@" + r.lastIndex;',

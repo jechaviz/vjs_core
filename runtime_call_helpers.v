@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn expr_contains_optional(expr Expr) bool {
 	if expr.kind == .optional_member || expr.kind == .optional_index || expr.kind == .optional_call {

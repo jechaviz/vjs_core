@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn temporal_instanceof_prototype_chain(left Value, right Value) bool {
 	if right.kind != .native_func || !is_temporal_native_constructor(right.text) {

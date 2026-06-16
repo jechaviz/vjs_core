@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_json_stringify_escapes_control_characters() {
 	result := run('var actual = JSON.stringify("a" + String.fromCodePoint(8) + String.fromCodePoint(12) + String.fromCodePoint(1)); var expected = String.fromCharCode(34) + "a\\\\b\\\\f\\\\u0001" + String.fromCharCode(34); actual === expected;',

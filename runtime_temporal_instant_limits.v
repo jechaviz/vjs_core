@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const temporal_instant_limit_nanoseconds = 8640000000000000000000.0
 const temporal_day_nanoseconds_f64 = 86400000000000.0

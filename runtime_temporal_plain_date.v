@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const temporal_plain_date_native_name = 'Global.Temporal.PlainDate'
 const temporal_plain_date_name = 'Temporal.PlainDate'

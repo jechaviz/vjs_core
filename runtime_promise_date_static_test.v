@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_date_static_methods_are_readable() {
 	result := run('typeof Date.now + ":" + typeof Date.parse + ":" + typeof globalThis.Date.now + ":" + (Date.parse("1970-01-02T00:00:00.000Z") === 86400000);',

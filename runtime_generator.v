@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const generator_function_flag = 'generator'
 const async_generator_function_flag = 'async_generator'

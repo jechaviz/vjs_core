@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn array_iterator_prototype_object(hidden map[string]Value) Value {
 	mut prototype := object_value_with_shallow_prototype({}, hidden,

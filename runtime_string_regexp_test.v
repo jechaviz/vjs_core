@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_replace_expands_basic_tokens_for_string_needle() {
 	result := run('"abcabc".replace("bc", "[$&]-$$-$1-$9");', empty_dom(), strict_policy())

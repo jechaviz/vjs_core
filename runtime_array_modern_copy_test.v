@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_to_spliced_returns_copy() {
 	result := run('var a = [1, 2, 3, 4]; var b = a.toSpliced(1, 2, "x", "y"); var c = a.toSpliced(1); var d = ["a", "b", "c"].toSpliced(-1, 1, "z"); a.join("-") + ":" + b.join("-") + ":" + c.join("-") + ":" + d.join("");',

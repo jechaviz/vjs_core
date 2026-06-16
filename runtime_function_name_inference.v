@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn inferred_binding_initializer_value(name string, initializer Expr, value Value) Value {
 	if !initializer_accepts_inferred_name(initializer) || value.kind != .func || value.text != '' {

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn number_object_constructor_values(values []Value) Value {
 	return object_value_with_prototype({},

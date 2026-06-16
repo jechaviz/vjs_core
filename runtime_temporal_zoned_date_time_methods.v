@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const temporal_zoned_date_time_local_cache_key = '[[Temporal.ZonedDateTime.localCache]]'
 

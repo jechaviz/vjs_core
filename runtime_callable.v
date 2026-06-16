@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn is_callable(value Value) bool {
 	if value.kind == .proxy {

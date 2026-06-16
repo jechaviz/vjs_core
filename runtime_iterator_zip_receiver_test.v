@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn iterator_zip_receiver_mode_source(mode string) string {
 	return

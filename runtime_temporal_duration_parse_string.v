@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn parse_temporal_duration_string(text string) ?TemporalDurationParts {
 	source := text.to_upper()

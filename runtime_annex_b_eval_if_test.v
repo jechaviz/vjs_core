@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_group_sequence_returns_last_value_for_indirect_eval() {
 	source := 'var x = 0; (0, eval)("x = 7;"); x;'

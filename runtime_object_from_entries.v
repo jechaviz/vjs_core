@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) object_from_entries_values(values []Value) !Value {
 	if values.len == 0 {

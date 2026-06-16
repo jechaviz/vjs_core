@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_temporal_zoned_date_time_from_basic_and_extended_strings() {
 	source := 'var values = ["1976-11-18T152330.1-08:00[-08:00]", "19761118T15:23:30.1-08:00[-08:00]", "+0019761118T152330.1-0800[-08:00]", "1976-11-18T15:23:30,12-08:00[-08:00]"]; values.map(function (value) { var z = Temporal.ZonedDateTime.from(value); return z.epochNanoseconds + ":" + z.timeZoneId + ":" + (z instanceof Temporal.ZonedDateTime); }).join("|");'

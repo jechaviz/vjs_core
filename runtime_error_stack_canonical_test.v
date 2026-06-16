@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_error_instance_message_is_non_enumerable_and_no_own_stack() {
 	source := 'var err = new Error("msg"); var md = Object.getOwnPropertyDescriptor(err, "message"); JSON.stringify(err) + ":" + Object.prototype.hasOwnProperty.call(err, "name") + ":" + Object.prototype.hasOwnProperty.call(err, "stack") + ":" + md.value + ":" + md.enumerable + ":" + md.writable + ":" + md.configurable;'

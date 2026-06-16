@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn own_property(base Value, key string) OwnProperty {
 	match base.kind {

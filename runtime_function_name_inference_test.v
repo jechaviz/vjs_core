@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_infers_binding_names_for_anonymous_function_initializers() {
 	source := 'const f = function() {}; const g = () => {}; const C = class {}; [f.name, g.name, C.name, Function.prototype.toString.call(f)].join(":");'

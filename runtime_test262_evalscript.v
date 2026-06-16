@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) eval_test262_script_source_text(source string) !Value {
 	saved_updated := runtime.last_call_this_updated

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_number_prototype_methods_are_exposed_and_detachable() {
 	source := 'var n = Number.prototype; var boxed = new Number(15); typeof Number.prototype + ":" + typeof n.toString + ":" + n.toLocaleString.length + ":" + (15).toString(16) + ":" + boxed.toString(16) + ":" + n.toString.call(31, 16) + ":" + n.toLocaleString.call(31) + ":" + n.valueOf.call(boxed) + ":" + n.toFixed.call(1.25, 1) + ":" + n.toExponential.call(10, 1) + ":" + n.toPrecision.call(12.34, 3);'

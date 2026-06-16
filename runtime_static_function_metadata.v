@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn static_native_function_length(owner string, method string) int {
 	return match owner {

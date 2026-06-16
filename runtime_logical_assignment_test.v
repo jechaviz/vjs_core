@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_logical_or_assignment_is_lazy_for_truthy_values() {
 	result := run('var x = "ready"; var calls = 0; function mark() { calls += 1; return "new"; } var y = (x ||= mark()); calls + ":" + x + ":" + y;',

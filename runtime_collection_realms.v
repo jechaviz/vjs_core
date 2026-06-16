@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn other_realm_collection_constructor(name string) Value {
 	mut constructor := value_with_realm(function_with_metadata(native_function_value('OtherRealm.${name}', 0),

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut p Parser) parse_primary() !Expr {
 	return p.parse_postfix(p.parse_primary_atom()!)

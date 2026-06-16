@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test262_native_assert_object() Value {
 	mut value := function_with_metadata(native_function_value('Test262.assert.assert', 0),

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_concat_species_constructed(receiver Value) !Value {
 	if !runtime.array_concat_default_is_array(receiver)! {

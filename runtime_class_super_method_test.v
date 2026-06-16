@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_class_super_method_dispatch_uses_active_this() {
 	result := run('class Base { constructor(x) { this.x = x; } label() { return "base:" + this.x; } } class Child extends Base { label() { return super.label() + ":child"; } } var c = new Child("x"); c.label();',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_symbol_prototype_methods_are_exposed_and_detachable() {
 	source := 'var p = Symbol.prototype; var s = Symbol("velo"); typeof p + ":" + typeof p.toString + ":" + typeof p.valueOf + ":" + s.description + ":" + s.toString() + ":" + (p.valueOf.call(s) === s) + ":" + p.toString.call(Symbol.iterator);'

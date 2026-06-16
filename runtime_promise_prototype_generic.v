@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const promise_then_finally_native = '__promise_then_finally__'
 const promise_catch_finally_native = '__promise_catch_finally__'

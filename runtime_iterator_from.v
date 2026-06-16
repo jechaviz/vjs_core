@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const wrap_for_valid_iterator_prototype_identity = 'WrapForValidIteratorPrototype'
 

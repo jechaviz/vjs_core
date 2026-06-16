@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn string_html_method_names() []string {
 	return ['anchor', 'big', 'blink', 'bold', 'fixed', 'fontcolor', 'fontsize', 'italics', 'link',

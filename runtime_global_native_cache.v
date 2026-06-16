@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const cached_global_function_ctor_value = Value{
 	kind: .native_func

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_dynamic_import_rejects_missing_module_in_module_mode() {
 	result := run_module_source('var out = ""; import("missing").catch(err => { out = err; }); out;',

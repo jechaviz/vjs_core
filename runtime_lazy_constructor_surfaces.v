@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn lazy_constructor_static_property_value(base Value, key string) Value {
 	if lazy_constructor_deleted(base, key) {

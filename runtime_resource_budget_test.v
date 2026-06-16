@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn budget_policy() RuntimePolicy {
 	return RuntimePolicy{

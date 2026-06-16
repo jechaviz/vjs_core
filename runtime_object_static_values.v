@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn first_object_static_arg(values []Value, name string) !Value {
 	if values.len == 0 {

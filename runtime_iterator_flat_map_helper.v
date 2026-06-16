@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_iterator_flat_map_slot(slot int, values []Value) !Value {
 	runtime.validate_iterator_slot(slot)!

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_promise_race_resolves_first_settled_value() {
 	result := run('var out = ""; Promise.race([Promise.resolve("a"), Promise.resolve("b")]).then(v => { out = v; }); out;',

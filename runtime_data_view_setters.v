@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) data_view_set_value(name string, receiver Value, values []Value) !Value {
 	runtime.last_call_this_updated = false

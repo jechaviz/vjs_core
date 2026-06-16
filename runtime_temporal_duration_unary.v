@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) temporal_duration_unary_value(parts TemporalDurationParts, operation string) !Value {
 	result := match operation {

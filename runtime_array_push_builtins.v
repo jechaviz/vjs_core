@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_push_values(receiver Value, values []Value) !Value {
 	return runtime.array_push_values_with_ref(receiver, values, '')

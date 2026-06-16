@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_weakmap_seed_set_get_has_delete() {
 	result := run('var key = {}; var wm = new WeakMap(); wm.set(key, 3); wm.get(key) + ":" + wm.has(key) + ":" + wm.delete(key) + ":" + wm.has(key) + ":" + wm.size;',

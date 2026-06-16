@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_test262_assert_member_fast(native Value, args []Expr) !Value {
 	values := runtime.eval_argument_values(args)!

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_sort_stability_test262_fast_path_matches_2048_shape() {
 	source := array_sort_stability_fast_test_source(2048, '000', 'K177', 'b.rating - a.rating')

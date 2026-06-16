@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn builtin_weak_map_prototype_object() Value {
 	return weak_collection_prototype_object('WeakMap')

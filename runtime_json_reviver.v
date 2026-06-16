@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const json_parse_source_prefix = '__veloscript_json_parse_source__:'
 

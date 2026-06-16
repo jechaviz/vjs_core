@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn read_unicode_escape(source string, start int) !(string, int) {
 	if start + 1 < source.len && source[start + 1] == `{` {

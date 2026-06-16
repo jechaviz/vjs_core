@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const async_function_flag = 'async'
 

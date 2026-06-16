@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_generator_declaration_yields_in_order() {
 	result := run('function* gen(x) { yield x; var y = x + 1; yield y; } var it = gen(2); var a = it.next(); var b = it.next(); var c = it.next(); a.value + ":" + a.done + ":" + b.value + ":" + b.done + ":" + c.value + ":" + c.done;',

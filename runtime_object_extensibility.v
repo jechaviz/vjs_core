@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) object_freeze(args []Expr) !Value {
 	result := runtime.object_freeze_values(runtime.eval_argument_values(args)!)!

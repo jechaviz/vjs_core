@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_continue_skips_to_next_iteration() {
 	result := run('var i = 0; var s = 0; while (i < 4) { i++; if (i === 2) { continue; } s += i; } s;',

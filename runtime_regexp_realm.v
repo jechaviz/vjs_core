@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const regexp_realm_key = '__veloscript_regexp_realm'
 const regexp_default_realm = 'default'

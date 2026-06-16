@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn symbol_member_value(name string, base Value) Value {
 	return match name {

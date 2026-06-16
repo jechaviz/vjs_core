@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_reflect_has_get_and_own_keys() {
 	result := run('var proto = {p: 3}; var obj = Object.create(proto); Object.defineProperty(obj, "h", {value: 7}); obj.a = 1; Reflect.has(obj, "p") + ":" + Reflect.get(obj, "p") + ":" + Reflect.ownKeys(obj).join("-");',

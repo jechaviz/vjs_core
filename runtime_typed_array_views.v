@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const typed_array_materialized_prefix = '__veloscript_typed_array_materialized__:'
 const typed_array_buffer_materialized_prefix = '__veloscript_typed_array_buffer_materialized__:'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_symbol_for_and_key_for_seed() {
 	result := run('var a = Symbol.for("shared"); var b = Symbol.for("shared"); (a === b) + ":" + Symbol.keyFor(a) + ":" + typeof Symbol("local");',

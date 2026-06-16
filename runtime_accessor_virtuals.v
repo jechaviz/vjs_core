@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn virtual_getter_only_accessor_property(base Value, key string) bool {
 	return array_buffer_constructor_species_key(base, key)

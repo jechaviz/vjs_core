@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const temporal_instant_native_name = 'Global.Temporal.Instant'
 const temporal_instant_name = 'Temporal.Instant'

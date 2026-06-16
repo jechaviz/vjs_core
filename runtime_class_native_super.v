@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn class_instance_super(parent Value) Value {
 	if prototype := class_native_super_prototype(parent) {

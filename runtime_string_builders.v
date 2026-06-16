@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const runtime_join_builder_max_capacity = 1048576
 

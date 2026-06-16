@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const temporal_nanoseconds_per_day = i64(86400000000000)
 const temporal_nanoseconds_per_hour = i64(3600000000000)

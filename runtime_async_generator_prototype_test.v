@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_async_generator_prototype_surface() {
 	source := 'async function* gen() {} var C = Object.getPrototypeOf(gen); var P = C.prototype; var tag = Object.getOwnPropertyDescriptor(P, Symbol.toStringTag); (Object.getPrototypeOf(gen) === P.constructor) + ":" + typeof P.next + ":" + P.next.name + ":" + P.return.length + ":" + tag.value + ":" + tag.writable;'

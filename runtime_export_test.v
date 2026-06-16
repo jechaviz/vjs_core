@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_export_const_declaration_runs_locally() {
 	result := run('export const x = 2; x + 1;', empty_dom(), strict_policy())

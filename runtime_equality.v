@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn strict_equal(left Value, right Value) bool {
 	if left.kind != right.kind {

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_annex_b_direct_eval_predeclares_in_function_var_scope() {
 	source := 'var init, changed; (function() { eval("init = f; f = 123; changed = f; { function f() { return 7; } }"); }()); (init === undefined) + ":" + changed + ":" + (typeof f);'

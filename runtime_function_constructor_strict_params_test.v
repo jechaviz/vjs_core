@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_function_constructor_rejects_eval_arguments_params_when_body_strict() {
 	source := 'assert.throws(SyntaxError, function () { Function("eval", "\\"use strict\\";"); }); assert.throws(SyntaxError, function () { Function("arguments", "\\"use strict\\";"); }); "ok";'

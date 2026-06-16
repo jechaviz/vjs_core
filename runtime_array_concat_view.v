@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const array_concat_view_source_key = '__veloscript_concat_view_source__'
 

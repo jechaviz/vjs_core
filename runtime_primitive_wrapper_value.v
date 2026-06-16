@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const primitive_wrapper_value_storage_key = '__veloscript_primitive_wrapper_value__'
 

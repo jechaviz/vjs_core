@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_map_values(receiver Value, values []Value) !Value {
 	if receiver.is_nullish() {

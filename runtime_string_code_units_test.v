@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_char_code_at() {
 	result := run('"ABC".charCodeAt(1) + ":" + "ABC".charCodeAt(99) + ":" + "ABC".codePointAt(99);',

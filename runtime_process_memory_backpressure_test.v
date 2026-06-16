@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_process_memory_decision_adapts_step_and_reservation_sample() {
 	limit := u64(512 * 1024 * 1024)

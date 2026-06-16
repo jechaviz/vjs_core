@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_proxy_get_has_and_own_keys_traps() {
 	source := 'var target = {a: 1, b: 2}; var p = new Proxy(target, {get: (t, k) => k === "virtual" ? 9 : Reflect.get(t, k), has: (t, k) => k === "virtual" || Reflect.has(t, k), ownKeys: t => ["b", "a"]}); p.a + ":" + p.virtual + ":" + ("virtual" in p) + ":" + Reflect.has(p, "a") + ":" + Reflect.ownKeys(p).join("-") + ":" + Object.keys(p).join("-");'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_object_entries_from_entries_skip_non_enumerable_and_symbols() {
 	result := run('var s = Symbol("s"); var o = {}; o.visible = 1; Object.defineProperty(o, "hidden", {value: 2}); o[s] = 3; var entries = Object.entries(o); var copy = Object.fromEntries(entries); entries.length + ":" + entries[0][0] + ":" + entries[0][1] + ":" + copy.visible + ":" + copy.hidden + ":" + copy[s];',

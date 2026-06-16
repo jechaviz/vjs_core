@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const proxy_target_key = '[[ProxyTarget]]'
 const proxy_handler_key = '[[ProxyHandler]]'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn numeric_literal_without_separators(text string) string {
 	return numeric_literal_without_separators_until(text, text.len)

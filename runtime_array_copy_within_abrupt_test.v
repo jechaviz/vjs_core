@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_copy_within_proxy_delete_abrupt() {
 	source := 'var caught = ""; var o = {"42": true, length: 43}; var p = new Proxy(o, { deleteProperty: function(t, prop) { if (prop === "42") throw new TypeError("boom"); } }); try { Array.prototype.copyWithin.call(p, 42, 0); } catch (e) { caught = e.name + ":" + e.message; } caught;'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) string_expr_search_arg(args []Expr, index int, method string) !string {
 	value := if args.len > index { runtime.eval_expr(args[index])! } else { undefined_value() }

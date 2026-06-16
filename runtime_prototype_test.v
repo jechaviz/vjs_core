@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_object_create_reads_prototype_property() {
 	result := run('var proto = {a: 1}; var o = Object.create(proto); o.a + ":" + Object.hasOwn(o, "a") + ":" + ("a" in o);',

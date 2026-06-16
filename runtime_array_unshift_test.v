@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_unshift_is_generic_for_object_receivers() {
 	source := 'var obj = {0: "a", 3: "d", length: 4}; obj.unshift = Array.prototype.unshift; var value = obj.unshift("x", "y"); value + ":" + obj.length + ":" + obj[0] + ":" + obj[1] + ":" + obj[2] + ":" + obj[5];'

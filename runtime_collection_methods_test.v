@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_collection_for_each_callback_order() {
 	result := run('var setOut = ""; new Set([1, 2]).forEach((value, key) => { setOut += value + key; }); var mapOut = ""; new Map([["a", 1], ["b", 2]]).forEach((value, key) => { mapOut += key + value; }); setOut + ":" + mapOut;',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_test262_agent_report_queue_supports_bound_get_report() {
 	source := '$262.agent.start(`$262.agent.report(42);`); var getReport = $262.agent.getReport.bind($262.agent); getReport() + ":" + getReport();'

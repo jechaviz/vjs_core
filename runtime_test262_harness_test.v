@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_prefix_update_and_arguments_object_seed() {
 	result := run('function count() { var i = 0; ++i; return i + ":" + arguments.length; } count(1, 2, 3);',

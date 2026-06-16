@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn is_call_assignment_target(expr Expr) bool {
 	return expr.kind == .call || expr.kind == .optional_call

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (runtime Runtime) current_constructor_prototype(name string, default_prototype Value) Value {
 	constructor := runtime.lookup(name) or { return default_prototype }

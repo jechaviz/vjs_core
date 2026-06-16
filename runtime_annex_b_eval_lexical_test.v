@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_annex_b_direct_eval_skips_nested_block_lexical_collision() {
 	source := 'var seen = ""; (function() { eval("{ let f = 123; { function f() { return 7; } } } try { f; } catch (e) { seen = e.name + \\":\\" + typeof f; }"); }()); seen;'

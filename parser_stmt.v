@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut p Parser) parse_stmt() !Stmt {
 	if p.match_kind(.semicolon) {

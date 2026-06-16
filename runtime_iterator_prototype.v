@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const iterator_prototype_unbound_slot = -1
 const async_iterator_identity_native = '__veloscript_async_iterator_identity__'

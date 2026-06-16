@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const array_unshift_sparse_threshold = 1_000_000.0
 

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_async_iterator_async_dispose_with_receiver(receiver Value) !Value {
 	return_method := runtime.object_get_property_value(receiver, 'return')!

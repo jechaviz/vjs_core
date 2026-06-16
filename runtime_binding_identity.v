@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const binding_identity_key = '__veloscript_binding_id'
 

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_date_constructor_inherits_has_own_property_for_static_surface() {
 	source := '[

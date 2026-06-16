@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) clear_last_call_function_update() {
 	runtime.last_call_function_updated = false

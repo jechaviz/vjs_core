@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (runtime Runtime) capture_closure() map[string]Value {
 	mut values := map[string]Value{}

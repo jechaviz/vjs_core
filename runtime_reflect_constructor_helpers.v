@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn reflect_is_constructor(value Value) bool {
 	return match value.kind {

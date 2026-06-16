@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_for_await_of_unwraps_settled_promises() {
 	result := run('async function f() { var out = 0; for await (let x of [Promise.resolve(1), Promise.resolve(2), 3]) { out += x; } return out; } var seen = 0; f().then(v => { seen = v; }); seen;',

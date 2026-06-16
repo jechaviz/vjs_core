@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn typed_array_set_test262_fast_result(source string, policy RuntimePolicy) ?RunResult {
 	if !policy.test262_harness_accelerators {

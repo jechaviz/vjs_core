@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_annex_b_for_in_var_initializer_runs_once() {
 	source := '(function() { var effects = 0; for (var a = ++effects in {}); return effects + ":" + a; }());'

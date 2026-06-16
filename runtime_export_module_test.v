@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_default_import_reads_virtual_module_default_export() {
 	result := run_with_modules('import value from "dep"; value(3);', {

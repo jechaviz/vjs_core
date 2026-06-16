@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_object_computed_string_property_name() {
 	result := run('var key = "name"; var o = {[key]: "velo"}; o.name;', empty_dom(),

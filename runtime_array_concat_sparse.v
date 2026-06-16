@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_concat_append_sparse_array_like_items(mut acc ArrayConcatAccumulator, value Value, length f64) ! {
 	keys := sparse_array_like_own_indexes(value, length)

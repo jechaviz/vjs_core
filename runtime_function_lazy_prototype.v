@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn user_function_virtual_prototype_key(value Value, key string) bool {
 	return value.kind == .func && key == 'prototype' && user_function_has_virtual_prototype(value)

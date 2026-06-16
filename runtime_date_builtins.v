@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 import math
 import time

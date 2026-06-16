@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const array_buffer_max_byte_length_key = '__veloscript_array_buffer_max_byte_length__'
 const array_buffer_resizable_key = '__veloscript_array_buffer_resizable__'

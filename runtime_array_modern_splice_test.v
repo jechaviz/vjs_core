@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_find_visits_holes_as_undefined() {
 	source := 'var seen = []; var result = [, 1].find(function(value, index) { seen.push(String(value) + ":" + index); return index === 0; }); String(result) + "|" + seen.join(",");'

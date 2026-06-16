@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const test262_agent_queue_compact_min_head = 32
 

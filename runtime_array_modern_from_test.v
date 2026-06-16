@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_from_call_uses_custom_constructor() {
 	source := 'var thisVal; var args; var C = function() { thisVal = this; args = arguments; }; var result = Array.from.call(C, [1, 2]); (result instanceof C) + ":" + (result.constructor === C) + ":" + (thisVal === result) + ":" + args.length + ":" + result[0] + ":" + result.length;'

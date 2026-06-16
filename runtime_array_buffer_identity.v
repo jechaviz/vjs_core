@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const array_buffer_identity_key = '__veloscript_array_buffer_id'
 

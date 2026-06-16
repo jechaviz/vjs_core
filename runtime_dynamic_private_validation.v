@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn validate_dynamic_function_private_identifiers(stmt Stmt) ! {
 	if stmt.source == '' {

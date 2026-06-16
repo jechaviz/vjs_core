@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const temporal_seconds_per_day = i64(86400)
 

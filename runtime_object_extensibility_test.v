@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_object_prevent_extensions_blocks_new_properties() {
 	result := run('var o = {a: 1}; Object.preventExtensions(o); o.b = 2; Object.isExtensible(o) + ":" + o.a + ":" + o.b;',

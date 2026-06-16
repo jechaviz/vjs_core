@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_find_index_resized_buffer_across_typed_array_ctors() {
 	for ctor in ['Float64Array', 'Float32Array', 'Float16Array', 'Int32Array', 'Int16Array',

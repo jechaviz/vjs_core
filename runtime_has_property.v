@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) has_property_runtime(base Value, key string) !bool {
 	if base.kind == .proxy {

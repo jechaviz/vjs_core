@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const disposable_stack_disposed_key = '__veloscript_disposable_stack_disposed__'
 const disposable_stack_kind_key = '__veloscript_disposable_stack_kind__'

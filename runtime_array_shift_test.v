@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_shift_preserves_sparse_shape() {
 	source := 'var x = []; x[0] = 0; x[3] = 3; var first = x.shift(); first + ":" + x.length + ":" + x.hasOwnProperty("0") + ":" + x[2] + ":" + x.hasOwnProperty("3");'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_prototype_methods_throw_when_called_as_functions() {
 	source := 'var names = ["concat", "copyWithin", "entries", "map", "pop", "reverse", "shift", "sort", "splice", "unshift", "values"]; var count = 0; names.forEach(function(name) { var fn = Array.prototype[name]; try { fn(); } catch (e) { if (e.name === "TypeError") count++; } }); count + ":" + names.length;'

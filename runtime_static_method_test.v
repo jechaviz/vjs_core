@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_static_methods_are_readable_functions() {
 	result := run('typeof Math.max + ":" + typeof Math.pow + ":" + typeof Number.isNaN + ":" + typeof Number.parseFloat;',

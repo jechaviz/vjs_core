@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_number_static(name string, args []Expr) !Value {
 	if args_match_plain_arity(args, 1) && number_plain_predicate_name(name) {

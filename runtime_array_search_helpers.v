@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn array_search_same_value_zero(left Value, right Value) bool {
 	if left.kind == .number && right.kind == .number && is_nan_number(left.number)

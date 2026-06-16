@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_abstract_module_source_constructor_surface() {
 	source := 'var C = $262.AbstractModuleSource; var pd = Object.getOwnPropertyDescriptor(C, "prototype"); var cd = Object.getOwnPropertyDescriptor(C.prototype, "constructor"); typeof C + ":" + C.name + ":" + C.length + ":" + pd.writable + ":" + pd.enumerable + ":" + pd.configurable + ":" + (cd.value === C) + ":" + cd.writable + ":" + cd.enumerable + ":" + cd.configurable + ":" + (Object.getPrototypeOf(C) === Function.prototype) + ":" + (Object.getPrototypeOf(C.prototype) === Object.prototype);'

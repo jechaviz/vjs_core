@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const collection_identity_key = '__veloscript_collection_id'
 

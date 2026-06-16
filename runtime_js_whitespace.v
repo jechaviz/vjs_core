@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn js_trim_whitespace(text string) string {
 	mut start := 0

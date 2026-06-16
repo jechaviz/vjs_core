@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_async_function_returns_settled_promise() {
 	result := run('async function f() { return 7; } var out = 0; f().then(v => { out = v; }); out;',

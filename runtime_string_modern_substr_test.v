@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_substr_utf16_and_abrupt_coercion() {
 	source := 'var pair = "\\ud834\\udf06"; var count = 0; var start = { valueOf: function(){ throw new TypeError("start"); } }; var len = { valueOf: function(){ count += 1; return 1; } }; var caught = ""; try { "".substr(start, len); } catch (e) { caught = e.name; } (pair.substr(1) === "\\udf06") + ":" + (pair.substr(0, 1) === "\\ud834") + ":" + caught + ":" + count;'

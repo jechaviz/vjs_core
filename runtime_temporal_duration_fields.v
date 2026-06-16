@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn temporal_duration_object_has_fields(value Value) bool {
 	for name in temporal_duration_fields {

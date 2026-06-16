@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_generator_exposes_symbol_iterator() {
 	result := run('function* gen() { yield 1; yield 2; } var it = gen(); var again = it[Symbol.iterator](); again.next().value + ":" + it.next().value + ":" + Object.keys(it).length;',

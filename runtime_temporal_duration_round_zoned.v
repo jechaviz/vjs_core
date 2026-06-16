@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn temporal_duration_round_uses_zoned_time_remainder(parts TemporalDurationParts, options TemporalDurationRoundOptions) bool {
 	return options.relative_to.kind == .object

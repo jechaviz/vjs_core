@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_for_of_typed_array_iterator_observes_detach_between_steps() {
 	source := 'var view = new Uint8Array(3); var count = 0; var caught = false; try { for (let key of view.keys()) { $262.detachArrayBuffer(view.buffer); count += 1; } } catch (e) { caught = e.name === "TypeError"; } count + ":" + caught;'

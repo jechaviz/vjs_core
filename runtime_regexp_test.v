@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_regexp_test_and_flags() {
 	result := run('/velo/.test("veloscript") + ":" + /z/.test("veloscript") + ":" + /velo/i.test("VELO");',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn boolean_object_constructor_values(values []Value) Value {
 	value := if values.len > 0 { values[0] } else { undefined_value() }

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_concatenates_when_plus_sees_string() {
 	result := run('"a" + 1;', empty_dom(), strict_policy())

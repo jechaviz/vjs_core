@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_resizable_array_buffer_resize_coerces_new_length() {
 	source := 'var log = []; var value = { valueOf: function() { log.push("valueOf"); return {}; }, toString: function() { log.push("toString"); return {}; } }; var b = new ArrayBuffer(0, {maxByteLength: 4}); var name = ""; try { b.resize(value); } catch (e) { name = e.name; } name + ":" + log.join(",");'

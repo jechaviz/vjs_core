@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) temporal_duration_with_value(base_parts TemporalDurationParts, args []Value) !Value {
 	fields := if args.len > 0 { args[0] } else { undefined_value() }

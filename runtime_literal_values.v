@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn literal_value(value string) Value {
 	if value == 'true' {

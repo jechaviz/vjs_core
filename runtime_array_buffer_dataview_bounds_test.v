@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_data_view_u16_helpers_write_bytes() {
 	mut bytes := [number_value(0), number_value(0)]

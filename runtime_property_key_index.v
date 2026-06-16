@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const property_key_index_threshold = 16
 

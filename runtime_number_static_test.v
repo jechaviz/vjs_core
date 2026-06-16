@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_number_parse_methods_use_to_string_conversion() {
 	source := 'var calls = 0; var intValue = { toString: function() { calls++; return "42px"; } }; var floatValue = { toString: function() { calls++; return "3.5x"; } }; var parse = Number.parseInt; var parseFloat = Number.parseFloat; var symbol = ""; try { Number.parseInt(Symbol("x")); } catch (e) { symbol = e.name; } parse(intValue, 10) + ":" + parseFloat(floatValue) + ":" + calls + ":" + symbol;'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_exponentiation_is_right_associative() {
 	result := run('2 ** 3 ** 2 + ":" + (2 ** 3) ** 2 + ":" + 2 * 3 ** 2;', empty_dom(),

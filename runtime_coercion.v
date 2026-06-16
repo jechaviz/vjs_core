@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const null_prototype_object_key = '[[VeloscriptNullPrototype]]'
 

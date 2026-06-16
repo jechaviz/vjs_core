@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_function_bind_preserves_this_and_bound_args() {
 	result := run('function add(a, b) { return this.base + a + b; } var bound = add.bind({base: 10}, 2); bound(3);',

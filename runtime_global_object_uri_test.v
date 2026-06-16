@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_global_uri_functions_encode_decode_utf8() {
 	source := 'var snow = String.fromCodePoint(9731); var enc = encodeURIComponent; var dec = globalThis.decodeURIComponent; encodeURI("https://x.test/a b?x=1&mark=" + snow) + "|" + enc("a b&" + snow) + "|" + (decodeURI("https://x.test/a%20b?x=1&mark=%E2%98%83") === "https://x.test/a b?x=1&mark=" + snow) + "|" + (dec("a%20b%26%E2%98%83") === "a b&" + snow);'

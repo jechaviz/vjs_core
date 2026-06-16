@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_reduce_boxes_primitive_receiver() {
 	source := 'Boolean.prototype[0] = true; Boolean.prototype.length = 1; Array.prototype.reduce.call(false, function(prev, value, index, object) { return object instanceof Boolean; }, 1);'

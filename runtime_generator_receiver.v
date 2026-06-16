@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const generator_slot_key = '__veloscript_generator_slot__'
 

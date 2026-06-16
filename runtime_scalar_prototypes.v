@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn builtin_number_prototype_object() Value {
 	return builtin_object_with_prototype_identity({}, number_prototype_hidden(),

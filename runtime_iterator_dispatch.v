@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn builtin_iterator_constructor() Value {
 	return global_native_function('Iterator')

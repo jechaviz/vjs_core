@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_buffer_prototype_resize_is_not_constructor() {
 	source := 'var reflect = false; try { Reflect.construct(function(){}, [], ArrayBuffer.prototype.resize); } catch (e) { reflect = e.name === "TypeError"; } var b = new ArrayBuffer(8); var direct = false; try { new b.resize(); } catch (e) { direct = e.name === "TypeError"; } typeof ArrayBuffer.prototype.resize + ":" + ArrayBuffer.prototype.resize.name + ":" + ArrayBuffer.prototype.resize.length + ":" + reflect + ":" + direct;'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) temporal_plain_date_time_to_plain_date_value(receiver Value) !Value {
 	parts := TemporalPlainDateParts{

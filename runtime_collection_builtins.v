@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn is_collection_constructor(name string) bool {
 	return name == 'Set' || name == 'Map' || name == 'WeakSet' || name == 'WeakMap'

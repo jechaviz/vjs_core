@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_array_from_live_array_reports_budget_during_materialization() {
 	source := 'var source = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]; Array.from(source, function(x){ return x; }).length;'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) new_collection(name string, args []Expr) !Value {
 	return runtime.new_collection_values(name, runtime.eval_argument_values(args)!)

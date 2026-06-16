@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) queue_promise_thenable(slot int, value Value) !bool {
 	then := runtime.promise_thenable_method(value)!

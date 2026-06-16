@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_at_supports_negative_indexes() {
 	result := run('"abc".at(-1) + ":" + "abc".at(9);', empty_dom(), strict_policy())

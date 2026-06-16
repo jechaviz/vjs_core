@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_generator_function_constructor_metadata() {
 	source := 'var GF = Object.getPrototypeOf(function* () {}).constructor; var fn = GF("x", "yield x;"); var r = fn(7).next(); GF.name + ":" + GF.length + ":" + fn.name + ":" + fn.length + ":" + typeof fn.prototype + ":" + r.value + ":" + r.done + ":" + (fn instanceof GF) + ":" + (Object.getPrototypeOf(fn) === GF.prototype);'

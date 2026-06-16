@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_math_sum_precise_is_lazy_static_function() {
 	result := run('var f = Math.sumPrecise; typeof f + ":" + f.length + ":" + Object.getOwnPropertyNames(Math).includes("sumPrecise") + ":" + f([1, 2, 3]);',

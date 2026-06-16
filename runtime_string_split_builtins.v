@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) string_split(base Value, args []Expr) !Value {
 	return runtime.string_split_values(base, runtime.eval_argument_values(args)!)!

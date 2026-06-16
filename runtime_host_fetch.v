@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const host_fetch_body_key = '__veloscript_host_fetch_body__'
 const host_fetch_headers_key = '__veloscript_host_fetch_headers__'

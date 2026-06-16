@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_typed_array_numeric_family_coercion() {
 	result := run('var i8 = new Int8Array([128, -1]); var u16 = new Uint16Array([-1, 65536]); var i16 = new Int16Array([32768, -1]); var u32 = new Uint32Array([-1]); var f16 = new Float16Array([1.337]); var f32 = new Float32Array([1.337]); i8.join("-") + ":" + u16.join("-") + ":" + i16.join("-") + ":" + u32[0] + ":" + (f16[0] > 1.336 && f16[0] < 1.338) + ":" + (f32[0] > 1.336 && f32[0] < 1.338) + ":" + Float16Array.BYTES_PER_ELEMENT + ":" + Float32Array.BYTES_PER_ELEMENT;',

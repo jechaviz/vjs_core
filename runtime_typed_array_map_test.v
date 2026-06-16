@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_typed_array_map_intrinsic_surface_and_callback_type_error() {
 	source := 'var T = Object.getPrototypeOf(Int8Array); var d = Object.getOwnPropertyDescriptor(T.prototype, "map"); var caught = ""; try { new Uint8Array(1).map(null); } catch (e) { caught = e.name; } typeof d.value + ":" + d.value.name + ":" + d.value.length + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + caught;'

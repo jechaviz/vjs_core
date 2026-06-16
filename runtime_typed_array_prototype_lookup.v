@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn typed_array_constructor_static_property_value(value Value, key string) Value {
 	if value.kind != .native_func || !is_typed_array_native(value.text) {

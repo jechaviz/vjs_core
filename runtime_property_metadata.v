@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const descriptor_writable_prefix = '__veloscript_descriptor_writable__:'
 const descriptor_configurable_prefix = '__veloscript_descriptor_configurable__:'

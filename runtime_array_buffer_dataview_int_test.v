@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_data_view_int32_endianness() {
 	result := run('var a = new DataView(new ArrayBuffer(4)); a.setInt32(0, 16909060); var b = new DataView(new ArrayBuffer(4)); b.setInt32(0, 16909060, true); a.getInt32(0) + ":" + b.getInt32(0, true);',

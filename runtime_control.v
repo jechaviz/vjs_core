@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) eval_block(body []Stmt) !Value {
 	needs_scope := block_needs_scope(body)

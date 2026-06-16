@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn typed_array_owned_buffer_value(view Value) Value {
 	buffer := typed_array_buffer_value(view)

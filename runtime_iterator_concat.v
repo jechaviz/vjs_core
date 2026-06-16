@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) iterator_concat_values(values []Value) !Value {
 	mut iterables := []IteratorConcatIterable{cap: values.len}

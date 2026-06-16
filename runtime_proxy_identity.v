@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) proxy_value_with_identity(value Value) Value {
 	if value.kind != .proxy {

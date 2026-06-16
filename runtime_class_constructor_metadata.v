@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const class_explicit_constructor_key = '__veloscript_class_explicit_constructor__'
 const super_constructor_called_key = '__veloscript_super_constructor_called__'

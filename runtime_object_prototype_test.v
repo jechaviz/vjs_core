@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_object_prototype_value_of_returns_receiver() {
 	result := run('var proto = {p: 3}; var o = Object.create(proto); o.a = 2; var v = o.valueOf(); v.a + ":" + v.p + ":" + (v === o);',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_import_meta_url_is_deterministic() {
 	result := run('import.meta.url;', empty_dom(), strict_policy())

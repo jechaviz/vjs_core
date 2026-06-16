@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_aggregate_error_constructor_fields() {
 	result := run('var cause = new Error("root"); var err = new AggregateError(["a", "b"], "outer", {cause: cause}); err.name + ":" + err.message + ":" + err.errors.join("-") + ":" + err.cause.message + ":" + Error.isError(err);',

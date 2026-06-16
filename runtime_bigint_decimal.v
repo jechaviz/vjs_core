@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const bigint_decimal_pow_max_exponent = i64(4096)
 

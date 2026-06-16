@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) temporal_duration_validate_round_relative_to_string(text string, relative_to TemporalPlainDateParts, parts TemporalDurationParts, options TemporalDurationRoundOptions) ! {
 	string_parts := parse_temporal_relative_to_string(text) or { return }

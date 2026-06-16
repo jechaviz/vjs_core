@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_index_of_and_slice() {
 	result := run('"veloscript".indexOf("script") + ":" + "veloscript".slice(4, 10);', empty_dom(),

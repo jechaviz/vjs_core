@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_global_this_exposes_builtin_objects() {
 	result := run('globalThis.Math.max(2, 5) + ":" + globalThis.Array.from("ab").join("-") + ":" + globalThis.String.fromCharCode(86, 83);',

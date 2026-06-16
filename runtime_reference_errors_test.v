@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_call_assignment_target_compound_and_updates_throw_reference_error() {
 	source := 'function async() {} var a = ""; var b = ""; var c = ""; try { async() += 1; } catch (e) { a = e.name; } try { async()++; } catch (e) { b = e.name; } try { ++async(); } catch (e) { c = e.name; } a + ":" + b + ":" + c;'

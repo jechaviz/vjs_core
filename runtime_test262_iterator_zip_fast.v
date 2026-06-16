@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) test262_for_each_sequence_combination(callback Value, keyed bool) !Value {
 	runtime.test262_call_sequence_combination(callback, []Value{}, keyed)!

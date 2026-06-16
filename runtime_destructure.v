@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) bind_pattern(pattern Expr, value Value, declare bool) ! {
 	match pattern.kind {

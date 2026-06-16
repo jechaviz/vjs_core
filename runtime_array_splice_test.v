@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_splice_is_generic_for_object_receivers() {
 	source := 'var obj = {0: "a", 3: "d", length: 4}; var removed = Array.prototype.splice.call(obj, 1, 1, "x", "y"); removed.length + ":" + removed.hasOwnProperty("0") + ":" + obj.length + ":" + obj[0] + ":" + obj[1] + ":" + obj[2] + ":" + (3 in obj) + ":" + obj[4];'

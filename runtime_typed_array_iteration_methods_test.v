@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_typed_array_symbol_iterator_matches_values_surface() {
 	source := 'var T = Object.getPrototypeOf(Int8Array); var same = T.prototype[Symbol.iterator] === T.prototype.values; var d = Object.getOwnPropertyDescriptor(T.prototype, Symbol.iterator); var a = new Uint8Array([7, 8]); var it = T.prototype[Symbol.iterator].call(a); var arrayIteratorProto = Object.getPrototypeOf([][Symbol.iterator]()); var sameProto = Object.getPrototypeOf(it) === arrayIteratorProto; var detached = new Uint8Array(1); $262.detachArrayBuffer(detached.buffer); var caught = ""; try { detached.values(); } catch (e) { caught = e.name; } same + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable + ":" + sameProto + ":" + it.next().value + ":" + it.next().value + ":" + caught;'

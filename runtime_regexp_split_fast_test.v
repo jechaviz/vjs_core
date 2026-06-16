@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_regexp_symbol_split_observes_match_getter_recompile() {
 	result := run('var r = /a/; Object.defineProperty(r, Symbol.match, {get: function() { r.compile("b"); }}); var out = r[Symbol.split]("abba"); out.length + ":" + out[0] + ":" + out[1] + ":" + out[2];',

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_buffer_transfer_to_immutable_coerces_new_length() {
 	source := 'var calls = []; var len = { valueOf(){ calls.push("valueOf"); return "0xf"; } }; var b = new ArrayBuffer(8); var moved = b.transferToImmutable(len); var zero = new ArrayBuffer(8).transferToImmutable(-0.9); moved.byteLength + ":" + moved.immutable + ":" + b.detached + ":" + zero.byteLength + ":" + calls.join(",");'

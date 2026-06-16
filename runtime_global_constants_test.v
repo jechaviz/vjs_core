@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_global_infinity_descriptor_is_readonly() {
 	source := 'var d = Object.getOwnPropertyDescriptor(this, "Infinity"); d.value + ":" + d.writable + ":" + d.enumerable + ":" + d.configurable;'

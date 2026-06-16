@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_annex_b_catch_destructuring_skips_colliding_block_function_var_binding() {
 	source := 'eval("try { throw {f: 1}; } catch ({ f }) {{ function f() { return 7; } }} typeof f;");'

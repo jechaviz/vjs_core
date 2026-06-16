@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_object_is_same_value() {
 	result := run('Object.is(NaN, NaN) + ":" + Object.is(0, -0) + ":" + Object.is("x", "x") + ":" + Object.is(1, "1");',

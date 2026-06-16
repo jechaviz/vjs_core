@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_error_prototype_constructor_descriptor_is_canonical() {
 	source := 'var d = Object.getOwnPropertyDescriptor(Error.prototype, "constructor"); [d.value === Error, d.writable, d.enumerable, d.configurable].join(":");'

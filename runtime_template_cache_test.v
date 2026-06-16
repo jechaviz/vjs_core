@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_template_expression_cache_is_bounded() {
 	mut runtime := new_runtime(strict_policy(), empty_dom()) or { panic(err.msg()) }

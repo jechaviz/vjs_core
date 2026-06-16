@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) test262_constant_return_callback_value(callback Value) ?Value {
 	if callback.params.len != 0 || callback.defaults.len != 0 || callback.rest != ''

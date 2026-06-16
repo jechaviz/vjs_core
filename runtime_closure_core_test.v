@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_functions_capture_outer_values() {
 	result := run('function makeAdder(x) { return function (y) { return x + y; }; } var add3 = makeAdder(3); add3(4);',

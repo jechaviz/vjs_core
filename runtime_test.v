@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_emits_title_operation() {
 	result := run('document.title = "Demo";', empty_dom(), strict_policy())

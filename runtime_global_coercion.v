@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn is_runtime_coercive_global_builtin(name string) bool {
 	return match name {

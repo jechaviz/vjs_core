@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_every_call_visits_inherited_accessor() {
 	source := 'function callbackfn(val, idx, obj) { if (idx === 1) { return val !== 11; } return true; } var proto = {}; Object.defineProperty(proto, "1", { get: function() { return 11; }, configurable: true }); var Con = function() {}; Con.prototype = proto; var child = new Con(); child.length = 20; Array.prototype.every.call(child, callbackfn);'

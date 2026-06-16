@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) instanceof_value(left Value, right Value) !Value {
 	method := runtime.object_get_property_value(right, property_key(symbol_has_instance_value()))!

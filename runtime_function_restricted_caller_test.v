@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_strict_function_caller_and_arguments_throw() {
 	source := '"use strict"; function fn() {} assert.throws(TypeError, function () { fn.caller; }); assert.throws(TypeError, function () { fn.arguments; }); "ok";'

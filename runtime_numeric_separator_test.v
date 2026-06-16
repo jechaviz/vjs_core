@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_numeric_separators_in_decimal_literals() {
 	result := run('1_000 + 2_000.5_25;', empty_dom(), strict_policy())

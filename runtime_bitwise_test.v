@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_bitwise_basic_operators() {
 	result := run('(5 & 3) + ":" + (5 | 2) + ":" + (5 ^ 1) + ":" + ~0;', empty_dom(),

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_annex_b_escape_unescape_globals() {
 	source := 'escape("AZaz09@*_+-./ ") + ":" + escape(String.fromCharCode(0x1234)) + ":" + escape("\\u{10401}") + ":" + unescape("%41%20%2F%u0042%ZZ%u00") + ":" + unescape(1n) + ":" + unescape(-1n);'

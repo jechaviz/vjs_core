@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) data_view_offset_index(args []Expr, index int) !int {
 	if args.len <= index {

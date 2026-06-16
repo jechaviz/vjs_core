@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_find_index_resized_buffer_compare_uint8_clamped_array() {
 	ctor := 'Uint8ClampedArray'

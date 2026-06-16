@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_json_parse_invalid_input_fails_clearly() {
 	source := 'var caught = ""; try { JSON.parse("{bad}"); } catch (e) { caught = e.name + ":" + (e instanceof SyntaxError); } caught;'

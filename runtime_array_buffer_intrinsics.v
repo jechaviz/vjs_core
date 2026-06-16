@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const array_buffer_species_getter_native = 'ArrayBuffer.Symbol.species.get'
 const array_buffer_prototype_prefix = 'ArrayBuffer.prototype.'

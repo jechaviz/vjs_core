@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_object_prototype_member(name string, base Value, args []Expr) !Value {
 	return match name {

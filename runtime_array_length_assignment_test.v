@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_length_assignment_coerces_true() {
 	source := 'var x = []; x.length = true; x.length;'

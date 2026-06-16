@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_from_internal_iterator_call_does_not_rebind_constructor_this_arg() {
 	source := 'var C = function() {}; var items = {}; items[Symbol.iterator] = function() { return { next: function() { return { done: true }; } }; }; var result = Array.from.call(C, items); typeof C + ":" + (C === result) + ":" + (result instanceof C);'

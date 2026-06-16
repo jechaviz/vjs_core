@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) declare_using(name string, value Value) !Value {
 	runtime.declare_const(name, value)

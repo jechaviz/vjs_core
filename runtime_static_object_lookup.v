@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn array_constructor_static_method_name(key string) bool {
 	return match key {

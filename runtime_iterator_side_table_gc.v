@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const iterator_side_table_compact_threshold = 1
 const iterator_side_table_mark_depth_limit = 64

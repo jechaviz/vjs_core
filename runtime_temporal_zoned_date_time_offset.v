@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) temporal_zoned_date_time_validate_offset(offset string, time_zone string) !int {
 	return runtime.temporal_zoned_date_time_validate_offset_with_mode(offset, time_zone, 'reject')!

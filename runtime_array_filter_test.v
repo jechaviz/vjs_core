@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_filter_sparse_high_index_preserves_callback_parameters() {
 	source := 'var ok = true; var seen = []; var src = [0, 1, true, null, new Object(), "five"]; src[999999] = -6.6; var out = src.filter(function(value, index, object) { seen.push(index); if (object[index] !== value) ok = false; return index === 999999 || index === 1; }); ok + ":" + seen.join(",") + ":" + out.length + ":" + out[0] + ":" + out[1];'

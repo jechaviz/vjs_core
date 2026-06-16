@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_date_numeric_constructor_and_iso() {
 	result := run('var d = new Date(0); d.getTime() + ":" + d.valueOf() + ":" + d.toISOString();',

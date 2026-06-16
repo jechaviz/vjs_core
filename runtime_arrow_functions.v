@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const arrow_function_this_key = '__veloscript_arrow_this'
 

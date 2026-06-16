@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_function_constructor_uses_runtime_to_string() {
 	source := 'var calls = []; function arg(label, text) { return { toString: function(){ calls.push(label); return text; } }; } var symbol = ""; try { Function(Symbol("x"), ""); } catch (e) { symbol = e.name; } var fn = Function(arg("p", "x"), arg("b", "return x + 1;")); var nf = new Function(arg("np", "x"), arg("nb", "return x + 2;")); var rf = Reflect.construct(Function, [arg("rp", "x"), arg("rb", "return x + 3;")]); calls.join(",") + ":" + fn(4) + ":" + nf(4) + ":" + rf(4) + ":" + symbol;'

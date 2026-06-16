@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn temporal_plain_date_add_days(date TemporalPlainDateParts, days int) TemporalPlainDateParts {
 	return temporal_plain_date_from_epoch_day(temporal_plain_date_epoch_day(date) + days)

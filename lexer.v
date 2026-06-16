@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 pub fn lex(source string) ![]Token {
 	mut out := []Token{cap: lexer_token_capacity(source.len)}

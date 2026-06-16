@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const property_ref_prefix = '__veloscript_property_ref__:'
 

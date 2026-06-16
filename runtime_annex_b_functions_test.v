@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_annex_b_block_function_predeclares_and_updates_var_binding() {
 	source := '(function() { var before = f; { function f() { return 7; } } return (before === undefined) + ":" + f(); }());'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_destructuring_defaults_preserve_is_html_dda() {
 	source := 'var IsHTMLDDA = $262.IsHTMLDDA; var count = 0; function next(){ count += 1; } var x; ([x = next()] = [IsHTMLDDA]); var base = {}; ([base.y = next()] = [IsHTMLDDA]); (x === IsHTMLDDA) + ":" + (base.y === IsHTMLDDA) + ":" + count;'

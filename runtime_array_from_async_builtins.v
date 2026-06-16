@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) array_from_async_values(values []Value) !Value {
 	return runtime.array_from_async_values_with_constructor(values, undefined_value())

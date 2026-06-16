@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_async_generator_function_constructor_metadata() {
 	source := 'var AGF = Object.getPrototypeOf(async function* () {}).constructor; var fn = AGF("x", "yield x;"); var out = ""; fn(5).next().then(r => { out = (fn instanceof AGF) + ":" + fn.name + ":" + fn.length + ":" + typeof fn.prototype + ":" + r.value + ":" + r.done; }); out;'

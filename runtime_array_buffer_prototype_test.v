@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_buffer_species_accessor_is_configurable() {
 	source := 'var desc = Object.getOwnPropertyDescriptor(ArrayBuffer, Symbol.species); var deleted = delete ArrayBuffer[Symbol.species]; desc.configurable + ":" + deleted + ":" + Object.hasOwn(ArrayBuffer, Symbol.species);'

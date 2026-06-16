@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) collection_callback_value(values []Value) !Value {
 	if values.len == 0 || !is_callable(values[0]) {

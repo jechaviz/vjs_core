@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn string_values_owned(values []string) []Value {
 	mut items := []Value{cap: values.len}

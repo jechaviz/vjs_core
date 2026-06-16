@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const iterator_factory_native = '__veloscript_iterator_factory__'
 const iterator_next_native = '__veloscript_iterator_next__'

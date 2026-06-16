@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_math_static_constants() {
 	result := run('Math.PI > 3 && Math.E < 3 && Math.SQRT2 > 1.4 && Math.SQRT1_2 < 0.8 && Math.LN2 < 1;',

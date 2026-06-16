@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const json_raw_brand_key = '__veloscript_json_raw__'
 

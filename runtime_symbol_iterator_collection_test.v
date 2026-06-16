@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_collection_symbol_iterators() {
 	result := run('var sit = new Set(["a", "b"])[Symbol.iterator](); var mit = new Map([["x", 1]])[Symbol.iterator](); var pair = mit.next().value; sit.next().value + ":" + pair[0] + pair[1] + ":" + mit.next().done;',

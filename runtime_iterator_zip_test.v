@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_iterator_zip_shortest_closes_open_iterators_in_reverse_order() {
 	source := 'function makeIterator(log, name, elements) { var elementsIter = elements.values(); var iterator = { next() { log.push("call " + name + " next"); var result = elementsIter.next(); return { get done() { log.push("get " + name + ".done"); return result.done; }, get value() { log.push("get " + name + ".value"); return result.value; } }; }, return() { log.push("call " + name + " return"); return {}; } }; return iterator; } var log = []; var iterables = [makeIterator(log, "first", [1]), makeIterator(log, "second", [2]), makeIterator(log, "third", [3])]; for (var value of Iterator.zip(iterables)) { log.push("loop"); } log.join("|");'

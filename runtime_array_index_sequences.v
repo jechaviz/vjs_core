@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn array_index_keys(length int) Value {
 	mut items := []Value{cap: length}

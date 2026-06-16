@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut acc ArrayConcatAccumulator) append_value(value Value) {
 	if acc.length == f64(acc.items.len) {

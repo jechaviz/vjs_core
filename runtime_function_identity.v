@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const function_identity_key = '__veloscript_function_id'
 

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const global_builtin_property_names = [
 	'document',

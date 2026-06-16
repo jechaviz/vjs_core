@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn is_private_name(name string) bool {
 	return name.starts_with('#')

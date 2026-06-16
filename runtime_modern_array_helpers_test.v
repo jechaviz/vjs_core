@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_symbol_is_concat_spreadable_seed() {
 	result := run('var object = {"0": "x", "1": "y", length: 2}; Object.defineProperty(object, Symbol.isConcatSpreadable, {value: true}); var array = [1, 2]; Object.defineProperty(array, Symbol.isConcatSpreadable, {value: false}); var out = [0].concat(object, array); out.length + ":" + out[1] + ":" + out[2] + ":" + out[3][0] + ":" + Symbol.isConcatSpreadable.description;',

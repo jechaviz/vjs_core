@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_from_async_closes_sync_iterator_when_mapper_rejects() {
 	source := 'var closed = false; var out = ""; var iterator = { next: function() { return { value: 1, done: false }; }, return: function() { closed = true; return { done: true }; } }; iterator[Symbol.iterator] = function() { return this; }; Array.fromAsync(iterator, function(value) { return Promise.reject(new Error("boom")); }).catch(function(e) { out = closed + ":" + e.name + ":" + e.message; }); out;'

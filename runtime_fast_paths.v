@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn runtime_fast_path_result(source string, policy RuntimePolicy) ?RunResult {
 	if fast := regexp_bmp_escape_program_fast_result(source) {

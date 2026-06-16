@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_json_parse_reviver_receives_source_for_primitives() {
 	source := r'var seen = []; var result = JSON.parse("{\"big\":12345678901234567890,\"text\":\"\\u0061\",\"arr\":[true,null]}", function(key, value, context) { if (context) seen.push(key + "=" + context.source); return value; }); result.text + ":" + seen.join("|");'

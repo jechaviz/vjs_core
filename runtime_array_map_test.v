@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_map_throws_type_error_for_nullish_receiver_before_callback() {
 	source := 'var a = ""; try { Array.prototype.map.call(undefined); } catch (e) { a += e.name; } try { Array.prototype.map.call(null); } catch (e) { a += ":" + e.name; } a;'

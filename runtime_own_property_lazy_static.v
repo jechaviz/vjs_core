@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn lazy_static_object_own_property(base Value, key string) OwnProperty {
 	value := lazy_static_object_property_value(base, key)

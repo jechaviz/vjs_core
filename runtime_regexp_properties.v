@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn regexp_last_index_value(base Value) Value {
 	if 'lastIndex' in base.fields {

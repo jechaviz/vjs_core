@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_find_index_resized_buffer_compare_float32_array() {
 	ctor := 'Float32Array'

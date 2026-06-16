@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn regexp_pattern_has_syntax_error(pattern string, flags string) bool {
 	return regexp_has_duplicate_named_group_same_alternative(pattern)

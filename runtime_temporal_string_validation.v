@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn temporal_utc_offset_string_valid(text string) bool {
 	if text.len < 5 || (text[0] != `+` && text[0] != `-`) {

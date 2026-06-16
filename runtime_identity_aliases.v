@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (runtime Runtime) runtime_identity(prefix string, id int) string {
 	return '${prefix}:${runtime.current_module_url}:${id}'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_number_to_string_and_value_of() {
 	result := run('var n = 255; n.toString() + ":" + n.toString(16) + ":" + n.valueOf();',

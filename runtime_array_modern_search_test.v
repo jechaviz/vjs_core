@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_find_last_helpers_empty_and_no_match_edges() {
 	result := run('var none = [1, 2].findLast(x => x > 9); var noneIndex = [1, 2].findLastIndex(x => x > 9); var empty = [].findLast(x => true); var emptyIndex = [].findLastIndex(x => true); none + ":" + noneIndex + ":" + empty + ":" + emptyIndex;',

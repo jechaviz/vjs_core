@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) map_set_receiver_value(receiver Value, key Value, value Value) !Value {
 	runtime.validate_weak_collection_key(receiver, key)!

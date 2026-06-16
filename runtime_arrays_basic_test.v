@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_reads_array_index_and_length() {
 	result := run('var a = [1, 2, 3]; a[1] + a.length;', empty_dom(), strict_policy())

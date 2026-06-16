@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_nonnumeric_index_keys_are_object_properties() {
 	result := run('var x = []; x[null] = 0; var y = []; y[undefined] = 1; x[0] + ":" + x["null"] + ":" + y[0] + ":" + y["undefined"];',

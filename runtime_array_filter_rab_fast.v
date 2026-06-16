@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (runtime Runtime) test262_filter_resize_arraybuffer_bindings_ready() bool {
 	elements := runtime.lookup('elements') or { return false }

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_default_export_class_declaration_binds_name() {
 	result := run('export default class Box { value() { return 6; } } new Box().value();',

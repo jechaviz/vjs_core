@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_bigint_constructor_and_operators() {
 	result := run('var a = BigInt("40"); var b = BigInt(2); typeof a + ":" + (a + b) + ":" + (a * b) + ":" + (a - b);',

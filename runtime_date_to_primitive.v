@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const date_symbol_to_primitive_native_name = '[Symbol.toPrimitive]'
 

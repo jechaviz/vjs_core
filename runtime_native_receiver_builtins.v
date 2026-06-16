@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args []Value, this_arg Value) !Value {
 	if is_host_fetch_response_native(func.text) {

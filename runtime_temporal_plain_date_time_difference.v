@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) temporal_plain_date_time_difference_value(receiver Value, args []Value, operation string) !Value {
 	value := if args.len > 0 { args[0] } else { undefined_value() }

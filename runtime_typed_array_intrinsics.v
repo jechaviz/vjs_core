@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const typed_array_prototype_prefix = 'TypedArray.prototype.'
 const typed_array_to_string_tag_getter_native = 'TypedArray.prototype.get.Symbol.toStringTag'

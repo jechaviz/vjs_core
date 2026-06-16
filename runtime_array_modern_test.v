@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_at_supports_negative_indexes() {
 	result := run('[10, 20, 30].at(-1) + ":" + [10].at(2);', empty_dom(), strict_policy())

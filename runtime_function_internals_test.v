@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_other_realm_function_sloppy_this_uses_callee_global() {
 	source := 'var other = $262.createRealm().global; var fn = new other.Function("return this;"); (fn() === other) + ":" + (fn.call(undefined) === other) + ":" + (fn.call(null) === other);'

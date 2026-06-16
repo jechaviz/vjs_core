@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_relational_uses_utf16_string_order() {
 	source := '"z" > "y" && "A" < "n" && "\\u0430" > "z";'

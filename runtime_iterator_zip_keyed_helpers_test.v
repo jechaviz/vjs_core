@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_iterator_zip_keyed_observes_descriptor_changes() {
 	source := 'var log = []; var iterables = Object.create(null, { b: { enumerable: true, get() { log.push("b"); Object.defineProperty(iterables, "c", { enumerable: false }); return ["B"]; } }, c: { enumerable: true, configurable: true, get() { throw new Error("c"); } }, d: { enumerable: true, get() { log.push("d"); Object.defineProperty(iterables, "e", { enumerable: true }); return ["D"]; } }, e: { enumerable: false, configurable: true, get() { log.push("e"); return ["E"]; } } }); var rows = Array.from(Iterator.zipKeyed(iterables)); log.join("") + ":" + Object.keys(rows[0]).join("") + ":" + Object.values(rows[0]).join("");'

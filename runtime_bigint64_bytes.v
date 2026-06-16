@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn bigint_from_signed_u64(raw u64) Value {
 	sign_bit := u64(1) << 63

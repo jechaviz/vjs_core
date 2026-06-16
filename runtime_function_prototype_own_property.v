@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn function_prototype_own_property(base Value, key string) OwnProperty {
 	if !function_prototype_is_reference(base) || lazy_own_property_deleted(base, key) {

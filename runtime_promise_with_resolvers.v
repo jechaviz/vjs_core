@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) promise_with_resolvers(constructor Value) !Value {
 	capability := runtime.new_promise_capability(constructor)!

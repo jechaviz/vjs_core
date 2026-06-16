@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn lexer_literal_buffer_capacity(source_len int, start int) int {
 	if start >= source_len {

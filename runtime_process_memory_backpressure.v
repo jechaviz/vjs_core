@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const runtime_process_memory_target_percent = u64(70)
 const runtime_process_memory_warn_percent = u64(85)

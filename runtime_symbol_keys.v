@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const symbol_iterator_key = 'iterator'
 const symbol_async_iterator_key = 'asyncIterator'

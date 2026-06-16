@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_strict_script_rejects_undeclared_assignment() {
 	result := run('"use strict"; missing = 1;', empty_dom(), strict_policy())

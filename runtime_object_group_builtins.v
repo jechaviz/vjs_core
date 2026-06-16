@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) object_group_by(args []Expr) !Value {
 	return runtime.object_group_by_values(runtime.eval_argument_values(args)!)

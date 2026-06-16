@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_array_buffer_slice_rejects_nonconstructor_species() {
 	source := 'var b = new ArrayBuffer(8); var species = { marker: 123 }; b.constructor = species; var marker = b.constructor.marker; var a = false; var c = false; species[Symbol.species] = {}; try { b.slice(); } catch (e) { a = e.name === "TypeError"; } species[Symbol.species] = Function.prototype; try { b.slice(); } catch (e) { c = e.name === "TypeError"; } marker + ":" + a + ":" + c;'

@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut p Parser) parse_module_export_name(label string) !string {
 	if p.check(.name) || p.check(.str) {

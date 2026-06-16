@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn (mut runtime Runtime) reflect_construct_user_function(raw_func Value, arg_values []Value, new_target Value) !Value {
 	func := runtime.function_with_current_live_closure(runtime.registered_function_value(raw_func))

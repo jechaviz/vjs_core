@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const typed_array_buffer_little_endian = true
 

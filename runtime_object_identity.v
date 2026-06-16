@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 const object_identity_key = '__veloscript_object_id'
 const object_identity_tree_max_depth = 24

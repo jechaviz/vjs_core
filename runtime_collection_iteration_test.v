@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_map_keys_values_and_entries() {
 	result := run('var m = new Map([["a", 1], ["b", 2]]); Array.from(m.keys()).join("-") + ":" + Array.from(m.values()).join("-") + ":" + Array.from(m.entries()).map(pair => pair[0] + pair[1]).join("-");',

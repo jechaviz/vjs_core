@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_replace_all() {
 	result := run('"a-b-a".replaceAll("a", "x");', empty_dom(), strict_policy())

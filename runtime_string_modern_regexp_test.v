@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn test_runtime_string_trim_start_and_end_cover_ecmascript_whitespace() {
 	source := 'var ws = String.fromCodePoint(11) + String.fromCodePoint(12) + String.fromCodePoint(160) + String.fromCodePoint(65279); ((ws + "ok" + ws).trimStart() === "ok" + ws) + ":" + ((ws + "ok" + ws).trimEnd() === ws + "ok");'

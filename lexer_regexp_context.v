@@ -1,4 +1,4 @@
-module veloscript_core
+module vjs_core
 
 fn lexer_template_prefix_allows_regexp(ch u8) bool {
 	match ch {
