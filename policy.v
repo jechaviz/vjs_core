@@ -12,6 +12,7 @@ pub:
 	max_dom_nodes                int  = 512
 	allow_timers                 bool = true
 	allow_events                 bool = true
+	allow_network                bool
 	test262_harness_accelerators bool
 	atomics_can_block            bool = true
 }

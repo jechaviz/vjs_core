@@ -68,8 +68,8 @@ fn (mut runtime Runtime) module_namespace(source string) !Value {
 		return object_value_with_text({}, 'MissingModule')
 	}
 	runtime.policy.validate_source(module_source)!
-	mut module_runtime := new_runtime_with_module_config(runtime.policy, runtime.dom,
-		runtime.modules, source, runtime.strict_modules)!
+	mut module_runtime := new_runtime_with_module_host_config(runtime.policy, runtime.dom,
+		runtime.modules, runtime.fetches, source, runtime.strict_modules)!
 	program := parse(module_source)!
 	module_runtime.eval_program(program)!
 	namespace := module_runtime.export_namespace(program.stmts)!

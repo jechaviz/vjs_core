@@ -273,6 +273,9 @@ fn (mut runtime Runtime) call_native_function_values(func Value, args []Value) !
 		}
 		return runtime.eval_direct_source_text(args[0].text)
 	}
+	if func.text == 'Global.fetch' {
+		return runtime.call_host_fetch_values(args)
+	}
 	if func.text == 'Global.Iterator' {
 		return runtime.throw_type_error('Iterator constructor requires a distinct newTarget')
 	}

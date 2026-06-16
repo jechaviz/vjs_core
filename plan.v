@@ -18,6 +18,7 @@ pub:
 	module  bool
 	dom     DomSnapshot
 	modules map[string]string
+	fetches map[string]HostFetchResponse
 }
 
 pub struct EvalPlan {
@@ -39,15 +40,19 @@ pub fn plan(request EvalRequest, policy RuntimePolicy) EvalPlan {
 		])
 	}
 	lower := source.to_lower()
-	if lower.contains('fetch(') || lower.contains('xmlhttprequest') || lower.contains('filesystem')
-		|| lower.contains('fs.') {
+	if (lower.contains('fetch(') && !policy.allow_network) || lower.contains('xmlhttprequest')
+		|| lower.contains('filesystem') || lower.contains('fs.') {
 		return eval_plan(.deny, .veloscript, 'host capability denied', [
 			'veloscript.plan=deny',
 		])
 	}
-	return eval_plan(.run, .veloscript, 'supported VeloScript subset', [
+	mut diagnostics := [
 		'veloscript.plan=run',
-	])
+	]
+	if lower.contains('fetch(') && policy.allow_network {
+		diagnostics << 'veloscript.network=host_fetch'
+	}
+	return eval_plan(.run, .veloscript, 'supported VeloScript subset', diagnostics)
 }
 
 pub fn eval(request EvalRequest, policy RuntimePolicy) RunResult {
@@ -58,8 +63,8 @@ pub fn eval_with_plan(request EvalRequest, policy RuntimePolicy, eval_plan_resul
 	if eval_plan_result.decision == .deny {
 		return error_result(eval_plan_result.reason, eval_plan_result.diagnostics)
 	}
-	return run_module_source(request.source, request.url, request.modules, request.module,
-		request.dom, policy)
+	return run_module_source_with_host_fetches(request.source, request.url, request.modules,
+		request.fetches, request.module, request.dom, policy)
 }
 
 fn contains_keyword(source string, keyword string) bool {

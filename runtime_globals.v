@@ -6,7 +6,7 @@ fn is_global_builtin(name string) bool {
 	}
 	return match name {
 		'Function', 'Object', 'Array', 'Symbol', 'Boolean', 'Date', 'RegExp', 'Iterator', 'Proxy',
-		'setTimeout', 'import', 'eval' {
+		'setTimeout', 'fetch', 'import', 'eval' {
 			true
 		}
 		else {
@@ -54,6 +54,9 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 	}
 	if name == 'setTimeout' {
 		return runtime.call_global_set_timeout_values(runtime.eval_argument_values(args)!)
+	}
+	if name == 'fetch' {
+		return runtime.call_host_fetch_values(runtime.eval_argument_values(args)!)
 	}
 	if is_runtime_coercive_global_builtin(name) {
 		return runtime.call_runtime_coercive_global_builtin_values(name,
@@ -194,6 +197,9 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		}
 		'import' {
 			error('dynamic import requires runtime')
+		}
+		'fetch' {
+			error('fetch requires runtime')
 		}
 		'eval' {
 			error('eval requires runtime')

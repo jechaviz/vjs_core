@@ -421,6 +421,9 @@ fn native_function_declared_length(name string) int {
 			'parseInt', 'setTimeout' {
 				2
 			}
+			'fetch' {
+				1
+			}
 			'Array', 'ArrayBuffer', 'BigInt', 'Boolean', 'DataView', 'Function', 'Number',
 			'Object', 'SharedArrayBuffer', 'String' {
 				1

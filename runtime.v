@@ -79,6 +79,7 @@ mut:
 	generator_collecting                  bool
 	generator_collected                   []Value
 	modules                               map[string]string
+	fetches                               map[string]HostFetchResponse
 	module_cache                          map[string]Value
 	module_source_cache                   map[string]Value
 	module_defer_cache                    map[string]Value
@@ -129,6 +130,11 @@ pub fn new_runtime_with_modules(policy RuntimePolicy, dom DomSnapshot, modules m
 }
 
 pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, modules map[string]string, current_module_url string, strict_modules bool) !Runtime {
+	return new_runtime_with_module_host_config(policy, dom, modules, {}, current_module_url,
+		strict_modules)
+}
+
+pub fn new_runtime_with_module_host_config(policy RuntimePolicy, dom DomSnapshot, modules map[string]string, fetches map[string]HostFetchResponse, current_module_url string, strict_modules bool) !Runtime {
 	if dom.nodes.len > policy.max_dom_nodes {
 		return error('dom exceeds policy max_dom_nodes=${policy.max_dom_nodes}')
 	}
@@ -142,6 +148,7 @@ pub fn new_runtime_with_module_config(policy RuntimePolicy, dom DomSnapshot, mod
 		started_at_ms:                 time.now().unix_milli()
 		process_memory_next_step:      runtime_memory_guard_interval
 		modules:                       modules.clone()
+		fetches:                       fetches.clone()
 		module_cache:                  map[string]Value{}
 		module_source_cache:           map[string]Value{}
 		module_defer_cache:            map[string]Value{}
@@ -183,6 +190,11 @@ pub fn run_with_modules(source string, modules map[string]string, dom DomSnapsho
 }
 
 pub fn run_module_source(source string, url string, modules map[string]string, strict_modules bool, dom DomSnapshot, policy RuntimePolicy) RunResult {
+	return run_module_source_with_host_fetches(source, url, modules, {}, strict_modules, dom,
+		policy)
+}
+
+pub fn run_module_source_with_host_fetches(source string, url string, modules map[string]string, fetches map[string]HostFetchResponse, strict_modules bool, dom DomSnapshot, policy RuntimePolicy) RunResult {
 	defer {
 		gc_collect()
 	}
@@ -193,7 +205,8 @@ pub fn run_module_source(source string, url string, modules map[string]string, s
 		return fast
 	}
 	program := parse(source) or { return error_result(err.msg(), ['veloscript.phase=parse']) }
-	mut runtime := new_runtime_with_module_config(policy, dom, modules, url, strict_modules) or {
+	mut runtime := new_runtime_with_module_host_config(policy, dom, modules, fetches, url,
+		strict_modules) or {
 		return error_result(err.msg(), ['veloscript.phase=runtime'])
 	}
 	value := runtime.eval_program(program) or {
