@@ -80,6 +80,21 @@ fn css_property_name(js_name string) string {
 	return out.bytestr()
 }
 
+// document_element_value resolves the `document.body` / `document.documentElement`
+// accessors to the matching element value, or none for any other property (so
+// the caller falls through to ordinary member reading).
+fn (runtime Runtime) document_element_value(name string) ?Value {
+	selector := match name {
+		'body' { 'body' }
+		'documentElement' { 'html' }
+		else { return none }
+	}
+	if _ := runtime.dom.find(selector) {
+		return dom_node_value(selector)
+	}
+	return none
+}
+
 // dom_style_property reads one inline-style declaration from the element's
 // snapshot `style` attribute. `js_name` is the JS property (camelCase); it is
 // matched against the CSS (kebab) declaration name. Returns '' when absent.

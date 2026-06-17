@@ -258,6 +258,33 @@ fn test_runtime_style_property_read_from_snapshot() {
 	assert result.ops[0].value == 'red|#fff|'
 }
 
+fn test_runtime_document_body_accessor_and_chained_mutation() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				tag: 'html'
+			},
+			DomNode{
+				tag: 'body'
+			},
+		]
+	}
+	source := 'document.body.style.background = "#101820";
+		document.body.className = "ready";
+		document.title = document.documentElement.tagName;'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 3
+	assert result.ops[0].kind == .set_style
+	assert result.ops[0].selector == 'body'
+	assert result.ops[0].name == 'background'
+	assert result.ops[1].kind == .set_attr
+	assert result.ops[1].selector == 'body'
+	assert result.ops[1].name == 'class'
+	assert result.ops[2].kind == .set_title
+	assert result.ops[2].value == 'HTML'
+}
+
 fn test_runtime_inner_html_assignment_emits_operation() {
 	dom := DomSnapshot{
 		nodes: [

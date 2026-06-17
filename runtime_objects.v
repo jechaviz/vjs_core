@@ -2,6 +2,11 @@ module vjs_core
 
 fn (mut runtime Runtime) member(expr Expr) !Value {
 	base_expr := expr.args[0]
+	if base_expr.kind == .identifier && base_expr.value == 'document' {
+		if el := runtime.document_element_value(expr.value) {
+			return el
+		}
+	}
 	base := runtime.eval_expr(base_expr)!
 	runtime.last_property_receiver_updated = false
 	runtime.last_property_receiver_value = undefined_value()
