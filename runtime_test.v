@@ -184,6 +184,33 @@ fn test_runtime_query_selector_all_empty_when_no_match() {
 	assert result.ops[0].value == '0'
 }
 
+fn test_runtime_get_elements_by_name() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:    'e'
+				tag:   'input'
+				attrs: {
+					'name':  'email'
+					'value': 'a@b.c'
+				}
+			},
+			DomNode{
+				tag:   'input'
+				attrs: {
+					'name': 'other'
+				}
+			},
+		]
+	}
+	source := 'let f = document.getElementsByName("email");
+		document.title = f.length + ":" + f[0].value;'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].value == '1:a@b.c'
+}
+
 fn test_runtime_get_elements_by_class_and_tag() {
 	dom := DomSnapshot{
 		nodes: [

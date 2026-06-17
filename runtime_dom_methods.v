@@ -47,6 +47,13 @@ fn (mut runtime Runtime) call_document_member(method string, args []Expr) !Docum
 			return handled_document_call(runtime.dom_node_array(runtime.dom.find_all(selector),
 				selector))
 		}
+		'getElementsByName' {
+			name := runtime.eval_expr(args[0])!.display()
+			// No CSS selector addresses [name]; id'd matches stay addressable via
+			// dom_node_array, others are read-only by index.
+			return handled_document_call(runtime.dom_node_array(runtime.dom.find_by_name(name),
+				''))
+		}
 		else {
 			return DocumentCallResult{}
 		}

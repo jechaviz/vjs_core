@@ -70,6 +70,15 @@ pub fn (dom DomSnapshot) find_all(selector string) []DomNode {
 	return dom.nodes.filter(selector_matches(it, clean))
 }
 
+// find_by_name returns every node whose `name` attribute equals `name`
+// (document order) — backs document.getElementsByName for form controls.
+pub fn (dom DomSnapshot) find_by_name(name string) []DomNode {
+	if name == '' {
+		return []
+	}
+	return dom.nodes.filter((it.attrs['name'] or { '' }) == name)
+}
+
 pub fn selector_matches(node DomNode, selector string) bool {
 	if selector.starts_with('#') {
 		return node.id == selector[1..]
