@@ -87,6 +87,44 @@ fn test_runtime_get_attribute_reads_dom_snapshot() {
 	assert result.ops[0].value == '/next'
 }
 
+fn test_runtime_class_name_assignment_emits_set_attr() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:      'box'
+				tag:     'div'
+				classes: ['old']
+			},
+		]
+	}
+	result := run('let el = document.getElementById("box"); el.className = "alpha beta";',
+		dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_attr
+	assert result.ops[0].selector == '#box'
+	assert result.ops[0].name == 'class'
+	assert result.ops[0].value == 'alpha beta'
+}
+
+fn test_runtime_class_name_and_tag_name_read_from_snapshot() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:      'box'
+				tag:     'section'
+				classes: ['card', 'wide']
+			},
+		]
+	}
+	result := run('let el = document.getElementById("box"); document.title = el.className + "|" + el.tagName + "|" + el.id;',
+		dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_title
+	assert result.ops[0].value == 'card wide|SECTION|box'
+}
+
 fn test_runtime_policy_blocks_timers() {
 	result := run('setTimeout(function () {}, 1);', empty_dom(), tiny_policy())
 	assert !result.ok

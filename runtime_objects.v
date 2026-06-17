@@ -186,6 +186,18 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				'classList' {
 					class_list_value(base.selector)
 				}
+				'className' {
+					node := runtime.dom.find(base.selector) or { return string_value('') }
+					string_value(node.classes.join(' '))
+				}
+				'id' {
+					node := runtime.dom.find(base.selector) or { return string_value('') }
+					string_value(node.id)
+				}
+				'tagName' {
+					node := runtime.dom.find(base.selector) or { return undefined_value() }
+					string_value(node.tag.to_upper())
+				}
 				else {
 					undefined_value()
 				}
