@@ -54,6 +54,15 @@ fn (mut runtime Runtime) call_document_member(method string, args []Expr) !Docum
 			return handled_document_call(runtime.dom_node_array(runtime.dom.find_by_name(name),
 				''))
 		}
+		'createElement' {
+			tag := runtime.eval_expr(args[0])!.display().to_lower()
+			// A detached element: a plain object tagged with its element name.
+			// textContent/id/className set on it use ordinary object storage and
+			// are serialized to HTML on appendChild.
+			return handled_document_call(object_value({
+				created_element_tag_key: string_value(tag)
+			}))
+		}
 		else {
 			return DocumentCallResult{}
 		}
@@ -165,8 +174,50 @@ fn (mut runtime Runtime) call_dom_node_member(method string, base Value, args []
 			runtime.ops << dom_op(.add_event, base.selector, event_name, 'callback', 0)
 			return null_value()
 		}
+		'appendChild' {
+			child := runtime.eval_expr(args[0])!
+			html := serialize_created_element(child) or {
+				return runtime.throw_type_error('appendChild expects a created element')
+			}
+			runtime.ops << dom_op(.append_child, base.selector, 'appendChild', html, 0)
+			return child
+		}
 		else {
 			return runtime.throw_type_error('${method} is not callable')
 		}
 	}
+}
+
+// created_element_tag_key marks the object returned by document.createElement
+// with its tag name (see serialize_created_element).
+const created_element_tag_key = '__velo_element_tag'
+
+// serialize_created_element renders a detached element (from createElement, with
+// textContent/id/className set via ordinary property assignment) to an HTML
+// string, or none when the value is not a created element.
+fn serialize_created_element(child Value) ?string {
+	tag_value := object_property_lookup(child, created_element_tag_key)
+	if tag_value.kind != .str || tag_value.text == '' {
+		return none
+	}
+	tag := tag_value.text
+	id := created_element_attr(child, 'id')
+	class := created_element_attr(child, 'className')
+	text := created_element_attr(child, 'textContent')
+	mut attrs := ''
+	if id != '' {
+		attrs += ' id="${id}"'
+	}
+	if class != '' {
+		attrs += ' class="${class}"'
+	}
+	return '<${tag}${attrs}>${text}</${tag}>'
+}
+
+fn created_element_attr(child Value, key string) string {
+	value := object_property_lookup(child, key)
+	if value.kind == .str {
+		return value.text
+	}
+	return ''
 }

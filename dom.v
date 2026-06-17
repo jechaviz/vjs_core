@@ -24,6 +24,7 @@ pub enum DomOpKind {
 	remove_attr
 	set_style
 	set_inner_html
+	append_child
 	add_event
 	timer
 }

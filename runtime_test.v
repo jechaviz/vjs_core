@@ -312,6 +312,28 @@ fn test_runtime_document_body_accessor_and_chained_mutation() {
 	assert result.ops[2].value == 'HTML'
 }
 
+fn test_runtime_create_and_append_child_emits_html() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:  'list'
+				tag: 'ul'
+			},
+		]
+	}
+	source := 'let li = document.createElement("li");
+		li.textContent = "Item";
+		li.className = "row";
+		li.id = "first";
+		document.getElementById("list").appendChild(li);'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .append_child
+	assert result.ops[0].selector == '#list'
+	assert result.ops[0].value == '<li id="first" class="row">Item</li>'
+}
+
 fn test_runtime_inner_html_assignment_emits_operation() {
 	dom := DomSnapshot{
 		nodes: [
