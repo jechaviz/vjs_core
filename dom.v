@@ -59,6 +59,15 @@ pub fn (dom DomSnapshot) find(selector string) ?DomNode {
 	return none
 }
 
+// find_all returns every node matching `selector`, in document order.
+pub fn (dom DomSnapshot) find_all(selector string) []DomNode {
+	clean := selector.trim_space()
+	if clean == '' {
+		return []
+	}
+	return dom.nodes.filter(selector_matches(it, clean))
+}
+
 pub fn selector_matches(node DomNode, selector string) bool {
 	if selector.starts_with('#') {
 		return node.id == selector[1..]

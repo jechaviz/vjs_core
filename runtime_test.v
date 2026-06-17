@@ -148,6 +148,42 @@ fn test_runtime_input_value_round_trip() {
 	assert result.ops[0].value == 'hello world'
 }
 
+fn test_runtime_query_selector_all_returns_matching_elements() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:      'a'
+				tag:     'li'
+				classes: ['item']
+			},
+			DomNode{
+				id:      'b'
+				tag:     'li'
+				classes: ['item']
+			},
+			DomNode{
+				id:  'c'
+				tag: 'p'
+			},
+		]
+	}
+	source := 'let els = document.querySelectorAll(".item");
+		document.title = els.length + ":" + els[0].id + "," + els[1].id;'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_title
+	assert result.ops[0].value == '2:a,b'
+}
+
+fn test_runtime_query_selector_all_empty_when_no_match() {
+	result := run('let els = document.querySelectorAll(".none"); document.title = els.length.toString();',
+		empty_dom(), strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].value == '0'
+}
+
 fn test_runtime_remove_attribute_emits_operation() {
 	dom := DomSnapshot{
 		nodes: [
