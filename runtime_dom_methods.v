@@ -20,6 +20,11 @@ fn (mut runtime Runtime) call_dom_node_member(method string, base Value, args []
 			}
 			return null_value()
 		}
+		'removeAttribute' {
+			name := runtime.eval_expr(args[0])!.display()
+			runtime.ops << dom_op(.remove_attr, base.selector, name, '', 0)
+			return null_value()
+		}
 		'hasAttribute' {
 			name := runtime.eval_expr(args[0])!.display()
 			node := runtime.dom.find(base.selector) or { return bool_value(false) }
