@@ -334,6 +334,31 @@ fn test_runtime_create_and_append_child_emits_html() {
 	assert result.ops[0].value == '<li id="first" class="row">Item</li>'
 }
 
+fn test_runtime_created_element_serializes_style() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:  'host'
+				tag: 'div'
+			},
+		]
+	}
+	source := 'let d = document.createElement("div");
+		d.textContent = "Box";
+		d.style.background = "#1a73e8";
+		d.style.color = "#ffffff";
+		document.getElementById("host").appendChild(d);'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .append_child
+	html := result.ops[0].value
+	assert html.starts_with('<div')
+	assert html.contains('background: #1a73e8')
+	assert html.contains('color: #ffffff')
+	assert html.contains('>Box</div>')
+}
+
 fn test_runtime_inner_html_assignment_emits_operation() {
 	dom := DomSnapshot{
 		nodes: [

@@ -57,10 +57,12 @@ fn (mut runtime Runtime) call_document_member(method string, args []Expr) !Docum
 		'createElement' {
 			tag := runtime.eval_expr(args[0])!.display().to_lower()
 			// A detached element: a plain object tagged with its element name.
-			// textContent/id/className set on it use ordinary object storage and
-			// are serialized to HTML on appendChild.
+			// textContent/id/className/style set on it use ordinary object storage
+			// and are serialized to HTML on appendChild. `style` starts as an empty
+			// object so `el.style.prop = v` works via nested member assignment.
 			return handled_document_call(object_value({
 				created_element_tag_key: string_value(tag)
+				'style':                 object_value(map[string]Value{})
 			}))
 		}
 		else {
@@ -204,6 +206,7 @@ fn serialize_created_element(child Value) ?string {
 	id := created_element_attr(child, 'id')
 	class := created_element_attr(child, 'className')
 	text := created_element_attr(child, 'textContent')
+	style := created_element_style(child)
 	mut attrs := ''
 	if id != '' {
 		attrs += ' id="${id}"'
@@ -211,7 +214,27 @@ fn serialize_created_element(child Value) ?string {
 	if class != '' {
 		attrs += ' class="${class}"'
 	}
+	if style != '' {
+		attrs += ' style="${style}"'
+	}
 	return '<${tag}${attrs}>${text}</${tag}>'
+}
+
+// created_element_style serializes the detached element's `style` sub-object
+// (set via el.style.<prop> = v) to a CSS declaration string, converting each
+// camelCase property name to kebab-case.
+fn created_element_style(child Value) string {
+	style := object_property_lookup(child, 'style')
+	if style.kind != .object {
+		return ''
+	}
+	mut decls := []string{}
+	for name, value in style.fields {
+		if value.kind == .str {
+			decls << '${css_property_name(name)}: ${value.text}'
+		}
+	}
+	return decls.join('; ')
 }
 
 fn created_element_attr(child Value, key string) string {
