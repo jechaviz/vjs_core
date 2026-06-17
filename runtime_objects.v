@@ -543,13 +543,8 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		}
 		return runtime.throw_type_error('${target.value} is not callable')
 	}
-	if base.kind == .dom_node && target.value == 'addEventListener' {
-		if !runtime.policy.allow_events {
-			return error('events blocked by policy')
-		}
-		event_name := runtime.eval_expr(args[0])!.display()
-		runtime.ops << dom_op(.add_event, base.selector, event_name, 'callback', 0)
-		return null_value()
+	if base.kind == .dom_node {
+		return runtime.call_dom_node_member(target.value, base, args)!
 	}
 	if optional_method {
 		return undefined_value()

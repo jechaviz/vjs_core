@@ -47,6 +47,46 @@ fn test_runtime_class_list_event_and_timer_are_operations() {
 	assert result.ops[2].delay_ms == 10
 }
 
+fn test_runtime_set_attribute_emits_operation() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:  'box'
+				tag: 'div'
+			},
+		]
+	}
+	result := run('let el = document.getElementById("box"); el.setAttribute("data-state", "open");',
+		dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_attr
+	assert result.ops[0].selector == '#box'
+	assert result.ops[0].name == 'data-state'
+	assert result.ops[0].value == 'open'
+}
+
+fn test_runtime_get_attribute_reads_dom_snapshot() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:    'link'
+				tag:   'a'
+				attrs: {
+					'href': '/next'
+				}
+			},
+		]
+	}
+	result := run('let el = document.getElementById("link"); el.setAttribute("title", el.getAttribute("href"));',
+		dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_attr
+	assert result.ops[0].name == 'title'
+	assert result.ops[0].value == '/next'
+}
+
 fn test_runtime_policy_blocks_timers() {
 	result := run('setTimeout(function () {}, 1);', empty_dom(), tiny_policy())
 	assert !result.ok
