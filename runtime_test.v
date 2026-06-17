@@ -474,6 +474,48 @@ fn test_runtime_has_attribute_and_matches_read_snapshot() {
 	assert result.ops[0].value == '1010'
 }
 
+fn test_runtime_full_dom_automation_scenario() {
+	// Integration contract: a realistic AI-automation flow composes query, read,
+	// text/class/attr/style mutations and node creation into one ordered op list.
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:   'title'
+				tag:  'h1'
+				text: 'Hi'
+			},
+			DomNode{
+				id:  'list'
+				tag: 'ul'
+			},
+		]
+	}
+	source := 'let t = document.getElementById("title");
+		t.textContent = t.textContent + "!";
+		t.classList.add("done");
+		t.setAttribute("data-seen", "1");
+		t.style.color = "#ffffff";
+		let item = document.createElement("li");
+		item.textContent = "added";
+		document.getElementById("list").appendChild(item);'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 5
+	assert result.ops[0].kind == .set_text
+	assert result.ops[0].selector == '#title'
+	assert result.ops[0].value == 'Hi!'
+	assert result.ops[1].kind == .add_class
+	assert result.ops[1].value == 'done'
+	assert result.ops[2].kind == .set_attr
+	assert result.ops[2].name == 'data-seen'
+	assert result.ops[3].kind == .set_style
+	assert result.ops[3].name == 'color'
+	assert result.ops[3].value == '#ffffff'
+	assert result.ops[4].kind == .append_child
+	assert result.ops[4].selector == '#list'
+	assert result.ops[4].value == '<li>added</li>'
+}
+
 fn test_runtime_policy_blocks_timers() {
 	result := run('setTimeout(function () {}, 1);', empty_dom(), tiny_policy())
 	assert !result.ok
