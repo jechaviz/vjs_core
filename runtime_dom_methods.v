@@ -1,5 +1,69 @@
 module vjs_core
 
+struct DocumentCallResult {
+	handled bool
+	value   Value
+}
+
+fn handled_document_call(value Value) DocumentCallResult {
+	return DocumentCallResult{
+		handled: true
+		value:   value
+	}
+}
+
+// call_document_member dispatches DOM lookup methods on the global `document`
+// (querySelector/getElementById/querySelectorAll/getElementsBy*). Returns
+// handled=false when the method is not a document DOM lookup so the caller can
+// fall through to ordinary object member handling.
+fn (mut runtime Runtime) call_document_member(method string, args []Expr) !DocumentCallResult {
+	match method {
+		'querySelector' {
+			selector := runtime.eval_expr(args[0])!.display()
+			if _ := runtime.dom.find(selector) {
+				return handled_document_call(dom_node_value(selector))
+			}
+			return handled_document_call(null_value())
+		}
+		'getElementById' {
+			selector := '#' + runtime.eval_expr(args[0])!.display()
+			if _ := runtime.dom.find(selector) {
+				return handled_document_call(dom_node_value(selector))
+			}
+			return handled_document_call(null_value())
+		}
+		'querySelectorAll' {
+			selector := runtime.eval_expr(args[0])!.display()
+			return handled_document_call(runtime.dom_node_array(runtime.dom.find_all(selector),
+				selector))
+		}
+		'getElementsByClassName' {
+			selector := '.' + runtime.eval_expr(args[0])!.display()
+			return handled_document_call(runtime.dom_node_array(runtime.dom.find_all(selector),
+				selector))
+		}
+		'getElementsByTagName' {
+			selector := runtime.eval_expr(args[0])!.display().to_lower()
+			return handled_document_call(runtime.dom_node_array(runtime.dom.find_all(selector),
+				selector))
+		}
+		else {
+			return DocumentCallResult{}
+		}
+	}
+}
+
+// dom_node_array wraps matched nodes as an array of element values, addressing
+// id'd nodes individually so later reads/mutations target the right element.
+fn (runtime Runtime) dom_node_array(matches []DomNode, fallback_selector string) Value {
+	mut items := []Value{cap: matches.len}
+	for node in matches {
+		node_selector := if node.id != '' { '#' + node.id } else { fallback_selector }
+		items << dom_node_value(node_selector)
+	}
+	return array_value(items)
+}
+
 // call_dom_node_member dispatches method calls on a DOM element value
 // (e.g. el.setAttribute(...), el.getAttribute(...), el.addEventListener(...)).
 // Mutations are recorded as DomOp entries the host applies to the live document;

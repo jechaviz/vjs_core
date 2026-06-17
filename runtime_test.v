@@ -184,6 +184,34 @@ fn test_runtime_query_selector_all_empty_when_no_match() {
 	assert result.ops[0].value == '0'
 }
 
+fn test_runtime_get_elements_by_class_and_tag() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:      'a'
+				tag:     'li'
+				classes: ['item']
+			},
+			DomNode{
+				id:      'b'
+				tag:     'li'
+				classes: ['item']
+			},
+			DomNode{
+				id:  'c'
+				tag: 'p'
+			},
+		]
+	}
+	source := 'let byClass = document.getElementsByClassName("item");
+		let byTag = document.getElementsByTagName("li");
+		document.title = byClass.length + "/" + byTag.length + ":" + byTag[1].id;'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].value == '2/2:b'
+}
+
 fn test_runtime_remove_attribute_emits_operation() {
 	dom := DomSnapshot{
 		nodes: [

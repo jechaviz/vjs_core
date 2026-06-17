@@ -418,31 +418,9 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	}
 	if base.kind == .object && target.args[0].kind == .identifier
 		&& target.args[0].value == 'document' {
-		if target.value == 'querySelector' {
-			selector := runtime.eval_expr(args[0])!.display()
-			if _ := runtime.dom.find(selector) {
-				return dom_node_value(selector)
-			}
-			return null_value()
-		}
-		if target.value == 'getElementById' {
-			selector := '#' + runtime.eval_expr(args[0])!.display()
-			if _ := runtime.dom.find(selector) {
-				return dom_node_value(selector)
-			}
-			return null_value()
-		}
-		if target.value == 'querySelectorAll' {
-			selector := runtime.eval_expr(args[0])!.display()
-			matches := runtime.dom.find_all(selector)
-			mut items := []Value{cap: matches.len}
-			for node in matches {
-				// Address id'd nodes individually so later reads/mutations target
-				// the right element; fall back to the query selector otherwise.
-				node_selector := if node.id != '' { '#' + node.id } else { selector }
-				items << dom_node_value(node_selector)
-			}
-			return array_value(items)
+		result := runtime.call_document_member(target.value, args)!
+		if result.handled {
+			return result.value
 		}
 	}
 	if base.kind == .class_list {
