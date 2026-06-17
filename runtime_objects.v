@@ -183,43 +183,7 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 			}
 		}
 		.dom_node {
-			match name {
-				'textContent' {
-					node := runtime.dom.find(base.selector) or { return undefined_value() }
-					string_value(node.text)
-				}
-				'classList' {
-					class_list_value(base.selector)
-				}
-				'style' {
-					dom_style_value(base.selector)
-				}
-				'className' {
-					node := runtime.dom.find(base.selector) or { return string_value('') }
-					string_value(node.classes.join(' '))
-				}
-				'id' {
-					node := runtime.dom.find(base.selector) or { return string_value('') }
-					string_value(node.id)
-				}
-				'tagName' {
-					node := runtime.dom.find(base.selector) or { return undefined_value() }
-					string_value(node.tag.to_upper())
-				}
-				'value' {
-					node := runtime.dom.find(base.selector) or { return string_value('') }
-					string_value(node.attrs['value'] or { '' })
-				}
-				'innerHTML' {
-					// Snapshot stores rendered text, not raw markup; return it as
-					// the best available approximation of the inner content.
-					node := runtime.dom.find(base.selector) or { return string_value('') }
-					string_value(node.text)
-				}
-				else {
-					undefined_value()
-				}
-			}
+			runtime.read_dom_node_member(base.selector, name)
 		}
 		.dom_style {
 			string_value(runtime.dom_style_property(base.selector, name))

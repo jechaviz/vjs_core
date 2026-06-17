@@ -113,6 +113,49 @@ fn (runtime Runtime) document_element_value(name string) ?Value {
 	return none
 }
 
+// read_dom_node_member resolves a property read on a DOM element value against
+// the live snapshot (textContent/className/id/tagName/value/innerHTML), or
+// returns the classList/style handle. Unknown names yield undefined.
+fn (runtime Runtime) read_dom_node_member(selector string, name string) Value {
+	match name {
+		'classList' {
+			return class_list_value(selector)
+		}
+		'style' {
+			return dom_style_value(selector)
+		}
+		'textContent' {
+			node := runtime.dom.find(selector) or { return undefined_value() }
+			return string_value(node.text)
+		}
+		'innerHTML' {
+			// Snapshot stores rendered text, not raw markup; return it as the best
+			// available approximation of the inner content.
+			node := runtime.dom.find(selector) or { return string_value('') }
+			return string_value(node.text)
+		}
+		'className' {
+			node := runtime.dom.find(selector) or { return string_value('') }
+			return string_value(node.classes.join(' '))
+		}
+		'id' {
+			node := runtime.dom.find(selector) or { return string_value('') }
+			return string_value(node.id)
+		}
+		'tagName' {
+			node := runtime.dom.find(selector) or { return undefined_value() }
+			return string_value(node.tag.to_upper())
+		}
+		'value' {
+			node := runtime.dom.find(selector) or { return string_value('') }
+			return string_value(node.attrs['value'] or { '' })
+		}
+		else {
+			return undefined_value()
+		}
+	}
+}
+
 // dom_style_property reads one inline-style declaration from the element's
 // snapshot `style` attribute. `js_name` is the JS property (camelCase); it is
 // matched against the CSS (kebab) declaration name. Returns '' when absent.
