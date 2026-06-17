@@ -157,6 +157,8 @@ fn (mut runtime Runtime) member_assignment_ref(target Expr) !AssignmentRef {
 		'dom_class'
 	} else if base.kind == .dom_node && target.value == 'value' {
 		'dom_value'
+	} else if base.kind == .dom_node && target.value == 'innerHTML' {
+		'dom_inner_html'
 	} else if base.kind == .dom_style {
 		'dom_style'
 	} else if is_runtime_global_object(runtime.live_global_object_value(base)) {
@@ -243,6 +245,11 @@ fn (mut runtime Runtime) write_assignment_ref(reference AssignmentRef, value Val
 		'dom_value' {
 			runtime.ops << dom_op(.set_attr, reference.base.selector, 'value', value.display(),
 				0)
+			return value
+		}
+		'dom_inner_html' {
+			runtime.ops << dom_op(.set_inner_html, reference.base.selector, 'innerHTML',
+				value.display(), 0)
 			return value
 		}
 		'dom_style' {

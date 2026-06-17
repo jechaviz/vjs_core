@@ -205,6 +205,12 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 					node := runtime.dom.find(base.selector) or { return string_value('') }
 					string_value(node.attrs['value'] or { '' })
 				}
+				'innerHTML' {
+					// Snapshot stores rendered text, not raw markup; return it as
+					// the best available approximation of the inner content.
+					node := runtime.dom.find(base.selector) or { return string_value('') }
+					string_value(node.text)
+				}
 				else {
 					undefined_value()
 				}

@@ -80,6 +80,11 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		runtime.ops << dom_op(.set_attr, base.selector, 'value', value.display(), 0)
 		return handled_member_assign(value)
 	}
+	if base.kind == .dom_node && target.value == 'innerHTML' {
+		runtime.ops << dom_op(.set_inner_html, base.selector, 'innerHTML', value.display(),
+			0)
+		return handled_member_assign(value)
+	}
 	if base.kind == .dom_style {
 		runtime.ops << dom_op(.set_style, base.selector, css_property_name(target.value),
 			value.display(), 0)

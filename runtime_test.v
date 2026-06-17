@@ -258,6 +258,25 @@ fn test_runtime_style_property_read_from_snapshot() {
 	assert result.ops[0].value == 'red|#fff|'
 }
 
+fn test_runtime_inner_html_assignment_emits_operation() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:   'box'
+				tag:  'div'
+				text: 'old'
+			},
+		]
+	}
+	result := run('let el = document.getElementById("box"); el.innerHTML = "<b>hi</b>";',
+		dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_inner_html
+	assert result.ops[0].selector == '#box'
+	assert result.ops[0].value == '<b>hi</b>'
+}
+
 fn test_runtime_remove_attribute_emits_operation() {
 	dom := DomSnapshot{
 		nodes: [
