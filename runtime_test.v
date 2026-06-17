@@ -236,6 +236,28 @@ fn test_runtime_style_property_emits_set_style() {
 	assert result.ops[1].value == 'red'
 }
 
+fn test_runtime_style_property_read_from_snapshot() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:    'box'
+				tag:   'div'
+				attrs: {
+					'style': 'background-color: red; color: #fff'
+				}
+			},
+		]
+	}
+	source := 'let el = document.getElementById("box");
+		document.title = el.style.backgroundColor + "|" + el.style.color + "|" + el.style.margin;'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_title
+	// backgroundColor reads the kebab declaration; margin is absent -> ''
+	assert result.ops[0].value == 'red|#fff|'
+}
+
 fn test_runtime_remove_attribute_emits_operation() {
 	dom := DomSnapshot{
 		nodes: [

@@ -210,6 +210,9 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				}
 			}
 		}
+		.dom_style {
+			string_value(runtime.dom_style_property(base.selector, name))
+		}
 		else {
 			undefined_value()
 		}

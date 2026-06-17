@@ -80,6 +80,26 @@ fn css_property_name(js_name string) string {
 	return out.bytestr()
 }
 
+// dom_style_property reads one inline-style declaration from the element's
+// snapshot `style` attribute. `js_name` is the JS property (camelCase); it is
+// matched against the CSS (kebab) declaration name. Returns '' when absent.
+fn (runtime Runtime) dom_style_property(selector string, js_name string) string {
+	node := runtime.dom.find(selector) or { return '' }
+	style := node.attrs['style'] or { return '' }
+	target := css_property_name(js_name)
+	for decl in style.split(';') {
+		clean := decl.trim_space()
+		if clean == '' {
+			continue
+		}
+		name := clean.all_before(':').trim_space().to_lower()
+		if name == target {
+			return clean.all_after_first(':').trim_space()
+		}
+	}
+	return ''
+}
+
 // call_dom_node_member dispatches method calls on a DOM element value
 // (e.g. el.setAttribute(...), el.getAttribute(...), el.addEventListener(...)).
 // Mutations are recorded as DomOp entries the host applies to the live document;
