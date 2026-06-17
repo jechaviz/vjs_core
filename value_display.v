@@ -88,6 +88,9 @@ pub fn (value Value) display() string {
 		.class_list {
 			'[classList ${value.selector}]'
 		}
+		.dom_style {
+			'[style ${value.selector}]'
+		}
 	}
 }
 

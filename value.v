@@ -20,6 +20,7 @@ pub enum ValueKind {
 	native_func
 	dom_node
 	class_list
+	dom_style
 }
 
 pub struct Value {
@@ -473,6 +474,13 @@ pub fn dom_node_value(selector string) Value {
 pub fn class_list_value(selector string) Value {
 	return Value{
 		kind:     .class_list
+		selector: selector
+	}
+}
+
+pub fn dom_style_value(selector string) Value {
+	return Value{
+		kind:     .dom_style
 		selector: selector
 	}
 }

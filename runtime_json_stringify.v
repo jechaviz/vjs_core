@@ -294,12 +294,13 @@ fn json_value_can_have_to_json(value Value) bool {
 		.native_func,
 		.dom_node,
 		.class_list,
+		.dom_style,
 	]
 }
 
 fn (mut runtime Runtime) json_encode(value Value, in_array bool, context JsonStringifyContext, depth int) !string {
 	return match value.kind {
-		.undefined, .func, .native_func, .symbol, .dom_node, .class_list {
+		.undefined, .func, .native_func, .symbol, .dom_node, .class_list, .dom_style {
 			if in_array {
 				'null'
 			} else {

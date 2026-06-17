@@ -212,6 +212,30 @@ fn test_runtime_get_elements_by_class_and_tag() {
 	assert result.ops[0].value == '2/2:b'
 }
 
+fn test_runtime_style_property_emits_set_style() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:  'box'
+				tag: 'div'
+			},
+		]
+	}
+	source := 'let el = document.getElementById("box");
+		el.style.background = "#1a73e8";
+		el.style.backgroundColor = "red";'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 2
+	assert result.ops[0].kind == .set_style
+	assert result.ops[0].selector == '#box'
+	assert result.ops[0].name == 'background'
+	assert result.ops[0].value == '#1a73e8'
+	assert result.ops[1].kind == .set_style
+	assert result.ops[1].name == 'background-color'
+	assert result.ops[1].value == 'red'
+}
+
 fn test_runtime_remove_attribute_emits_operation() {
 	dom := DomSnapshot{
 		nodes: [

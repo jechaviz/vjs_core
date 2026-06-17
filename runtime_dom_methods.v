@@ -64,6 +64,22 @@ fn (runtime Runtime) dom_node_array(matches []DomNode, fallback_selector string)
 	return array_value(items)
 }
 
+// css_property_name converts a JS style property (camelCase, e.g.
+// backgroundColor) to its CSS form (kebab-case, e.g. background-color).
+// Already-kebab names pass through unchanged.
+fn css_property_name(js_name string) string {
+	mut out := []u8{cap: js_name.len + 4}
+	for c in js_name {
+		if c >= `A` && c <= `Z` {
+			out << `-`
+			out << c + 32
+		} else {
+			out << c
+		}
+	}
+	return out.bytestr()
+}
+
 // call_dom_node_member dispatches method calls on a DOM element value
 // (e.g. el.setAttribute(...), el.getAttribute(...), el.addEventListener(...)).
 // Mutations are recorded as DomOp entries the host applies to the live document;

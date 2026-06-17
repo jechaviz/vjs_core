@@ -186,6 +186,9 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 				'classList' {
 					class_list_value(base.selector)
 				}
+				'style' {
+					dom_style_value(base.selector)
+				}
 				'className' {
 					node := runtime.dom.find(base.selector) or { return string_value('') }
 					string_value(node.classes.join(' '))

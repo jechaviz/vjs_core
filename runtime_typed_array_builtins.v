@@ -145,7 +145,7 @@ fn (mut runtime Runtime) typed_array_constructor_values(name string, values []Va
 
 fn typed_array_constructor_uses_length_argument(value Value) bool {
 	return value.kind !in [.object, .array, .set, .map, .promise, .proxy, .func, .native_func,
-		.date, .regexp, .dom_node, .class_list]
+		.date, .regexp, .dom_node, .class_list, .dom_style]
 }
 
 fn typed_array_length_index(value Value) !int {
