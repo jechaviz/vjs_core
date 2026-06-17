@@ -20,6 +20,16 @@ fn (mut runtime Runtime) call_dom_node_member(method string, base Value, args []
 			}
 			return null_value()
 		}
+		'hasAttribute' {
+			name := runtime.eval_expr(args[0])!.display()
+			node := runtime.dom.find(base.selector) or { return bool_value(false) }
+			return bool_value(name in node.attrs)
+		}
+		'matches' {
+			selector := runtime.eval_expr(args[0])!.display()
+			node := runtime.dom.find(base.selector) or { return bool_value(false) }
+			return bool_value(selector_matches(node, selector.trim_space()))
+		}
 		'addEventListener' {
 			if !runtime.policy.allow_events {
 				return error('events blocked by policy')

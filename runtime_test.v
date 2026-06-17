@@ -148,6 +148,33 @@ fn test_runtime_input_value_round_trip() {
 	assert result.ops[0].value == 'hello world'
 }
 
+fn test_runtime_has_attribute_and_matches_read_snapshot() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:      'cta'
+				tag:     'a'
+				classes: ['btn', 'primary']
+				attrs:   {
+					'href': '/go'
+				}
+			},
+		]
+	}
+	source := 'let el = document.getElementById("cta");
+		let parts = [];
+		parts.push(el.hasAttribute("href") ? "1" : "0");
+		parts.push(el.hasAttribute("target") ? "1" : "0");
+		parts.push(el.matches(".primary") ? "1" : "0");
+		parts.push(el.matches(".missing") ? "1" : "0");
+		document.title = parts.join("");'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_title
+	assert result.ops[0].value == '1010'
+}
+
 fn test_runtime_policy_blocks_timers() {
 	result := run('setTimeout(function () {}, 1);', empty_dom(), tiny_policy())
 	assert !result.ok
