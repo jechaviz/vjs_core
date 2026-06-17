@@ -334,6 +334,31 @@ fn test_runtime_create_and_append_child_emits_html() {
 	assert result.ops[0].value == '<li id="first" class="row">Item</li>'
 }
 
+fn test_runtime_nested_created_element_appends() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:  'host'
+				tag: 'div'
+			},
+		]
+	}
+	source := 'let ul = document.createElement("ul");
+		let a = document.createElement("li");
+		a.textContent = "one";
+		let b = document.createElement("li");
+		b.textContent = "two";
+		ul.appendChild(a);
+		ul.appendChild(b);
+		document.getElementById("host").appendChild(ul);'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .append_child
+	assert result.ops[0].selector == '#host'
+	assert result.ops[0].value == '<ul><li>one</li><li>two</li></ul>'
+}
+
 fn test_runtime_created_element_serializes_set_attribute() {
 	dom := DomSnapshot{
 		nodes: [

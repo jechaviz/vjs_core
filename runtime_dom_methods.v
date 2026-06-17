@@ -252,6 +252,46 @@ fn created_attr_key(name string) string {
 	return created_element_attr_prefix + name
 }
 
+// created_element_children_key accumulates serialized HTML of children appended
+// to a detached element before it is itself inserted into the DOM.
+const created_element_children_key = '__velo_children'
+
+// call_created_element_member dispatches mutating methods on a detached element
+// (setAttribute, appendChild). It rebuilds the element value and rebinds the
+// source identifier so later reads/serialization see the change. Returns
+// handled=false for any other method.
+fn (mut runtime Runtime) call_created_element_member(target Expr, base Value, args []Expr) !DocumentCallResult {
+	match target.value {
+		'setAttribute' {
+			name := runtime.eval_expr(args[0])!.display()
+			val := runtime.eval_expr(args[1])!.display()
+			updated := runtime.value_with_assigned_own_property(base, created_attr_key(name),
+				string_value(val))!
+			runtime.rebind_created_element(target, updated)
+			return handled_document_call(null_value())
+		}
+		'appendChild' {
+			child := runtime.eval_expr(args[0])!
+			child_html := serialize_created_element(child) or { return handled_document_call(child) }
+			existing := object_property_lookup(base, created_element_children_key)
+			combined := if existing.kind == .str { existing.text + child_html } else { child_html }
+			updated := runtime.value_with_assigned_own_property(base, created_element_children_key,
+				string_value(combined))!
+			runtime.rebind_created_element(target, updated)
+			return handled_document_call(child)
+		}
+		else {
+			return DocumentCallResult{}
+		}
+	}
+}
+
+fn (mut runtime Runtime) rebind_created_element(target Expr, updated Value) {
+	if target.args[0].kind == .identifier {
+		runtime.assign_name(target.args[0].value, updated)
+	}
+}
+
 // serialize_created_element renders a detached element (from createElement, with
 // textContent/id/className set via ordinary property assignment) to an HTML
 // string, or none when the value is not a created element.
@@ -281,7 +321,10 @@ fn serialize_created_element(child Value) ?string {
 			attrs += ' ${name[created_element_attr_prefix.len..]}="${value.text}"'
 		}
 	}
-	return '<${tag}${attrs}>${text}</${tag}>'
+	// Nested children appended before this element entered the DOM.
+	children := object_property_lookup(child, created_element_children_key)
+	inner := if children.kind == .str { text + children.text } else { text }
+	return '<${tag}${attrs}>${inner}</${tag}>'
 }
 
 // created_element_style serializes the detached element's `style` sub-object

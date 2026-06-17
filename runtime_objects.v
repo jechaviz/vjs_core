@@ -416,15 +416,11 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 		return null_value()
 	}
 	if base.kind == .object {
-		if is_created_element(base) && target.value == 'setAttribute' {
-			name := runtime.eval_expr(args[0])!.display()
-			val := runtime.eval_expr(args[1])!.display()
-			updated := runtime.value_with_assigned_own_property(base, created_attr_key(name),
-				string_value(val))!
-			if target.args[0].kind == .identifier {
-				runtime.assign_name(target.args[0].value, updated)
+		if is_created_element(base) {
+			res := runtime.call_created_element_member(target, base, args)!
+			if res.handled {
+				return res.value
 			}
-			return null_value()
 		}
 		if is_weak_ref_object(base) {
 			return runtime.call_weak_ref_object_member(target, base, args)!
