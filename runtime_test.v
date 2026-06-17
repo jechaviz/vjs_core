@@ -125,6 +125,29 @@ fn test_runtime_class_name_and_tag_name_read_from_snapshot() {
 	assert result.ops[0].value == 'card wide|SECTION|box'
 }
 
+fn test_runtime_input_value_round_trip() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:    'q'
+				tag:   'input'
+				attrs: {
+					'value': 'hello'
+				}
+			},
+		]
+	}
+	// Read the current value, then write a derived value back.
+	result := run('let el = document.getElementById("q"); el.value = el.value + " world";',
+		dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	assert result.ops[0].kind == .set_attr
+	assert result.ops[0].selector == '#q'
+	assert result.ops[0].name == 'value'
+	assert result.ops[0].value == 'hello world'
+}
+
 fn test_runtime_policy_blocks_timers() {
 	result := run('setTimeout(function () {}, 1);', empty_dom(), tiny_policy())
 	assert !result.ok

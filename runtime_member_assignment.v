@@ -76,6 +76,10 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 		runtime.ops << dom_op(.set_attr, base.selector, 'class', value.display(), 0)
 		return handled_member_assign(value)
 	}
+	if base.kind == .dom_node && target.value == 'value' {
+		runtime.ops << dom_op(.set_attr, base.selector, 'value', value.display(), 0)
+		return handled_member_assign(value)
+	}
 	return unhandled_member_assign()
 }
 

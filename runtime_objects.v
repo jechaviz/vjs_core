@@ -198,6 +198,10 @@ fn (mut runtime Runtime) read_member(base Value, name string) !Value {
 					node := runtime.dom.find(base.selector) or { return undefined_value() }
 					string_value(node.tag.to_upper())
 				}
+				'value' {
+					node := runtime.dom.find(base.selector) or { return string_value('') }
+					string_value(node.attrs['value'] or { '' })
+				}
 				else {
 					undefined_value()
 				}
