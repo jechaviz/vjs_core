@@ -194,6 +194,21 @@ fn (mut runtime Runtime) call_dom_node_member(method string, base Value, args []
 // with its tag name (see serialize_created_element).
 const created_element_tag_key = '__velo_element_tag'
 
+// created_element_attr_prefix namespaces attributes set via setAttribute on a
+// detached element so serialize_created_element can find them.
+const created_element_attr_prefix = '__velo_attr_'
+
+// is_created_element reports whether `value` is a detached element produced by
+// document.createElement.
+fn is_created_element(value Value) bool {
+	return value.kind == .object && object_property_lookup(value, created_element_tag_key).kind == .str
+}
+
+// created_attr_key returns the storage field key for a setAttribute(name, ...).
+fn created_attr_key(name string) string {
+	return created_element_attr_prefix + name
+}
+
 // serialize_created_element renders a detached element (from createElement, with
 // textContent/id/className set via ordinary property assignment) to an HTML
 // string, or none when the value is not a created element.
@@ -216,6 +231,12 @@ fn serialize_created_element(child Value) ?string {
 	}
 	if style != '' {
 		attrs += ' style="${style}"'
+	}
+	// Generic attributes set via setAttribute (data-*, href, src, ...).
+	for name, value in child.fields {
+		if name.starts_with(created_element_attr_prefix) && value.kind == .str {
+			attrs += ' ${name[created_element_attr_prefix.len..]}="${value.text}"'
+		}
 	}
 	return '<${tag}${attrs}>${text}</${tag}>'
 }

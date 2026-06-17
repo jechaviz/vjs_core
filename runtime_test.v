@@ -334,6 +334,29 @@ fn test_runtime_create_and_append_child_emits_html() {
 	assert result.ops[0].value == '<li id="first" class="row">Item</li>'
 }
 
+fn test_runtime_created_element_serializes_set_attribute() {
+	dom := DomSnapshot{
+		nodes: [
+			DomNode{
+				id:  'host'
+				tag: 'div'
+			},
+		]
+	}
+	source := 'let a = document.createElement("a");
+		a.textContent = "link";
+		a.setAttribute("href", "/next");
+		a.setAttribute("data-role", "cta");
+		document.getElementById("host").appendChild(a);'
+	result := run(source, dom, strict_policy())
+	assert result.ok
+	assert result.ops.len == 1
+	html := result.ops[0].value
+	assert html.contains('href="/next"')
+	assert html.contains('data-role="cta"')
+	assert html.contains('>link</a>')
+}
+
 fn test_runtime_created_element_serializes_style() {
 	dom := DomSnapshot{
 		nodes: [
