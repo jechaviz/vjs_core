@@ -409,6 +409,13 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 			}
 			return null_value()
 		}
+		if target.value == 'getElementById' {
+			selector := '#' + runtime.eval_expr(args[0])!.display()
+			if _ := runtime.dom.find(selector) {
+				return dom_node_value(selector)
+			}
+			return null_value()
+		}
 	}
 	if base.kind == .class_list {
 		name := runtime.eval_expr(args[0])!.display()
