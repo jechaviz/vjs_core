@@ -33,6 +33,21 @@ fn is_event_native(name string) bool {
 	return name == 'Event.noop'
 }
 
+// matchMedia stub: window.matchMedia(q) -> a MediaQueryList that never matches
+// (no live viewport), with no-op listener methods. Common in responsive scripts.
+fn media_query_list_value(query string) Value {
+	mut f := map[string]Value{}
+	f['matches'] = bool_value(false)
+	f['media'] = string_value(query)
+	f['onchange'] = null_value()
+	f['addListener'] = native_function_value('Event.noop', 0)
+	f['removeListener'] = native_function_value('Event.noop', 0)
+	f['addEventListener'] = native_function_value('Event.noop', 0)
+	f['removeEventListener'] = native_function_value('Event.noop', 0)
+	f['dispatchEvent'] = native_function_value('Event.noop', 0)
+	return object_value_with_text(f, 'MediaQueryList')
+}
+
 // AbortController stub: common in fetch code (`new AbortController()`, pass
 // .signal to fetch). The engine has no live abort propagation, so abort() and
 // the signal's listeners are no-ops and signal.aborted stays false.

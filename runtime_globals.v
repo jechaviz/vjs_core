@@ -195,6 +195,13 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 		'unescape' {
 			string_value(unescape_string(to_js_string(value)))
 		}
+		'matchMedia' {
+			mut mq := ''
+			if values.len > 0 {
+				mq = value.display()
+			}
+			media_query_list_value(mq)
+		}
 		'import' {
 			error('dynamic import requires runtime')
 		}

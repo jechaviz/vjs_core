@@ -13,7 +13,11 @@ fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 		hidden[alias] = global_binding_marker_value(alias)
 	}
 	hidden[object_identity_key] = string_value('object:global')
-	global := object_value_with_hidden({}, hidden, 'Window')
+	mut global := object_value_with_hidden({}, hidden, 'Window')
+	// Expose matchMedia on the window object so `window.matchMedia(q)` resolves to
+	// the global native function instead of falling through to Object.prototype.
+	global.fields['matchMedia'] = global_native_function('matchMedia')
+	values['matchMedia'] = global_native_function('matchMedia')
 	values['window'] = global
 	values['globalThis'] = global
 	values['this'] = global
