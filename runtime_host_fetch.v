@@ -27,6 +27,9 @@ fn (mut runtime Runtime) call_host_fetch_values(values []Value) !Value {
 		runtime.throw_value = undefined_value()
 		return runtime.settled_promise(thrown, true)
 	}
+	if url !in runtime.requested_fetches {
+		runtime.requested_fetches << url
+	}
 	response := runtime.fetches[url] or {
 		return runtime.settled_promise(error_object_value('TypeError',
 			string_value('host fetch response missing for ${url}')), true)

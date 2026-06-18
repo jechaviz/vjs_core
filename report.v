@@ -7,6 +7,9 @@ pub:
 	error       string
 	ops         []DomOp
 	diagnostics []string
+	// URLs the script passed to fetch() during the run (resolved or missing).
+	// Lets the host pre-load them and re-run to satisfy runtime-computed fetches.
+	requested_fetches []string
 }
 
 pub fn ok_result(value Value, ops []DomOp, diagnostics []string) RunResult {

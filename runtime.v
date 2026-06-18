@@ -56,6 +56,7 @@ mut:
 	promise_combinator_elements           []PromiseCombinatorElementSlot
 	promise_capabilities                  []PromiseCapability
 	promise_finally_callbacks             []PromiseFinallyCallbackSlot
+	requested_fetches                     []string
 	bound_functions                       []BoundFunctionSlot
 	function_call_stack                   []FunctionActivation
 	test262_agent_reports                 []Value
@@ -210,9 +211,19 @@ pub fn run_module_source_with_host_fetches(source string, url string, modules ma
 		return error_result(err.msg(), ['veloscript.phase=runtime'])
 	}
 	value := runtime.eval_program(program) or {
-		return error_result(err.msg(), runtime.diagnostics('runtime'))
+		return RunResult{
+			error:             err.msg()
+			diagnostics:       runtime.diagnostics('runtime')
+			requested_fetches: runtime.requested_fetches.clone()
+		}
 	}
-	return ok_result(value, runtime.ops, runtime.diagnostics('ok'))
+	return RunResult{
+		ok:                true
+		value:             value
+		ops:               runtime.ops.clone()
+		diagnostics:       runtime.diagnostics('ok')
+		requested_fetches: runtime.requested_fetches.clone()
+	}
 }
 
 fn (mut runtime Runtime) eval_program(program Program) !Value {
