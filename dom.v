@@ -25,6 +25,7 @@ pub enum DomOpKind {
 	set_style
 	set_inner_html
 	append_child
+	remove_node
 	add_event
 	timer
 }

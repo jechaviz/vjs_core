@@ -236,6 +236,11 @@ fn (mut runtime Runtime) call_dom_node_member(method string, base Value, args []
 				0)
 			return undefined_value()
 		}
+		'remove' {
+			// el.remove(): drop the element (and its subtree) from the document.
+			runtime.ops << dom_op(.remove_node, base.selector, 'remove', '', 0)
+			return undefined_value()
+		}
 		else {
 			return runtime.throw_type_error('${method} is not callable')
 		}
