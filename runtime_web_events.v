@@ -32,3 +32,28 @@ fn (mut runtime Runtime) new_event_value(name string, args []Value) Value {
 fn is_event_native(name string) bool {
 	return name == 'Event.noop'
 }
+
+// AbortController stub: common in fetch code (`new AbortController()`, pass
+// .signal to fetch). The engine has no live abort propagation, so abort() and
+// the signal's listeners are no-ops and signal.aborted stays false.
+fn is_abort_constructor(name string) bool {
+	return name == 'AbortController'
+}
+
+fn abort_signal_value() Value {
+	mut s := map[string]Value{}
+	s['aborted'] = bool_value(false)
+	s['reason'] = undefined_value()
+	s['onabort'] = undefined_value()
+	s['addEventListener'] = native_function_value('Event.noop', 0)
+	s['removeEventListener'] = native_function_value('Event.noop', 0)
+	s['dispatchEvent'] = native_function_value('Event.noop', 0)
+	return object_value_with_text(s, 'AbortSignal')
+}
+
+fn abort_controller_value() Value {
+	mut c := map[string]Value{}
+	c['signal'] = abort_signal_value()
+	c['abort'] = native_function_value('Event.noop', 0)
+	return object_value_with_text(c, 'AbortController')
+}
