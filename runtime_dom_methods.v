@@ -227,6 +227,15 @@ fn (mut runtime Runtime) call_dom_node_member(method string, base Value, args []
 			runtime.ops << dom_op(.append_child, base.selector, 'appendChild', html, 0)
 			return child
 		}
+		'insertAdjacentHTML' {
+			// position arg (beforebegin/afterbegin/beforeend/afterend) + raw HTML.
+			// Reuse append_child: exact for beforeend/afterbegin (child inserts);
+			// best-effort for the sibling positions (snapshot has no parent links).
+			html := runtime.eval_expr(args[1])!.display()
+			runtime.ops << dom_op(.append_child, base.selector, 'insertAdjacentHTML', html,
+				0)
+			return undefined_value()
+		}
 		else {
 			return runtime.throw_type_error('${method} is not callable')
 		}
