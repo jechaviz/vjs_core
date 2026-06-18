@@ -406,11 +406,34 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 	}
 	if base.kind == .class_list {
 		name := runtime.eval_expr(args[0])!.display()
+		present := if node := runtime.dom.find(base.selector) {
+			name in node.classes
+		} else {
+			false
+		}
 		match target.value {
-			'add' { runtime.ops << dom_op(.add_class, base.selector, 'class', name, 0) }
-			'remove' { runtime.ops << dom_op(.remove_class, base.selector, 'class', name, 0) }
-			'toggle' { runtime.ops << dom_op(.add_class, base.selector, 'class', name, 0) }
-			else { return error('unsupported classList.${target.value}') }
+			'add' {
+				runtime.ops << dom_op(.add_class, base.selector, 'class', name, 0)
+			}
+			'remove' {
+				runtime.ops << dom_op(.remove_class, base.selector, 'class', name, 0)
+			}
+			'toggle' {
+				// Alternate based on the element's current class set: remove if
+				// present, add if absent. Returns whether the class is now present.
+				if present {
+					runtime.ops << dom_op(.remove_class, base.selector, 'class', name, 0)
+					return bool_value(false)
+				}
+				runtime.ops << dom_op(.add_class, base.selector, 'class', name, 0)
+				return bool_value(true)
+			}
+			'contains' {
+				return bool_value(present)
+			}
+			else {
+				return error('unsupported classList.${target.value}')
+			}
 		}
 
 		return null_value()
