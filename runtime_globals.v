@@ -6,7 +6,7 @@ fn is_global_builtin(name string) bool {
 	}
 	return match name {
 		'Function', 'Object', 'Array', 'Symbol', 'Boolean', 'Date', 'RegExp', 'Iterator', 'Proxy',
-		'setTimeout', 'fetch', 'import', 'eval' {
+		'setTimeout', 'setInterval', 'fetch', 'import', 'eval' {
 			true
 		}
 		else {
@@ -52,7 +52,7 @@ fn (mut runtime Runtime) call_global_builtin(name string, args []Expr) !Value {
 	if name == 'import' {
 		return runtime.dynamic_import_promise(runtime.eval_argument_values(args)!)
 	}
-	if name == 'setTimeout' {
+	if name == 'setTimeout' || name == 'setInterval' {
 		return runtime.call_global_set_timeout_values(runtime.eval_argument_values(args)!)
 	}
 	if name == 'fetch' {

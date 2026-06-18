@@ -14,7 +14,7 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	if target.kind == .optional_index {
 		return runtime.call_index_member_optional_base(target, expr.args[1..])!
 	}
-	if target.kind == .identifier && target.value == 'setTimeout' {
+	if target.kind == .identifier && (target.value == 'setTimeout' || target.value == 'setInterval') {
 		return runtime.call_set_timeout(expr.args[1..])!
 	}
 	if runtime.policy.test262_harness_accelerators && target.kind == .identifier

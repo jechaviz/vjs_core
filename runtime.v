@@ -260,6 +260,11 @@ fn (mut runtime Runtime) eval_program(program Program) !Value {
 			return error('uncaught ${runtime.throw_value.display()}')
 		}
 	}
+	// Drain pending macrotasks (setTimeout/setInterval callbacks) the script queued
+	// so their DOM effects apply. Normal page scripts have no test262 "done"
+	// sentinel that would otherwise trigger this; the jobs<1024 bound in the drain
+	// keeps re-arming intervals from looping forever.
+	runtime.drain_test262_agent_timers()!
 	runtime.dispose_scope_resources(0)!
 	if runtime.throwing {
 		return error('uncaught ${runtime.throw_value.display()}')
