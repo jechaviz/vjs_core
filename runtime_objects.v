@@ -431,6 +431,17 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 			'contains' {
 				return bool_value(present)
 			}
+			'replace' {
+				// classList.replace(old, new): swap old->new if present. Returns
+				// whether the replacement happened (old token existed).
+				new_name := runtime.eval_expr(args[1])!.display()
+				if present {
+					runtime.ops << dom_op(.remove_class, base.selector, 'class', name, 0)
+					runtime.ops << dom_op(.add_class, base.selector, 'class', new_name, 0)
+					return bool_value(true)
+				}
+				return bool_value(false)
+			}
 			else {
 				return error('unsupported classList.${target.value}')
 			}
