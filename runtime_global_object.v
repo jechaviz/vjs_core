@@ -381,6 +381,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'setInterval':          global_native_function('setInterval')
 		'getComputedStyle':     global_native_function('getComputedStyle')
 		'queueMicrotask':       global_native_function('queueMicrotask')
+		'structuredClone':      global_native_function('structuredClone')
 		'fetch':                global_native_function('fetch')
 		'import':               global_native_function('import')
 		'eval':                 global_native_function('eval')

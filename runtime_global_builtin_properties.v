@@ -66,6 +66,7 @@ const global_builtin_property_names = [
 	'setInterval',
 	'getComputedStyle',
 	'queueMicrotask',
+	'structuredClone',
 	'fetch',
 	'import',
 	'eval',

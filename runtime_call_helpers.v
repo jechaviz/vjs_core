@@ -43,6 +43,47 @@ fn (mut runtime Runtime) call_queue_microtask(args []Expr) !Value {
 	return undefined_value()
 }
 
+// deep_clone_value recursively copies plain objects/arrays/primitives for
+// structuredClone. Functions/symbols can't be cloned (return undefined,
+// best-effort instead of throwing DataCloneError). Depth-capped against cycles.
+fn deep_clone_value(v Value, depth int) Value {
+	if depth > 64 {
+		return undefined_value()
+	}
+	match v.kind {
+		.object {
+			mut f := map[string]Value{}
+			for k, val in v.fields {
+				f[k] = deep_clone_value(val, depth + 1)
+			}
+			return object_value(f)
+		}
+		.array {
+			mut items := []Value{cap: v.items.len}
+			for it in v.items {
+				items << deep_clone_value(it, depth + 1)
+			}
+			return array_value(items)
+		}
+		.func, .native_func, .symbol {
+			return undefined_value()
+		}
+		else {
+			return v
+		}
+	}
+}
+
+// call_structured_clone implements structuredClone(value): a deep copy of plain
+// data (objects, arrays, primitives).
+fn (mut runtime Runtime) call_structured_clone(args []Expr) !Value {
+	values := runtime.eval_argument_values(args)!
+	if values.len == 0 {
+		return undefined_value()
+	}
+	return deep_clone_value(values[0], 0)
+}
+
 // call_get_computed_style implements getComputedStyle(el): returns a style handle
 // for the element so getPropertyValue / camelCase reads resolve against its
 // snapshot inline style (best available approximation of computed values).
