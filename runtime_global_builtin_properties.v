@@ -64,6 +64,7 @@ const global_builtin_property_names = [
 	'unescape',
 	'setTimeout',
 	'setInterval',
+	'getComputedStyle',
 	'fetch',
 	'import',
 	'eval',

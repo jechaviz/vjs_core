@@ -379,6 +379,7 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'unescape':             global_native_function('unescape')
 		'setTimeout':           global_native_function('setTimeout')
 		'setInterval':          global_native_function('setInterval')
+		'getComputedStyle':     global_native_function('getComputedStyle')
 		'fetch':                global_native_function('fetch')
 		'import':               global_native_function('import')
 		'eval':                 global_native_function('eval')

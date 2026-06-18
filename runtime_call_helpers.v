@@ -28,6 +28,20 @@ fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
 	return runtime.call_global_set_timeout_values(runtime.eval_argument_values(args)!)
 }
 
+// call_get_computed_style implements getComputedStyle(el): returns a style handle
+// for the element so getPropertyValue / camelCase reads resolve against its
+// snapshot inline style (best available approximation of computed values).
+fn (mut runtime Runtime) call_get_computed_style(args []Expr) !Value {
+	if args.len == 0 {
+		return dom_style_value('')
+	}
+	el := runtime.eval_expr(args[0])!
+	if el.kind == .dom_node {
+		return dom_style_value(el.selector)
+	}
+	return dom_style_value('')
+}
+
 fn (mut runtime Runtime) call_super_constructor(args []Expr) !Value {
 	parent := runtime.lookup('super')!
 	this_value := runtime.live_identity_value(runtime.lookup('this')!)
