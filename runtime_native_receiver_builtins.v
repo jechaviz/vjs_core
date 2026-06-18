@@ -4,6 +4,9 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	if is_host_fetch_response_native(func.text) {
 		return runtime.call_host_fetch_response_native(func, this_arg)
 	}
+	if is_observer_native(func.text) {
+		return runtime.call_observer_native(func.text)
+	}
 	if is_function_prototype_native(func.text) {
 		name := func.text.all_after('Function.prototype.')
 		return match name {

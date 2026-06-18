@@ -57,6 +57,10 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		if name == 'BigInt' {
 			return runtime.throw_type_error('BigInt is not a constructor')
 		}
+		if is_observer_constructor(name) {
+			runtime.eval_argument_values(target.args[1..])! // run arg side effects, ignore
+			return noop_observer_value()
+		}
 		if is_global_object_array_constructor(name) {
 			return runtime.call_global_builtin(name, target.args[1..])
 		}
