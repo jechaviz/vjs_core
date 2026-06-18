@@ -438,6 +438,31 @@ fn (mut runtime Runtime) call_member_with_mode(target Expr, args []Expr, optiona
 
 		return null_value()
 	}
+	if base.kind == .dom_style {
+		match target.value {
+			'setProperty' {
+				prop := runtime.eval_expr(args[0])!.display()
+				val := if args.len > 1 { runtime.eval_expr(args[1])!.display() } else { '' }
+				runtime.ops << dom_op(.set_style, base.selector, css_property_name(prop),
+					val, 0)
+				return undefined_value()
+			}
+			'removeProperty' {
+				prop := runtime.eval_expr(args[0])!.display()
+				old := runtime.dom_style_property(base.selector, prop)
+				runtime.ops << dom_op(.set_style, base.selector, css_property_name(prop),
+					'', 0)
+				return string_value(old)
+			}
+			'getPropertyValue' {
+				prop := runtime.eval_expr(args[0])!.display()
+				return string_value(runtime.dom_style_property(base.selector, prop))
+			}
+			else {
+				return error('unsupported style.${target.value}')
+			}
+		}
+	}
 	if base.kind == .object {
 		if is_created_element(base) {
 			res := runtime.call_created_element_member(target, base, args)!
