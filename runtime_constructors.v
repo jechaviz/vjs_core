@@ -166,6 +166,24 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 }
 
 fn (mut runtime Runtime) new_identifier_target(name string) !Value {
+	// Web API constructors used without parens (`new URL`); mirror the
+	// argument-bearing routing in new_call_target so they reach the stubs
+	// instead of the generic "new target is not a constructor".
+	if is_observer_constructor(name) {
+		return noop_observer_value()
+	}
+	if is_event_constructor(name) {
+		return runtime.new_event_value(name, []Value{})
+	}
+	if is_abort_constructor(name) {
+		return abort_controller_value()
+	}
+	if is_text_codec_constructor(name) {
+		return text_codec_value(name)
+	}
+	if is_url_constructor(name) {
+		return runtime.new_url_like(name, []Value{})!
+	}
 	if is_global_object_array_constructor(name) {
 		return runtime.call_global_builtin(name, []Expr{})
 	}

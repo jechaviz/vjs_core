@@ -64,6 +64,7 @@ const global_builtin_property_names = [
 	'unescape',
 	'setTimeout',
 	'setInterval',
+	'matchMedia',
 	'getComputedStyle',
 	'queueMicrotask',
 	'structuredClone',
@@ -82,7 +83,7 @@ const global_builtin_property_names = [
 const global_readonly_constant_property_names = ['Infinity', 'NaN', 'undefined']
 
 fn is_global_builtin_property_name(name string) bool {
-	return name in global_builtin_property_names
+	return name in global_builtin_property_names || is_web_platform_constructor_name(name)
 }
 
 fn is_readonly_global_constant_property_name(name string) bool {
@@ -122,6 +123,12 @@ fn append_global_builtin_property_names_indexed(base Value, mut keys []string, m
 		return
 	}
 	for key in global_builtin_property_names {
+		if lazy_own_property_deleted(base, key) {
+			continue
+		}
+		append_unique_property_key(mut keys, key, mut index)
+	}
+	for key in web_platform_constructor_names {
 		if lazy_own_property_deleted(base, key) {
 			continue
 		}

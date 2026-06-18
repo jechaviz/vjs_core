@@ -13,10 +13,11 @@ fn builtin_global_scope_values(dom DomSnapshot) map[string]Value {
 		hidden[alias] = global_binding_marker_value(alias)
 	}
 	hidden[object_identity_key] = string_value('object:global')
-	mut global := object_value_with_hidden({}, hidden, 'Window')
-	// Expose matchMedia on the window object so `window.matchMedia(q)` resolves to
-	// the global native function instead of falling through to Object.prototype.
-	global.fields['matchMedia'] = global_native_function('matchMedia')
+	global := object_value_with_hidden({}, hidden, 'Window')
+	// matchMedia is registered as a global binding value (consumed by the lazy
+	// builtin-property path, see global_builtin_property_names) rather than a
+	// real field, so `window.matchMedia(q)` resolves to the native function
+	// while staying non-enumerable like the other global functions.
 	values['matchMedia'] = global_native_function('matchMedia')
 	values['window'] = global
 	values['globalThis'] = global
@@ -319,7 +320,7 @@ fn descriptor_has_own_value(descriptor Value) bool {
 }
 
 fn builtin_global_values(dom DomSnapshot) map[string]Value {
-	return {
+	mut values := {
 		'document':             builtin_document_object(dom)
 		'Function':             builtin_function_object()
 		'Object':               builtin_object_object()
@@ -397,6 +398,15 @@ fn builtin_global_values(dom DomSnapshot) map[string]Value {
 		'false':                bool_value(false)
 		'$262':                 builtin_262_object()
 	}
+	// Web API constructors (URL, *Observer, Event, AbortController, ...) are
+	// dispatched by name in new_call_target but were never bound as globals, so
+	// feature-detect (`typeof URL`, `'URL' in window`) failed. Register them as
+	// native function values so detection passes; `new X()` still routes to the
+	// stubs and a bare `X()` throws "requires 'new'".
+	for name in web_platform_constructor_names {
+		values[name] = web_platform_constructor_global_value(name)
+	}
+	return values
 }
 
 fn builtin_document_object(dom DomSnapshot) Value {
