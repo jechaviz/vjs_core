@@ -72,6 +72,9 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 			runtime.eval_argument_values(target.args[1..])! // run arg side effects, ignore
 			return text_codec_value(name)
 		}
+		if is_url_constructor(name) {
+			return runtime.new_url_like(name, runtime.eval_argument_values(target.args[1..])!)!
+		}
 		if is_global_object_array_constructor(name) {
 			return runtime.call_global_builtin(name, target.args[1..])
 		}
