@@ -21,6 +21,7 @@ pub enum ValueKind {
 	dom_node
 	class_list
 	dom_style
+	dom_dataset
 }
 
 pub struct Value {
@@ -481,6 +482,13 @@ pub fn class_list_value(selector string) Value {
 pub fn dom_style_value(selector string) Value {
 	return Value{
 		kind:     .dom_style
+		selector: selector
+	}
+}
+
+pub fn dom_dataset_value(selector string) Value {
+	return Value{
+		kind:     .dom_dataset
 		selector: selector
 	}
 }

@@ -300,7 +300,7 @@ fn json_value_can_have_to_json(value Value) bool {
 
 fn (mut runtime Runtime) json_encode(value Value, in_array bool, context JsonStringifyContext, depth int) !string {
 	return match value.kind {
-		.undefined, .func, .native_func, .symbol, .dom_node, .class_list, .dom_style {
+		.undefined, .func, .native_func, .symbol, .dom_node, .class_list, .dom_style, .dom_dataset {
 			if in_array {
 				'null'
 			} else {

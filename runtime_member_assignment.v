@@ -90,6 +90,11 @@ fn (mut runtime Runtime) assign_direct_member(target Expr, value Value) !MemberA
 			value.display(), 0)
 		return handled_member_assign(value)
 	}
+	if base.kind == .dom_dataset {
+		runtime.ops << dom_op(.set_attr, base.selector, dataset_attr_name(target.value),
+			value.display(), 0)
+		return handled_member_assign(value)
+	}
 	return unhandled_member_assign()
 }
 

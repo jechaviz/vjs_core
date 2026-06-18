@@ -91,6 +91,9 @@ pub fn (value Value) display() string {
 		.dom_style {
 			'[style ${value.selector}]'
 		}
+		.dom_dataset {
+			'[dataset ${value.selector}]'
+		}
 	}
 }
 

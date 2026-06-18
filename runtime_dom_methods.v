@@ -124,6 +124,9 @@ fn (runtime Runtime) read_dom_node_member(selector string, name string) Value {
 		'style' {
 			return dom_style_value(selector)
 		}
+		'dataset' {
+			return dom_dataset_value(selector)
+		}
 		'textContent' {
 			node := runtime.dom.find(selector) or { return undefined_value() }
 			return string_value(node.text)
@@ -174,6 +177,18 @@ fn (runtime Runtime) dom_style_property(selector string, js_name string) string 
 		}
 	}
 	return ''
+}
+
+// dom_dataset_property reads el.dataset.<jsName> from the element's snapshot,
+// mapping the camelCase JS key to its data-* attribute (fooBar -> data-foo-bar).
+fn (runtime Runtime) dom_dataset_property(selector string, js_name string) string {
+	node := runtime.dom.find(selector) or { return '' }
+	return node.attrs['data-${css_property_name(js_name)}'] or { '' }
+}
+
+// dataset_attr_name maps a dataset JS key to its data-* attribute name.
+fn dataset_attr_name(js_name string) string {
+	return 'data-${css_property_name(js_name)}'
 }
 
 // call_dom_node_member dispatches method calls on a DOM element value
