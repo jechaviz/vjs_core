@@ -241,6 +241,14 @@ fn (mut runtime Runtime) call_dom_node_member(method string, base Value, args []
 			runtime.ops << dom_op(.remove_node, base.selector, 'remove', '', 0)
 			return undefined_value()
 		}
+		'removeChild' {
+			// parent.removeChild(child): detach the child by its own selector.
+			child := runtime.eval_expr(args[0])!
+			if child.kind == .dom_node {
+				runtime.ops << dom_op(.remove_node, child.selector, 'removeChild', '', 0)
+			}
+			return child
+		}
 		else {
 			return runtime.throw_type_error('${method} is not callable')
 		}
