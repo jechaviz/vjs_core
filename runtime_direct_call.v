@@ -20,6 +20,9 @@ fn (mut runtime Runtime) call(expr Expr) !Value {
 	if target.kind == .identifier && target.value == 'getComputedStyle' {
 		return runtime.call_get_computed_style(expr.args[1..])!
 	}
+	if target.kind == .identifier && target.value == 'queueMicrotask' {
+		return runtime.call_queue_microtask(expr.args[1..])!
+	}
 	if runtime.policy.test262_harness_accelerators && target.kind == .identifier
 		&& target.value == 'getWellKnownIntrinsicObject' {
 		return runtime.call_test262_well_known_intrinsic(expr.args[1..])

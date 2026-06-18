@@ -28,6 +28,21 @@ fn (mut runtime Runtime) call_set_timeout(args []Expr) !Value {
 	return runtime.call_global_set_timeout_values(runtime.eval_argument_values(args)!)
 }
 
+// call_queue_microtask implements queueMicrotask(cb): schedule the callback so it
+// runs when the macro/microtask queue is drained (end of program / before the
+// test262 done sentinel), reusing the timer queue. No-op if cb isn't callable.
+fn (mut runtime Runtime) call_queue_microtask(args []Expr) !Value {
+	values := runtime.eval_argument_values(args)!
+	cb := if values.len > 0 { values[0] } else { undefined_value() }
+	if is_callable(cb) {
+		runtime.test262_agent_push_timer(Test262AgentTimer{
+			callback: cb
+			delay_ms: 0
+		})
+	}
+	return undefined_value()
+}
+
 // call_get_computed_style implements getComputedStyle(el): returns a style handle
 // for the element so getPropertyValue / camelCase reads resolve against its
 // snapshot inline style (best available approximation of computed values).
