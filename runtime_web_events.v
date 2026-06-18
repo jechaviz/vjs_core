@@ -57,3 +57,44 @@ fn abort_controller_value() Value {
 	c['abort'] = native_function_value('Event.noop', 0)
 	return object_value_with_text(c, 'AbortController')
 }
+
+// TextEncoder/TextDecoder: real UTF-8 codec. encode(str) -> array of byte
+// numbers; decode(bytes) -> string. Common in scripts that hash/serialize text.
+fn is_text_codec_constructor(name string) bool {
+	return name == 'TextEncoder' || name == 'TextDecoder'
+}
+
+fn text_codec_value(name string) Value {
+	mut f := map[string]Value{}
+	f['encoding'] = string_value('utf-8')
+	if name == 'TextEncoder' {
+		f['encode'] = native_function_value('TextEncoder.encode', 1)
+		return object_value_with_text(f, 'TextEncoder')
+	}
+	f['decode'] = native_function_value('TextDecoder.decode', 1)
+	return object_value_with_text(f, 'TextDecoder')
+}
+
+fn is_text_codec_native(name string) bool {
+	return name == 'TextEncoder.encode' || name == 'TextDecoder.decode'
+}
+
+fn (mut runtime Runtime) call_text_codec_native(name string, args []Value) !Value {
+	if name == 'TextEncoder.encode' {
+		s := if args.len > 0 { runtime.to_js_string_value(args[0]) or { '' } } else { '' }
+		mut items := []Value{cap: s.len}
+		for b in s.bytes() {
+			items << number_value(f64(b))
+		}
+		return array_value(items)
+	}
+	// TextDecoder.decode(bytes)
+	if args.len > 0 && args[0].kind == .array {
+		mut bytes := []u8{cap: args[0].items.len}
+		for it in args[0].items {
+			bytes << u8(int(to_number(it)) & 0xff)
+		}
+		return string_value(bytes.bytestr())
+	}
+	return string_value('')
+}
