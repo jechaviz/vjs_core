@@ -10,6 +10,9 @@ fn (mut runtime Runtime) call_native_function_values_with_this(func Value, args 
 	if is_event_native(func.text) {
 		return undefined_value()
 	}
+	if is_browser_api_native(func.text) {
+		return call_browser_api_native(func.text, args)
+	}
 	if is_text_codec_native(func.text) {
 		return runtime.call_text_codec_native(func.text, args)!
 	}

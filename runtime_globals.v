@@ -202,6 +202,24 @@ fn call_global_builtin_values(name string, values []Value) !Value {
 			}
 			media_query_list_value(mq)
 		}
+		'btoa' {
+			string_value(browser_btoa(to_js_string(value)))
+		}
+		'atob' {
+			string_value(browser_atob(to_js_string(value)))
+		}
+		'requestAnimationFrame' {
+			number_value(0)
+		}
+		'clearTimeout', 'clearInterval', 'cancelAnimationFrame', 'alert' {
+			undefined_value()
+		}
+		'confirm' {
+			bool_value(false)
+		}
+		'prompt' {
+			null_value()
+		}
 		'import' {
 			error('dynamic import requires runtime')
 		}
