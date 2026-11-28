@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 struct ArrayAtRabFastValue {
 	defined bool
 	value   int
@@ -77,7 +79,7 @@ fn array_at_rab_view_length(values []int, offset int, declared_len int, fixed bo
 		}
 		return declared_len
 	}
-	return max_int(values.len - offset, 0)
+	return vnum.max_int(values.len - offset, 0)
 }
 
 fn array_at_rab_expect(values []int, offset int, declared_len int, fixed bool, index int, expected int) ! {

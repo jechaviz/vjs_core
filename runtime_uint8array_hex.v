@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 const base64_alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 const base64_url_alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 const uint8_decode_unbounded = int(0x3fffffff)
@@ -274,7 +276,7 @@ fn (mut runtime Runtime) uint8_array_write_decoded_bytes(base Value, decoded []V
 	} else {
 		items = base.items.clone()
 	}
-	limit := min_int(decoded.len, items.len)
+	limit := vnum.min_int(decoded.len, items.len)
 	mut hidden := base.hidden.clone()
 	for index in 0 .. limit {
 		items[index] = decoded[index]

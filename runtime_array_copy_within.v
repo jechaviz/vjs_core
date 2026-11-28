@@ -1,6 +1,7 @@
 module vjs_core
 
 import math
+import vnum
 
 fn (mut runtime Runtime) array_copy_within(target Expr, base Value, args []Expr) !Value {
 	receiver_name := if target.args.len > 0 && target.args[0].kind == .identifier {
@@ -51,11 +52,11 @@ fn (mut runtime Runtime) array_copy_within_values_named(receiver_name string, re
 		receiver
 	}
 	effective_length := array_logical_length(effective_receiver)
-	truncated_len := min_int(effective_receiver.items.len, effective_length)
+	truncated_len := vnum.min_int(effective_receiver.items.len, effective_length)
 	copy_receiver := array_value_preserve_metadata_with_length(effective_receiver,
 		effective_receiver.items[..truncated_len], effective_length)
 	final := runtime.array_copy_within_index(values, 2, length, length, true)!
-	count := min_int(final - from, length - to)
+	count := vnum.min_int(final - from, length - to)
 	if count <= 0 {
 		return copy_receiver
 	}
@@ -66,7 +67,7 @@ fn (mut runtime Runtime) array_copy_within_values_named(receiver_name string, re
 	} else {
 		runtime.copy_array_items_forward(copy_receiver, mut items, mut holes, from, to, count)!
 	}
-	result_length := max_int(array_logical_length(copy_receiver), items.len)
+	result_length := vnum.max_int(array_logical_length(copy_receiver), items.len)
 	base := array_value_preserve_metadata_with_length(copy_receiver, items, result_length)
 	return array_value_with_holes(base, holes)
 }

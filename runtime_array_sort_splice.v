@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 fn (mut runtime Runtime) array_callback(args []Expr) !Value {
 	if args.len == 0 {
 		return runtime.throw_type_error('array callback required')
@@ -152,7 +154,7 @@ fn (mut runtime Runtime) array_sort_default_key_value(value Value) !string {
 fn array_sort_default_key_less(left string, right string) bool {
 	left_units := utf16_code_units(left)
 	right_units := utf16_code_units(right)
-	limit := min_int(left_units.len, right_units.len)
+	limit := vnum.min_int(left_units.len, right_units.len)
 	for index in 0 .. limit {
 		if left_units[index] < right_units[index] {
 			return true

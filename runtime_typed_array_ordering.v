@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 fn (mut runtime Runtime) typed_array_to_reversed_values(base Value) !Value {
 	runtime.typed_array_validate_read_target(base, 'TypedArray.prototype.toReversed')!
 	if runtime.throwing {
@@ -190,8 +192,8 @@ fn (mut runtime Runtime) sort_typed_array_items(mut items []Value, comparator Va
 	for width < items.len {
 		mut left := 0
 		for left < items.len {
-			mid := min_int(left + width, items.len)
-			right := min_int(left + width + width, items.len)
+			mid := vnum.min_int(left + width, items.len)
+			right := vnum.min_int(left + width + width, items.len)
 			runtime.merge_typed_array_sort_run(items, mut scratch, left, mid, right, comparator)!
 			if runtime.throwing {
 				return

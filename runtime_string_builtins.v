@@ -2,6 +2,7 @@ module vjs_core
 
 import math
 import strings
+import vnum
 
 fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr) !Value {
 	if is_string_html_method(name) {
@@ -121,7 +122,7 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			}
 			filler := runtime.string_pad_filler(args)!
 			if target_len > string_utf16_len(base.text) && filler != '' {
-				runtime.guard_string_product_bytes(max_int(1, filler.len), target_len,
+				runtime.guard_string_product_bytes(vnum.max_int(1, filler.len), target_len,
 					'String.prototype.padStart')!
 			}
 			return string_value(pad_string(base.text, target_len, filler, true))
@@ -134,7 +135,7 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 			}
 			filler := runtime.string_pad_filler(args)!
 			if target_len > string_utf16_len(base.text) && filler != '' {
-				runtime.guard_string_product_bytes(max_int(1, filler.len), target_len,
+				runtime.guard_string_product_bytes(vnum.max_int(1, filler.len), target_len,
 					'String.prototype.padEnd')!
 			}
 			return string_value(pad_string(base.text, target_len, filler, false))
@@ -157,7 +158,7 @@ fn (mut runtime Runtime) call_string_member(name string, base Value, args []Expr
 		'concat' {
 			values := runtime.eval_argument_values(args)!
 			mut out := strings.new_builder(runtime_saturating_product(values.len + 1,
-				max_int(base.text.len, 4), runtime_join_builder_max_capacity))
+				vnum.max_int(base.text.len, 4), runtime_join_builder_max_capacity))
 			out.write_string(base.text)
 			mut total_len := base.text.len
 			for value in values {

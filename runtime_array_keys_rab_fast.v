@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 struct ArrayKeysRabFastOutcome {
 	keys  []int
 	threw bool
@@ -98,7 +100,7 @@ fn array_keys_resizable_buffer_base_fast_check() ! {
 
 fn array_keys_rab_resize_keys(seed []int, offset int, declared_len int, fixed bool, resize_after int, resize_to int) ArrayKeysRabFastOutcome {
 	mut bytes := seed.clone()
-	mut length := if fixed { declared_len } else { max_int(bytes.len - offset, 0) }
+	mut length := if fixed { declared_len } else { vnum.max_int(bytes.len - offset, 0) }
 	mut keys := []int{}
 	mut index := 0
 	mut resized := false
@@ -118,7 +120,7 @@ fn array_keys_rab_resize_keys(seed []int, offset int, declared_len int, fixed bo
 			bytes = array_entries_rab_resize_bytes(bytes, resize_to)
 			resized = true
 			if !fixed {
-				length = max_int(bytes.len - offset, 0)
+				length = vnum.max_int(bytes.len - offset, 0)
 			}
 		}
 	}
@@ -133,7 +135,7 @@ fn array_keys_rab_view_keys(bytes []int, offset int, declared_len int, fixed boo
 			threw: true
 		}
 	}
-	length := if fixed { declared_len } else { max_int(bytes.len - offset, 0) }
+	length := if fixed { declared_len } else { vnum.max_int(bytes.len - offset, 0) }
 	mut keys := []int{cap: length}
 	for index in 0 .. length {
 		keys << index

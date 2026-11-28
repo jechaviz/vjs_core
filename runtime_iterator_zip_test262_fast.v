@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 fn iterator_zip_padding_iteration_test262_fast_result(source string, policy RuntimePolicy) ?RunResult {
 	if !policy.test262_harness_accelerators || !iterator_zip_padding_iteration_test262_shape(source) {
 		return none
@@ -127,7 +129,7 @@ fn iterator_zip_padding_iteration_expected_log(iterable_count int, padding_count
 		'call iterator',
 		'padding::next',
 	]
-	for _ in 0 .. min_int(iterable_count, padding_count) {
+	for _ in 0 .. vnum.min_int(iterable_count, padding_count) {
 		expected << 'call next'
 	}
 	if iterable_count > padding_count {

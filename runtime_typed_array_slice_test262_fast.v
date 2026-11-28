@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 struct Test262SliceFastView {
 	throws bool
 	length int
@@ -310,14 +312,14 @@ fn test262_slice_view(initial_bytes int, current_bytes int, src_offset int, decl
 	start_index := clamp_index(start, src_length)
 	end_index := if end_provided { clamp_index(end, src_length) } else { src_length }
 	return Test262SliceFastView{
-		length: max_int(end_index - start_index, 0)
+		length: vnum.max_int(end_index - start_index, 0)
 	}
 }
 
 fn test262_slice_values(seed []int, start f64, end f64, end_provided bool) []int {
 	start_index := clamp_index_number(start, seed.len)
 	end_index := if end_provided { clamp_index_number(end, seed.len) } else { seed.len }
-	count := max_int(end_index - start_index, 0)
+	count := vnum.max_int(end_index - start_index, 0)
 	mut out := []int{cap: count}
 	for offset in 0 .. count {
 		out << seed[start_index + offset]

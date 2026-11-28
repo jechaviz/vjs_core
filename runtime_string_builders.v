@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 const runtime_join_builder_max_capacity = 1048576
 
 fn runtime_join_builder_capacity(length int, separator_len int, budget int) int {
@@ -12,7 +14,7 @@ fn runtime_join_builder_capacity(length int, separator_len int, budget int) int 
 	}
 	mut cap := runtime_saturating_product(length, unit, runtime_join_builder_max_capacity)
 	if budget > 0 {
-		cap = min_int(cap, min_int(budget, runtime_join_builder_max_capacity))
+		cap = vnum.min_int(cap, vnum.min_int(budget, runtime_join_builder_max_capacity))
 	}
 	return cap
 }

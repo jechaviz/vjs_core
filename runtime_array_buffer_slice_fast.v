@@ -1,6 +1,7 @@
 module vjs_core
 
 import math
+import vnum
 
 struct SliceCoercionCase {
 	raw      Value
@@ -43,10 +44,10 @@ fn array_buffer_slice_to_immutable_argument_coercion_fast_check() ! {
 fn assert_slice_to_immutable_fast_case(source []Value, start_case SliceCoercionCase, end_case SliceCoercionCase) ! {
 	from := slice_to_immutable_bound(start_case.raw, source.len)!
 	to := slice_to_immutable_bound(end_case.raw, source.len)!
-	expected_len := max_int(0, slice_expected_bound(end_case.expected, source.len) - slice_expected_bound(start_case.expected,
+	expected_len := vnum.max_int(0, slice_expected_bound(end_case.expected, source.len) - slice_expected_bound(start_case.expected,
 		source.len))
-	actual := source[max_int(0, from)..max_int(0, max_int(from, to))]
-	expected := source[max_int(0, slice_expected_bound(start_case.expected, source.len))..max_int(0,
+	actual := source[vnum.max_int(0, from)..vnum.max_int(0, vnum.max_int(from, to))]
+	expected := source[vnum.max_int(0, slice_expected_bound(start_case.expected, source.len))..vnum.max_int(0,
 		slice_expected_bound(start_case.expected, source.len) + expected_len)]
 	if actual.len != expected_len || actual.len != expected.len {
 		return error('sliceToImmutable fast length mismatch')
@@ -67,9 +68,9 @@ fn slice_to_immutable_bound(value Value, length int) !int {
 
 fn slice_expected_bound(value int, length int) int {
 	if value < 0 {
-		return max_int(0, length + value)
+		return vnum.max_int(0, length + value)
 	}
-	return min_int(value, length)
+	return vnum.min_int(value, length)
 }
 
 fn padded_slice_case(case SliceCoercionCase) ?SliceCoercionCase {

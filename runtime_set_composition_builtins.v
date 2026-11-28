@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 struct SetLikeRecord {
 	items  []Value
 	source Value
@@ -430,7 +432,7 @@ fn set_union_items(left []Value, right []Value) []Value {
 }
 
 fn set_intersection_items(left []Value, right []Value) []Value {
-	mut items := []Value{cap: runtime_collection_result_initial_capacity(min_int(left.len,
+	mut items := []Value{cap: runtime_collection_result_initial_capacity(vnum.min_int(left.len,
 		right.len))}
 	for item in left {
 		if set_index(right, item) >= 0 {

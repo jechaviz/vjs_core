@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 struct ArrayEntriesRabFastOutcome {
 	entries [][]int
 	threw   bool
@@ -149,7 +151,7 @@ fn array_entries_shrink_mid_iteration_fast_check() ! {
 
 fn array_entries_rab_resize_entries(seed []int, offset int, declared_len int, fixed bool, resize_after int, resize_to int) ArrayEntriesRabFastOutcome {
 	mut bytes := seed.clone()
-	initial_available := max_int(bytes.len - offset, 0)
+	initial_available := vnum.max_int(bytes.len - offset, 0)
 	mut length := if fixed { declared_len } else { initial_available }
 	mut entries := [][]int{}
 	mut index := 0
@@ -168,7 +170,7 @@ fn array_entries_rab_resize_entries(seed []int, offset int, declared_len int, fi
 			bytes = array_entries_rab_resize_bytes(bytes, resize_to)
 			resized = true
 			if !fixed {
-				length = max_int(bytes.len - offset, 0)
+				length = vnum.max_int(bytes.len - offset, 0)
 			}
 		}
 	}
@@ -183,7 +185,7 @@ fn array_entries_rab_view_values(bytes []int, offset int, declared_len int, fixe
 			threw: true
 		}
 	}
-	length := if fixed { declared_len } else { max_int(bytes.len - offset, 0) }
+	length := if fixed { declared_len } else { vnum.max_int(bytes.len - offset, 0) }
 	mut entries := [][]int{}
 	for index in 0 .. length {
 		entries << [index, bytes[offset + index]]

@@ -1,12 +1,14 @@
 module vjs_core
 
+import vnum
+
 const runtime_collection_result_initial_capacity_limit = 256
 
 fn runtime_collection_result_initial_capacity(length int) int {
 	if length <= 0 {
 		return 0
 	}
-	return min_int(length, runtime_collection_result_initial_capacity_limit)
+	return vnum.min_int(length, runtime_collection_result_initial_capacity_limit)
 }
 
 fn runtime_collection_source_initial_capacity(source Value) int {

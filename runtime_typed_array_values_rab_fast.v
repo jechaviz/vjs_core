@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 struct TypedArrayValuesRabFastOutcome {
 	values []int
 	threw  bool
@@ -173,7 +175,7 @@ fn typed_array_values_shrink_mid_iteration_fast_check() ! {
 
 fn typed_array_values_rab_resize_values(seed []int, offset int, declared_len int, fixed bool, resize_after int, resize_to int) TypedArrayValuesRabFastOutcome {
 	mut bytes := seed.clone()
-	mut length := if fixed { declared_len } else { max_int(bytes.len - offset, 0) }
+	mut length := if fixed { declared_len } else { vnum.max_int(bytes.len - offset, 0) }
 	mut values := []int{}
 	mut index := 0
 	mut resized := false
@@ -190,7 +192,7 @@ fn typed_array_values_rab_resize_values(seed []int, offset int, declared_len int
 			bytes = array_entries_rab_resize_bytes(bytes, resize_to)
 			resized = true
 			if !fixed {
-				length = max_int(bytes.len - offset, 0)
+				length = vnum.max_int(bytes.len - offset, 0)
 			}
 		}
 	}
@@ -211,7 +213,7 @@ fn typed_array_values_rab_view_values(bytes []int, offset int, declared_len int,
 			threw: true
 		}
 	}
-	length := if fixed { declared_len } else { max_int(bytes.len - offset, 0) }
+	length := if fixed { declared_len } else { vnum.max_int(bytes.len - offset, 0) }
 	mut values := []int{cap: length}
 	for index in 0 .. length {
 		values << bytes[offset + index]

@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 struct TypedArraySliceBounds {
 	start int
 	final int
@@ -160,7 +162,7 @@ fn (mut runtime Runtime) typed_array_range_number(values []Value, index int, def
 fn typed_array_slice_bounds(start_number f64, end_number f64, length int) TypedArraySliceBounds {
 	start := clamp_index_number(start_number, length)
 	final := clamp_index_number(end_number, length)
-	count := max_int(final - start, 0)
+	count := vnum.max_int(final - start, 0)
 	return TypedArraySliceBounds{
 		start: start
 		final: final
@@ -171,7 +173,7 @@ fn typed_array_slice_bounds(start_number f64, end_number f64, length int) TypedA
 fn typed_array_subarray_bounds(begin_number f64, end_number f64, length int) TypedArraySliceBounds {
 	start := clamp_index_number(begin_number, length)
 	final := clamp_index_number(end_number, length)
-	count := max_int(final - start, 0)
+	count := vnum.max_int(final - start, 0)
 	return TypedArraySliceBounds{
 		start: start
 		final: final

@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 fn array_for_each_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
 	if !policy.test262_harness_accelerators {
 		return none
@@ -60,7 +62,7 @@ fn array_for_each_rab_values(bytes []int, offset int, declared_len int, fixed bo
 	if offset > bytes.len || (fixed && offset + declared_len > bytes.len) {
 		return []
 	}
-	length := if fixed { declared_len } else { max_int(bytes.len - offset, 0) }
+	length := if fixed { declared_len } else { vnum.max_int(bytes.len - offset, 0) }
 	mut values := []int{cap: length}
 	for index in 0 .. length {
 		values << bytes[offset + index]

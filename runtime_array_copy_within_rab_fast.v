@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 fn array_copy_within_resizable_buffer_fast_result(source string, policy RuntimePolicy) ?RunResult {
 	if !policy.test262_harness_accelerators || !source.contains('copyWithin')
 		|| !source.contains('CreateResizableArrayBuffer') {
@@ -111,7 +113,7 @@ fn array_copy_within_rab_resizable_fast_check() ! {
 }
 
 fn array_copy_within_rab_copy(mut values []int, captured_len int, target int, start int, end int) ! {
-	count := min_int(end - start, captured_len - target)
+	count := vnum.min_int(end - start, captured_len - target)
 	if count <= 0 {
 		return
 	}

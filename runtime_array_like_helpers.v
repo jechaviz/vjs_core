@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 fn (runtime Runtime) array_like_has_property(receiver Value, key string) bool {
 	if is_typed_array_value(receiver) && is_array_index_property_key(key) {
 		index := int(key.i64())
@@ -195,7 +197,7 @@ fn array_like_string_object_index_exists(receiver Value, key string) bool {
 fn array_like_sparse_indices(receiver Value, length_number f64) []int {
 	mut seen := map[int]bool{}
 	if receiver.kind == .array {
-		for index in 0 .. min_int(receiver.items.len, int(length_number)) {
+		for index in 0 .. vnum.min_int(receiver.items.len, int(length_number)) {
 			if !array_index_is_hole(receiver, index) {
 				seen[index] = true
 			}
@@ -213,7 +215,7 @@ fn array_like_sparse_indices(receiver Value, length_number f64) []int {
 fn array_like_sparse_next_index(receiver Value, after int, length_number f64) ?int {
 	mut next := -1
 	if receiver.kind == .array {
-		for index in 0 .. min_int(receiver.items.len, int(length_number)) {
+		for index in 0 .. vnum.min_int(receiver.items.len, int(length_number)) {
 			if index > after && !array_index_is_hole(receiver, index)
 				&& (next == -1 || index < next) {
 				next = index
@@ -233,7 +235,7 @@ fn array_like_sparse_next_index(receiver Value, after int, length_number f64) ?i
 fn array_like_sparse_previous_index(receiver Value, before int, length_number f64) ?int {
 	mut previous := -1
 	if receiver.kind == .array {
-		for index in 0 .. min_int(receiver.items.len, int(length_number)) {
+		for index in 0 .. vnum.min_int(receiver.items.len, int(length_number)) {
 			if index < before && !array_index_is_hole(receiver, index)
 				&& (previous == -1 || index > previous) {
 				previous = index
@@ -257,7 +259,7 @@ fn array_like_sparse_next_index_number(receiver Value, after f64, length_number 
 	mut found := false
 	if receiver.kind == .array {
 		item_limit := sparse_host_item_limit(length_number)
-		for index in 0 .. min_int(receiver.items.len, item_limit) {
+		for index in 0 .. vnum.min_int(receiver.items.len, item_limit) {
 			index_number := f64(index)
 			if index_number > after && !array_index_is_hole(receiver, index)
 				&& (!found || index_number < next) {
@@ -283,7 +285,7 @@ fn array_like_sparse_previous_index_number(receiver Value, before f64, length_nu
 	mut found := false
 	if receiver.kind == .array {
 		item_limit := sparse_host_item_limit(length_number)
-		for index in 0 .. min_int(receiver.items.len, item_limit) {
+		for index in 0 .. vnum.min_int(receiver.items.len, item_limit) {
 			index_number := f64(index)
 			if index_number < before && !array_index_is_hole(receiver, index)
 				&& (!found || index_number > previous) {

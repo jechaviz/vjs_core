@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 struct Test262SubarrayFastView {
 	throws bool
 	offset int
@@ -138,7 +140,7 @@ fn test262_subarray_view(initial_bytes int, construct_bytes int, src_offset int,
 		test262_subarray_source_length(initial_bytes, src_offset, declared_len, fixed, bpe)
 	start_index := clamp_index(begin, src_length)
 	end_index := if end_provided { clamp_index(end, src_length) } else { src_length }
-	count := max_int(end_index - start_index, 0)
+	count := vnum.max_int(end_index - start_index, 0)
 	begin_byte_offset := src_offset + start_index * bpe
 	if begin_byte_offset > construct_bytes {
 		return Test262SubarrayFastView{

@@ -1,5 +1,7 @@
 module vjs_core
 
+import vnum
+
 fn (mut runtime Runtime) typed_array_copy_within(target Expr, base Value, args []Expr) !Value {
 	runtime.typed_array_validate_write_target(base, 'TypedArray.prototype.copyWithin')!
 	if runtime.throwing {
@@ -63,7 +65,7 @@ fn (mut runtime Runtime) array_copy_within_typed_array_values(base Value, values
 	to := clamp_array_copy_index(target_number, length)
 	from := clamp_array_copy_index(start_number, length)
 	final := clamp_array_copy_index(end_number, length)
-	count := min_int(final - from, length - to)
+	count := vnum.min_int(final - from, length - to)
 	return runtime.typed_array_copy_within_range(base, from, to, count)
 }
 
@@ -99,7 +101,7 @@ fn (mut runtime Runtime) typed_array_copy_within_validated(base Value, length in
 	to := clamp_array_copy_index(target_number, length)
 	from := clamp_array_copy_index(start_number, length)
 	final := clamp_array_copy_index(end_number, length)
-	count := min_int(final - from, length - to)
+	count := vnum.min_int(final - from, length - to)
 	if watch_detach_epoch && runtime.array_buffer_detach_epoch > detach_epoch {
 		return runtime.throw_type_error('ArrayBuffer is detached')
 	}
