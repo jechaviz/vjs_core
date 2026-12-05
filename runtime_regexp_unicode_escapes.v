@@ -84,9 +84,9 @@ fn regexp_pcre_escape_code_point(code int) int {
 
 fn regexp_pcre_literal_escape(code int) string {
 	if regexp_ascii_regex_syntax(code) {
-		return '\\' + utf32_to_str(u32(code))
+		return '\\' + utf32_to_wtf8(u32(code))
 	}
-	return utf32_to_str(u32(code))
+	return utf32_to_wtf8(u32(code))
 }
 
 fn regexp_ascii_regex_syntax(code int) bool {

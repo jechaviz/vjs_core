@@ -106,7 +106,7 @@ fn regexp_annex_b_octal_escape_value(pattern string, start int) (int, int) {
 
 fn regexp_byte_pattern_literal(value u8) string {
 	if value >= 0x80 {
-		return utf32_to_str(u32(value))
+		return utf32_to_wtf8(u32(value))
 	}
 	return [value].bytestr()
 }

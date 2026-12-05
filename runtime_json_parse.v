@@ -173,14 +173,14 @@ fn (mut parser JsonParser) parse_unicode_escape() !string {
 		parser.index += 2
 		low := parser.parse_hex4() or {
 			parser.index = start
-			return utf32_to_str(u32(code))
+			return utf32_to_wtf8(u32(code))
 		}
 		if is_low_surrogate(low) {
-			return utf32_to_str(u32(((code - 0xd800) * 0x400) + (low - 0xdc00) + 0x10000))
+			return utf32_to_wtf8(u32(((code - 0xd800) * 0x400) + (low - 0xdc00) + 0x10000))
 		}
 		parser.index = start
 	}
-	return utf32_to_str(u32(code))
+	return utf32_to_wtf8(u32(code))
 }
 
 fn (mut parser JsonParser) parse_hex4() !int {

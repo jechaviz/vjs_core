@@ -9,14 +9,14 @@ fn read_unicode_escape(source string, start int) !(string, int) {
 	if is_high_surrogate(code) && next + 6 <= source.len && source[next] == `\\`
 		&& source[next + 1] == `u` {
 		low, low_next := read_hex4_escape(source, next + 2) or {
-			return utf32_to_str(u32(code)), next
+			return utf32_to_wtf8(u32(code)), next
 		}
 		if is_low_surrogate(low) {
 			next = low_next
-			return utf32_to_str(u32(((code - 0xd800) * 0x400) + (low - 0xdc00) + 0x10000)), next
+			return utf32_to_wtf8(u32(((code - 0xd800) * 0x400) + (low - 0xdc00) + 0x10000)), next
 		}
 	}
-	return utf32_to_str(u32(code)), next
+	return utf32_to_wtf8(u32(code)), next
 }
 
 fn read_unicode_code_point_escape(source string, start int) !(string, int) {
@@ -36,7 +36,7 @@ fn read_unicode_code_point_escape(source string, start int) !(string, int) {
 	if index == start || index >= source.len || source[index] != `}` {
 		return error('invalid unicode escape at ${start}')
 	}
-	return utf32_to_str(u32(code)), index + 1
+	return utf32_to_wtf8(u32(code)), index + 1
 }
 
 fn read_hex2_escape(source string, start int) !(int, int) {

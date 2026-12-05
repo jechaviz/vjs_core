@@ -154,7 +154,7 @@ fn regexp_class_character_not_followed_by_exec_value(first u8, last u8, needle u
 fn regexp_annex_b_named_decimal_exec_value(pattern string, text string) ?Value {
 	return match pattern {
 		'\\k<a>\\1' {
-			value := regexp_literal_sequence_exec_value('k<a>' + utf32_to_str(u32(1)), text)
+			value := regexp_literal_sequence_exec_value('k<a>' + utf32_to_wtf8(u32(1)), text)
 			if value.kind == .null {
 				none
 			} else {

@@ -18,7 +18,7 @@ fn (mut runtime Runtime) string_code_unit_index_arg(args []Expr) !int {
 }
 
 fn utf16_code_units(text string) []f64 {
-	runes := text.runes()
+	runes := wtf8_runes(text)
 	mut units := []f64{cap: runes.len}
 	for r in runes {
 		code := int(r)
@@ -42,13 +42,13 @@ fn string_from_utf16_units(units []f64) string {
 		if is_high_surrogate(first) && index + 1 < units.len {
 			second := int(units[index + 1])
 			if is_low_surrogate(second) {
-				out.write_string(utf32_to_str(u32(((first - 0xd800) * 0x400) + (second - 0xdc00) +
+				out.write_string(utf32_to_wtf8(u32(((first - 0xd800) * 0x400) + (second - 0xdc00) +
 					0x10000)))
 				index += 2
 				continue
 			}
 		}
-		out.write_string(utf32_to_str(u32(first)))
+		out.write_string(utf32_to_wtf8(u32(first)))
 		index++
 	}
 	return out.str()
@@ -93,16 +93,16 @@ fn string_to_well_formed_utf16(text string) string {
 				index += 2
 				continue
 			}
-			out.write_string(utf32_to_str(u32(0xfffd)))
+			out.write_string(utf32_to_wtf8(u32(0xfffd)))
 			index++
 			continue
 		}
 		if is_low_surrogate(code) {
-			out.write_string(utf32_to_str(u32(0xfffd)))
+			out.write_string(utf32_to_wtf8(u32(0xfffd)))
 			index++
 			continue
 		}
-		out.write_string(utf32_to_str(u32(code)))
+		out.write_string(utf32_to_wtf8(u32(code)))
 		index++
 	}
 	return out.str()
@@ -157,7 +157,7 @@ fn string_utf16_unit_at(text string, index int) ?f64 {
 }
 
 fn string_from_utf16_unit(unit f64) string {
-	return utf32_to_str(u32(int(unit)))
+	return utf32_to_wtf8(u32(int(unit)))
 }
 
 fn string_utf16_code_point_at(text string, index int) ?f64 {
@@ -213,7 +213,7 @@ fn string_from_char_codes(values []Value) string {
 	mut out := strings.new_builder(runtime_saturating_product(values.len, 4,
 		runtime_join_builder_max_capacity))
 	for value in values {
-		out.write_string(utf32_to_str(u32(to_uint16_code_unit(value))))
+		out.write_string(utf32_to_wtf8(u32(to_uint16_code_unit(value))))
 	}
 	return out.str()
 }
@@ -236,7 +236,7 @@ fn string_from_code_points(values []Value) !string {
 		runtime_join_builder_max_capacity))
 	for value in values {
 		code := to_code_point(value)!
-		out.write_string(utf32_to_str(u32(code)))
+		out.write_string(utf32_to_wtf8(u32(code)))
 	}
 	return out.str()
 }
