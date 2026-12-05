@@ -249,6 +249,9 @@ fn date_ms_from_string(text string) f64 {
 	if ms := date_parse_utc_display_string(text) {
 		return time_clip(ms)
 	}
+	if ms := date_parse_full_display_string(text) {
+		return time_clip(ms)
+	}
 	parsed := time.parse_iso8601(text) or { return math.nan() }
 	return time_clip(f64(parsed.unix_milli()))
 }
@@ -543,4 +546,44 @@ fn pad_int(value int, width int) string {
 		text = '0' + text
 	}
 	return text
+}
+
+// date_parse_full_display_string reads the toString form `Thu Jan 01 1970 00:00:00 GMT+0000`
+// (an optional parenthesised zone name is ignored), so Date.parse(date.toString()) round-trips.
+fn date_parse_full_display_string(text string) ?f64 {
+	mut body := text.trim_space()
+	if open := body.index(' (') {
+		body = body[..open]
+	}
+	parts := body.split(' ')
+	if parts.len != 6 || parts[0].ends_with(',') || parts[5].len != 8 || !parts[5].starts_with('GMT') {
+		return none
+	}
+	sign := parts[5][3]
+	if sign != `+` && sign != `-` {
+		return none
+	}
+	offset_digits := parts[5][4..]
+	if !date_ascii_digits(parts[2]) || !date_ascii_digits(offset_digits) {
+		return none
+	}
+	year_text := if parts[3].starts_with('-') { parts[3][1..] } else { parts[3] }
+	if !date_ascii_digits(year_text) {
+		return none
+	}
+	month := date_month_index(parts[1]) or { return none }
+	time_parts := parts[4].split(':')
+	if time_parts.len != 3 {
+		return none
+	}
+	for item in time_parts {
+		if !date_ascii_digits(item) {
+			return none
+		}
+	}
+	offset_minutes := f64(offset_digits[..2].int() * 60 + offset_digits[2..].int())
+	signed_offset := if sign == `-` { -offset_minutes } else { offset_minutes }
+	local := date_ms_from_full_year_parts(parts[3].f64(), f64(month - 1), parts[2].f64(),
+		time_parts[0].f64(), time_parts[1].f64(), time_parts[2].f64(), 0.0)
+	return local - signed_offset * 60000.0
 }

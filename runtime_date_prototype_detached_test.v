@@ -32,7 +32,7 @@ fn test_runtime_date_symbol_to_primitive() {
 	source := 'var p = Date.prototype; var fn = p[Symbol.toPrimitive]; var d = new Date(0); var names = []; try { fn.call(d, "bad"); } catch (e) { names.push(e.name); } try { fn.call(1, "number"); } catch (e) { names.push(e.name); } Object.getOwnPropertySymbols(p).includes(Symbol.toPrimitive) + ":" + typeof fn + ":" + fn.name + ":" + fn.length + ":" + fn.call(d, "number") + ":" + fn.call(d, "string") + ":" + fn.call(d, "default") + ":" + names.join(",");'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display() == 'true:function:[Symbol.toPrimitive]:1:0:Thu, 01 Jan 1970 00:00:00 GMT:Thu, 01 Jan 1970 00:00:00 GMT:TypeError,TypeError'
+	assert result.value.display() == 'true:function:[Symbol.toPrimitive]:1:0:Thu Jan 01 1970 00:00:00 GMT+0000:Thu Jan 01 1970 00:00:00 GMT+0000:TypeError,TypeError'
 }
 
 fn test_runtime_date_prototype_invalid_date_edges_are_detachable() {

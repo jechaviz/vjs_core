@@ -38,5 +38,5 @@ fn test_runtime_json_parse_unicode_and_control_escapes() {
 fn test_runtime_json_stringify_serializes_nested_values() {
 	result := run('JSON.stringify({b: [2, true, null], a: "x"});', empty_dom(), strict_policy())
 	assert result.ok
-	assert result.value.display() == '{"a":"x","b":[2,true,null]}'
+	assert result.value.display() == '{"b":[2,true,null],"a":"x"}' // keys keep insertion order
 }
