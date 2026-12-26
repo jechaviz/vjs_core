@@ -184,11 +184,11 @@ fn array_mutation_overlay_changed_map(before map[string]Value, target map[string
 	mut out := target.clone()
 	for key, value in after {
 		before_value := before[key] or {
-			out[key] = value
+			unsafe { out[key] = value }
 			continue
 		}
 		if !strict_equal(before_value, value) {
-			out[key] = value
+			unsafe { out[key] = value }
 		}
 	}
 	for key, before_value in before {

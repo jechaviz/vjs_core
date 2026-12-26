@@ -16,16 +16,3 @@ fn array_index_entries(items []Value) Value {
 	return array_value(entries)
 }
 
-fn min_int(left int, right int) int {
-	if left < right {
-		return left
-	}
-	return right
-}
-
-fn max_int(left int, right int) int {
-	if left > right {
-		return left
-	}
-	return right
-}

@@ -44,5 +44,6 @@ fn (runtime Runtime) diagnostics(phase string) []string {
 		'veloscript.template_parts_cache_entries=${runtime.template_parts_cache.len}',
 		'veloscript.template_expr_cache_entries=${runtime.template_expr_cache.len}',
 		'veloscript.dom_nodes=${runtime.dom.nodes.len}',
+		'veloscript.event_listeners=${runtime.live_event_listener_count()}',
 	]
 }

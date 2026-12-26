@@ -153,10 +153,61 @@ fn (runtime Runtime) read_dom_node_member(selector string, name string) Value {
 			node := runtime.dom.find(selector) or { return string_value('') }
 			return string_value(node.attrs['value'] or { '' })
 		}
+		'children' {
+			return runtime.dom_children_value(selector)
+		}
+		'childElementCount' {
+			return number_value(runtime.dom.element_children(runtime.dom.find_index(selector)).len)
+		}
+		'firstElementChild' {
+			return runtime.dom_relative_value(runtime.dom.first_element_child(runtime.dom.find_index(selector)))
+		}
+		'lastElementChild' {
+			return runtime.dom_relative_value(runtime.dom.last_element_child(runtime.dom.find_index(selector)))
+		}
+		'nextElementSibling' {
+			return runtime.dom_relative_value(runtime.dom.next_element_sibling(runtime.dom.find_index(selector)))
+		}
+		'previousElementSibling' {
+			return runtime.dom_relative_value(runtime.dom.previous_element_sibling(runtime.dom.find_index(selector)))
+		}
+		'parentElement', 'parentNode' {
+			index := runtime.dom.find_index(selector)
+			if index < 0 || index >= runtime.dom.nodes.len {
+				return null_value()
+			}
+			return runtime.dom_relative_value(runtime.dom.nodes[index].parent_index)
+		}
 		else {
 			return undefined_value()
 		}
 	}
+}
+
+// dom_relative_value wraps a related node index as an element value addressed by
+// a stable selector, or null when the index is out of range (no such relative).
+fn (runtime Runtime) dom_relative_value(index int) Value {
+	if index < 0 || index >= runtime.dom.nodes.len {
+		return null_value()
+	}
+	return dom_node_value(runtime.dom.node_selector(index))
+}
+
+// dom_children_value returns the element children of `selector` as an array of
+// element values, each addressed by a stable selector so subsequent
+// reads/mutations retarget the right child.
+fn (runtime Runtime) dom_children_value(selector string) Value {
+	index := runtime.dom.find_index(selector)
+	if index < 0 || index >= runtime.dom.nodes.len {
+		return array_value([]Value{})
+	}
+	mut items := []Value{cap: runtime.dom.nodes[index].child_indices.len}
+	for child_index in runtime.dom.nodes[index].child_indices {
+		if child_index >= 0 && child_index < runtime.dom.nodes.len {
+			items << dom_node_value(runtime.dom.node_selector(child_index))
+		}
+	}
+	return array_value(items)
 }
 
 // dom_style_property reads one inline-style declaration from the element's
@@ -226,13 +277,12 @@ fn (mut runtime Runtime) call_dom_node_member(method string, base Value, args []
 			node := runtime.dom.find(base.selector) or { return bool_value(false) }
 			return bool_value(selector_matches(node, selector.trim_space()))
 		}
-		'addEventListener' {
-			if !runtime.policy.allow_events {
-				return error('events blocked by policy')
+		'addEventListener', 'removeEventListener', 'dispatchEvent' {
+			result := runtime.call_event_target_method(method, base, args)!
+			if result.handled {
+				return result.value
 			}
-			event_name := runtime.eval_expr(args[0])!.display()
-			runtime.ops << dom_op(.add_event, base.selector, event_name, 'callback', 0)
-			return null_value()
+			return undefined_value()
 		}
 		'appendChild' {
 			child := runtime.eval_expr(args[0])!
@@ -263,6 +313,38 @@ fn (mut runtime Runtime) call_dom_node_member(method string, base Value, args []
 				runtime.ops << dom_op(.remove_node, child.selector, 'removeChild', '', 0)
 			}
 			return child
+		}
+		'insertBefore' {
+			// parent.insertBefore(newNode, refNode): insert newNode before refNode.
+			// A null refNode appends (spec behavior), which we route through the
+			// parent selector as append_child so it lands at the end.
+			new_node := runtime.eval_expr(args[0])!
+			html := serialize_created_element(new_node) or {
+				return runtime.throw_type_error('insertBefore expects a created element')
+			}
+			ref := if args.len > 1 { runtime.eval_expr(args[1])! } else { null_value() }
+			if ref.kind == .dom_node {
+				// Anchor the insertion at the reference element's selector.
+				runtime.ops << dom_op(.insert_before, ref.selector, 'insertBefore', html,
+					0)
+			} else {
+				runtime.ops << dom_op(.append_child, base.selector, 'insertBefore', html,
+					0)
+			}
+			return new_node
+		}
+		'replaceChild' {
+			// parent.replaceChild(newNode, oldNode): swap oldNode for newNode in place.
+			new_node := runtime.eval_expr(args[0])!
+			old_node := runtime.eval_expr(args[1])!
+			html := serialize_created_element(new_node) or {
+				return runtime.throw_type_error('replaceChild expects a created element')
+			}
+			if old_node.kind == .dom_node {
+				runtime.ops << dom_op(.replace_child, old_node.selector, 'replaceChild',
+					html, 0)
+			}
+			return old_node
 		}
 		else {
 			return runtime.throw_type_error('${method} is not callable')

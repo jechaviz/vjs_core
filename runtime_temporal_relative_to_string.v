@@ -52,17 +52,17 @@ fn parse_temporal_relative_to_string_with_offset_validation(text string, reject_
 		}
 	}
 	date := parse_temporal_plain_date_only(text[..time_separator]) or { return none }
-	time := parse_temporal_relative_to_time(text[time_separator + 1..], reject_offset_mismatch) or {
+	clock := parse_temporal_relative_to_time(text[time_separator + 1..], reject_offset_mismatch) or {
 		return none
 	}
 	return TemporalRelativeToStringParts{
 		date:           date
-		hour:           time.hour
-		minute:         time.minute
-		second:         time.second
-		nanosecond:     time.nanosecond
-		offset_minutes: time.offset_minutes
-		has_instant:    time.has_instant
+		hour:           clock.hour
+		minute:         clock.minute
+		second:         clock.second
+		nanosecond:     clock.nanosecond
+		offset_minutes: clock.offset_minutes
+		has_instant:    clock.has_instant
 	}
 }
 

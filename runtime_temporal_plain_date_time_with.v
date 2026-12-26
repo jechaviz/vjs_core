@@ -209,7 +209,7 @@ fn (mut runtime Runtime) temporal_plain_date_time_fields_with_overflow(fields Te
 	if runtime.throwing {
 		return TemporalZonedDateTimeBagFields{}
 	}
-	time := runtime.temporal_plain_time_parts_with_overflow(TemporalPlainTimeParts{
+	clock := runtime.temporal_plain_time_parts_with_overflow(TemporalPlainTimeParts{
 		hour:        fields.hour
 		minute:      fields.minute
 		second:      fields.second
@@ -224,12 +224,12 @@ fn (mut runtime Runtime) temporal_plain_date_time_fields_with_overflow(fields Te
 		year:        date.year
 		month:       date.month
 		day:         date.day
-		hour:        time.hour
-		minute:      time.minute
-		second:      time.second
-		millisecond: time.millisecond
-		microsecond: time.microsecond
-		nanosecond:  time.nanosecond
+		hour:        clock.hour
+		minute:      clock.minute
+		second:      clock.second
+		millisecond: clock.millisecond
+		microsecond: clock.microsecond
+		nanosecond:  clock.nanosecond
 	}
 }
 

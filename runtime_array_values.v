@@ -64,15 +64,13 @@ fn array_value_with_holes(base Value, holes []int) Value {
 }
 
 fn array_value_with_prototype(items []Value, prototype Value) Value {
+	mut hidden := map[string]Value{}
+	if is_object_like_prototype(prototype) {
+		hidden[object_prototype_storage_key] = prototype
+	}
 	return Value{
 		kind:      .array
-		hidden:    if is_object_like_prototype(prototype) {
-			{
-				object_prototype_storage_key: prototype
-			}
-		} else {
-			map[string]Value{}
-		}
+		hidden:    hidden
 		has_proto: is_object_like_prototype(prototype)
 		items:     items.clone()
 	}

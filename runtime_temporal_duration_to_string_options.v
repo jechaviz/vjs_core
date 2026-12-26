@@ -85,7 +85,7 @@ fn temporal_duration_string_options_from_precision(fractional_digits int, smalle
 
 fn temporal_duration_increment_for_digits(digits int) i64 {
 	mut increment := i64(1)
-	for _ in 0 .. 9 - digits {
+	for step := 0; step < 9 - digits; step++ {
 		increment *= 10
 	}
 	return increment

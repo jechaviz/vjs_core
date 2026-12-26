@@ -291,7 +291,7 @@ fn validate_regexp_flags(flags string) ! {
 		}
 		seen[flag] = true
 	}
-	if (seen[`u`] or { false }) && (seen[`v`] or { false }) {
+	if (seen[u8(`u`)] or { false }) && (seen[u8(`v`)] or { false }) {
 		return error('RegExp flags u and v are mutually exclusive')
 	}
 }

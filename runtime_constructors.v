@@ -59,7 +59,7 @@ fn (mut runtime Runtime) new_call_target(target Expr) !Value {
 		}
 		if is_observer_constructor(name) {
 			runtime.eval_argument_values(target.args[1..])! // run arg side effects, ignore
-			return noop_observer_value()
+			return runtime.observer_value(name)
 		}
 		if is_event_constructor(name) {
 			return runtime.new_event_value(name, runtime.eval_argument_values(target.args[1..])!)
@@ -170,7 +170,7 @@ fn (mut runtime Runtime) new_identifier_target(name string) !Value {
 	// argument-bearing routing in new_call_target so they reach the stubs
 	// instead of the generic "new target is not a constructor".
 	if is_observer_constructor(name) {
-		return noop_observer_value()
+		return runtime.observer_value(name)
 	}
 	if is_event_constructor(name) {
 		return runtime.new_event_value(name, []Value{})

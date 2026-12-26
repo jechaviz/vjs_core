@@ -345,7 +345,7 @@ fn temporal_f64_integer_abs_text(value f64) string {
 			text = bigint_decimal_mul_text(text, '2')
 		}
 	} else {
-		for _ in 0 .. -shift {
+		for step := 0; step < -shift; step++ {
 			text = temporal_decimal_divide_by_two(text)
 		}
 	}
