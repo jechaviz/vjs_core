@@ -40,11 +40,13 @@ fn test_runtime_class_list_event_and_timer_are_operations() {
 	source := 'let el = document.querySelector(".action"); el.classList.add("on"); el.addEventListener("click", function () { el.textContent = "clicked"; }); setTimeout(function () { document.title = "late"; }, 10);'
 	result := run(source, dom, strict_policy())
 	assert result.ok
-	assert result.ops.len == 3
+	assert result.ops.len == 4
 	assert result.ops[0].kind == .add_class
 	assert result.ops[1].kind == .add_event
 	assert result.ops[2].kind == .timer
 	assert result.ops[2].delay_ms == 10
+	// pending timers run at the end of the script, so what they do shows up too
+	assert result.ops[3].kind == .set_title
 }
 
 fn test_runtime_set_attribute_emits_operation() {
