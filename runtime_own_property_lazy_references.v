@@ -87,6 +87,9 @@ fn lazy_reference_object_property_value(base Value, key string) Value {
 	if temporal_zoned_date_time_prototype_is_reference(base) {
 		return temporal_zoned_date_time_prototype_reference_property_value(key)
 	}
+	if weak_ref_prototype_is_reference(base) {
+		return weak_ref_prototype_property_value(base, key)
+	}
 	return undefined_value()
 }
 

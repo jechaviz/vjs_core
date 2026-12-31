@@ -277,7 +277,8 @@ fn test_runtime_temporal_duration_range_and_total_seconds() {
 	source := 'var caught = []; for (var f of [() => new Temporal.Duration(4294967296), () => new Temporal.Duration(1, -1), () => new Temporal.Duration(0, 0, 0, 0, 0, 0, 9007199254740992), () => Temporal.Duration.from({seconds: 9007199254740991, milliseconds: 1000})]) { try { f(); } catch (e) { caught.push(e.name); } } var max = new Temporal.Duration(0, 0, 0, 104249991374, 7, 36, 31, 999, 999, 999); caught.join(",") + ":" + max.total("seconds");'
 	result := run(source, empty_dom(), strict_policy())
 	assert result.ok, result.error
-	assert result.value.display().starts_with('RangeError,RangeError,RangeError,RangeError:9.007199254740992e+15'), result.value.display()
+	// JavaScript writes numbers below 1e21 in full, never in exponent form
+	assert result.value.display().starts_with('RangeError,RangeError,RangeError,RangeError:9007199254740992'), result.value.display()
 }
 
 fn test_runtime_temporal_duration_rejects_balanced_time_out_of_range() {

@@ -293,7 +293,11 @@ fn (mut runtime Runtime) temporal_calendar_carrier_optional_number(values []Valu
 }
 
 fn (mut runtime Runtime) temporal_calendar_carrier_object(hidden map[string]Value, text string, prototype Value) Value {
-	return runtime.object_value_with_identity(object_value_with_prototype({}, hidden, prototype,
+	// Always a new object: hidden cloned from another instance carries its identity, and the
+	// runtime would then take this value as that instance's new state.
+	mut own := hidden.clone()
+	own.delete(object_identity_key)
+	return runtime.object_value_with_identity(object_value_with_prototype({}, own, prototype,
 		text))
 }
 

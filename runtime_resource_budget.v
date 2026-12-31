@@ -3,7 +3,11 @@ module vjs_core
 import runtime as host_runtime
 import time
 
-const runtime_value_estimated_bytes = int(sizeof(Value))
+// V keeps each map's header on the heap, behind the 8 bytes `sizeof(Value)` counts. A value
+// carries six (fields, hidden, proto_fields, proto_hidden, closure, methods); without them
+// the memory budget let several times more through than it was set to.
+const v_map_header_bytes = 120
+const runtime_value_estimated_bytes = int(sizeof(Value)) + 6 * v_map_header_bytes
 const runtime_activation_estimated_bytes = 384
 const runtime_process_memory_sample_ms = 100
 const runtime_process_memory_collect_ms = 250

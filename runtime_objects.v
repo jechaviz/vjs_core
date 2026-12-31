@@ -8,6 +8,10 @@ fn (mut runtime Runtime) member(expr Expr) !Value {
 		}
 	}
 	base := runtime.eval_expr(base_expr)!
+	if runtime.throwing {
+		// reading from the undefined left by a throw would replace the real error
+		return undefined_value()
+	}
 	runtime.last_property_receiver_updated = false
 	runtime.last_property_receiver_value = undefined_value()
 	value := runtime.read_member(base, expr.value)!
