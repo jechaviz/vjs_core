@@ -415,13 +415,6 @@ fn (mut runtime Runtime) prototype_own_property_value(prototype Value, key strin
 		runtime.last_property_receiver_value = updated
 		return value
 	}
-	if temporal_duration_prototype_is_reference(prototype) {
-		// methods are created on demand, as for ZonedDateTime below
-		method := temporal_duration_prototype_reference_property_value(key)
-		if method.kind != .undefined {
-			return method
-		}
-	}
 	if temporal_duration_prototype_is_reference(prototype)
 		&& key in temporal_duration_prototype_accessor_names() {
 		reference_getter := temporal_duration_prototype_getter(key)

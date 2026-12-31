@@ -80,6 +80,13 @@ fn lazy_reference_object_property_value(base Value, key string) Value {
 	if error_prototype_is_reference(base) {
 		return error_prototype_reference_property_value(base, key)
 	}
+	// Temporal methods exist only on demand: `X.prototype.method` needs them here too
+	if temporal_duration_prototype_is_reference(base) {
+		return temporal_duration_prototype_reference_property_value(key)
+	}
+	if temporal_zoned_date_time_prototype_is_reference(base) {
+		return temporal_zoned_date_time_prototype_reference_property_value(key)
+	}
 	return undefined_value()
 }
 
